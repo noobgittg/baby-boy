@@ -91,10 +91,10 @@ PROTECT_CONTENT = is_enabled(_clean_env("PROTECT_CONTENT", "False"), False)
 CUSTOM_FILE_CAPTION = _clean_env("CUSTOM_FILE_CAPTION", f"{script.CUSTOM_FILE_CAPTION}")
 BATCH_FILE_CAPTION = _clean_env("BATCH_FILE_CAPTION", CUSTOM_FILE_CAPTION)
 
-LOG_STR = "⚡ ᴍᴍᴡ ᴀʟʟ-ɪɴ-ᴏɴᴇ ᴘʀᴏ ɢʀᴏᴜᴘ & ᴄʜᴀɴɴᴇʟ ᴍᴀɴᴀɢᴇʀ + sᴛʀᴇᴀᴍ + ʀᴇᴄᴏᴠᴇʀʏ ᴄᴏɴꜰɪɢ:\n"
-LOG_STR += "✅ ᴀᴜᴛᴏ ᴄᴀᴘᴛɪᴏɴ, ᴀᴜᴛᴏ ʀᴇɴᴀᴍᴇ, ᴀᴜᴛᴏ ꜰᴏʀᴡᴀʀᴅ, ᴀᴜᴛᴏ sᴛʀᴇᴀᴍ & ᴀᴜᴛᴏ sᴇᴛ: ᴀᴄᴛɪᴠᴇ ⚡\n"
-LOG_STR += "✅ ᴘʀᴏ ɢʀᴏᴜᴘ ᴍɢᴍᴛ & ʜᴇʟᴘᴅᴇsᴋ sʏsᴛᴇᴍ (/helpdesk): ᴀᴄᴛɪᴠᴇ 🛡️\n"
-LOG_STR += "✅ ᴘʀᴏ ᴄʜᴀɴɴᴇʟ ᴍᴀɴᴀɢᴇʀ & ʜᴇʟᴘᴇʀ (/channelhelp): ᴀᴄᴛɪᴠᴇ 📢\n"
-LOG_STR += "✅ ɴᴏᴛᴇs, ᴀᴜᴛᴏ-ꜰɪʟᴛᴇʀs, ʙʟᴀᴄᴋʟɪsᴛ, ᴀꜰᴋ & ᴛᴀɢᴀʟʟ: ᴀᴄᴛɪᴠᴇ 📝\n"
-LOG_STR += "✅ 24/7 ᴜᴘᴛɪᴍᴇ ᴍᴏɴɪᴛᴏʀ & ᴛᴀsᴋ ʀᴇᴄᴏᴠᴇʀʏ: ᴀᴄᴛɪᴠᴇ 🚀\n"
-LOG_STR += "✅ ᴅᴜᴀʟ-ʟᴀʏᴇʀ ꜰᴀsᴛ ᴄᴀᴄʜᴇ (ʀᴀᴍ + ᴍᴏɴɢᴏᴅʙ): ᴀᴄᴛɪᴠᴇ 💾\n"
+LOG_STR = " ᴍᴍᴡ ᴀʟʟ-ɪɴ-ᴏɴᴇ ᴘʀᴏ ɢʀᴏᴜᴘ & ᴄʜᴀɴɴᴇʟ ᴍᴀɴᴀɢᴇʀ + sᴛʀᴇᴀᴍ + ʀᴇᴄᴏᴠᴇʀʏ ᴄᴏɴꜰɪɢ:\n"
+LOG_STR += " ᴀᴜᴛᴏ ᴄᴀᴘᴛɪᴏɴ, ᴀᴜᴛᴏ ʀᴇɴᴀᴍᴇ, ᴀᴜᴛᴏ ꜰᴏʀᴡᴀʀᴅ, ᴀᴜᴛᴏ sᴛʀᴇᴀᴍ & ᴀᴜᴛᴏ sᴇᴛ: ᴀᴄᴛɪᴠᴇ \n"
+LOG_STR += " ᴘʀᴏ ɢʀᴏᴜᴘ ᴍɢᴍᴛ & ʜᴇʟᴘᴅᴇsᴋ sʏsᴛᴇᴍ (/helpdesk): ᴀᴄᴛɪᴠᴇ \n"
+LOG_STR += " ᴘʀᴏ ᴄʜᴀɴɴᴇʟ ᴍᴀɴᴀɢᴇʀ & ʜᴇʟᴘᴇʀ (/channelhelp): ᴀᴄᴛɪᴠᴇ \n"
+LOG_STR += " ɴᴏᴛᴇs, ᴀᴜᴛᴏ-ꜰɪʟᴛᴇʀs, ʙʟᴀᴄᴋʟɪsᴛ, ᴀꜰᴋ & ᴛᴀɢᴀʟʟ: ᴀᴄᴛɪᴠᴇ \n"
+LOG_STR += " 24/7 ᴜᴘᴛɪᴍᴇ ᴍᴏɴɪᴛᴏʀ & ᴛᴀsᴋ ʀᴇᴄᴏᴠᴇʀʏ: ᴀᴄᴛɪᴠᴇ \n"
+LOG_STR += " ᴅᴜᴀʟ-ʟᴀʏᴇʀ ꜰᴀsᴛ ᴄᴀᴄʜᴇ (ʀᴀᴍ + ᴍᴏɴɢᴏᴅʙ): ᴀᴄᴛɪᴠᴇ \n"
