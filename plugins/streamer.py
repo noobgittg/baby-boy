@@ -11,7 +11,6 @@ from info import COMMAND_PREFIXES
 from plugins.core_db import file_repo, user_repo
 from plugins.core_utils import cache, to_smallcaps, format_watermark, humanbytes, time_formatter, logger, safe_forward_message, safe_edit_text, safe_reply_text, execute_with_floodwait
 from plugins.media_types import is_code_file, detect_code_language, extract_message_media
-from plugins.core_web import build_4_external_player_links
 from plugins.core_services import telegram_media_metadata
 
 
@@ -88,19 +87,19 @@ async def toggle_autostream_cmd(client: Client, message: Message):
         new_state = arg in ("on", "true", "1", "yes", "enable")
     await user_repo.update_user(uid, {"auto_stream": new_state})
     await set_cached_user_autostream(uid, new_state)
-    badge = "🟢 ᴇɴᴀʙʟᴇᴅ" if new_state else "⚪ ᴅɪsᴀʙʟᴇᴅ"
-    logger.info("⚡ /autostream ᴛᴏɢɢʟᴇᴅ › ᴜsᴇʀ=%s sᴛᴀᴛᴇ=%s", uid, new_state)
+    badge = " ᴇɴᴀʙʟᴇᴅ" if new_state else " ᴅɪsᴀʙʟᴇᴅ"
+    logger.info(" /autostream ᴛᴏɢɢʟᴇᴅ › ᴜsᴇʀ=%s sᴛᴀᴛᴇ=%s", uid, new_state)
     await message.reply_text(
-        f"✦ **{to_smallcaps('auto-stream & 4 players mode')}** ✦ ⚡\n\n"
-        f"• 🎬 **{to_smallcaps('status')}** : `{badge}`\n"
-        f"• 📱 **{to_smallcaps('players')}** : `PLAYit • MX Player • VLC • S Player`\n\n"
-        f"💡 {to_smallcaps('when enabled, every file you send or rename automatically gets instant HTTP 206 byte-range stream & 4 external player links!')}"
+        f" **{to_smallcaps('auto-stream & 4 players mode')}**  \n\n"
+        f"•  **{to_smallcaps('status')}** : `{badge}`\n"
+        f"•  **{to_smallcaps('players')}** : `PLAYit • MX Player • VLC • S Player`\n\n"
+        f" {to_smallcaps('when enabled, every file you send or rename automatically gets instant HTTP 206 byte-range stream & 4 external player links!')}"
         f"{format_watermark()}",
         reply_markup=InlineKeyboardMarkup([
-            [InlineKeyboardButton(f"⚪ {to_smallcaps('disable auto-stream')}" if new_state else f"🟢 {to_smallcaps('enable auto-stream')}", callback_data="autostream_toggle_cb")],
+            [InlineKeyboardButton(f" {to_smallcaps('disable auto-stream')}" if new_state else f" {to_smallcaps('enable auto-stream')}", callback_data="autostream_toggle_cb")],
             [
-                InlineKeyboardButton(f"⚙️ {to_smallcaps('settings')}", callback_data="nav_settings"),
-                InlineKeyboardButton(f"🏠 {to_smallcaps('home')}", callback_data="nav_home")
+                InlineKeyboardButton(f" {to_smallcaps('settings')}", callback_data="nav_settings"),
+                InlineKeyboardButton(f" {to_smallcaps('home')}", callback_data="nav_home")
             ]
         ])
     )
@@ -114,21 +113,21 @@ async def autostream_toggle_callback(client: Client, query: CallbackQuery):
     new_state = not bool(u.get("auto_stream", False))
     await user_repo.update_user(uid, {"auto_stream": new_state})
     await set_cached_user_autostream(uid, new_state)
-    badge = "🟢 ᴇɴᴀʙʟᴇᴅ" if new_state else "⚪ ᴅɪsᴀʙʟᴇᴅ"
-    tbtn = f"⚪ {to_smallcaps('disable auto-stream')}" if new_state else f"🟢 {to_smallcaps('enable auto-stream')}"
+    badge = " ᴇɴᴀʙʟᴇᴅ" if new_state else " ᴅɪsᴀʙʟᴇᴅ"
+    tbtn = f" {to_smallcaps('disable auto-stream')}" if new_state else f" {to_smallcaps('enable auto-stream')}"
     await query.answer(to_smallcaps(f"auto-stream {'enabled' if new_state else 'disabled'}!"))
     await safe_edit_text(
         query.message,
-        f"✦ **{to_smallcaps('auto-stream & 4 players mode')}** ✦ ⚡\n\n"
-        f"• 🎬 **{to_smallcaps('status')}** : `{badge}`\n"
-        f"• 📱 **{to_smallcaps('players')}** : `PLAYit • MX Player • VLC • S Player`\n\n"
-        f"💡 {to_smallcaps('when enabled, every file you send or rename automatically gets instant HTTP 206 byte-range stream & 4 external player links!')}"
+        f" **{to_smallcaps('auto-stream & 4 players mode')}**  \n\n"
+        f"•  **{to_smallcaps('status')}** : `{badge}`\n"
+        f"•  **{to_smallcaps('players')}** : `PLAYit • MX Player • VLC • S Player`\n\n"
+        f" {to_smallcaps('when enabled, every file you send or rename automatically gets instant HTTP 206 byte-range stream & 4 external player links!')}"
         f"{format_watermark()}",
         reply_markup=InlineKeyboardMarkup([
             [InlineKeyboardButton(tbtn, callback_data="autostream_toggle_cb")],
             [
-                InlineKeyboardButton(f"⚙️ {to_smallcaps('settings')}", callback_data="nav_settings"),
-                InlineKeyboardButton(f"🏠 {to_smallcaps('home')}", callback_data="nav_home")
+                InlineKeyboardButton(f" {to_smallcaps('settings')}", callback_data="nav_settings"),
+                InlineKeyboardButton(f" {to_smallcaps('home')}", callback_data="nav_home")
             ]
         ])
     )
@@ -142,11 +141,11 @@ async def stream_command_entry(client: Client, message: Message):
     media_msg = await resolve_target_media_message(client, message, user_id=user_id)
     if not media_msg or not media_msg.media:
         return await message.reply_text(
-            f"⚠️ **{to_smallcaps('please reply to a video, audio, or document to generate an adaptive range stream link.')}**\n\n"
-            f"• 📝 **{to_smallcaps('usage')}** : {to_smallcaps('reply to any media with')} `/stream` {to_smallcaps('or')} `/filestream`"
+            f" **{to_smallcaps('please reply to a video, audio, or document to generate an adaptive range stream link.')}**\n\n"
+            f"•  **{to_smallcaps('usage')}** : {to_smallcaps('reply to any media with')} `/stream` {to_smallcaps('or')} `/filestream`"
             f"{format_watermark()}"
         )
-    logger.info("🎬 /stream ɪɴᴠᴏᴋᴇᴅ › ᴜsᴇʀ=%s ᴄʜᴀᴛ=%s ᴍsɢ=%s", user_id, message.chat.id, media_msg.id)
+    logger.info(" /stream ɪɴᴠᴏᴋᴇᴅ › ᴜsᴇʀ=%s ᴄʜᴀᴛ=%s ᴍsɢ=%s", user_id, message.chat.id, media_msg.id)
     await generate_stream_response(client, media_msg, message, is_callback=False)
 
 
@@ -163,13 +162,13 @@ async def stream_callback_entry(client: Client, query: CallbackQuery):
 async def generate_stream_response(client: Client, media_msg: Message, target_reply: Message, is_callback: bool = False):
     status = await (safe_edit_text if is_callback else safe_reply_text)(
         target_reply,
-        f"⚡ **{to_smallcaps('generating zero-buffer stream link...')}**"
+        f" **{to_smallcaps('generating zero-buffer stream link...')}**"
     )
 
     bin_chan = Config.BIN_CHANNEL if Config.BIN_CHANNEL != 0 else media_msg.chat.id
     log_msg = await safe_forward_message(media_msg, bin_chan) if bin_chan != media_msg.chat.id else media_msg
     if log_msg is None:
-        logger.warning("⚠️ sᴛʀᴇᴀᴍ ᴀʀᴄʜɪᴠᴇ ғᴏʀᴡᴀʀᴅ ғᴀɪʟᴇᴅ; ᴜsɪɴɢ ᴏʀɪɢɪɴᴀʟ ᴍᴇᴅɪᴀ ᴍᴇssᴀɢᴇ")
+        logger.warning(" sᴛʀᴇᴀᴍ ᴀʀᴄʜɪᴠᴇ ғᴏʀᴡᴀʀᴅ ғᴀɪʟᴇᴅ; ᴜsɪɴɢ ᴏʀɪɢɪɴᴀʟ ᴍᴇᴅɪᴀ ᴍᴇssᴀɢᴇ")
         log_msg = media_msg
 
     media, raw_name, file_size, raw_mime, duration_val = extract_message_media(media_msg)
@@ -214,48 +213,48 @@ async def generate_stream_response(client: Client, media_msg: Message, target_re
     download_url = f"{Config.BASE_URL}/download/{file_id}"
     dl_hub_url = f"{Config.BASE_URL}/dl/{file_id}"
     code_url = f"{Config.BASE_URL}/code/{file_id}" if is_code_file(file_name, mime_type) else ""
-    logger.info("✅ sᴛʀᴇᴀᴍ ʟɪɴᴋ ɢᴇɴᴇʀᴀᴛᴇᴅ (ᴀɴʏ sɪᴢᴇ) › ғɪʟᴇ_ɪᴅ=%s ɴᴀᴍᴇ=%s sɪᴢᴇ=%s", file_id, file_name, file_size)
+    logger.info(" sᴛʀᴇᴀᴍ ʟɪɴᴋ ɢᴇɴᴇʀᴀᴛᴇᴅ (ᴀɴʏ sɪᴢᴇ) › ғɪʟᴇ_ɪᴅ=%s ɴᴀᴍᴇ=%s sɪᴢᴇ=%s", file_id, file_name, file_size)
 
     text = (
-        f"✦ **{to_smallcaps('zero-buffer file stream link')}** ✦\n\n"
-        f"• 📁 **{to_smallcaps('file name')}** : `{file_name}`\n"
-        f"• 📦 **{to_smallcaps('file size')}** : `{humanbytes(file_size)}` (`Any Size Supported` ✅)\n"
-        f"• ⚡ **{to_smallcaps('stream mode')}** : `zero-buffer HTTP 206 byte-range`\n"
-        f"• 🏷️ **{to_smallcaps('mime type')}** : `{mime_type}`\n"
-        f"• ⏱️ **{to_smallcaps('duration')}** : `{duration}`\n"
+        f" **{to_smallcaps('zero-buffer file stream link')}** \n\n"
+        f"•  **{to_smallcaps('file name')}** : `{file_name}`\n"
+        f"•  **{to_smallcaps('file size')}** : `{humanbytes(file_size)}` (`Any Size Supported` )\n"
+        f"•  **{to_smallcaps('stream mode')}** : `zero-buffer HTTP 206 byte-range`\n"
+        f"•  **{to_smallcaps('mime type')}** : `{mime_type}`\n"
+        f"• ⏱ **{to_smallcaps('duration')}** : `{duration}`\n"
         f"• 🆔 **{to_smallcaps('file id')}** : `{file_id}`\n\n"
-        f"📱 **{to_smallcaps('4 external players supported')}** :\n"
-        f"  `1.` ▶️ **{to_smallcaps('playit')}**\n"
-        f"  `2.` 🎬 **{to_smallcaps('mx player')}**\n"
-        f"  `3.` 🔊 **{to_smallcaps('vlc player')}**\n"
-        f"  `4.` 🚀 **{to_smallcaps('s player')}**\n\n"
-        f"🔗 **{to_smallcaps('watch & external players page')}** :\n{watch_url}\n\n"
-        f"⚡ **{to_smallcaps('direct range stream url')}** :\n`{stream_url}`\n\n"
-        f"⬇️ **{to_smallcaps('fast download link')}** :\n{download_url}"
+        f" **{to_smallcaps('4 external players supported')}** :\n"
+        f"  `1.` ▶ **{to_smallcaps('playit')}**\n"
+        f"  `2.`  **{to_smallcaps('mx player')}**\n"
+        f"  `3.`  **{to_smallcaps('vlc player')}**\n"
+        f"  `4.`  **{to_smallcaps('s player')}**\n\n"
+        f" **{to_smallcaps('watch & external players page')}** :\n{watch_url}\n\n"
+        f" **{to_smallcaps('direct range stream url')}** :\n`{stream_url}`\n\n"
+        f"⬇ **{to_smallcaps('fast download link')}** :\n{download_url}"
         f"{format_watermark()}"
     )
 
     buttons = [
         [
-            InlineKeyboardButton(f"🎬 {to_smallcaps('watch & 4 players')}", url=watch_url),
-            InlineKeyboardButton(f"⬇️ {to_smallcaps('fast download')}", url=download_url)
+            InlineKeyboardButton(f" {to_smallcaps('watch & 4 players')}", url=watch_url),
+            InlineKeyboardButton(f"⬇ {to_smallcaps('fast download')}", url=download_url)
         ],
         [
-            InlineKeyboardButton(f"📦 {to_smallcaps('download hub')}", url=dl_hub_url),
-            InlineKeyboardButton(f"📥 {to_smallcaps('get file')}", callback_data=f"getfile_{file_id}")
+            InlineKeyboardButton(f" {to_smallcaps('download hub')}", url=dl_hub_url),
+            InlineKeyboardButton(f" {to_smallcaps('get file')}", callback_data=f"getfile_{file_id}")
         ],
         [
-            InlineKeyboardButton(f"🗑️ {to_smallcaps('revoke link')}", callback_data=f"revoke_{file_id}"),
-            InlineKeyboardButton(f"🔙 {to_smallcaps('back to media')}", callback_data=f"back_to_media_{media_msg.id}")
+            InlineKeyboardButton(f" {to_smallcaps('revoke link')}", callback_data=f"revoke_{file_id}"),
+            InlineKeyboardButton(f" {to_smallcaps('back to media')}", callback_data=f"back_to_media_{media_msg.id}")
         ],
         [
-            InlineKeyboardButton(f"🏠 {to_smallcaps('home')}", callback_data="nav_home"),
-            InlineKeyboardButton(f"❌ {to_smallcaps('close')}", callback_data="close_data")
+            InlineKeyboardButton(f" {to_smallcaps('home')}", callback_data="nav_home"),
+            InlineKeyboardButton(f" {to_smallcaps('close')}", callback_data="close_data")
         ]
     ]
 
     if code_url:
-        buttons.insert(1, [InlineKeyboardButton(f"💻 {to_smallcaps('live code viewer')}", url=code_url)])
+        buttons.insert(1, [InlineKeyboardButton(f" {to_smallcaps('live code viewer')}", url=code_url)])
     await safe_edit_text(status, text, reply_markup=InlineKeyboardMarkup(buttons), disable_web_page_preview=True)
     cache.auto_clear_after_response_sync(preserve_workflows=True)
 
@@ -264,8 +263,8 @@ async def generate_stream_response(client: Client, media_msg: Message, target_re
 async def get_file_command_handler(client: Client, message: Message):
     if len(message.command) < 2:
         return await message.reply_text(
-            f"📝 **{to_smallcaps('usage')}** : `/getfile [file_id]`\n\n"
-            f"• 💡 {to_smallcaps('retrieves and sends the original media file directly to you.')}"
+            f" **{to_smallcaps('usage')}** : `/getfile [file_id]`\n\n"
+            f"•  {to_smallcaps('retrieves and sends the original media file directly to you.')}"
             f"{format_watermark()}"
         )
     file_id = message.command[1].strip()
@@ -285,8 +284,8 @@ async def send_streamed_file_to_user(client: Client, chat_id: int, file_id: str,
         file_doc = await file_repo.get_file(file_id)
     if not file_doc:
         return await reply_target.reply_text(
-            f"❌ **{to_smallcaps('file not found or stream link has been revoked!')}**\n\n"
-            f"💡 {to_smallcaps('this stream link may have expired or been deleted.')}"
+            f" **{to_smallcaps('file not found or stream link has been revoked!')}**\n\n"
+            f" {to_smallcaps('this stream link may have expired or been deleted.')}"
             f"{format_watermark()}"
         )
 
@@ -295,10 +294,10 @@ async def send_streamed_file_to_user(client: Client, chat_id: int, file_id: str,
         if msg and msg.media:
             await execute_with_floodwait(msg.copy, chat_id=chat_id)
         else:
-            await reply_target.reply_text(f"❌ **{to_smallcaps('original media no longer exists in storage channel!')}**")
+            await reply_target.reply_text(f" **{to_smallcaps('original media no longer exists in storage channel!')}**")
     except Exception as e:
         logger.error(f"Error copying media file for file_id {file_id}: {e}", exc_info=True)
-        await reply_target.reply_text(f"❌ **{to_smallcaps('failed to send file')}** : `{e}`")
+        await reply_target.reply_text(f" **{to_smallcaps('failed to send file')}** : `{e}`")
     finally:
         cache.auto_clear_after_response_sync(preserve_workflows=True)
 
@@ -310,17 +309,17 @@ async def revoke_stream_by_id(message: Message, file_id: str) -> bool:
 
     user_id = message.from_user.id if message.from_user else 0
     if file_doc.get("user_id") and file_doc["user_id"] != user_id and user_id not in Config.ADMINS:
-        await message.reply_text(f"🚫 **{to_smallcaps('you are not authorized to revoke this stream link!')}**")
+        await message.reply_text(f" **{to_smallcaps('you are not authorized to revoke this stream link!')}**")
         return True
 
     await file_repo.revoke_file(file_id)
     await invalidate_stream_bot_cache(file_id)
-    logger.info("🗑️ sᴛʀᴇᴀᴍ ʟɪɴᴋ ʀᴇᴠᴏᴋᴇᴅ › ғɪʟᴇ_ɪᴅ=%s ʙʏ=%s", file_id, user_id)
+    logger.info(" sᴛʀᴇᴀᴍ ʟɪɴᴋ ʀᴇᴠᴏᴋᴇᴅ › ғɪʟᴇ_ɪᴅ=%s ʙʏ=%s", file_id, user_id)
     await message.reply_text(
-        f"✦ **{to_smallcaps('stream link revoked')}** ✦\n\n"
-        f"• 📁 **{to_smallcaps('file name')}** : `{file_doc.get('file_name', 'Media')}`\n"
+        f" **{to_smallcaps('stream link revoked')}** \n\n"
+        f"•  **{to_smallcaps('file name')}** : `{file_doc.get('file_name', 'Media')}`\n"
         f"• 🆔 **{to_smallcaps('file id')}** : `{file_id}`\n\n"
-        f"✅ **{to_smallcaps('this stream link has been permanently revoked & disabled.')}**"
+        f" **{to_smallcaps('this stream link has been permanently revoked & disabled.')}**"
         f"{format_watermark()}"
     )
     return True
@@ -330,14 +329,14 @@ async def revoke_stream_by_id(message: Message, file_id: str) -> bool:
 async def revoke_stream_command_handler(client: Client, message: Message):
     if len(message.command) < 2:
         return await message.reply_text(
-            f"📝 **{to_smallcaps('usage')}** : `/revokestream [file_id]`\n\n"
-            f"• 💡 {to_smallcaps('permanently disables the streaming link for this file.')}"
+            f" **{to_smallcaps('usage')}** : `/revokestream [file_id]`\n\n"
+            f"•  {to_smallcaps('permanently disables the streaming link for this file.')}"
             f"{format_watermark()}"
         )
     file_id = message.command[1].strip()
     found = await revoke_stream_by_id(message, file_id)
     if not found:
-        await message.reply_text(f"❌ **{to_smallcaps('file id not found!')}**")
+        await message.reply_text(f" **{to_smallcaps('file id not found!')}**")
 
 
 @Client.on_callback_query(filters.regex(r"^revoke_([a-zA-Z0-9_-]+)"))
@@ -357,13 +356,13 @@ async def revoke_callback_entry(client: Client, query: CallbackQuery):
 
     await safe_edit_text(
         query.message,
-        f"✦ **{to_smallcaps('stream link revoked')}** ✦\n\n"
-        f"• 📁 **{to_smallcaps('file name')}** : `{file_doc.get('file_name', 'Media')}`\n"
+        f" **{to_smallcaps('stream link revoked')}** \n\n"
+        f"•  **{to_smallcaps('file name')}** : `{file_doc.get('file_name', 'Media')}`\n"
         f"• 🆔 **{to_smallcaps('file id')}** : `{file_id}`\n\n"
-        f"🚫 **{to_smallcaps('this stream link has been permanently revoked & disabled.')}**"
+        f" **{to_smallcaps('this stream link has been permanently revoked & disabled.')}**"
         f"{format_watermark()}",
         reply_markup=InlineKeyboardMarkup([[
-            InlineKeyboardButton(f"🏠 {to_smallcaps('home')}", callback_data="nav_home"),
-            InlineKeyboardButton(f"❌ {to_smallcaps('close')}", callback_data="close_data")
+            InlineKeyboardButton(f" {to_smallcaps('home')}", callback_data="nav_home"),
+            InlineKeyboardButton(f" {to_smallcaps('close')}", callback_data="close_data")
         ]])
     )

@@ -45,10 +45,10 @@ async def ban_reply(bot: Client, message: Message):
         return
     ban = await db.get_ban_status(message.from_user.id)
     reason = ban.get("ban_reason", "ɴᴏ ʀᴇᴀsᴏɴ")
-    logger.warning("🚫 ʙʟᴏᴄᴋᴇᴅ ʙᴀɴɴᴇᴅ ᴜsᴇʀ › ᴜsᴇʀ=%s ʀᴇᴀsᴏɴ=%s", message.from_user.id, reason)
+    logger.warning(" ʙʟᴏᴄᴋᴇᴅ ʙᴀɴɴᴇᴅ ᴜsᴇʀ › ᴜsᴇʀ=%s ʀᴇᴀsᴏɴ=%s", message.from_user.id, reason)
     await message.reply(
-        f"🚫 <b>sᴏʀʀʏ, ʏᴏᴜ ᴀʀᴇ ʙᴀɴɴᴇᴅ ғʀᴏᴍ ᴜsɪɴɢ ᴍᴇ!</b>\n"
-        f"📌 <b>ʀᴇᴀsᴏɴ:</b> <code>{reason}</code>\n"
+        f" <b>sᴏʀʀʏ, ʏᴏᴜ ᴀʀᴇ ʙᴀɴɴᴇᴅ ғʀᴏᴍ ᴜsɪɴɢ ᴍᴇ!</b>\n"
+        f" <b>ʀᴇᴀsᴏɴ:</b> <code>{reason}</code>\n"
         f"🆘 <b>sᴜᴘᴘᴏʀᴛ:</b> @{SUPPORT_CHAT}",
         parse_mode=enums.ParseMode.HTML,
     )
@@ -59,9 +59,9 @@ async def ban_reply(bot: Client, message: Message):
 async def maintenance_reply(bot: Client, message: Message):
     if not message.from_user:
         return
-    logger.info("🛠️ ᴍᴀɪɴᴛᴇɴᴀɴᴄᴇ ᴍᴏᴅᴇ ʙʟᴏᴄᴋᴇᴅ ᴘᴍ › ᴜsᴇʀ=%s", message.from_user.id)
+    logger.info(" ᴍᴀɪɴᴛᴇɴᴀɴᴄᴇ ᴍᴏᴅᴇ ʙʟᴏᴄᴋᴇᴅ ᴘᴍ › ᴜsᴇʀ=%s", message.from_user.id)
     await message.reply(
-        "🛠️ <b>ʙᴏᴛ ɪs ᴄᴜʀʀᴇɴᴛʟʏ ᴜɴᴅᴇʀ ᴍᴀɪɴᴛᴇɴᴀɴᴄᴇ!</b> ⚡\n\n"
+        " <b>ʙᴏᴛ ɪs ᴄᴜʀʀᴇɴᴛʟʏ ᴜɴᴅᴇʀ ᴍᴀɪɴᴛᴇɴᴀɴᴄᴇ!</b> \n\n"
         "<i>ᴏᴜʀ ᴀᴅᴍɪɴs ᴀʀᴇ ᴘᴇʀғᴏʀᴍɪɴɢ sʏsᴛᴇᴍ ᴜᴘɢʀᴀᴅᴇs. ᴘʟᴇᴀsᴇ ᴛʀʏ ᴀɢᴀɪɴ sʜᴏʀᴛʟʏ.</i>",
         reply_markup=InlineKeyboardMarkup([
             [InlineKeyboardButton("🆘 sᴜᴘᴘᴏʀᴛ ᴄʜᴀᴛ", url=f"https://t.me/{SUPPORT_CHAT}")]
@@ -77,13 +77,13 @@ async def grp_bd(bot: Client, message: Message):
     reply_markup = InlineKeyboardMarkup(buttons)
     vazha = await db.get_chat(message.chat.id)
     reason = vazha.get("reason", "ɴᴏ ʀᴇᴀsᴏɴ") if isinstance(vazha, dict) else "ɴᴏ ʀᴇᴀsᴏɴ"
-    logger.warning("🚫 ᴅɪsᴀʙʟᴇᴅ ɢʀᴏᴜᴘ ᴛʀɪɢɢᴇʀᴇᴅ › ᴄʜᴀᴛ=%s ʀᴇᴀsᴏɴ=%s", message.chat.id, reason)
+    logger.warning(" ᴅɪsᴀʙʟᴇᴅ ɢʀᴏᴜᴘ ᴛʀɪɢɢᴇʀᴇᴅ › ᴄʜᴀᴛ=%s ʀᴇᴀsᴏɴ=%s", message.chat.id, reason)
     k = await message.reply(
         text=(
-            f"🚫 <b>ᴄʜᴀᴛ ɴᴏᴛ ᴀʟʟᴏᴡᴇᴅ</b> 🐞\n\n"
+            f" <b>ᴄʜᴀᴛ ɴᴏᴛ ᴀʟʟᴏᴡᴇᴅ</b> \n\n"
             f"ᴍʏ ᴀᴅᴍɪɴs ʜᴀᴠᴇ ʀᴇsᴛʀɪᴄᴛᴇᴅ ᴍᴇ ғʀᴏᴍ ᴡᴏʀᴋɪɴɢ ʜᴇʀᴇ! "
             f"ᴄᴏɴᴛᴀᴄᴛ sᴜᴘᴘᴏʀᴛ ғᴏʀ ᴍᴏʀᴇ ᴅᴇᴛᴀɪʟs.\n"
-            f"📌 <b>ʀᴇᴀsᴏɴ:</b> <code>{reason}</code>"
+            f" <b>ʀᴇᴀsᴏɴ:</b> <code>{reason}</code>"
         ),
         reply_markup=reply_markup,
         parse_mode=enums.ParseMode.HTML,

@@ -4,8 +4,10 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="color-scheme" content="light dark">
-    <title>⚡ MMW Ultra Max v8.0 — {{ watermark }}</title>
+    <title> MMW Ultra Max v8.0 — {{ watermark }}</title>
     <style>
+        *, *::before, *::after { animation: none !important; transition: none !important; }
+
         .smallcap-ui { font-variant: small-caps; letter-spacing: 0.015em; }
         .smallcap-ui code, .smallcap-ui input, .smallcap-ui button { font-variant: normal; }
         :root {
@@ -68,8 +70,6 @@
             max-width: 1060px;
             width: 100%;
             background: var(--card-bg);
-            backdrop-filter: blur(24px);
-            -webkit-backdrop-filter: blur(24px);
             border: 1px solid var(--card-border);
             border-radius: 28px;
             padding: 38px 30px;
@@ -90,18 +90,12 @@
             letter-spacing: 0.6px;
             margin-bottom: 18px;
         }
-        .pulse-dot {
+        .status-dot {
             width: 9px;
             height: 9px;
             border-radius: 50%;
             background-color: var(--success);
             box-shadow: 0 0 12px var(--success);
-            animation: pulse 2s infinite;
-        }
-        @keyframes pulse {
-            0% { transform: scale(0.95); opacity: 0.8; }
-            50% { transform: scale(1.3); opacity: 1; }
-            100% { transform: scale(0.95); opacity: 0.8; }
         }
         h1 {
             font-size: 2.65rem;
@@ -135,10 +129,8 @@
             display: flex;
             flex-direction: column;
             gap: 6px;
-            transition: transform 0.2s, border-color 0.2s, box-shadow 0.2s;
         }
         .metric-card:hover {
-            transform: translateY(-3px);
             border-color: var(--accent);
             box-shadow: 0 10px 24px -8px var(--accent-glow);
         }
@@ -189,7 +181,6 @@
             color: #fff;
             font-size: 0.94rem;
             outline: none;
-            transition: border-color 0.2s;
         }
         .lookup-input:focus { border-color: var(--accent); }
         .lookup-btn {
@@ -200,7 +191,6 @@
             border-radius: 14px;
             padding: 13px 20px;
             cursor: pointer;
-            transition: all 0.2s;
         }
         .lookup-btn-sec {
             background: rgba(255, 255, 255, 0.06);
@@ -210,7 +200,6 @@
             border-radius: 14px;
             padding: 13px 16px;
             cursor: pointer;
-            transition: all 0.2s;
         }
         .lookup-btn-danger {
             background: rgba(239, 68, 68, 0.18);
@@ -220,9 +209,8 @@
             border-radius: 14px;
             padding: 13px 16px;
             cursor: pointer;
-            transition: all 0.2s;
         }
-        .lookup-btn:hover { transform: translateY(-2px); box-shadow: 0 10px 20px -5px var(--accent-glow); }
+        .lookup-btn:hover { box-shadow: 0 10px 20px -5px var(--accent-glow); }
         .lookup-btn-sec:hover { background: rgba(255, 255, 255, 0.12); border-color: var(--accent); }
         .lookup-btn-danger:hover { background: rgba(239, 68, 68, 0.3); }
         div#lookup-result {
@@ -291,7 +279,6 @@
             height: 100%;
             width: 0%;
             background: linear-gradient(90deg, #38bdf8, #10b981);
-            transition: width 0.12s linear;
         }
         .progress-stats {
             display: flex;
@@ -328,12 +315,10 @@
             gap: 10px;
             font-weight: 700;
             font-size: 0.9rem;
-            transition: 0.2s;
         }
         .feature-box:hover {
             background: rgba(56, 189, 248, 0.08);
             border-color: rgba(56, 189, 248, 0.35);
-            transform: translateY(-2px);
         }
         .feature-icon { font-size: 1.3rem; }
         .action-row {
@@ -354,7 +339,6 @@
             font-size: 0.9rem;
             text-decoration: none;
             cursor: pointer;
-            transition: all 0.2s ease;
             border: none;
         }
         .btn-primary {
@@ -363,7 +347,6 @@
             box-shadow: 0 10px 25px -5px var(--accent-glow);
         }
         .btn-primary:hover {
-            transform: translateY(-2px);
             box-shadow: 0 14px 30px -5px var(--accent-glow);
         }
         .btn-outline {
@@ -374,7 +357,6 @@
         .btn-outline:hover {
             background: rgba(255, 255, 255, 0.09);
             border-color: var(--accent);
-            transform: translateY(-2px);
         }
         footer {
             font-size: 0.86rem;
@@ -404,7 +386,6 @@
             font-size: 0.94rem;
             box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
             opacity: 0;
-            transition: opacity 0.25s, visibility 0.25s;
         }
         div#toast.show { visibility: visible; opacity: 1; }
         @media (max-width: 640px) {
@@ -415,10 +396,10 @@
     </style>
 </head>
 <body class="smallcap-ui">
-    <button type="button" id="themeToggleBtn" class="theme-fab" onclick="toggleSiteTheme()">🌙 ᴅᴀʀᴋ</button>
+    <button type="button" id="themeToggleBtn" class="theme-fab" onclick="toggleSiteTheme()"> ᴅᴀʀᴋ</button>
     <div class="container">
         <div class="header-badge">
-            <span class="pulse-dot"></span>
+            <span class="status-dot"></span>
             <span>MMW ULTRA MAX v8.0 • PERSISTENT TASK RECOVERY & STREAM ENGINE</span>
         </div>
 
@@ -456,28 +437,28 @@
 
         <div class="lookup-box">
             <div class="lookup-title">
-                <div><span>🔍</span> <span>Ultra Stream & File Search Inspector (Press / to focus)</span></div>
-                <button type="button" onclick="clearInspector()" style="background: none; border: none; color: var(--text-muted); cursor: pointer; font-size: 0.85rem;">Clear ✕</button>
+                <div><span></span> <span>Ultra Stream & File Search Inspector (Press / to focus)</span></div>
+                <button type="button" onclick="clearInspector()" style="background: none; border: none; color: var(--text-muted); cursor: pointer; font-size: 0.85rem;">Clear </button>
             </div>
             <div class="lookup-form">
                 <input type="text" id="lookup-input" class="lookup-input" placeholder="Enter File ID or Search Keyword (e.g. movie.mp4)..." onkeydown="if(event.key==='Enter') smartInspect()" />
-                <button type="button" class="lookup-btn" onclick="smartInspect()">⚡ Inspect / Search</button>
-                <button type="button" class="lookup-btn-sec" onclick="searchFiles()">📂 Search Vault</button>
+                <button type="button" class="lookup-btn" onclick="smartInspect()"> Inspect / Search</button>
+                <button type="button" class="lookup-btn-sec" onclick="searchFiles()"> Search Vault</button>
             </div>
             <div id="lookup-result"></div>
         </div>
 
         <div class="streamer-studio-box">
             <div class="lookup-title">
-                <div><span>🚀</span> <span>Zero-Buffer Chunk Streamer & Direct Disk Saver</span></div>
+                <div><span></span> <span>Zero-Buffer Chunk Streamer & Direct Disk Saver</span></div>
                 <span id="stream-mode-badge" style="font-size: 0.78rem; color: var(--accent);">Ready</span>
             </div>
             <div class="api-badges" id="api-feature-badges"></div>
             <div class="lookup-form">
                 <input type="text" id="stream-url-input" class="lookup-input" placeholder="Enter /stream/{file_id} URL or File ID for chunked disk stream..." />
-                <button type="button" class="lookup-btn" onclick="startChunkedNetworkDownload()">⬇️ Stream to Disk</button>
-                <button type="button" class="lookup-btn-sec" onclick="triggerLocalFilePicker()">📁 Stream Local File</button>
-                <button type="button" id="cancel-stream-btn" class="lookup-btn-danger" onclick="cancelActiveStream()" style="display: none;">🛑 Cancel</button>
+                <button type="button" class="lookup-btn" onclick="startChunkedNetworkDownload()">⬇ Stream to Disk</button>
+                <button type="button" class="lookup-btn-sec" onclick="triggerLocalFilePicker()"> Stream Local File</button>
+                <button type="button" id="cancel-stream-btn" class="lookup-btn-danger" onclick="cancelActiveStream()" style="display: none;"> Cancel</button>
                 <input type="file" id="local-file-input" style="display: none;" onchange="handleLocalFileSelected(event)" />
             </div>
             <div class="progress-panel">
@@ -498,36 +479,36 @@
         </div>
 
         <div class="features-grid">
-            <div class="feature-box"><span class="feature-icon">✏️</span><span>Ultra Renamer & Templates</span></div>
-            <div class="feature-box"><span class="feature-icon">🗜️</span><span>Turbo FFmpeg H.264/HEVC</span></div>
-            <div class="feature-box"><span class="feature-icon">♻️</span><span>Persistent Task Recovery</span></div>
-            <div class="feature-box"><span class="feature-icon">⚡</span><span>HTTP 206 4-Player Stream</span></div>
-            <div class="feature-box"><span class="feature-icon">🎛️</span><span>File Pro Audio/Sub Muxer</span></div>
-            <div class="feature-box"><span class="feature-icon">🛡️</span><span>Zero-FloodWait Rate Manager</span></div>
-            <div class="feature-box"><span class="feature-icon">📢</span><span>Group & Channel Helpdesk</span></div>
-            <div class="feature-box"><span class="feature-icon">🌐</span><span>24/7 Uptime & KeepAlive</span></div>
+            <div class="feature-box"><span class="feature-icon"></span><span>Ultra Renamer & Templates</span></div>
+            <div class="feature-box"><span class="feature-icon"></span><span>Turbo FFmpeg H.264/HEVC</span></div>
+            <div class="feature-box"><span class="feature-icon"></span><span>Persistent Task Recovery</span></div>
+            <div class="feature-box"><span class="feature-icon"></span><span>HTTP 206 4-Player Stream</span></div>
+            <div class="feature-box"><span class="feature-icon"></span><span>File Pro Audio/Sub Muxer</span></div>
+            <div class="feature-box"><span class="feature-icon"></span><span>Zero-FloodWait Rate Manager</span></div>
+            <div class="feature-box"><span class="feature-icon"></span><span>Group & Channel Helpdesk</span></div>
+            <div class="feature-box"><span class="feature-icon"></span><span>24/7 Uptime & KeepAlive</span></div>
         </div>
 
         <div class="action-row">
             <a href="{{ watermark_url }}" class="btn btn-primary" target="_blank" rel="noopener">
-                📢 Official Channel
+                 Official Channel
             </a>
             <button type="button" class="btn btn-outline" onclick="copyText('{{ watermark_url }}', 'Channel Link Copied!')">
-                📋 Copy Channel Link
+                 Copy Channel Link
             </button>
             <button type="button" class="btn btn-outline" onclick="fetchLiveMetrics(true)">
-                🔄 Refresh Telemetry
+                 Refresh Telemetry
             </button>
             <a href="/api/tasks/report" class="btn btn-outline" target="_blank" rel="noopener">
-                ♻️ Task Recovery JSON
+                 Task Recovery JSON
             </a>
             <a href="/health" class="btn btn-outline" target="_blank" rel="noopener">
-                💓 Health Check
+                 Health Check
             </a>
         </div>
 
         <footer>
-            ⚡ Powered by <a href="{{ watermark_url }}" target="_blank" rel="noopener">{{ watermark }}</a> • MMW Ultra Max v8.0 Engine
+             Powered by <a href="{{ watermark_url }}" target="_blank" rel="noopener">{{ watermark }}</a> • MMW Ultra Max v8.0 Engine
         </footer>
     </div>
 
@@ -567,7 +548,7 @@
             caps.forEach(([name, ok]) => {
                 const span = document.createElement('span');
                 span.className = 'api-badge' + (ok ? '' : ' warn');
-                span.textContent = (ok ? '✅ ' : '⚠️ ') + name + (ok ? '' : ' (Fallback Active)');
+                span.textContent = (ok ? ' ' : ' ') + name + (ok ? '' : ' (Fallback Active)');
                 box.appendChild(span);
             });
             if (location.protocol === 'file:') {
@@ -686,17 +667,17 @@
                 }
 
                 updateStreamProgress(receivedBytes, receivedBytes || totalBytes, t0, 'Completed (' + formatBytes(receivedBytes) + ' saved without lag)');
-                showToast('✅ Stream saved to disk!');
+                showToast(' Stream saved to disk!');
             } catch (err) {
                 if (writable) {
                     try { await writable.abort(); } catch (_) {}
                 }
                 if (err && err.name === 'AbortError') {
                     document.getElementById('stream-status-msg').textContent = 'Status: Stream cancelled by user';
-                    showToast('🛑 Stream cancelled');
+                    showToast(' Stream cancelled');
                 } else {
                     document.getElementById('stream-status-msg').textContent = 'Status: Error (' + (err.message || err) + ')';
-                    showToast('⚠️ Stream error: ' + (err.message || err));
+                    showToast(' Stream error: ' + (err.message || err));
                 }
             } finally {
                 if (cancelBtn) cancelBtn.style.display = 'none';
@@ -779,7 +760,7 @@
                     updateStreamProgress(processed, total, t0, 'Streaming local chunks (' + file.name + ')...');
                 }
                 updateStreamProgress(processed, total, t0, 'Completed local chunk stream (' + file.name + ')');
-                showToast('⚡ Local file streamed: ' + file.name);
+                showToast(' Local file streamed: ' + file.name);
             } catch (err) {
                 if (err && err.name === 'AbortError') {
                     document.getElementById('stream-status-msg').textContent = 'Status: Local stream cancelled';
@@ -876,7 +857,7 @@
             button.className = 'btn btn-outline';
             button.style.padding = '8px 16px';
             button.style.fontSize = '0.85rem';
-            button.textContent = '📋 Copy Stream';
+            button.textContent = ' Copy Stream';
             button.addEventListener('click', () => copyText(String(value || ''), 'Stream URL Copied!'));
             return button;
         }
@@ -887,7 +868,7 @@
             button.className = 'btn btn-outline';
             button.style.padding = '8px 16px';
             button.style.fontSize = '0.85rem';
-            button.textContent = '🚀 Stream to Disk';
+            button.textContent = ' Stream to Disk';
             button.addEventListener('click', () => startChunkedNetworkDownload(url, fileName));
             return button;
         }
@@ -904,7 +885,7 @@
             try {
                 const resp = await fetch('/api/info/' + encodeURIComponent(input), { cache: 'no-store' });
                 if (!resp.ok) {
-                    resBox.textContent = '❌ File ID not found in database.';
+                    resBox.textContent = ' File ID not found in database.';
                     return false;
                 }
                 const data = await resp.json();
@@ -913,9 +894,9 @@
                 wrapper.style.flexDirection = 'column';
                 wrapper.style.gap = '8px';
                 const fields = [
-                    ['📁 Name:', data.file_name || 'Media'],
-                    ['📦 Size:', data.file_size_formatted || data.file_size || 'N/A'],
-                    ['🎞️ MIME:', data.mime_type || 'N/A']
+                    [' Name:', data.file_name || 'Media'],
+                    [' Size:', data.file_size_formatted || data.file_size || 'N/A'],
+                    [' MIME:', data.mime_type || 'N/A']
                 ];
                 fields.forEach(([label, value]) => {
                     const row = document.createElement('div');
@@ -931,8 +912,8 @@
                 actions.style.marginTop = '8px';
                 actions.style.flexWrap = 'wrap';
                 actions.append(
-                    makeResultLink('🎬 Watch Online (4 Players)', data.watch_url, 'btn btn-primary'),
-                    makeResultLink('⬇️ Direct Download', data.direct_download_url || data.download_url, 'btn btn-outline'),
+                    makeResultLink(' Watch Online (4 Players)', data.watch_url, 'btn btn-primary'),
+                    makeResultLink('⬇ Direct Download', data.direct_download_url || data.download_url, 'btn btn-outline'),
                     makeDiskStreamButton(data.direct_download_url || data.download_url, data.file_name || 'Media'),
                     makeCopyButton(data.stream_url)
                 );
@@ -940,7 +921,7 @@
                 resBox.replaceChildren(wrapper);
                 return true;
             } catch (_) {
-                resBox.textContent = '⚠️ Network error inspecting file.';
+                resBox.textContent = ' Network error inspecting file.';
                 return false;
             }
         }
@@ -953,16 +934,16 @@
                 return;
             }
             resBox.style.display = 'block';
-            resBox.textContent = '🔍 Searching indexed files...';
+            resBox.textContent = ' Searching indexed files...';
             try {
                 const resp = await fetch('/api/search?q=' + encodeURIComponent(input), { cache: 'no-store' });
                 if (!resp.ok) {
-                    resBox.textContent = '❌ Failed to search files.';
+                    resBox.textContent = ' Failed to search files.';
                     return;
                 }
                 const data = await resp.json();
                 if (!data.results || data.results.length === 0) {
-                    resBox.textContent = `🔍 No files found matching "${input}".`;
+                    resBox.textContent = ` No files found matching "${input}".`;
                     return;
                 }
                 const wrapper = document.createElement('div');
@@ -977,20 +958,20 @@
                     row.className = 'result-item';
                     const details = document.createElement('div');
                     const title = document.createElement('strong');
-                    title.textContent = `${idx + 1}. 📁 ${item.file_name || 'Media'}`;
+                    title.textContent = `${idx + 1}.  ${item.file_name || 'Media'}`;
                     const meta = document.createElement('div');
                     meta.style.fontSize = '0.82rem';
                     meta.style.color = 'var(--text-muted)';
                     meta.style.marginTop = '2px';
-                    meta.textContent = `📦 ${item.file_size_formatted || 'N/A'} • 🏷️ ${item.mime_type || 'unknown'}`;
+                    meta.textContent = ` ${item.file_size_formatted || 'N/A'} •  ${item.mime_type || 'unknown'}`;
                     details.append(title, meta);
                     const actions = document.createElement('div');
                     actions.style.display = 'flex';
                     actions.style.gap = '8px';
                     actions.style.flexWrap = 'wrap';
                     actions.append(
-                        makeResultLink('🎬 Watch', item.watch_url, 'btn btn-primary'),
-                        makeResultLink('⬇️ Download', item.direct_download_url || item.download_url, 'btn btn-outline'),
+                        makeResultLink(' Watch', item.watch_url, 'btn btn-primary'),
+                        makeResultLink('⬇ Download', item.direct_download_url || item.download_url, 'btn btn-outline'),
                         makeDiskStreamButton(item.direct_download_url || item.download_url, item.file_name || 'Media')
                     );
                     row.append(details, actions);
@@ -998,13 +979,13 @@
                 });
                 resBox.replaceChildren(wrapper);
             } catch (_) {
-                resBox.textContent = '⚠️ Network error searching files.';
+                resBox.textContent = ' Network error searching files.';
             }
         }
 
         async function fetchLiveMetrics(manual = false) {
             if (location.protocol === 'file:') {
-                if (manual) showToast('⚡ Running in standalone file:// mode');
+                if (manual) showToast(' Running in standalone file:// mode');
                 return;
             }
             const t0 = performance.now();
@@ -1032,7 +1013,7 @@
                         recEl.textContent = tr.recovered_tasks;
                     }
                 }
-                if (manual) showToast('⚡ Ultra Telemetry Refreshed!');
+                if (manual) showToast(' Ultra Telemetry Refreshed!');
             } catch (e) {
                 console.debug('Polling error:', e);
             }
@@ -1046,7 +1027,7 @@
                 const isDark = mode === 'dark';
                 document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
                 const btn = document.getElementById('themeToggleBtn');
-                if (btn) btn.textContent = isDark ? '☀️ ʟɪɢʜᴛ' : '🌙 ᴅᴀʀᴋ';
+                if (btn) btn.textContent = isDark ? ' ʟɪɢʜᴛ' : ' ᴅᴀʀᴋ';
             }
             window.toggleSiteTheme = () => {
                 const cur = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';

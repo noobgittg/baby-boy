@@ -80,24 +80,24 @@ _IN_FLIGHT_IDEMPOTENCY: Dict[str, str] = {}
 async def ffmpeg_status_cmd(client: Client, message: Message):
     """Display active FFmpeg & FFprobe binary status, version, codecs, and task recovery engine state."""
     st = await get_ffmpeg_status()
-    badge = "🟢 ʀᴇᴀᴅʏ" if st.get("ok") else "🔴 ɴᴏᴛ ғᴏᴜɴᴅ"
+    badge = " ʀᴇᴀᴅʏ" if st.get("ok") else " ɴᴏᴛ ғᴏᴜɴᴅ"
     rep = task_manager.get_recovery_report()
     await safe_reply_text(
         message,
-        f"✦ **{to_smallcaps('ffmpeg & media encoder status')}** ✦ 🗜️\n\n"
-        f"• 🔋 **{to_smallcaps('status')}** : `{badge}`\n"
-        f"• 🛠️ **{to_smallcaps('ffmpeg binary')}** : `{st.get('ffmpeg_bin', 'ffmpeg')}`\n"
-        f"• 🔍 **{to_smallcaps('ffprobe binary')}** : `{st.get('ffprobe_bin', 'ffprobe')}`\n"
-        f"• 📦 **{to_smallcaps('version')}** : `{st.get('version', 'Unknown')}`\n"
-        f"• 🎞️ **{to_smallcaps('video codecs')}** : `libx264 (H.264) • {'libx265 (H.265/HEVC) • ' if st.get('has_h265') else ''}yuv420p • +faststart`\n"
-        f"• 🎵 **{to_smallcaps('audio codecs')}** : `AAC • libmp3lame (MP3)`\n"
-        f"• ♻️ **{to_smallcaps('task recovery')}** : `Active (Completed: {rep['completed_tasks']} • Recovered: {rep['recovered_tasks']})`\n\n"
-        f"💡 {to_smallcaps('use /compress on any video/audio or /autocompress to toggle automatic compression!')}"
+        f" **{to_smallcaps('ffmpeg & media encoder status')}**  \n\n"
+        f"•  **{to_smallcaps('status')}** : `{badge}`\n"
+        f"•  **{to_smallcaps('ffmpeg binary')}** : `{st.get('ffmpeg_bin', 'ffmpeg')}`\n"
+        f"•  **{to_smallcaps('ffprobe binary')}** : `{st.get('ffprobe_bin', 'ffprobe')}`\n"
+        f"•  **{to_smallcaps('version')}** : `{st.get('version', 'Unknown')}`\n"
+        f"•  **{to_smallcaps('video codecs')}** : `libx264 (H.264) • {'libx265 (H.265/HEVC) • ' if st.get('has_h265') else ''}yuv420p • +faststart`\n"
+        f"•  **{to_smallcaps('audio codecs')}** : `AAC • libmp3lame (MP3)`\n"
+        f"•  **{to_smallcaps('task recovery')}** : `Active (Completed: {rep['completed_tasks']} • Recovered: {rep['recovered_tasks']})`\n\n"
+        f" {to_smallcaps('use /compress on any video/audio or /autocompress to toggle automatic compression!')}"
         f"{format_watermark()}",
         reply_markup=InlineKeyboardMarkup([[
-            InlineKeyboardButton(f"♻️ {to_smallcaps('recovery report')}", callback_data="task_rec#report"),
-            InlineKeyboardButton(f"🏠 {to_smallcaps('home')}", callback_data="nav_home"),
-            InlineKeyboardButton(f"❌ {to_smallcaps('close')}", callback_data="close_data")
+            InlineKeyboardButton(f" {to_smallcaps('recovery report')}", callback_data="task_rec#report"),
+            InlineKeyboardButton(f" {to_smallcaps('home')}", callback_data="nav_home"),
+            InlineKeyboardButton(f" {to_smallcaps('close')}", callback_data="close_data")
         ]])
     )
 
@@ -105,17 +105,17 @@ async def ffmpeg_status_cmd(client: Client, message: Message):
 def _build_recovery_keyboard() -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup([
         [
-            InlineKeyboardButton(f"♻️ {to_smallcaps('resume all (auto)')}", callback_data="task_rec#run"),
-            InlineKeyboardButton(f"🔄 {to_smallcaps('refresh')}", callback_data="task_rec#report"),
+            InlineKeyboardButton(f" {to_smallcaps('resume all (auto)')}", callback_data="task_rec#run"),
+            InlineKeyboardButton(f" {to_smallcaps('refresh')}", callback_data="task_rec#report"),
         ],
         [
-            InlineKeyboardButton(f"📥 {to_smallcaps('finish downloads')}", callback_data="task_rec#dl"),
-            InlineKeyboardButton(f"⚡ {to_smallcaps('finish compress/rename')}", callback_data="task_rec#proc"),
+            InlineKeyboardButton(f" {to_smallcaps('finish downloads')}", callback_data="task_rec#dl"),
+            InlineKeyboardButton(f" {to_smallcaps('finish compress/rename')}", callback_data="task_rec#proc"),
         ],
         [
-            InlineKeyboardButton(f"📋 {to_smallcaps('task queue')}", callback_data="tasks_ui#page_0"),
-            InlineKeyboardButton(f"🏠 {to_smallcaps('home')}", callback_data="nav_home"),
-            InlineKeyboardButton(f"❌ {to_smallcaps('close')}", callback_data="close_data"),
+            InlineKeyboardButton(f" {to_smallcaps('task queue')}", callback_data="tasks_ui#page_0"),
+            InlineKeyboardButton(f" {to_smallcaps('home')}", callback_data="nav_home"),
+            InlineKeyboardButton(f" {to_smallcaps('close')}", callback_data="close_data"),
         ],
     ])
 
@@ -127,9 +127,9 @@ async def task_recovery_report_cmd(client: Client, message: Message):
     if cmd == "recover":
         status = await safe_reply_text(
             message,
-            f"♻️ **{to_smallcaps('stage-aware recovery launched in background...')}**\n"
-            f"• 📥 {to_smallcaps('download tasks finish download then auto-proceed to compress/rename')}\n"
-            f"• ⚡ {to_smallcaps('compress/rename tasks resume from checkpoint & return final file')}",
+            f" **{to_smallcaps('stage-aware recovery launched in background...')}**\n"
+            f"•  {to_smallcaps('download tasks finish download then auto-proceed to compress/rename')}\n"
+            f"•  {to_smallcaps('compress/rename tasks resume from checkpoint & return final file')}",
             reply_markup=_build_recovery_keyboard(),
         )
 
@@ -162,12 +162,12 @@ async def task_recovery_callback(client: Client, query: CallbackQuery):
             if act == "run"
             else ("completing pending downloads then auto-processing..." if act == "dl" else "completing in-progress compress/rename tasks...")
         )
-        await query.answer(f"♻️ {to_smallcaps(label)}")
+        await query.answer(f" {to_smallcaps(label)}")
         await safe_edit_text(
             query.message,
-            f"♻️ **{to_smallcaps(label)}**\n\n"
-            f"• 🛡️ {to_smallcaps('zero-restart mode: completed stages are preserved automatically')}\n"
-            f"• ⚡ {to_smallcaps('running asynchronously in background without blocking other users')}",
+            f" **{to_smallcaps(label)}**\n\n"
+            f"•  {to_smallcaps('zero-restart mode: completed stages are preserved automatically')}\n"
+            f"•  {to_smallcaps('running asynchronously in background without blocking other users')}",
             reply_markup=_build_recovery_keyboard(),
         )
 
@@ -186,7 +186,7 @@ async def task_recovery_callback(client: Client, query: CallbackQuery):
         spawn_mega_task(_bg_recover_cb(), name=f"recover-cb-{act}-{query.id}")
         return
 
-    await query.answer("📊 ᴛᴀsᴋ ᴇxᴇᴄᴜᴛɪᴏɴ ʀᴇᴘᴏʀᴛ")
+    await query.answer(" ᴛᴀsᴋ ᴇxᴇᴄᴜᴛɪᴏɴ ʀᴇᴘᴏʀᴛ")
     report = await generate_task_execution_report()
     await safe_edit_text(
         query.message,
@@ -204,18 +204,18 @@ async def toggle_autocompress_cmd(client: Client, message: Message):
         arg = message.command[1].strip().lower()
         new_state = arg in ("on", "true", "1", "yes", "enable")
     await user_repo.update_user(user_id, {"auto_compress": new_state})
-    state_txt = "🟢 ᴇɴᴀʙʟᴇᴅ" if new_state else "⚪ ᴅɪsᴀʙʟᴇᴅ"
+    state_txt = " ᴇɴᴀʙʟᴇᴅ" if new_state else " ᴅɪsᴀʙʟᴇᴅ"
     await safe_reply_text(
         message,
-        f"✦ **{to_smallcaps('auto-compressor mode (ffmpeg)')}** ✦\n\n"
-        f"• 🗜️ **{to_smallcaps('status')}** : `{state_txt}`\n"
-        f"• ⚙️ **{to_smallcaps('default preset')}** : `720p HD (Superfast CRF 28)`\n"
-        f"• 📦 **{to_smallcaps('> 2gb files')}** : `{to_smallcaps('auto-prompts for compress or file stream')}`\n\n"
-        f"💡 {to_smallcaps('when enabled, incoming videos <= 2gb are automatically compressed with H.264 + custom thumbnail, caption & 4-player stream links!')}"
+        f" **{to_smallcaps('auto-compressor mode (ffmpeg)')}** \n\n"
+        f"•  **{to_smallcaps('status')}** : `{state_txt}`\n"
+        f"•  **{to_smallcaps('default preset')}** : `720p HD (Superfast CRF 28)`\n"
+        f"•  **{to_smallcaps('> 2gb files')}** : `{to_smallcaps('auto-prompts for compress or file stream')}`\n\n"
+        f" {to_smallcaps('when enabled, incoming videos <= 2gb are automatically compressed with H.264 + custom thumbnail, caption & 4-player stream links!')}"
         f"{format_watermark()}",
         reply_markup=InlineKeyboardMarkup([[
-            InlineKeyboardButton(f"⚙️ {to_smallcaps('settings')}", callback_data="nav_settings"),
-            InlineKeyboardButton(f"🏠 {to_smallcaps('home')}", callback_data="nav_home")
+            InlineKeyboardButton(f" {to_smallcaps('settings')}", callback_data="nav_settings"),
+            InlineKeyboardButton(f" {to_smallcaps('home')}", callback_data="nav_home")
         ]])
     )
 
@@ -229,7 +229,7 @@ async def run_auto_compress_workflow(client: Client, media_msg: Message, user_id
         preset_raw = "turbo"
     status = await safe_reply_text(
         media_msg,
-        f"🗜️ **{to_smallcaps(f'auto-compressing media with ffmpeg ({scale_h}p {preset_raw})...')}**",
+        f" **{to_smallcaps(f'auto-compressing media with ffmpeg ({scale_h}p {preset_raw})...')}**",
         quote=True
     )
     return await perform_compression_job(
@@ -355,7 +355,7 @@ async def compress_command_handler(client: Client, message: Message):
     if not target or extract_message_media(target)[0] is None:
         return await safe_reply_text(
             message,
-            f"⚠️ **{to_smallcaps('please reply to a video or audio file to compress with ffmpeg.')}**\n\n"
+            f" **{to_smallcaps('please reply to a video or audio file to compress with ffmpeg.')}**\n\n"
             f"• **{to_smallcaps('usage 1')}** : {to_smallcaps('reply with')} `/compress` {to_smallcaps('or')} `/customcompress`\n"
             f"• **{to_smallcaps('usage 2')}** : {to_smallcaps('reply with')} `/compress 450MB 480p` {to_smallcaps('or')} `/compress 700MB`"
             f"{format_watermark()}"
@@ -408,7 +408,7 @@ async def compress_menu_callback(client: Client, query: CallbackQuery):
     original_msg = await client.get_messages(query.message.chat.id, msg_id)
     if not original_msg or not original_msg.media:
         return await query.answer(to_smallcaps("media not found!"), show_alert=True)
-    await query.answer("🗜️ ғғᴍᴘᴇɢ ᴄᴏᴍᴘʀssᴏʀ")
+    await query.answer(" ғғᴍᴘᴇɢ ᴄᴏᴍᴘʀssᴏʀ")
     await show_compression_menu(original_msg, query.message, is_callback=True)
 
 
@@ -430,79 +430,79 @@ async def show_compression_menu(media_msg: Message, target_msg: Message, is_call
     if is_code:
         code_lang = detect_code_language(raw_file_name, mime_t).upper()
         btn.append([
-            InlineKeyboardButton(f"⚡ ᴍɪɴɪғʏ & ᴏᴘᴛɪᴍɪᴢᴇ {code_lang} ᴄᴏᴅᴇ", callback_data=f"do_comp_{msg_id}_0_0_codeopt"),
+            InlineKeyboardButton(f" ᴍɪɴɪғʏ & ᴏᴘᴛɪᴍɪᴢᴇ {code_lang} ᴄᴏᴅᴇ", callback_data=f"do_comp_{msg_id}_0_0_codeopt"),
         ])
         btn.append([
-            InlineKeyboardButton("🗜️ ᴄᴏᴍᴘʀᴇss ᴛᴏ .ᴢɪᴘ ᴀʀᴄʜɪᴠᴇ (ʟ9)", callback_data=f"do_comp_{msg_id}_0_0_zip"),
-            InlineKeyboardButton("💻 ᴄᴏᴅᴇ ᴘʀᴏ sᴛᴜᴅɪᴏ", callback_data=f"codepro_menu_{msg_id}"),
+            InlineKeyboardButton(" ᴄᴏᴍᴘʀᴇss ᴛᴏ .ᴢɪᴘ ᴀʀᴄʜɪᴠᴇ (ʟ9)", callback_data=f"do_comp_{msg_id}_0_0_zip"),
+            InlineKeyboardButton(" ᴄᴏᴅᴇ ᴘʀᴏ sᴛᴜᴅɪᴏ", callback_data=f"codepro_menu_{msg_id}"),
         ])
     elif not is_vid_or_aud:
         btn.append([
-            InlineKeyboardButton("🗜️ ᴄᴏᴍᴘʀᴇss ғɪʟᴇ ᴛᴏ .ᴢɪᴘ (ғᴀsᴛ ʟ9)", callback_data=f"do_comp_{msg_id}_0_0_zip"),
+            InlineKeyboardButton(" ᴄᴏᴍᴘʀᴇss ғɪʟᴇ ᴛᴏ .ᴢɪᴘ (ғᴀsᴛ ʟ9)", callback_data=f"do_comp_{msg_id}_0_0_zip"),
         ])
 
     btn.append([
-        InlineKeyboardButton("🎛️ ᴄᴜsᴛᴏᴍ ᴄᴏᴍᴘʀᴇss (sɪᴢᴇ & ǫᴜᴀʟɪᴛʏ ⚡ 5-10ᴍ)", callback_data=f"custcomp_open_{msg_id}"),
+        InlineKeyboardButton(" ᴄᴜsᴛᴏᴍ ᴄᴏᴍᴘʀᴇss (sɪᴢᴇ & ǫᴜᴀʟɪᴛʏ  5-10ᴍ)", callback_data=f"custcomp_open_{msg_id}"),
     ])
     if is_oversized:
         btn.append([
-            InlineKeyboardButton("🎯 ᴀᴜᴛᴏ-ғɪᴛ < 2ɢʙ (1.85 ɢʙ ғғᴍᴘᴇɢ)", callback_data=f"do_comptarget_{msg_id}_1850"),
+            InlineKeyboardButton(" ᴀᴜᴛᴏ-ғɪᴛ < 2ɢʙ (1.85 ɢʙ ғғᴍᴘᴇɢ)", callback_data=f"do_comptarget_{msg_id}_1850"),
         ])
 
     btn.extend([
         [
-            InlineKeyboardButton("⚡ 5-ᴍɪɴ ᴛᴜʀʙᴏ ᴄᴏᴍᴘʀᴇss (ғᴀsᴛᴇsᴛ)", callback_data=f"do_comp_{msg_id}_480_30_hyper"),
+            InlineKeyboardButton(" 5-ᴍɪɴ ᴛᴜʀʙᴏ ᴄᴏᴍᴘʀᴇss (ғᴀsᴛᴇsᴛ)", callback_data=f"do_comp_{msg_id}_480_30_hyper"),
         ],
         [
-            InlineKeyboardButton("⚡ ғᴀsᴛ (720ᴘ ʜᴅ)", callback_data=f"do_comp_{msg_id}_720_28_superfast"),
-            InlineKeyboardButton("🚀 480ᴘ sᴅ (ᴜʟᴛʀᴀ ғᴀsᴛ)", callback_data=f"do_comp_{msg_id}_480_30_ultrafast")
+            InlineKeyboardButton(" ғᴀsᴛ (720ᴘ ʜᴅ)", callback_data=f"do_comp_{msg_id}_720_28_superfast"),
+            InlineKeyboardButton(" 480ᴘ sᴅ (ᴜʟᴛʀᴀ ғᴀsᴛ)", callback_data=f"do_comp_{msg_id}_480_30_ultrafast")
         ],
         [
-            InlineKeyboardButton("📦 sᴍᴀʟʟ sɪᴢᴇ (360ᴘ)", callback_data=f"do_comp_{msg_id}_360_32_hyper"),
-            InlineKeyboardButton("🎚️ 1080ᴘ (ғᴜʟʟ ʜᴅ)", callback_data=f"do_comp_{msg_id}_1080_24_veryfast")
+            InlineKeyboardButton(" sᴍᴀʟʟ sɪᴢᴇ (360ᴘ)", callback_data=f"do_comp_{msg_id}_360_32_hyper"),
+            InlineKeyboardButton(" 1080ᴘ (ғᴜʟʟ ʜᴅ)", callback_data=f"do_comp_{msg_id}_1080_24_veryfast")
         ],
         [
-            InlineKeyboardButton("⚖️ ʙᴀʟᴀɴᴄᴇᴅ (ᴄʀғ 24)", callback_data=f"do_comp_{msg_id}_0_24_fast"),
-            InlineKeyboardButton("💎 ʜɪɢʜ ǫᴜᴀʟɪᴛʏ (ᴄʀғ 20)", callback_data=f"do_comp_{msg_id}_0_20_fast")
+            InlineKeyboardButton(" ʙᴀʟᴀɴᴄᴇᴅ (ᴄʀғ 24)", callback_data=f"do_comp_{msg_id}_0_24_fast"),
+            InlineKeyboardButton(" ʜɪɢʜ ǫᴜᴀʟɪᴛʏ (ᴄʀғ 20)", callback_data=f"do_comp_{msg_id}_0_20_fast")
         ],
         [
-            InlineKeyboardButton("🧬 ʜ.265 ʜᴇᴠᴄ (720ᴘ)", callback_data=f"do_comp_{msg_id}_720_28_hevc"),
-            InlineKeyboardButton("🔄 ғᴀsᴛ ʀᴇᴍᴜx (ᴍᴘ4)", callback_data=f"do_comp_{msg_id}_0_0_remux")
+            InlineKeyboardButton(" ʜ.265 ʜᴇᴠᴄ (720ᴘ)", callback_data=f"do_comp_{msg_id}_720_28_hevc"),
+            InlineKeyboardButton(" ғᴀsᴛ ʀᴇᴍᴜx (ᴍᴘ4)", callback_data=f"do_comp_{msg_id}_0_0_remux")
         ],
         [
-            InlineKeyboardButton("🎯 ᴛᴀʀɢᴇᴛ: 700 ᴍʙ", callback_data=f"do_comptarget_{msg_id}_700"),
-            InlineKeyboardButton("🎯 ᴛᴀʀɢᴇᴛ: 350 ᴍʙ", callback_data=f"do_comptarget_{msg_id}_350")
+            InlineKeyboardButton(" ᴛᴀʀɢᴇᴛ: 700 ᴍʙ", callback_data=f"do_comptarget_{msg_id}_700"),
+            InlineKeyboardButton(" ᴛᴀʀɢᴇᴛ: 350 ᴍʙ", callback_data=f"do_comptarget_{msg_id}_350")
         ]
     ])
 
     t_mb = custom_target_mb or await cache.get(f"comp_target_{target_msg.chat.id}_{msg_id}")
     if t_mb and int(t_mb) not in (1850, 700, 350):
         btn.append([
-            InlineKeyboardButton(f"🎯 ᴄᴜsᴛᴏᴍ ᴛᴀʀɢᴇᴛ: {int(t_mb)} ᴍʙ", callback_data=f"do_comptarget_{msg_id}_{int(t_mb)}")
+            InlineKeyboardButton(f" ᴄᴜsᴛᴏᴍ ᴛᴀʀɢᴇᴛ: {int(t_mb)} ᴍʙ", callback_data=f"do_comptarget_{msg_id}_{int(t_mb)}")
         ])
 
     btn.append([
-        InlineKeyboardButton(f"⚡ {to_smallcaps('file stream link')}", callback_data=f"stream_{msg_id}"),
-        InlineKeyboardButton(f"🔙 {to_smallcaps('back')}", callback_data=f"back_to_media_{msg_id}"),
+        InlineKeyboardButton(f" {to_smallcaps('file stream link')}", callback_data=f"stream_{msg_id}"),
+        InlineKeyboardButton(f" {to_smallcaps('back')}", callback_data=f"back_to_media_{msg_id}"),
     ])
     btn.append([
-        InlineKeyboardButton(f"🏠 {to_smallcaps('home')}", callback_data="nav_home"),
-        InlineKeyboardButton(f"❌ {to_smallcaps('close')}", callback_data="close_data")
+        InlineKeyboardButton(f" {to_smallcaps('home')}", callback_data="nav_home"),
+        InlineKeyboardButton(f" {to_smallcaps('close')}", callback_data="close_data")
     ])
 
     oversize_note = (
-        f"\n⚠️ **{to_smallcaps('oversized file (> 2gb) detected')}** : "
+        f"\n **{to_smallcaps('oversized file (> 2gb) detected')}** : "
         f"{to_smallcaps('use custom compress or auto-fit below to compress any 3gb+ movie in 5–10 mins!')}\n"
         if is_oversized else ""
     )
 
     text = (
-        f"✦ **{to_smallcaps('ffmpeg pro video & audio compressor')}** ✦ 🗜️\n\n"
-        f"• 📁 **{to_smallcaps('file name')}** : `{file_name}`\n"
-        f"• 📦 **{to_smallcaps('current size')}** : `{file_size}`\n"
-        f"• ⏱️ **{to_smallcaps('duration')}** : `{dur_str}`\n"
+        f" **{to_smallcaps('ffmpeg pro video & audio compressor')}**  \n\n"
+        f"•  **{to_smallcaps('file name')}** : `{file_name}`\n"
+        f"•  **{to_smallcaps('current size')}** : `{file_size}`\n"
+        f"• ⏱ **{to_smallcaps('duration')}** : `{dur_str}`\n"
         f"{oversize_note}\n"
-        f"💡 **{to_smallcaps('tap custom compress (5-10m) to choose your exact size & quality, or pick a preset:')}**"
+        f" **{to_smallcaps('tap custom compress (5-10m) to choose your exact size & quality, or pick a preset:')}**"
         f"{format_watermark()}"
     )
     if is_callback:
@@ -549,29 +549,29 @@ async def show_custom_compress_menu(
 
     res_label = f"{scale_h}p" if scale_h > 0 else "Auto Smart"
     speed_labels = {
-        "hyper": "⚡ 5–10 Min Hyper Turbo (15x–25x)",
-        "turbo": "🚀 10–15 Min Fast Turbo (10x–15x)",
-        "superfast": "💎 15–20 Min HD Quality (8x–12x)",
+        "hyper": " 5–10 Min Hyper Turbo (15x–25x)",
+        "turbo": " 10–15 Min Fast Turbo (10x–15x)",
+        "superfast": " 15–20 Min HD Quality (8x–12x)",
     }
     speed_short = {
-        "hyper": "⚡ 5-10m",
-        "turbo": "🚀 10-15m",
-        "superfast": "💎 15-20m",
-    }.get(speed, "⚡ 5-10m")
+        "hyper": " 5-10m",
+        "turbo": " 10-15m",
+        "superfast": " 15-20m",
+    }.get(speed, " 5-10m")
 
     def _chk(cond: bool) -> str:
-        return "✅ " if cond else ""
+        return " " if cond else ""
 
     btn = [
         [
             InlineKeyboardButton(
-                f"🚀 sᴛᴀʀᴛ ᴄᴜsᴛᴏᴍ ᴄᴏᴍᴘʀᴇss ({int(target_mb) if target_mb >= 5 else target_mb}ᴍʙ • {res_label} • {speed_short})",
+                f" sᴛᴀʀᴛ ᴄᴜsᴛᴏᴍ ᴄᴏᴍᴘʀᴇss ({int(target_mb) if target_mb >= 5 else target_mb}ᴍʙ • {res_label} • {speed_short})",
                 callback_data=f"custcomp_run_{msg_id}",
             )
         ],
         [
             InlineKeyboardButton(
-                "✏️ ᴛʏᴘᴇ ᴄᴜsᴛᴏᴍ sɪᴢᴇ / ǫᴜᴀʟɪᴛʏ (ᴇ.ɢ. 450MB 480p)",
+                " ᴛʏᴘᴇ ᴄᴜsᴛᴏᴍ sɪᴢᴇ / ǫᴜᴀʟɪᴛʏ (ᴇ.ɢ. 450MB 480p)",
                 callback_data=f"custcomp_ask_{msg_id}",
             )
         ],
@@ -588,10 +588,10 @@ async def show_custom_compress_menu(
             InlineKeyboardButton(f"{_chk(int(target_mb)==1850)}1.85ɢʙ", callback_data=f"custcomp_sz_{msg_id}_1850"),
         ],
         [
-            InlineKeyboardButton("📉 25% sɪᴢᴇ", callback_data=f"custcomp_pct_{msg_id}_25"),
-            InlineKeyboardButton("📉 40% sɪᴢᴇ", callback_data=f"custcomp_pct_{msg_id}_40"),
-            InlineKeyboardButton("📉 50% sɪᴢᴇ", callback_data=f"custcomp_pct_{msg_id}_50"),
-            InlineKeyboardButton("📉 70% sɪᴢᴇ", callback_data=f"custcomp_pct_{msg_id}_70"),
+            InlineKeyboardButton(" 25% sɪᴢᴇ", callback_data=f"custcomp_pct_{msg_id}_25"),
+            InlineKeyboardButton(" 40% sɪᴢᴇ", callback_data=f"custcomp_pct_{msg_id}_40"),
+            InlineKeyboardButton(" 50% sɪᴢᴇ", callback_data=f"custcomp_pct_{msg_id}_50"),
+            InlineKeyboardButton(" 70% sɪᴢᴇ", callback_data=f"custcomp_pct_{msg_id}_70"),
         ],
         [
             InlineKeyboardButton(f"{_chk(scale_h==0)}ᴀᴜᴛᴏ", callback_data=f"custcomp_res_{msg_id}_0"),
@@ -602,37 +602,37 @@ async def show_custom_compress_menu(
             InlineKeyboardButton(f"{_chk(scale_h==1080)}1080ᴘ", callback_data=f"custcomp_res_{msg_id}_1080"),
         ],
         [
-            InlineKeyboardButton(f"{_chk(speed=='hyper')}⚡ 5-10ᴍ ʜʏᴘᴇʀ", callback_data=f"custcomp_spd_{msg_id}_hyper"),
-            InlineKeyboardButton(f"{_chk(speed=='turbo')}🚀 10-15ᴍ ғᴀsᴛ", callback_data=f"custcomp_spd_{msg_id}_turbo"),
-            InlineKeyboardButton(f"{_chk(speed=='superfast')}💎 15-20ᴍ ʜᴅ", callback_data=f"custcomp_spd_{msg_id}_superfast"),
+            InlineKeyboardButton(f"{_chk(speed=='hyper')} 5-10ᴍ ʜʏᴘᴇʀ", callback_data=f"custcomp_spd_{msg_id}_hyper"),
+            InlineKeyboardButton(f"{_chk(speed=='turbo')} 10-15ᴍ ғᴀsᴛ", callback_data=f"custcomp_spd_{msg_id}_turbo"),
+            InlineKeyboardButton(f"{_chk(speed=='superfast')} 15-20ᴍ ʜᴅ", callback_data=f"custcomp_spd_{msg_id}_superfast"),
         ],
         [
-            InlineKeyboardButton(f"{_chk(audio_br=='auto')}🎵 ᴀᴜᴛᴏ", callback_data=f"custcomp_aud_{msg_id}_auto"),
+            InlineKeyboardButton(f"{_chk(audio_br=='auto')} ᴀᴜᴛᴏ", callback_data=f"custcomp_aud_{msg_id}_auto"),
             InlineKeyboardButton(f"{_chk(audio_br=='64k')}64ᴋ", callback_data=f"custcomp_aud_{msg_id}_64k"),
             InlineKeyboardButton(f"{_chk(audio_br=='96k')}96ᴋ", callback_data=f"custcomp_aud_{msg_id}_96k"),
             InlineKeyboardButton(f"{_chk(audio_br=='128k')}128ᴋ", callback_data=f"custcomp_aud_{msg_id}_128k"),
             InlineKeyboardButton(f"{_chk(audio_br=='copy')}ᴄᴏᴘʏ", callback_data=f"custcomp_aud_{msg_id}_copy"),
         ],
         [
-            InlineKeyboardButton("⚡ 1-ᴛᴀᴘ: 350ᴍʙ • 360ᴘ (5ᴍ)", callback_data=f"custcomp_quick_{msg_id}_350_360_hyper"),
-            InlineKeyboardButton("⚡ 1-ᴛᴀᴘ: 500ᴍʙ • 480ᴘ (7ᴍ)", callback_data=f"custcomp_quick_{msg_id}_500_480_hyper"),
+            InlineKeyboardButton(" 1-ᴛᴀᴘ: 350ᴍʙ • 360ᴘ (5ᴍ)", callback_data=f"custcomp_quick_{msg_id}_350_360_hyper"),
+            InlineKeyboardButton(" 1-ᴛᴀᴘ: 500ᴍʙ • 480ᴘ (7ᴍ)", callback_data=f"custcomp_quick_{msg_id}_500_480_hyper"),
         ],
         [
-            InlineKeyboardButton(f"🔙 {to_smallcaps('back to presets')}", callback_data=f"compress_menu_{msg_id}"),
-            InlineKeyboardButton(f"🏠 {to_smallcaps('home')}", callback_data="nav_home"),
-            InlineKeyboardButton(f"❌ {to_smallcaps('close')}", callback_data="close_data"),
+            InlineKeyboardButton(f" {to_smallcaps('back to presets')}", callback_data=f"compress_menu_{msg_id}"),
+            InlineKeyboardButton(f" {to_smallcaps('home')}", callback_data="nav_home"),
+            InlineKeyboardButton(f" {to_smallcaps('close')}", callback_data="close_data"),
         ],
     ]
 
     text = (
-        f"✦ **{to_smallcaps('custom ultra-fast compressor studio (5–10 min)')}** ✦ 🎛️⚡\n\n"
-        f"• 📁 **{to_smallcaps('file name')}** : `{file_name}`\n"
-        f"• 📦 **{to_smallcaps('original size')}** : `{file_size_str}` | ⏱️ **{to_smallcaps('duration')}** : `{dur_str}`\n"
-        f"• 🎯 **{to_smallcaps('target size')}** : `{int(target_mb) if target_mb >= 5 else target_mb} MB` (`-{saved_pct}%` {to_smallcaps('reduction')})\n"
-        f"• 🎚️ **{to_smallcaps('quality / res')}** : `{res_label}` (`~{est_v_kbps} kbps` video)\n"
-        f"• 🎵 **{to_smallcaps('audio mode')}** : `{audio_br.upper()}`\n"
-        f"• 🚀 **{to_smallcaps('speed engine')}** : `{speed_labels.get(speed, speed_labels['hyper'])}`\n\n"
-        f"💡 **{to_smallcaps('select size, resolution & speed below, then tap start — or tap type custom size/quality:')}**"
+        f" **{to_smallcaps('custom ultra-fast compressor studio (5–10 min)')}**  \n\n"
+        f"•  **{to_smallcaps('file name')}** : `{file_name}`\n"
+        f"•  **{to_smallcaps('original size')}** : `{file_size_str}` | ⏱ **{to_smallcaps('duration')}** : `{dur_str}`\n"
+        f"•  **{to_smallcaps('target size')}** : `{int(target_mb) if target_mb >= 5 else target_mb} MB` (`-{saved_pct}%` {to_smallcaps('reduction')})\n"
+        f"•  **{to_smallcaps('quality / res')}** : `{res_label}` (`~{est_v_kbps} kbps` video)\n"
+        f"•  **{to_smallcaps('audio mode')}** : `{audio_br.upper()}`\n"
+        f"•  **{to_smallcaps('speed engine')}** : `{speed_labels.get(speed, speed_labels['hyper'])}`\n\n"
+        f" **{to_smallcaps('select size, resolution & speed below, then tap start — or tap type custom size/quality:')}**"
         f"{format_watermark()}"
     )
 
@@ -663,13 +663,13 @@ async def custom_compress_callback_handler(client: Client, query: CallbackQuery)
     cfg = await _get_or_init_custom_comp_cfg(user_id, msg_id, orig_size_bytes, dur_val)
 
     if action == "open":
-        await query.answer("🎛️ ᴄᴜsᴛᴏᴍ ᴜʟᴛʀᴀ-ғᴀsᴛ ᴄᴏᴍᴘʀᴇssᴏʀ")
+        await query.answer(" ᴄᴜsᴛᴏᴍ ᴜʟᴛʀᴀ-ғᴀsᴛ ᴄᴏᴍᴘʀᴇssᴏʀ")
         return await show_custom_compress_menu(original_msg, query.message, user_id, is_callback=True)
 
     if action == "sz" and arg1:
         cfg["target_mb"] = max(1.0, min(1900.0, float(arg1)))
         await cache.set(f"custcomp_cfg_{user_id}_{msg_id}", cfg, ttl=1800)
-        await query.answer(f"🎯 ᴛᴀʀɢᴇᴛ sɪᴢᴇ: {int(cfg['target_mb'])} ᴍʙ")
+        await query.answer(f" ᴛᴀʀɢᴇᴛ sɪᴢᴇ: {int(cfg['target_mb'])} ᴍʙ")
         return await show_custom_compress_menu(original_msg, query.message, user_id, is_callback=True)
 
     if action == "pct" and arg1:
@@ -677,7 +677,7 @@ async def custom_compress_callback_handler(client: Client, query: CallbackQuery)
         orig_mb = (orig_size_bytes / (1024 * 1024)) if orig_size_bytes > 0 else 1000.0
         cfg["target_mb"] = round(max(1.0, min(1900.0, orig_mb * (pct / 100.0))), 1)
         await cache.set(f"custcomp_cfg_{user_id}_{msg_id}", cfg, ttl=1800)
-        await query.answer(f"📉 {int(pct)}% sɪᴢᴇ ➔ {cfg['target_mb']} ᴍʙ")
+        await query.answer(f" {int(pct)}% sɪᴢᴇ  {cfg['target_mb']} ᴍʙ")
         return await show_custom_compress_menu(original_msg, query.message, user_id, is_callback=True)
 
     if action == "res" and arg1 is not None:
@@ -685,23 +685,23 @@ async def custom_compress_callback_handler(client: Client, query: CallbackQuery)
         cfg["scale_h"] = res_v
         cfg["has_custom_res"] = bool(res_v > 0)
         await cache.set(f"custcomp_cfg_{user_id}_{msg_id}", cfg, ttl=1800)
-        await query.answer(f"🎚️ ǫᴜᴀʟɪᴛʏ: {res_v}p" if res_v > 0 else "🎚️ ǫᴜᴀʟɪᴛʏ: ᴀᴜᴛᴏ sᴍᴀʀᴛ")
+        await query.answer(f" ǫᴜᴀʟɪᴛʏ: {res_v}p" if res_v > 0 else " ǫᴜᴀʟɪᴛʏ: ᴀᴜᴛᴏ sᴍᴀʀᴛ")
         return await show_custom_compress_menu(original_msg, query.message, user_id, is_callback=True)
 
     if action == "spd" and arg1:
         cfg["speed"] = str(arg1).lower()
         await cache.set(f"custcomp_cfg_{user_id}_{msg_id}", cfg, ttl=1800)
-        await query.answer(f"🚀 sᴘᴇᴇᴅ ᴍᴏᴅᴇ: {arg1.upper()}")
+        await query.answer(f" sᴘᴇᴇᴅ ᴍᴏᴅᴇ: {arg1.upper()}")
         return await show_custom_compress_menu(original_msg, query.message, user_id, is_callback=True)
 
     if action == "aud" and arg1:
         cfg["audio_br"] = str(arg1).lower()
         await cache.set(f"custcomp_cfg_{user_id}_{msg_id}", cfg, ttl=1800)
-        await query.answer(f"🎵 ᴀᴜᴅɪᴏ: {arg1.upper()}")
+        await query.answer(f" ᴀᴜᴅɪᴏ: {arg1.upper()}")
         return await show_custom_compress_menu(original_msg, query.message, user_id, is_callback=True)
 
     if action == "ask":
-        await query.answer("✏️ ᴛʏᴘᴇ ᴄᴜsᴛᴏᴍ sɪᴢᴇ & ǫᴜᴀʟɪᴛʏ")
+        await query.answer(" ᴛʏᴘᴇ ᴄᴜsᴛᴏᴍ sɪᴢᴇ & ǫᴜᴀʟɪᴛʏ")
         raw_file_name = getattr(media, "file_name", None) or "video.mp4"
         await cache.set(
             f"waiting_custom_comp_{user_id}",
@@ -712,15 +712,15 @@ async def custom_compress_callback_handler(client: Client, query: CallbackQuery)
             client,
             chat_id=query.message.chat.id,
             text=(
-                f"🎛️ **{to_smallcaps('enter custom size & quality')}** ✦ ⚡\n\n"
-                f"• 📁 **{to_smallcaps('file')}** : `{raw_file_name}` (`{humanbytes(orig_size_bytes)}`)\n\n"
-                f"💬 **{to_smallcaps('send your desired target size and quality/resolution:')}**\n"
+                f" **{to_smallcaps('enter custom size & quality')}**  \n\n"
+                f"•  **{to_smallcaps('file')}** : `{raw_file_name}` (`{humanbytes(orig_size_bytes)}`)\n\n"
+                f" **{to_smallcaps('send your desired target size and quality/resolution:')}**\n"
                 f"• `{to_smallcaps('examples')}` :\n"
                 f"  • `450MB 480p` _(450 MB at 480p in 5–10 mins)_\n"
                 f"  • `700MB 720p` _(700 MB at 720p HD)_\n"
                 f"  • `300MB 360p` _(300 MB ultra-small fast)_\n"
                 f"  • `1.2GB` {to_smallcaps('or')} `500MB` {to_smallcaps('or')} `40%`\n\n"
-                f"💡 {to_smallcaps('send')} `/cancel` {to_smallcaps('to abort.')}"
+                f" {to_smallcaps('send')} `/cancel` {to_smallcaps('to abort.')}"
                 f"{format_watermark()}"
             ),
             reply_markup=ForceReply(placeholder="e.g. 450MB 480p or 700MB 720p"),
@@ -740,14 +740,14 @@ async def custom_compress_callback_handler(client: Client, query: CallbackQuery)
         audio_br = str(cfg.get("audio_br") or "auto")
         respect_res = bool(cfg.get("has_custom_res") and scale_h > 0)
 
-    await query.answer(f"🚀 sᴛᴀʀᴛɪɴɢ {int(target_mb)}ᴍʙ ᴜʟᴛʀᴀ-ғᴀsᴛ ᴄᴏᴍᴘʀᴇssɪᴏɴ...")
-    cancel_kb = InlineKeyboardMarkup([[InlineKeyboardButton(f"❌ {to_smallcaps('cancel compression')}", callback_data="cancel_op")]])
+    await query.answer(f" sᴛᴀʀᴛɪɴɢ {int(target_mb)}ᴍʙ ᴜʟᴛʀᴀ-ғᴀsᴛ ᴄᴏᴍᴘʀᴇssɪᴏɴ...")
+    cancel_kb = InlineKeyboardMarkup([[InlineKeyboardButton(f" {to_smallcaps('cancel compression')}", callback_data="cancel_op")]])
     status = await safe_edit_text(
         query.message,
-        f"⚡ **{to_smallcaps('initializing custom ultra-fast ffmpeg engine...')}**\n\n"
-        f"• 🎯 **{to_smallcaps('target size')}** : `{target_mb} MB`\n"
-        f"• 🎚️ **{to_smallcaps('quality / res')}** : `{f'{scale_h}p' if scale_h > 0 else 'Auto Smart'}`\n"
-        f"• 🚀 **{to_smallcaps('speed mode')}** : `{speed.upper()}`",
+        f" **{to_smallcaps('initializing custom ultra-fast ffmpeg engine...')}**\n\n"
+        f"•  **{to_smallcaps('target size')}** : `{target_mb} MB`\n"
+        f"•  **{to_smallcaps('quality / res')}** : `{f'{scale_h}p' if scale_h > 0 else 'Auto Smart'}`\n"
+        f"•  **{to_smallcaps('speed mode')}** : `{speed.upper()}`",
         reply_markup=cancel_kb,
     )
     await perform_compression_job(
@@ -773,7 +773,7 @@ async def handle_custom_compress_text_input(client: Client, message: Message, wa
 
     original_msg = await client.get_messages(message.chat.id, msg_id)
     if not original_msg or not original_msg.media:
-        return await safe_reply_text(message, f"❌ **{to_smallcaps('original media message no longer exists!')}**")
+        return await safe_reply_text(message, f" **{to_smallcaps('original media message no longer exists!')}**")
 
     media = extract_message_media(original_msg)[0]
     if orig_size_bytes <= 0:
@@ -806,13 +806,13 @@ async def handle_custom_compress_text_input(client: Client, message: Message, wa
     if parsed.get("target_mb") is None and parsed.get("crf") is not None:
         is_target_mode = False
 
-    cancel_kb = InlineKeyboardMarkup([[InlineKeyboardButton(f"❌ {to_smallcaps('cancel compression')}", callback_data="cancel_op")]])
+    cancel_kb = InlineKeyboardMarkup([[InlineKeyboardButton(f" {to_smallcaps('cancel compression')}", callback_data="cancel_op")]])
     status = await safe_reply_text(
         message,
-        f"⚡ **{to_smallcaps('starting custom ultra-fast compression...')}**\n\n"
-        f"• 🎯 **{to_smallcaps('target size')}** : `{target_mb} MB`\n"
-        f"• 🎚️ **{to_smallcaps('quality / res')}** : `{f'{scale_h}p' if scale_h > 0 else 'Auto Smart'}`\n"
-        f"• 🚀 **{to_smallcaps('speed engine')}** : `{speed.upper()}`",
+        f" **{to_smallcaps('starting custom ultra-fast compression...')}**\n\n"
+        f"•  **{to_smallcaps('target size')}** : `{target_mb} MB`\n"
+        f"•  **{to_smallcaps('quality / res')}** : `{f'{scale_h}p' if scale_h > 0 else 'Auto Smart'}`\n"
+        f"•  **{to_smallcaps('speed engine')}** : `{speed.upper()}`",
         reply_markup=cancel_kb,
     )
     return await perform_compression_job(
@@ -851,8 +851,8 @@ async def execute_compression(client: Client, query: CallbackQuery):
     if not original_msg or not original_msg.media:
         return await query.answer(to_smallcaps("original media not found!"), show_alert=True)
 
-    await query.answer("🗜️ sᴛᴀʀᴛɪɴɢ ғғᴍᴘᴇɢ ᴄᴏᴍᴘʀᴇssɪᴏɴ...")
-    cancel_kb = InlineKeyboardMarkup([[InlineKeyboardButton(f"❌ {to_smallcaps('cancel compression')}", callback_data="cancel_op")]])
+    await query.answer(" sᴛᴀʀᴛɪɴɢ ғғᴍᴘᴇɢ ᴄᴏᴍᴘʀᴇssɪᴏɴ...")
+    cancel_kb = InlineKeyboardMarkup([[InlineKeyboardButton(f" {to_smallcaps('cancel compression')}", callback_data="cancel_op")]])
     status = await safe_edit_text(query.message, f"⏳ **{to_smallcaps('initializing ffmpeg compression workflow...')}**", reply_markup=cancel_kb)
     await perform_compression_job(
         client=client,
@@ -905,7 +905,7 @@ async def perform_compression_job(
     if not is_recovery and not task_id:
         in_flight_tid = _IN_FLIGHT_IDEMPOTENCY.get(idempotency_key)
         if in_flight_tid and task_manager.get_task(in_flight_tid):
-            logger.info(f"🛡️ Duplicate compression prevented › joining in-flight task {in_flight_tid}")
+            logger.info(f" Duplicate compression prevented › joining in-flight task {in_flight_tid}")
             task_manager.record_metric(skipped=1)
             return await task_repo.get_task(in_flight_tid)
 
@@ -914,12 +914,12 @@ async def perform_compression_job(
             try:
                 existing_out = await client.get_messages(chat_id, int(existing_doc["output_message_id"]))
                 if existing_out and existing_out.media:
-                    logger.info(f"✅ Skipping already-completed task {existing_doc['task_id']} (output msg {existing_out.id})")
+                    logger.info(f" Skipping already-completed task {existing_doc['task_id']} (output msg {existing_out.id})")
                     task_manager.record_metric(skipped=1)
                     if status:
                         await safe_edit_text(
                             status,
-                            f"✅ **{to_smallcaps('this compression task was already completed!')}**\n"
+                            f" **{to_smallcaps('this compression task was already completed!')}**\n"
                             f"• 🆔 `{existing_doc['task_id']}`"
                             f"{format_watermark()}"
                         )
@@ -1063,16 +1063,16 @@ async def perform_compression_job(
             if status is None:
                 status = await safe_reply_text(
                     original_msg,
-                    f"📥 **{to_smallcaps('downloading media for ffmpeg')}**... `0%`",
+                    f" **{to_smallcaps('downloading media for ffmpeg')}**... `0%`",
                 )
                 if status:
                     await task_repo.update_task(task_id, {"status_message_id": status.id})
             else:
                 await safe_edit_text(
                     status,
-                    f"📥 **{to_smallcaps('recovering & downloading media for ffmpeg' if is_recovery else 'downloading media for ffmpeg')}**...\n\n"
+                    f" **{to_smallcaps('recovering & downloading media for ffmpeg' if is_recovery else 'downloading media for ffmpeg')}**...\n\n"
                     f"[▱▱▱▱▱▱▱▱▱▱] `0%`\n"
-                    f"📁 **{to_smallcaps('file')}** : `{clean_name}`"
+                    f" **{to_smallcaps('file')}** : `{clean_name}`"
                     f"{format_watermark()}",
                 )
 
@@ -1085,7 +1085,7 @@ async def perform_compression_job(
                         message=original_msg,
                         file_name=input_path,
                         progress=progress_for_pyrogram,
-                        progress_args=("📥 downloading media for ffmpeg", status, start_dl),
+                        progress_args=(" downloading media for ffmpeg", status, start_dl),
                     )
                     if os.path.exists(input_path) and os.path.getsize(input_path) > 0:
                         dl_ok = True
@@ -1104,7 +1104,7 @@ async def perform_compression_job(
                 await task_repo.update_task(task_id, {"status": "failed", "stage": "downloading"})
                 task_manager.record_metric(failed=1, error=f"Download failed for {task_id}: {last_dl_err}")
                 clean_temp_files(input_path, download_dir)
-                await safe_edit_text(status, f"❌ **{to_smallcaps('download failed')}** : `{last_dl_err or 'file missing'}`")
+                await safe_edit_text(status, f" **{to_smallcaps('download failed')}** : `{last_dl_err or 'file missing'}`")
                 return await task_repo.get_task(task_id)
 
             await task_repo.update_task(
@@ -1113,7 +1113,7 @@ async def perform_compression_job(
             )
             task_manager.update_stage(task_id, "downloaded", "running")
         else:
-            logger.info(f"♻️ Task {task_id} reusing existing local media checkpoint on disk.")
+            logger.info(f" Task {task_id} reusing existing local media checkpoint on disk.")
 
         orig_size = (
             os.path.getsize(input_path)
@@ -1165,22 +1165,22 @@ async def perform_compression_job(
                     if is_doc_or_code_mode:
                         if preset == "codeopt" or (is_code_input and preset != "zip"):
                             lang_lbl = detect_code_language(clean_name, mime_type).upper()
-                            await safe_edit_text(status, f"⚡ **{to_smallcaps(f'optimizing & minifying {lang_lbl} code file...')}**")
+                            await safe_edit_text(status, f" **{to_smallcaps(f'optimizing & minifying {lang_lbl} code file...')}**")
                             encode_success = await optimize_code_file(input_path, output_path, clean_name)
                         else:
-                            await safe_edit_text(status, f"🗜️ **{to_smallcaps('compressing file to high-speed .zip archive...')}**")
+                            await safe_edit_text(status, f" **{to_smallcaps('compressing file to high-speed .zip archive...')}**")
                             encode_success = await compress_file_to_zip(input_path, output_path, clean_name)
                     elif is_audio_only:
                         abr_val = str(audio_bitrate if audio_bitrate not in ("auto", "copy") else "96k")
-                        await safe_edit_text(status, f"🎵 **{to_smallcaps(f'compressing audio stream with ffmpeg (aac {abr_val})...')}**")
+                        await safe_edit_text(status, f" **{to_smallcaps(f'compressing audio stream with ffmpeg (aac {abr_val})...')}**")
                         encode_success = await compress_audio(input_path, output_path, bitrate=abr_val)
                     elif is_target_mode and target_mb:
                         safe_target_mb = min(1900.0, float(target_mb))
                         res_disp = f"{scale_h}p" if scale_h > 0 else "Auto Smart"
                         await safe_edit_text(
                             status,
-                            f"🎯 **{to_smallcaps('encoding video to target size')}** (`{safe_target_mb} MB • {res_disp}`)...\n\n"
-                            f"• ⚡ **{to_smallcaps('engine')}** : `FFmpeg Ultra-Fast ({eff_preset.upper()})`"
+                            f" **{to_smallcaps('encoding video to target size')}** (`{safe_target_mb} MB • {res_disp}`)...\n\n"
+                            f"•  **{to_smallcaps('engine')}** : `FFmpeg Ultra-Fast ({eff_preset.upper()})`"
                         )
                         encode_success = await compress_to_target_size(
                             input_path=input_path,
@@ -1195,7 +1195,7 @@ async def perform_compression_job(
                             respect_custom_height=respect_custom_height,
                         )
                     elif preset == "remux" and enc_attempt == 0:
-                        await safe_edit_text(status, f"🔄 **{to_smallcaps('fast remuxing container to mp4 (stream copy)...')}**")
+                        await safe_edit_text(status, f" **{to_smallcaps('fast remuxing container to mp4 (stream copy)...')}**")
                         encode_success = await remux_container(input_path, output_path)
                         if not encode_success:
                             encode_success = await compress_media(
@@ -1214,10 +1214,10 @@ async def perform_compression_job(
                         attempt_preset = eff_preset if enc_attempt == 0 else "hyper"
                         await safe_edit_text(
                             status,
-                            f"🗜️ **{to_smallcaps('encoding video with ffmpeg')} ({'H.265/HEVC' if attempt_vcodec == 'libx265' else 'H.264'})...**\n\n"
-                            f"• 🎚️ **{to_smallcaps('resolution')}** : `{scale_h if scale_h > 0 else 'Auto/Original'}p`\n"
-                            f"• ⚙️ **{to_smallcaps('preset')}** : `{attempt_preset}` (CRF `{crf}`)\n"
-                            f"• 📦 **{to_smallcaps('original size')}** : `{humanbytes(orig_size)}`\n\n"
+                            f" **{to_smallcaps('encoding video with ffmpeg')} ({'H.265/HEVC' if attempt_vcodec == 'libx265' else 'H.264'})...**\n\n"
+                            f"•  **{to_smallcaps('resolution')}** : `{scale_h if scale_h > 0 else 'Auto/Original'}p`\n"
+                            f"•  **{to_smallcaps('preset')}** : `{attempt_preset}` (CRF `{crf}`)\n"
+                            f"•  **{to_smallcaps('original size')}** : `{humanbytes(orig_size)}`\n\n"
                             f"⏳ _{to_smallcaps('live ffmpeg progress will update automatically...')}_"
                         )
                         encode_success = await compress_media(
@@ -1269,12 +1269,12 @@ async def perform_compression_job(
                 clean_temp_files(input_path, output_path, download_dir)
                 await safe_edit_text(
                     status,
-                    f"❌ **{to_smallcaps('ffmpeg compression failed or timed out!')}**\n\n"
-                    f"💡 {to_smallcaps('ensure the media is a valid video or audio file.')}"
+                    f" **{to_smallcaps('ffmpeg compression failed or timed out!')}**\n\n"
+                    f" {to_smallcaps('ensure the media is a valid video or audio file.')}"
                     f"{format_watermark()}",
                     reply_markup=InlineKeyboardMarkup([[
-                        InlineKeyboardButton(f"🔙 {to_smallcaps('back to media')}", callback_data=f"back_to_media_{msg_id}"),
-                        InlineKeyboardButton(f"🏠 {to_smallcaps('home')}", callback_data="nav_home")
+                        InlineKeyboardButton(f" {to_smallcaps('back to media')}", callback_data=f"back_to_media_{msg_id}"),
+                        InlineKeyboardButton(f" {to_smallcaps('home')}", callback_data="nav_home")
                     ]])
                 )
                 return await task_repo.get_task(task_id)
@@ -1283,7 +1283,7 @@ async def perform_compression_job(
             if comp_size > MAX_BOT_FILE_SIZE and not is_audio_only and os.path.exists(input_path):
                 await safe_edit_text(
                     status,
-                    f"🎯 **{to_smallcaps('output exceeded 2gb; running auto-fit pass (< 1.85 gb)...')}**"
+                    f" **{to_smallcaps('output exceeded 2gb; running auto-fit pass (< 1.85 gb)...')}**"
                 )
                 refit_path = os.path.join(download_dir, f"fit_{out_name}")
                 fit_ok = await compress_to_target_size(
@@ -1302,7 +1302,7 @@ async def perform_compression_job(
             await task_repo.update_task(task_id, {"status": "running", "stage": "encoded", "progress_pct": 80.0})
             task_manager.update_stage(task_id, "encoded", "running")
         else:
-            logger.info(f"♻️ Task {task_id} reusing validated encoded output file '{output_path}' for immediate upload.")
+            logger.info(f" Task {task_id} reusing validated encoded output file '{output_path}' for immediate upload.")
 
         comp_size = os.path.getsize(output_path)
         size_diff = orig_size - comp_size
@@ -1341,9 +1341,9 @@ async def perform_compression_job(
             metadata=probe_info
         )
         stats_footer = (
-            f"\n\n📊 **{to_smallcaps('ffmpeg compression stats')}** :\n"
-            f"• 📄 `{clean_name}` ➔ `{out_name}`\n"
-            f"• 📉 `{humanbytes(orig_size)}` ➔ `{humanbytes(comp_size)}` (`{size_delta_str}`)"
+            f"\n\n **{to_smallcaps('ffmpeg compression stats')}** :\n"
+            f"•  `{clean_name}`  `{out_name}`\n"
+            f"•  `{humanbytes(orig_size)}`  `{humanbytes(comp_size)}` (`{size_delta_str}`)"
         )
         if len(base_caption) + len(stats_footer) <= 1024:
             final_caption = base_caption + stats_footer
@@ -1354,7 +1354,7 @@ async def perform_compression_job(
         await task_repo.update_task(task_id, {"status": "running", "stage": "uploading", "progress_pct": 85.0})
 
         upload_start = time.time()
-        await safe_edit_text(status, f"📤 **{to_smallcaps('uploading compressed media...')}**")
+        await safe_edit_text(status, f" **{to_smallcaps('uploading compressed media...')}**")
 
         target_chat_id = status.chat.id if (status and getattr(status, "chat", None)) else chat_id
         sent_msg = None
@@ -1379,7 +1379,7 @@ async def perform_compression_job(
                         thumb=cur_thumb,
                         force_document=True,
                         progress=progress_for_pyrogram,
-                        progress_args=("📤 uploading compressed file", status, upload_start)
+                        progress_args=(" uploading compressed file", status, upload_start)
                     )
                 elif is_audio_only:
                     sent_msg = await execute_with_floodwait(
@@ -1391,7 +1391,7 @@ async def perform_compression_job(
                         duration=dur,
                         thumb=cur_thumb,
                         progress=progress_for_pyrogram,
-                        progress_args=("📤 uploading compressed audio", status, upload_start)
+                        progress_args=(" uploading compressed audio", status, upload_start)
                     )
                 else:
                     w = int(attrs.get("width", 1280)) or 1280
@@ -1409,7 +1409,7 @@ async def perform_compression_job(
                             thumb=cur_thumb,
                             supports_streaming=True,
                             progress=progress_for_pyrogram,
-                            progress_args=("📤 uploading compressed video", status, upload_start)
+                            progress_args=(" uploading compressed video", status, upload_start)
                         )
                     except FloodWait as fw:
                         wait_s = _flood_wait_seconds(fw)
@@ -1425,7 +1425,7 @@ async def perform_compression_job(
                             thumb=None,
                             force_document=True,
                             progress=progress_for_pyrogram,
-                            progress_args=("📤 uploading compressed file", status, upload_start)
+                            progress_args=(" uploading compressed file", status, upload_start)
                         )
                 if sent_msg is not None:
                     break
@@ -1447,11 +1447,11 @@ async def perform_compression_job(
 
         if sent_msg is None:
             await task_repo.update_task(task_id, {"status": "interrupted", "stage": "encoded"})
-            await safe_edit_text(status, f"⚠️ **{to_smallcaps('upload temporarily delayed; task queued for automatic recovery')}** : `{last_up_err}`")
+            await safe_edit_text(status, f" **{to_smallcaps('upload temporarily delayed; task queued for automatic recovery')}** : `{last_up_err}`")
             return await task_repo.get_task(task_id)
 
         logger.info(
-            "✅ ғғᴍᴘᴇɢ ᴄᴏᴍᴘʀᴇssɪᴏɴ ᴄᴏᴍᴘʟᴇᴛᴇ › ᴛᴀsᴋ=%s ᴜsᴇʀ=%s ғɪʟᴇ='%s' ᴏʀɪɢ=%s ᴄᴏᴍᴘ=%s (-%s%%) ᴇʟᴀᴘsᴇᴅ=%.1fs",
+            " ғғᴍᴘᴇɢ ᴄᴏᴍᴘʀᴇssɪᴏɴ ᴄᴏᴍᴘʟᴇᴛᴇ › ᴛᴀsᴋ=%s ᴜsᴇʀ=%s ғɪʟᴇ='%s' ᴏʀɪɢ=%s ᴄᴏᴍᴘ=%s (-%s%%) ᴇʟᴀᴘsᴇᴅ=%.1fs",
             task_id,
             user_id,
             out_name,
@@ -1478,12 +1478,12 @@ async def perform_compression_job(
                     )
                     stream_kb = InlineKeyboardMarkup([
                         [
-                            InlineKeyboardButton(f"🎬 {to_smallcaps('watch (4 players)')}", url=w_url),
-                            InlineKeyboardButton(f"⬇️ {to_smallcaps('fast download')}", url=d_url),
+                            InlineKeyboardButton(f" {to_smallcaps('watch (4 players)')}", url=w_url),
+                            InlineKeyboardButton(f"⬇ {to_smallcaps('fast download')}", url=d_url),
                         ],
                         [
-                            InlineKeyboardButton(f"⚡ {to_smallcaps('stream card')}", callback_data=f"stream_{sent_msg.id}"),
-                            InlineKeyboardButton(f"✏️ {to_smallcaps('rename')}", callback_data=f"rename_{sent_msg.id}"),
+                            InlineKeyboardButton(f" {to_smallcaps('stream card')}", callback_data=f"stream_{sent_msg.id}"),
+                            InlineKeyboardButton(f" {to_smallcaps('rename')}", callback_data=f"rename_{sent_msg.id}"),
                         ]
                     ])
                     await sent_msg.edit_reply_markup(reply_markup=stream_kb)
@@ -1499,10 +1499,10 @@ async def perform_compression_job(
                         asyncio.create_task(_bg_fwd_comp(new_fid, sent_msg, bin_chan))
                 else:
                     on_demand_btns = [
-                        InlineKeyboardButton(f"🎬 {to_smallcaps('generate file stream')}", callback_data=f"stream_{sent_msg.id}"),
+                        InlineKeyboardButton(f" {to_smallcaps('generate file stream')}", callback_data=f"stream_{sent_msg.id}"),
                     ]
                     if comp_size <= MAX_BOT_FILE_SIZE:
-                        on_demand_btns.append(InlineKeyboardButton(f"✏️ {to_smallcaps('rename')}", callback_data=f"rename_{sent_msg.id}"))
+                        on_demand_btns.append(InlineKeyboardButton(f" {to_smallcaps('rename')}", callback_data=f"rename_{sent_msg.id}"))
                     await sent_msg.edit_reply_markup(reply_markup=InlineKeyboardMarkup([on_demand_btns]))
             except Exception:
                 pass
@@ -1540,7 +1540,7 @@ async def perform_compression_job(
             await task_repo.update_task(task_id, {"status": "cancelled", "stage": "cancelled"})
             clean_temp_files(input_path, output_path, download_dir)
         else:
-            logger.warning(f"♻️ Checkpointing interrupted compression task {task_id} for automatic recovery on restart.")
+            logger.warning(f" Checkpointing interrupted compression task {task_id} for automatic recovery on restart.")
             await task_repo.update_task(task_id, {"status": "interrupted"})
         raise
     finally:
@@ -1574,7 +1574,7 @@ async def checkpoint_active_tasks_before_shutdown(reason: str = "restart") -> in
         )
         checkpointed += 1
     if checkpointed > 0:
-        logger.info(f"♻️ Checkpointed {checkpointed} active media task(s) before {reason}.")
+        logger.info(f" Checkpointed {checkpointed} active media task(s) before {reason}.")
     return checkpointed
 
 
@@ -1600,7 +1600,7 @@ async def _recover_single_task(bot: Any, task_doc: Dict[str, Any]) -> str:
         return "skipped"
 
     logger.info(
-        "♻️ [ᴛᴀsᴋ ʀᴇᴄᴏᴠᴇʀʏ] Resuming task_id=%s type=%s stage=%s retries=%s/%s",
+        " [ᴛᴀsᴋ ʀᴇᴄᴏᴠᴇʀʏ] Resuming task_id=%s type=%s stage=%s retries=%s/%s",
         task_id,
         task_type,
         task_doc.get("stage", "initialized"),
@@ -1732,7 +1732,7 @@ async def recover_and_complete_pending_tasks(
             return await generate_task_execution_report()
 
         logger.info(
-            "♻️ [ᴛᴀsᴋ ʀᴇᴄᴏᴠᴇʀʏ ᴇɴɢɪɴᴇ] Detected %s incomplete/interrupted task(s) on %s — resuming automatically...",
+            " [ᴛᴀsᴋ ʀᴇᴄᴏᴠᴇʀʏ ᴇɴɢɪɴᴇ] Detected %s incomplete/interrupted task(s) on %s — resuming automatically...",
             len(recoverable),
             trigger_source,
         )
@@ -1744,7 +1744,7 @@ async def recover_and_complete_pending_tasks(
         for tdoc, out in zip(recoverable, outcomes):
             if isinstance(out, Exception):
                 tid = tdoc.get("task_id", "unknown")
-                logger.error(f"❌ Task recovery exception for {tid}: {out}")
+                logger.error(f" Task recovery exception for {tid}: {out}")
                 await task_repo.record_task_error(tid, f"Recovery exception: {out}", stage="recovery")
                 task_manager.record_metric(failed=1, error=f"{tid}: {out}")
 
@@ -1824,20 +1824,20 @@ def format_task_execution_report_text(report: Dict[str, Any]) -> str:
     errs = report.get("remaining_errors") or []
     err_str = "\n".join(f"  • `{e}`" for e in errs[:5]) if errs else "  • `None (0 errors)`"
     confirm = (
-        "✅ **ᴇᴠᴇʀʏ ᴛᴀsᴋ ᴡᴀs sᴜᴄᴄᴇssғᴜʟʟʏ ᴄᴏᴍᴘʟᴇᴛᴇᴅ!**"
+        " **ᴇᴠᴇʀʏ ᴛᴀsᴋ ᴡᴀs sᴜᴄᴄᴇssғᴜʟʟʏ ᴄᴏᴍᴘʟᴇᴛᴇᴅ!**"
         if report.get("all_tasks_completed")
         else f"⏳ **ᴀᴄᴛɪᴠᴇ / ᴘᴇɴᴅɪɴɢ ᴛᴀsᴋs: `{report.get('in_progress_tasks', 0)}`**"
     )
     return (
-        f"✦ **{to_smallcaps('persistent task recovery & execution report')}** ✦ ♻️\n\n"
-        f"• 📊 **{to_smallcaps('total tasks detected')}** : `{report.get('total_tasks_detected', 0)}`\n"
-        f"• ✅ **{to_smallcaps('completed tasks')}** : `{report.get('completed_tasks', 0)}`\n"
-        f"• ♻️ **{to_smallcaps('recovered tasks')}** : `{report.get('recovered_tasks', 0)}`\n"
-        f"• ❌ **{to_smallcaps('failed tasks')}** : `{report.get('failed_tasks', 0)}`\n"
-        f"• ⏭️ **{to_smallcaps('skipped tasks')}** : `{report.get('skipped_tasks', 0)}`\n"
-        f"• 🔄 **{to_smallcaps('retry counts')}** : `{report.get('retry_counts', 0)}`\n"
-        f"• ⚙️ **{to_smallcaps('processing status')}** : `{report.get('processing_status', 'READY')}`\n\n"
-        f"🛠️ **{to_smallcaps('remaining errors')}** :\n{err_str}\n\n"
+        f" **{to_smallcaps('persistent task recovery & execution report')}**  \n\n"
+        f"•  **{to_smallcaps('total tasks detected')}** : `{report.get('total_tasks_detected', 0)}`\n"
+        f"•  **{to_smallcaps('completed tasks')}** : `{report.get('completed_tasks', 0)}`\n"
+        f"•  **{to_smallcaps('recovered tasks')}** : `{report.get('recovered_tasks', 0)}`\n"
+        f"•  **{to_smallcaps('failed tasks')}** : `{report.get('failed_tasks', 0)}`\n"
+        f"• ⏭ **{to_smallcaps('skipped tasks')}** : `{report.get('skipped_tasks', 0)}`\n"
+        f"•  **{to_smallcaps('retry counts')}** : `{report.get('retry_counts', 0)}`\n"
+        f"•  **{to_smallcaps('processing status')}** : `{report.get('processing_status', 'READY')}`\n\n"
+        f" **{to_smallcaps('remaining errors')}** :\n{err_str}\n\n"
         f"{confirm}"
         f"{format_watermark()}"
     )
@@ -1849,12 +1849,12 @@ async def run_task_recovery_watchdog(bot: Any, interval: int = None):
     for interrupted or stalled tasks across bot restarts, server rebuilds, and updates.
     """
     eff_interval = max(5, int(interval or getattr(Config, "TASK_WATCHDOG_INTERVAL", 15)))
-    logger.info(f"♻️ Persistent Task Recovery & Watchdog Engine started (interval: {eff_interval}s).")
+    logger.info(f" Persistent Task Recovery & Watchdog Engine started (interval: {eff_interval}s).")
     await asyncio.sleep(2.0)
     try:
         report = await recover_and_complete_pending_tasks(bot, trigger_source="startup_recovery")
         logger.info(
-            "♻️ [sᴛᴀʀᴛᴜᴘ ʀᴇᴄᴏᴠᴇʀʏ ʀᴇᴘᴏʀᴛ] detected=%s completed=%s recovered=%s failed=%s skipped=%s status=%s",
+            " [sᴛᴀʀᴛᴜᴘ ʀᴇᴄᴏᴠᴇʀʏ ʀᴇᴘᴏʀᴛ] detected=%s completed=%s recovered=%s failed=%s skipped=%s status=%s",
             report["total_tasks_detected"],
             report["completed_tasks"],
             report["recovered_tasks"],
@@ -1903,7 +1903,7 @@ async def _delete_single_task_safely(task_id: str) -> Tuple[bool, str]:
     work_dir = doc.get("work_dir")
     await task_repo.delete_task(task_id)
     _safe_cleanup_task_workdir(work_dir)
-    logger.info("🗑️ ᴛᴀsᴋ ᴅᴇʟᴇᴛᴇᴅ › ᴛᴀsᴋ_ɪᴅ=%s ᴜsᴇʀ=%s", task_id, doc.get("user_id"))
+    logger.info(" ᴛᴀsᴋ ᴅᴇʟᴇᴛᴇᴅ › ᴛᴀsᴋ_ɪᴅ=%s ᴜsᴇʀ=%s", task_id, doc.get("user_id"))
     return True, f"Task {task_id} deleted and temporary workspace cleaned."
 
 
@@ -1913,22 +1913,22 @@ async def _render_tasks_list_view(user_id: int) -> Tuple[str, InlineKeyboardMark
     scope_lbl = "ɢʟᴏʙᴀʟ ᴀᴅᴍɪɴ ᴠɪᴇᴡ" if is_admin else "ʏᴏᴜʀ ᴘᴇʀsᴏɴᴀʟ ᴛᴀsᴋs"
     if not tasks:
         text = (
-            f"✦ **{to_smallcaps('persistent task manager')}** (`{scope_lbl}`) ✦ ♻️\n\n"
-            f"ℹ️ **{to_smallcaps('no persistent tasks found.')}**\n\n"
-            f"💡 {to_smallcaps('use /taskreport for recovery metrics or send media to start a task.')}"
+            f" **{to_smallcaps('persistent task manager')}** (`{scope_lbl}`)  \n\n"
+            f"ℹ **{to_smallcaps('no persistent tasks found.')}**\n\n"
+            f" {to_smallcaps('use /taskreport for recovery metrics or send media to start a task.')}"
             f"{format_watermark()}"
         )
         kb = InlineKeyboardMarkup([
             [
-                InlineKeyboardButton(f"♻️ {to_smallcaps('recovery report')}", callback_data="task_rec#report"),
-                InlineKeyboardButton(f"🏠 {to_smallcaps('home')}", callback_data="nav_home"),
+                InlineKeyboardButton(f" {to_smallcaps('recovery report')}", callback_data="task_rec#report"),
+                InlineKeyboardButton(f" {to_smallcaps('home')}", callback_data="nav_home"),
             ]
         ])
         return text, kb
 
     lines = [
-        f"✦ **{to_smallcaps('persistent task manager')}** (`{scope_lbl}`) ✦ ♻️\n",
-        f"• 📊 **{to_smallcaps('showing')}** : `{len(tasks)}` {to_smallcaps('recent task(s)')}\n",
+        f" **{to_smallcaps('persistent task manager')}** (`{scope_lbl}`)  \n",
+        f"•  **{to_smallcaps('showing')}** : `{len(tasks)}` {to_smallcaps('recent task(s)')}\n",
     ]
     buttons = []
     for t in tasks[:8]:
@@ -1938,21 +1938,21 @@ async def _render_tasks_list_view(user_id: int) -> Tuple[str, InlineKeyboardMark
         fname = str(t.get("file_name", "Media"))[:32]
         lines.append(f"• `{tid}` │ `{ttype}` │ `{st}` │ `{fname}`")
         buttons.append([
-            InlineKeyboardButton(f"🗑️ {to_smallcaps('delete')} {tid[:18]}", callback_data=f"task_del#{tid}")
+            InlineKeyboardButton(f" {to_smallcaps('delete')} {tid[:18]}", callback_data=f"task_del#{tid}")
         ])
 
     lines.append(
-        f"\n💡 {to_smallcaps('commands')}: `/delete_task <id>` • `/clear_tasks` • `/recover`"
+        f"\n {to_smallcaps('commands')}: `/delete_task <id>` • `/clear_tasks` • `/recover`"
         f"{format_watermark()}"
     )
-    clear_row = [InlineKeyboardButton(f"🧹 {to_smallcaps('clear finished')}", callback_data="task_clear#mine")]
+    clear_row = [InlineKeyboardButton(f" {to_smallcaps('clear finished')}", callback_data="task_clear#mine")]
     if is_admin:
-        clear_row.append(InlineKeyboardButton(f"🔥 {to_smallcaps('clear all global')}", callback_data="task_clear#global"))
+        clear_row.append(InlineKeyboardButton(f" {to_smallcaps('clear all global')}", callback_data="task_clear#global"))
     buttons.append(clear_row)
     buttons.append([
-        InlineKeyboardButton(f"♻️ {to_smallcaps('run recovery')}", callback_data="task_rec#run"),
-        InlineKeyboardButton(f"🏠 {to_smallcaps('home')}", callback_data="nav_home"),
-        InlineKeyboardButton(f"❌ {to_smallcaps('close')}", callback_data="close_data"),
+        InlineKeyboardButton(f" {to_smallcaps('run recovery')}", callback_data="task_rec#run"),
+        InlineKeyboardButton(f" {to_smallcaps('home')}", callback_data="nav_home"),
+        InlineKeyboardButton(f" {to_smallcaps('close')}", callback_data="close_data"),
     ])
     return "\n".join(lines), InlineKeyboardMarkup(buttons)
 
@@ -1974,18 +1974,18 @@ async def delete_task_command(client: Client, message: Message):
     if len(message.command) < 2:
         return await safe_reply_text(
             message,
-            f"📝 **{to_smallcaps('usage')}** : `/delete_task <task_id>`\n"
-            f"💡 {to_smallcaps('use /tasks to view your task ids.')}"
+            f" **{to_smallcaps('usage')}** : `/delete_task <task_id>`\n"
+            f" {to_smallcaps('use /tasks to view your task ids.')}"
             f"{format_watermark()}",
         )
     tid = message.command[1].strip()
     doc = await task_repo.get_task(tid)
     if not doc:
-        return await safe_reply_text(message, f"❌ **{to_smallcaps('task not found')}** : `{tid}`{format_watermark()}")
+        return await safe_reply_text(message, f" **{to_smallcaps('task not found')}** : `{tid}`{format_watermark()}")
     if int(doc.get("user_id") or 0) != uid and uid not in Config.ADMINS:
-        return await safe_reply_text(message, f"🚫 **{to_smallcaps('you are not authorized to delete this task!')}**{format_watermark()}")
+        return await safe_reply_text(message, f" **{to_smallcaps('you are not authorized to delete this task!')}**{format_watermark()}")
     ok, msg = await _delete_single_task_safely(tid)
-    badge = "✅" if ok else "❌"
+    badge = "" if ok else ""
     await safe_reply_text(message, f"{badge} **{to_smallcaps(msg)}**{format_watermark()}")
 
 
@@ -2013,12 +2013,12 @@ async def clear_tasks_command(client: Client, message: Message):
             await task_manager.cancel_task(str(tid))
         _safe_cleanup_task_workdir(d.get("work_dir"))
 
-    logger.info("🧹 /clear_tasks › ᴜsᴇʀ=%s ᴍᴏᴅᴇ=%s ʀᴇᴍᴏᴠᴇᴅ=%s", uid, arg, len(deleted_docs))
+    logger.info(" /clear_tasks › ᴜsᴇʀ=%s ᴍᴏᴅᴇ=%s ʀᴇᴍᴏᴠᴇᴅ=%s", uid, arg, len(deleted_docs))
     await safe_reply_text(
         message,
-        f"✦ **{to_smallcaps('task cleanup completed')}** ✦ 🧹\n\n"
-        f"• 🗑️ **{to_smallcaps('removed records')}** : `{len(deleted_docs)}`\n"
-        f"• 🏷️ **{to_smallcaps('scope')}** : `{'Global' if target_uid is None else 'Personal'} ({arg})`"
+        f" **{to_smallcaps('task cleanup completed')}**  \n\n"
+        f"•  **{to_smallcaps('removed records')}** : `{len(deleted_docs)}`\n"
+        f"•  **{to_smallcaps('scope')}** : `{'Global' if target_uid is None else 'Personal'} ({arg})`"
         f"{format_watermark()}",
     )
 

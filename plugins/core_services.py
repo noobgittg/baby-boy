@@ -11,7 +11,6 @@ import hashlib
 from plugins.media_types import is_audio_mime, is_video_mime, is_code_file, detect_code_language, normalize_mime
 import socket
 import urllib.request
-from urllib.parse import urlparse
 import http.client
 from collections import defaultdict
 from typing import Tuple, Optional, Dict, Any, List, Union
@@ -1133,10 +1132,10 @@ async def _run_monitored_ffmpeg(
                 text = (
                     f"{header_title}\n\n"
                     f"`[{bar}] {pct:.1f}%`\n\n"
-                    f"• ⏱️ **{to_smallcaps('processed')}** : `{time_formatter(seconds=cur_s_int)} / {dur_disp}`\n"
-                    f"• ⏳ **{to_smallcaps('eta')}** : `{eta_str}` | 🚀 **{to_smallcaps('speed')}** : `{sp_str}{fps_part}`\n"
-                    f"• 📦 **{to_smallcaps('encoded size')}** : `{cur_sz}`\n"
-                    f"• ⚙️ **{to_smallcaps('engine')}** : `{engine_label}`"
+                    f"• ⏱ **{to_smallcaps('processed')}** : `{time_formatter(seconds=cur_s_int)} / {dur_disp}`\n"
+                    f"• ⏳ **{to_smallcaps('eta')}** : `{eta_str}` |  **{to_smallcaps('speed')}** : `{sp_str}{fps_part}`\n"
+                    f"•  **{to_smallcaps('encoded size')}** : `{cur_sz}`\n"
+                    f"•  **{to_smallcaps('engine')}** : `{engine_label}`"
                     f"{format_watermark()}"
                 )
                 bg_edit_task = asyncio.create_task(safe_edit_text(progress_message, text))
@@ -1268,7 +1267,7 @@ async def compress_media(
         output_path
     ]
 
-    header_title = f"⚡ **{to_smallcaps('ultra-fast turbo ffmpeg compression')}** 🗜️"
+    header_title = f" **{to_smallcaps('ultra-fast turbo ffmpeg compression')}** "
     engine_label = f"{codec_name.upper()} {eff_preset.upper()} + {aud_label} (CRF {crf})"
     if await _run_monitored_ffmpeg(
         primary_cmd, output_path, total_duration, progress_message, header_title, engine_label, task_id=task_id
@@ -1696,7 +1695,7 @@ async def compress_to_target_size(
     ]
 
     res_disp = f"{even_h}p" if even_h > 0 else "Auto"
-    header_title = f"🎯 **{to_smallcaps('custom ultra-fast target compression')}** (`{int(effective_mb)} MB • {res_disp}`) ⚡"
+    header_title = f" **{to_smallcaps('custom ultra-fast target compression')}** (`{int(effective_mb)} MB • {res_disp}`) "
     engine_label = f"{eff_preset.upper()} • Video {video_bitrate_kb}k + {aud_label}"
 
     if await _run_monitored_ffmpeg(
@@ -1888,14 +1887,14 @@ async def resolve_thumbnail(
     return None
 
 DEFAULT_CAPTION = (
-    "📁 {filename}\n\n"
-    "• 📦 sɪᴢᴇ : {filesize}\n"
-    "• ⏱️ ᴅᴜʀᴀᴛɪᴏɴ : {duration}\n"
-    "• 🌐 ʟᴀɴɢᴜᴀɢᴇ : {language}\n"
-    "• 🎧 ᴀᴜᴅɪᴏ : {audio_track}\n"
-    "• 🏷️ ᴛʏᴘᴇ : {ext}\n"
+    " {filename}\n\n"
+    "•  sɪᴢᴇ : {filesize}\n"
+    "• ⏱ ᴅᴜʀᴀᴛɪᴏɴ : {duration}\n"
+    "•  ʟᴀɴɢᴜᴀɢᴇ : {language}\n"
+    "•  ᴀᴜᴅɪᴏ : {audio_track}\n"
+    "•  ᴛʏᴘᴇ : {ext}\n"
     "• 🆔 ғɪʟᴇ ɪᴅ : {file_id}\n"
-    "• 📢 ᴡᴀᴛᴇʀᴍᴀʀᴋ : {watermark}"
+    "•  ᴡᴀᴛᴇʀᴍᴀʀᴋ : {watermark}"
 )
 
 async def format_caption(
@@ -2295,10 +2294,10 @@ async def run_keepalive_worker(bot, interval: int = 15):
 
 async def send_restart_notification(bot):
     message_text = (
-        f"🔄 {to_smallcaps('bot restarted successfully!')} ⚡\n\n"
-        f"• 🚀 {to_smallcaps('engine')} : {to_smallcaps('adaptive range stream & pro plugins ready')}\n"
-        f"• ♻️ {to_smallcaps('task recovery')} : {to_smallcaps('persistent auto-resume active')}\n"
-        f"• 🍃 {to_smallcaps('database')} : {to_smallcaps('single unified db + fast cache')}"
+        f" {to_smallcaps('bot restarted successfully!')} \n\n"
+        f"•  {to_smallcaps('engine')} : {to_smallcaps('adaptive range stream & pro plugins ready')}\n"
+        f"•  {to_smallcaps('task recovery')} : {to_smallcaps('persistent auto-resume active')}\n"
+        f"•  {to_smallcaps('database')} : {to_smallcaps('single unified db + fast cache')}"
         f"{format_watermark()}"
     )
     for admin_id in Config.ADMINS:
@@ -2307,12 +2306,18 @@ async def send_restart_notification(bot):
         except Exception:
             pass
 
-async def schedule_24h_restart(bot, interval: int = 86400):
+async def schedule_24h_restart(bot, interval: int = 86400, reason: str = ""):
     while True:
         await asyncio.sleep(interval)
+        ckpt_reason = reason or ("weekly_scheduled_restart" if interval >= 604800 else "scheduled_restart")
+        try:
+            from plugins.core_utils import log_action
+            log_action("scheduled_restart", status="ok", detail=f"reason={ckpt_reason} interval={interval}s")
+        except Exception:
+            pass
         try:
             from plugins.compressor import checkpoint_active_tasks_before_shutdown
-            await checkpoint_active_tasks_before_shutdown("24h_scheduled_restart")
+            await checkpoint_active_tasks_before_shutdown(ckpt_reason)
         except Exception:
             pass
         try:
@@ -2354,40 +2359,47 @@ async def safe_http_get(session: Any, url: str, label: str = "keep-alive", retri
             if attempt < attempts - 1:
                 await asyncio.sleep(0.25 * (attempt + 1))
             else:
-                logger.warning("⚠️ %s ʜᴛᴛᴘ ɢᴇᴛ ғᴀɪʟᴇᴅ (%s) › %s", label, url, err)
+                logger.warning(" %s ʜᴛᴛᴘ ɢᴇᴛ ғᴀɪʟᴇᴅ (%s) › %s", label, url, err)
     return False
 
 
-async def keep_live():
-    if not KEEPALIVE_URL or aiohttp is None:
+async def keep_live(interval: Optional[float] = None):
+    target_url = (os.environ.get("KEEPALIVE_URL") or KEEPALIVE_URL or getattr(Config, "BASE_URL", "")).strip()
+    if not target_url or aiohttp is None:
         return
-    # Keep this helper safe to call independently without creating a 5-request/second
-    # self-ping loop. The main service uses run_keepalive_worker for the regular probe.
-    interval = max(5.0, float(getattr(Config, "KEEPALIVE_INTERVAL", 15) or 15))
+    eff_interval = max(30.0, float(interval if interval is not None else getattr(Config, "KEEPALIVE_INTERVAL", 120) or 120))
     timeout = aiohttp.ClientTimeout(total=10, connect=5)
     connector = aiohttp.TCPConnector(limit=4, ttl_dns_cache=300)
     async with aiohttp.ClientSession(timeout=timeout, connector=connector) as session:
         while True:
             try:
-                await safe_http_get(
+                ok = await safe_http_get(
                     session,
-                    KEEP_ALIVE_URL,
+                    target_url,
                     label="keep-alive",
                     retries=2,
                 )
+                try:
+                    from plugins.core_utils import log_action
+                    log_action("keep_live", status="ok" if ok else "warn", detail=f"interval={int(eff_interval)}s")
+                except Exception:
+                    pass
             except asyncio.CancelledError:
                 raise
             except Exception:
                 pass
-            await asyncio.sleep(interval)
+            await asyncio.sleep(eff_interval)
 
 
 async def schedule_weekly_restart(bot, interval: int = 604800):
-    await schedule_24h_restart(bot, interval=max(3600, int(interval or 604800)))
+    await schedule_24h_restart(
+        bot,
+        interval=max(3600, int(interval or 604800)),
+        reason="weekly_scheduled_restart",
+    )
 
 import ast
 import zipfile
-import gzip
 
 def analyze_code_file_sync(file_path: str, file_name: str = "") -> Dict[str, Any]:
     fname = file_name or os.path.basename(file_path)

@@ -57,16 +57,16 @@ async def channel_media_listener(client: Client, message: Message):
             dl_url = f"{Config.BASE_URL}/download/{file_id}"
             rows = [
                 [
-                    InlineKeyboardButton(f"🎬 {to_smallcaps('stream (4 players)')}", url=watch_url),
-                    InlineKeyboardButton(f"⬇️ {to_smallcaps('fast download')}", url=dl_url),
+                    InlineKeyboardButton(f" {to_smallcaps('stream (4 players)')}", url=watch_url),
+                    InlineKeyboardButton(f"⬇ {to_smallcaps('fast download')}", url=dl_url),
                 ]
             ]
             if message.reply_markup and getattr(message.reply_markup, "inline_keyboard", None):
                 rows.extend(message.reply_markup.inline_keyboard)
             stream_markup = InlineKeyboardMarkup(rows)
-            logger.info("⚡ ᴄʜᴀɴɴᴇʟ ᴀᴜᴛᴏ-sᴛʀᴇᴀᴍ ᴀᴛᴛᴀᴄʜᴇᴅ › ᴄʜᴀᴛ=%s ᴍsɢ=%s ғɪʟᴇ_ɪᴅ=%s", message.chat.id, message.id, file_id)
+            logger.info(" ᴄʜᴀɴɴᴇʟ ᴀᴜᴛᴏ-sᴛʀᴇᴀᴍ ᴀᴛᴛᴀᴄʜᴇᴅ › ᴄʜᴀᴛ=%s ᴍsɢ=%s ғɪʟᴇ_ɪᴅ=%s", message.chat.id, message.id, file_id)
         except Exception as e:
-            logger.debug("⚠️ ᴄʜᴀɴɴᴇʟ ᴀᴜᴛᴏ-sᴛʀᴇᴀᴍ ᴡᴀʀɴ › %s", e)
+            logger.debug(" ᴄʜᴀɴɴᴇʟ ᴀᴜᴛᴏ-sᴛʀᴇᴀᴍ ᴡᴀʀɴ › %s", e)
 
     from utils import temp as _t
     auto_cap_on = _t.BOT_CONFIG.get("auto_caption_global", True) and bool(chat_doc.get("auto_caption", True)) and bool(ch_cfg.get("auto_caption_enabled", True))

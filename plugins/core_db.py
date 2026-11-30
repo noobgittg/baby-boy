@@ -386,7 +386,7 @@ class MongoManager:
             self.db = self.client[Config.DATABASE_NAME]
             self._connected = True
             await self._init_indexes()
-            logger.info(f"⚡ Single Unified MongoDB Connected: {Config.DATABASE_NAME}")
+            logger.info(f" Single Unified MongoDB Connected: {Config.DATABASE_NAME}")
         except Exception as e:
             logger.warning(f"MongoDB unreachable ({e}) — running seamlessly on unified In-Memory DB + FastMemoryCache.")
             self._connected = False

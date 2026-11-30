@@ -1,7 +1,6 @@
 import asyncio
 from pyrogram import Client, filters
 from pyrogram.types import Message
-from config import Config
 from database.users_chats_db import db
 from info import COMMAND_PREFIXES
 from utils import is_chat_or_global_admin, temp
@@ -30,7 +29,7 @@ async def manual_group_clean(client: Client, message: Message):
     sender_cid = message.sender_chat.id if message.sender_chat else 0
     if not await is_chat_or_global_admin(client, message.chat.id, user_id=caller_id, sender_chat_id=sender_cid):
         return await message.reply_text(
-            f"⚠️ **{to_smallcaps('permission denied')}**\n\n"
+            f" **{to_smallcaps('permission denied')}**\n\n"
             f"• {to_smallcaps('you must be a group administrator to use /clean.')}"
             f"{format_watermark()}"
         )
@@ -39,7 +38,7 @@ async def manual_group_clean(client: Client, message: Message):
     if len(message.command) > 1 and message.command[1].isdigit():
         count = min(100, int(message.command[1]))
 
-    status = await message.reply_text(f"🧹 **{to_smallcaps(f'cleaning {count} recent messages...')}**")
+    status = await message.reply_text(f" **{to_smallcaps(f'cleaning {count} recent messages...')}**")
     msg_ids = [rid for rid in range(max(1, message.id - count), message.id + 1) if rid != status.id]
 
     if msg_ids:
@@ -48,10 +47,10 @@ async def manual_group_clean(client: Client, message: Message):
         except Exception:
             pass
 
-    logger.info("🧹 /clean ᴇxᴇᴄᴜᴛᴇᴅ › ᴄʜᴀᴛ=%s ᴄᴏᴜɴᴛ=%s", message.chat.id, len(msg_ids))
+    logger.info(" /clean ᴇxᴇᴄᴜᴛᴇᴅ › ᴄʜᴀᴛ=%s ᴄᴏᴜɴᴛ=%s", message.chat.id, len(msg_ids))
     await status.edit_text(
-        f"✦ **{to_smallcaps('group cleaner')}** ✦\n\n"
-        f"✅ **{to_smallcaps(f'cleaned {len(msg_ids)} messages successfully!')}**"
+        f" **{to_smallcaps('group cleaner')}** \n\n"
+        f" **{to_smallcaps(f'cleaned {len(msg_ids)} messages successfully!')}**"
         f"{format_watermark()}"
     )
     await asyncio.sleep(4)

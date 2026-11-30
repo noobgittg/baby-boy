@@ -53,7 +53,7 @@ async def _tier_promote_helper(
     if require_title and not custom_title:
         cmd = message.command[0] if message.command else "ftitle"
         return await message.reply_text(
-            f"⚠️ <b>ᴜsᴀɢᴇ:</b> <code>/{cmd} @user &lt;title&gt;</code> (ᴏʀ ʀᴇᴘʟʏ <code>/{cmd} &lt;title&gt;</code>)",
+            f" <b>ᴜsᴀɢᴇ:</b> <code>/{cmd} @user &lt;title&gt;</code> (ᴏʀ ʀᴇᴘʟʏ <code>/{cmd} &lt;title&gt;</code>)",
             quote=True,
             parse_mode=enums.ParseMode.HTML,
         )
@@ -72,14 +72,14 @@ async def _tier_promote_helper(
             except Exception:
                 pass
         logger.info(
-            "👮 ᴛɪᴇʀ ᴘʀᴏᴍᴏᴛᴇ sᴜᴄᴄᴇss › ᴄʜᴀᴛ=%s ᴛᴀʀɢᴇᴛ=%s ᴛɪᴇʀ=%s ᴛɪᴛʟᴇ=%s",
+            " ᴛɪᴇʀ ᴘʀᴏᴍᴏᴛᴇ sᴜᴄᴄᴇss › ᴄʜᴀᴛ=%s ᴛᴀʀɢᴇᴛ=%s ᴛɪᴇʀ=%s ᴛɪᴛʟᴇ=%s",
             message.chat.id,
             target.id,
             tier_label,
             custom_title[:16] if custom_title else "None",
         )
         await status_msg.edit_text(
-            f"✅ <b>{tier_label} ᴘʀᴏᴍᴏᴛɪᴏɴ sᴜᴄᴄᴇssғᴜʟ!</b> 👑\n"
+            f" <b>{tier_label} ᴘʀᴏᴍᴏᴛɪᴏɴ sᴜᴄᴄᴇssғᴜʟ!</b> \n"
             f"━━━━━━━━━━━━━━━━━━━━━━\n"
             f"• <b>ᴜsᴇʀ:</b> {target.mention} (<code>{target.id}</code>)\n"
             f"• <b>ᴛɪᴇʀ:</b> <code>{tier_label}</code>\n"
@@ -95,9 +95,9 @@ async def _tier_promote_helper(
             extra=f"Title: {custom_title[:16] if custom_title else 'None'}",
         )
     except Exception as e:
-        logger.error("❌ ᴛɪᴇʀ ᴘʀᴏᴍᴏᴛᴇ ғᴀɪʟᴇᴅ › ᴄʜᴀᴛ=%s ᴛᴀʀɢᴇᴛ=%s ᴇʀʀ=%s", message.chat.id, target.id, e)
+        logger.error(" ᴛɪᴇʀ ᴘʀᴏᴍᴏᴛᴇ ғᴀɪʟᴇᴅ › ᴄʜᴀᴛ=%s ᴛᴀʀɢᴇᴛ=%s ᴇʀʀ=%s", message.chat.id, target.id, e)
         await status_msg.edit_text(
-            f"❌ <b>ᴘʀᴏᴍᴏᴛɪᴏɴ ғᴀɪʟᴇᴅ:</b> <code>{e}</code>",
+            f" <b>ᴘʀᴏᴍᴏᴛɪᴏɴ ғᴀɪʟᴇᴅ:</b> <code>{e}</code>",
             parse_mode=enums.ParseMode.HTML,
         )
 

@@ -5,7 +5,7 @@ import math
 import asyncio
 import hashlib
 import mimetypes
-from collections import defaultdict
+from collections import defaultdict, OrderedDict
 from urllib.parse import quote
 from typing import Optional, Dict, Any, AsyncGenerator, List
 
@@ -22,15 +22,15 @@ except ImportError:
     aiofiles = None
 
 from config import Config
-from plugins.core_utils import logger, cache, humanbytes, time_formatter
+from plugins.core_utils import logger, cache, humanbytes, time_formatter, log_action, get_action_logs_summary
 from plugins.core_db import user_repo, chat_repo, file_repo, FileRepository
 from plugins.media_types import media_kind, normalize_mime, browser_media_supported, is_code_file, detect_code_language
 
 
 CHUNK_SIZE = 1024 * 1024
-FIRST_FRAME_SLICE = 64 * 1024
-PREFETCH_QUEUE_SIZE = max(16, int(getattr(Config, "STREAM_BUFFER_CHUNKS", 64)))
-LOCAL_READ_CHUNK = max(CHUNK_SIZE, int(getattr(Config, "STREAM_CHUNK_SIZE", 4 * 1024 * 1024)))
+FIRST_FRAME_SLICE = 512 * 1024
+STREAM_PREFETCH_CHUNKS = max(2, min(8, int(getattr(Config, "STREAM_PREFETCH_CHUNKS", 4) or 4)))
+LOCAL_READ_CHUNK = max(512 * 1024, min(1024 * 1024, int(getattr(Config, "STREAM_CHUNK_SIZE", 1024 * 1024))))
 MAX_CONCURRENT_STREAMS = max(8, min(64, int(getattr(Config, "WORKERS", 32))))
 AUTO_CACHE_CLEAR_INTERVAL = 1.0
 MAX_LOCK_ENTRIES = 512
@@ -125,6 +125,10 @@ async def auto_sweep_stream_cache_once() -> int:
     removed = 0
     try:
         removed += cache.auto_clear_after_response_sync(preserve_workflows=True)
+    except Exception:
+        pass
+    try:
+        removed += await _BOUNDED_CHUNK_CACHE.sweep_expired()
     except Exception:
         pass
     removed += _trim_unlocked_locks(_FILE_DOC_LOCKS)
@@ -390,13 +394,94 @@ async def get_cached_metadata_view(file_doc: Dict[str, Any]) -> Dict[str, Any]:
     return view
 
 
+class BoundedChunkCache:
+    """Memory-bounded LRU + TTL byte-chunk cache for HTTP 206 streaming (Koyeb/Heroku safe)."""
+
+    def __init__(self, max_items: int = 32, max_bytes: int = 24 * 1024 * 1024):
+        self.max_items = max(4, int(max_items))
+        self.max_bytes = max(4 * 1024 * 1024, int(max_bytes))
+        self._store: OrderedDict = OrderedDict()
+        self._total_bytes: int = 0
+        self._hits: int = 0
+        self._misses: int = 0
+        self._evictions: int = 0
+        self._lock = asyncio.Lock()
+
+    async def get(self, key: str) -> Optional[bytes]:
+        async with self._lock:
+            item = self._store.get(key)
+            if item is None:
+                self._misses += 1
+                return None
+            data, exp = item
+            if time.monotonic() > exp:
+                self._store.pop(key, None)
+                self._total_bytes = max(0, self._total_bytes - len(data))
+                self._misses += 1
+                return None
+            self._store.move_to_end(key)
+            self._hits += 1
+            return data
+
+    async def set(self, key: str, data: bytes, ttl: float = 60.0) -> bool:
+        if not data or len(data) > self.max_bytes:
+            return False
+        async with self._lock:
+            now_m = time.monotonic()
+            if key in self._store:
+                old_data, _ = self._store.pop(key)
+                self._total_bytes = max(0, self._total_bytes - len(old_data))
+            self._sweep_expired_locked(now_m)
+            while self._store and (
+                len(self._store) >= self.max_items
+                or (self._total_bytes + len(data)) > self.max_bytes
+            ):
+                _, (ev_data, _) = self._store.popitem(last=False)
+                self._total_bytes = max(0, self._total_bytes - len(ev_data))
+                self._evictions += 1
+            self._store[key] = (data, now_m + max(1.0, float(ttl)))
+            self._total_bytes += len(data)
+            return True
+
+    def _sweep_expired_locked(self, now_m: float) -> int:
+        removed = 0
+        for k in list(self._store.keys()):
+            data, exp = self._store[k]
+            if now_m > exp:
+                self._store.pop(k, None)
+                self._total_bytes = max(0, self._total_bytes - len(data))
+                removed += 1
+        return removed
+
+    async def sweep_expired(self) -> int:
+        async with self._lock:
+            return self._sweep_expired_locked(time.monotonic())
+
+    def stats(self) -> Dict[str, Any]:
+        return {
+            "items": len(self._store),
+            "max_items": self.max_items,
+            "bytes": self._total_bytes,
+            "max_bytes": self.max_bytes,
+            "hits": self._hits,
+            "misses": self._misses,
+            "evictions": self._evictions,
+        }
+
+
+_BOUNDED_CHUNK_CACHE = BoundedChunkCache(
+    max_items=int(getattr(Config, "STREAM_CACHE_MAX_ITEMS", 32) or 32),
+    max_bytes=int(getattr(Config, "STREAM_CACHE_MAX_BYTES", 24 * 1024 * 1024) or (24 * 1024 * 1024)),
+)
+
+
 async def get_cached_chunk(file_id: str, chunk_idx: int) -> Optional[bytes]:
-    return await cache.get(f"chunk_{file_id}_{chunk_idx}")
+    return await _BOUNDED_CHUNK_CACHE.get(f"chunk_{file_id}_{chunk_idx}")
 
 
 async def set_cached_chunk(file_id: str, chunk_idx: int, chunk: bytes, is_boundary: bool = False) -> None:
-    ttl = 60 if is_boundary else 5
-    await cache.set(f"chunk_{file_id}_{chunk_idx}", chunk, ttl=ttl, transient=not is_boundary)
+    ttl = 60.0 if is_boundary else 10.0
+    await _BOUNDED_CHUNK_CACHE.set(f"chunk_{file_id}_{chunk_idx}", chunk, ttl=ttl)
 
 
 async def get_cached_health_payload() -> Dict[str, Any]:
@@ -663,17 +748,40 @@ async def iter_12mbps_file_stream(
         active_msg = msg
         retried_refresh = False
         while current_part <= part_count and remaining_bytes > 0:
-            try:
-                async for raw_chunk in bot.stream_media(
+            prefetch_q: asyncio.Queue = asyncio.Queue(maxsize=STREAM_PREFETCH_CHUNKS)
+            _SENTINEL = object()
+
+            async def _prefetch_producer(m_obj, start_off, lim):
+                try:
+                    async for raw_chunk in bot.stream_media(m_obj, offset=start_off, limit=lim):
+                        if not raw_chunk:
+                            break
+                        chunk_b = bytes(raw_chunk) if not isinstance(raw_chunk, bytes) else raw_chunk
+                        await prefetch_q.put((chunk_b, None))
+                except asyncio.CancelledError:
+                    raise
+                except Exception as prod_err:
+                    await prefetch_q.put((None, prod_err))
+                finally:
+                    await prefetch_q.put((_SENTINEL, None))
+
+            prod_task = asyncio.create_task(
+                _prefetch_producer(
                     active_msg,
-                    offset=offset_chunks + current_part - 1,
-                    limit=part_count - current_part + 1,
-                ):
+                    offset_chunks + current_part - 1,
+                    part_count - current_part + 1,
+                )
+            )
+            try:
+                while current_part <= part_count and remaining_bytes > 0:
                     if request is not None and await request.is_disconnected():
                         return
-                    if not raw_chunk:
+                    item, prod_err = await prefetch_q.get()
+                    if prod_err is not None:
+                        raise prod_err
+                    if item is _SENTINEL or not item:
                         break
-                    chunk = bytes(raw_chunk) if not isinstance(raw_chunk, bytes) else raw_chunk
+                    chunk = item
                     abs_chunk_idx = offset_chunks + current_part - 1
                     is_boundary = abs_chunk_idx in (0, 1, max(0, last_chunk_index - 1), last_chunk_index)
                     if is_boundary and len(chunk) <= CHUNK_SIZE:
@@ -695,8 +803,6 @@ async def iter_12mbps_file_stream(
                         remaining_bytes -= len(sliced)
 
                     current_part += 1
-                    if current_part > part_count or remaining_bytes <= 0:
-                        break
                 break
             except asyncio.CancelledError:
                 raise
@@ -718,6 +824,13 @@ async def iter_12mbps_file_stream(
                     continue
                 logger.error(f"Telegram Stream direct error ({file_id}): {inner_err}")
                 raise RuntimeError("Telegram media stream failed") from inner_err
+            finally:
+                if not prod_task.done():
+                    prod_task.cancel()
+                try:
+                    await prod_task
+                except BaseException:
+                    pass
 
 
 class SafeStreamingResponse(StreamingResponse):
@@ -1003,7 +1116,6 @@ body.code-studio-body {{
     height: 100%;
     width: 0%;
     background: linear-gradient(90deg, #0ea5e9, #10b981);
-    transition: width 0.12s linear;
 }}
 .progress-meta {{ display: flex; justify-content: space-between; font-size: 0.8rem; color: var(--text-muted); }}
 .code-pre {{
@@ -1024,17 +1136,17 @@ body.code-studio-body {{
 <div class="code-container">
   <div class="code-header">
     <div>
-      <span class="lang-badge">⚡ {_html.escape(lang.upper())} CODE ENGINE</span>
+      <span class="lang-badge"> {_html.escape(lang.upper())} CODE ENGINE</span>
       <h1>{_html.escape(file_name)}</h1>
       <p>Size: {_html.escape(humanbytes(file_size))} • Instant HTTP 206 Zero-Buffer Stream</p>
     </div>
     <div class="code-actions">
-      <button type="button" class="btn-primary" onclick="streamCodeDownload()">⬇️ Stream Save to Disk</button>
-      <a href="{_html.escape(download_url)}" class="btn-secondary">📥 Direct Download</a>
-      <button type="button" class="btn-secondary" onclick="copyCodeText()">📋 Copy Code</button>
-      <button type="button" id="cancelCodeBtn" class="btn-secondary" onclick="cancelCodeStream()" style="display:none;">🛑 Cancel</button>
-      <a href="{_html.escape(watch_url)}" class="btn-secondary">🎬 Watch Studio</a>
-      <button type="button" id="themeToggleBtn" class="btn-secondary" onclick="toggleSiteTheme()">🌙 Dark</button>
+      <button type="button" class="btn-primary" onclick="streamCodeDownload()">⬇ Stream Save to Disk</button>
+      <a href="{_html.escape(download_url)}" class="btn-secondary"> Direct Download</a>
+      <button type="button" class="btn-secondary" onclick="copyCodeText()"> Copy Code</button>
+      <button type="button" id="cancelCodeBtn" class="btn-secondary" onclick="cancelCodeStream()" style="display:none;"> Cancel</button>
+      <a href="{_html.escape(watch_url)}" class="btn-secondary"> Watch Studio</a>
+      <button type="button" id="themeToggleBtn" class="btn-secondary" onclick="toggleSiteTheme()"> Dark</button>
     </div>
   </div>
   <div class="progress-wrap">
@@ -1052,7 +1164,7 @@ function applySiteTheme(theme) {{
   document.documentElement.setAttribute("data-theme", t);
   try {{ localStorage.setItem("mmw_theme", t); }} catch (e) {{}}
   const btn = document.getElementById("themeToggleBtn");
-  if (btn) btn.textContent = t === "dark" ? "☀️ Light" : "🌙 Dark";
+  if (btn) btn.textContent = t === "dark" ? " Light" : " Dark";
 }}
 function toggleSiteTheme() {{
   const cur = document.documentElement.getAttribute("data-theme") || "light";
@@ -1356,7 +1468,8 @@ async def stream_media_endpoint(request: Request, file_id: str, range: str = Hea
         "Content-Disposition": content_disposition("inline", file_name),
         "ETag": etag,
         "X-Stream-Mode": "zero-buffer-http-206-byte-range",
-        "X-Stream-Chunk-Size": str(CHUNK_SIZE),
+        "X-Stream-Chunk-Size": str(LOCAL_READ_CHUNK),
+        "X-Stream-Target-Speed": "4MB/s",
         "X-Accel-Buffering": "no",
         "Cache-Control": "public, max-age=86400, no-transform",
         "Connection": "keep-alive",
@@ -1424,6 +1537,8 @@ async def download_media_endpoint(request: Request, file_id: str, range: str = H
         "Content-Disposition": content_disposition("attachment", file_name),
         "ETag": etag,
         "X-Stream-Mode": "zero-buffer-http-206-byte-range",
+        "X-Stream-Chunk-Size": str(LOCAL_READ_CHUNK),
+        "X-Stream-Target-Speed": "4MB/s",
         "X-Accel-Buffering": "no",
         "Access-Control-Allow-Origin": "*",
         "Access-Control-Expose-Headers": "Content-Length, Content-Range, Accept-Ranges, ETag",
@@ -1524,7 +1639,10 @@ async def api_user_files(user_id: int, skip: int = 0, limit: int = 20):
 @api_router.get("/logs/summary")
 async def api_logs_summary():
     from utils import get_log_analytics
-    return get_log_analytics()
+    base = dict(get_log_analytics() or {})
+    base["action_logs"] = get_action_logs_summary(limit=50)
+    base["chunk_cache"] = _BOUNDED_CHUNK_CACHE.stats()
+    return base
 
 
 @api_router.get("/tasks/report")
@@ -1842,5 +1960,5 @@ class WebSupport:
 
     async def start(self):
         server = self.get_server()
-        logger.info(f"⚡ Turbo Web Stream Server active on {Config.BIND_ADDRESS}:{Config.PORT}")
+        logger.info(f" Turbo Web Stream Server active on {Config.BIND_ADDRESS}:{Config.PORT}")
         await server.serve()

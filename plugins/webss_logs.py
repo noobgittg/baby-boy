@@ -78,7 +78,7 @@ async def web_cmd(client: Client, message: Message):
     args = message.command
     if len(args) == 1:
         return await message.reply_text(
-            "⚠️ <b>ᴜsᴀɢᴇ:</b>\n"
+            " <b>ᴜsᴀɢᴇ:</b>\n"
             "• <code>/web &lt;url&gt;</code>\n"
             "• <code>/web d &lt;url&gt;</code>\n"
             "• <code>/web d2 &lt;url&gt;</code>\n"
@@ -94,10 +94,10 @@ async def web_cmd(client: Client, message: Message):
         url = args[2]
 
     if not _is_safe_public_url(url):
-        return await message.reply_text("❌ <b>ɪɴᴠᴀʟɪᴅ ᴏʀ ʀᴇsᴛʀɪᴄᴛᴇᴅ ᴜʀʟ.</b> ᴜsᴇ ᴀ ᴠᴀʟɪᴅ <code>https://</code> ᴜʀʟ.", parse_mode=enums.ParseMode.HTML)
+        return await message.reply_text(" <b>ɪɴᴠᴀʟɪᴅ ᴏʀ ʀᴇsᴛʀɪᴄᴛᴇᴅ ᴜʀʟ.</b> ᴜsᴇ ᴀ ᴠᴀʟɪᴅ <code>https://</code> ᴜʀʟ.", parse_mode=enums.ParseMode.HTML)
 
-    logger.info("🌐 /web ɪɴᴠᴏᴋᴇᴅ › ᴜsᴇʀ=%s ᴍᴏᴅᴇ=%s ᴜʀʟ=%s", message.from_user.id if message.from_user else 0, subcmd, url)
-    status_msg = await message.reply_text("🌐 <b>ғᴇᴛᴄʜɪɴɢ ᴜʀʟ...</b>", parse_mode=enums.ParseMode.HTML)
+    logger.info(" /web ɪɴᴠᴏᴋᴇᴅ › ᴜsᴇʀ=%s ᴍᴏᴅᴇ=%s ᴜʀʟ=%s", message.from_user.id if message.from_user else 0, subcmd, url)
+    status_msg = await message.reply_text(" <b>ғᴇᴛᴄʜɪɴɢ ᴜʀʟ...</b>", parse_mode=enums.ParseMode.HTML)
 
     try:
         resp = await asyncio.to_thread(requests.get, url, timeout=10)
@@ -105,7 +105,7 @@ async def web_cmd(client: Client, message: Message):
         raw_text = resp if isinstance(resp, str) else (await resp.text() if callable(getattr(resp, 'text', None)) else str(getattr(resp, 'text', '') or ''))
 
         if len(raw_text) > 5 * 1024 * 1024:
-            await safe_edit_message(status_msg, "⚠️ <b>ᴛᴇxᴛ ᴛᴏᴏ ʟᴀʀɢᴇ</b> (&gt;5ᴍʙ). ᴄᴀɴ'ᴛ ғᴇᴛᴄʜ.", parse_mode=enums.ParseMode.HTML)
+            await safe_edit_message(status_msg, " <b>ᴛᴇxᴛ ᴛᴏᴏ ʟᴀʀɢᴇ</b> (&gt;5ᴍʙ). ᴄᴀɴ'ᴛ ғᴇᴛᴄʜ.", parse_mode=enums.ParseMode.HTML)
             return
 
         escaped_text = raw_text
@@ -118,15 +118,15 @@ async def web_cmd(client: Client, message: Message):
             await status_msg.delete()
             await message.reply_document(
                 document=file_stream,
-                caption=f"🌐 <b>ғᴇᴛᴄʜᴇᴅ ᴜʀʟ:</b> <code>{html.escape(url)}</code>",
+                caption=f" <b>ғᴇᴛᴄʜᴇᴅ ᴜʀʟ:</b> <code>{html.escape(url)}</code>",
                 parse_mode=enums.ParseMode.HTML,
             )
 
         elif subcmd == "pl":
             if text_len <= MAX_MSG_LEN:
                 await safe_edit_message(status_msg, 
-                    f"🌐 <b>ғᴇᴛᴄʜᴇᴅ ᴜʀʟ:</b>\n<code>{html.escape(url)}</code>\n\n"
-                    f"📄 <b>ᴘʀᴇᴠɪᴇᴡ:</b>\n<pre>{html.escape(escaped_text)}</pre>",
+                    f" <b>ғᴇᴛᴄʜᴇᴅ ᴜʀʟ:</b>\n<code>{html.escape(url)}</code>\n\n"
+                    f" <b>ᴘʀᴇᴠɪᴇᴡ:</b>\n<pre>{html.escape(escaped_text)}</pre>",
                     parse_mode=enums.ParseMode.HTML,
                     disable_web_page_preview=True,
                 )
@@ -134,10 +134,10 @@ async def web_cmd(client: Client, message: Message):
                 success, paste_url, raw_url = await paste_to_pasty(escaped_text, "html")
                 if success:
                     await safe_edit_message(status_msg, 
-                        f"🌐 <b>ғᴇᴛᴄʜᴇᴅ ᴜʀʟ:</b>\n<code>{html.escape(url)}</code>\n\n"
-                        f"📄 <b>ᴄᴏɴᴛᴇɴᴛ ᴛᴏᴏ ʟᴏɴɢ</b> — ᴜᴘʟᴏᴀᴅᴇᴅ ᴛᴏ ᴘᴀsᴛʏ:\n\n"
-                        f"🔗 <b>ʟɪɴᴋ:</b> <a href='{paste_url}'>ᴏᴘᴇɴ ʜᴇʀᴇ</a>\n"
-                        f"📜 <b>ʀᴀᴡ:</b> <a href='{raw_url}'>ᴏᴘᴇɴ ʜᴇʀᴇ</a>",
+                        f" <b>ғᴇᴛᴄʜᴇᴅ ᴜʀʟ:</b>\n<code>{html.escape(url)}</code>\n\n"
+                        f" <b>ᴄᴏɴᴛᴇɴᴛ ᴛᴏᴏ ʟᴏɴɢ</b> — ᴜᴘʟᴏᴀᴅᴇᴅ ᴛᴏ ᴘᴀsᴛʏ:\n\n"
+                        f" <b>ʟɪɴᴋ:</b> <a href='{paste_url}'>ᴏᴘᴇɴ ʜᴇʀᴇ</a>\n"
+                        f" <b>ʀᴀᴡ:</b> <a href='{raw_url}'>ᴏᴘᴇɴ ʜᴇʀᴇ</a>",
                         parse_mode=enums.ParseMode.HTML,
                         disable_web_page_preview=True,
                     )
@@ -147,14 +147,14 @@ async def web_cmd(client: Client, message: Message):
                     await status_msg.delete()
                     await message.reply_document(
                         document=file_stream,
-                        caption=f"🌐 <b>ᴜʀʟ:</b> <code>{html.escape(url)}</code>",
+                        caption=f" <b>ᴜʀʟ:</b> <code>{html.escape(url)}</code>",
                         parse_mode=enums.ParseMode.HTML,
                     )
         else:
             if text_len <= MAX_MSG_LEN:
                 await safe_edit_message(status_msg, 
-                    f"🌐 <b>ғᴇᴛᴄʜᴇᴅ ᴜʀʟ:</b>\n<code>{html.escape(url)}</code>\n\n"
-                    f"📄 <b>ᴘʀᴇᴠɪᴇᴡ:</b>\n<pre>{html.escape(escaped_text)}</pre>",
+                    f" <b>ғᴇᴛᴄʜᴇᴅ ᴜʀʟ:</b>\n<code>{html.escape(url)}</code>\n\n"
+                    f" <b>ᴘʀᴇᴠɪᴇᴡ:</b>\n<pre>{html.escape(escaped_text)}</pre>",
                     parse_mode=enums.ParseMode.HTML,
                     disable_web_page_preview=True,
                 )
@@ -164,43 +164,43 @@ async def web_cmd(client: Client, message: Message):
                 await status_msg.delete()
                 await message.reply_document(
                     document=file_stream,
-                    caption=f"🌐 <b>ᴜʀʟ:</b> <code>{html.escape(url)}</code>",
+                    caption=f" <b>ᴜʀʟ:</b> <code>{html.escape(url)}</code>",
                     parse_mode=enums.ParseMode.HTML,
                 )
 
     except requests.exceptions.Timeout:
-        await safe_edit_message(status_msg, "❌ <b>ғᴀɪʟᴇᴅ:</b> ʀᴇǫᴜᴇsᴛ ᴛɪᴍᴇᴅ ᴏᴜᴛ.", parse_mode=enums.ParseMode.HTML)
+        await safe_edit_message(status_msg, " <b>ғᴀɪʟᴇᴅ:</b> ʀᴇǫᴜᴇsᴛ ᴛɪᴍᴇᴅ ᴏᴜᴛ.", parse_mode=enums.ParseMode.HTML)
     except requests.exceptions.RequestException as e:
-        await safe_edit_message(status_msg, f"❌ <b>ғᴀɪʟᴇᴅ:</b> ɴᴇᴛᴡᴏʀᴋ ᴇʀʀᴏʀ — <code>{html.escape(str(e))}</code>", parse_mode=enums.ParseMode.HTML)
+        await safe_edit_message(status_msg, f" <b>ғᴀɪʟᴇᴅ:</b> ɴᴇᴛᴡᴏʀᴋ ᴇʀʀᴏʀ — <code>{html.escape(str(e))}</code>", parse_mode=enums.ParseMode.HTML)
     except Exception as e:
-        await safe_edit_message(status_msg, f"❌ <b>ғᴀɪʟᴇᴅ:</b> <code>{html.escape(str(e))}</code>", parse_mode=enums.ParseMode.HTML)
+        await safe_edit_message(status_msg, f" <b>ғᴀɪʟᴇᴅ:</b> <code>{html.escape(str(e))}</code>", parse_mode=enums.ParseMode.HTML)
 
 
 @Client.on_message(filters.command("webi", prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def web_cmdi(client: Client, message: Message):
     args = message.command
     if len(args) < 2:
-        return await message.reply_text("⚠️ <b>ᴜsᴀɢᴇ:</b> <code>/webi &lt;url&gt;</code>", parse_mode=enums.ParseMode.HTML)
+        return await message.reply_text(" <b>ᴜsᴀɢᴇ:</b> <code>/webi &lt;url&gt;</code>", parse_mode=enums.ParseMode.HTML)
 
     url = args[1]
     if not _is_safe_public_url(url):
-        return await message.reply_text("❌ <b>ɪɴᴠᴀʟɪᴅ ᴏʀ ʀᴇsᴛʀɪᴄᴛᴇᴅ ᴜʀʟ.</b>", parse_mode=enums.ParseMode.HTML)
+        return await message.reply_text(" <b>ɪɴᴠᴀʟɪᴅ ᴏʀ ʀᴇsᴛʀɪᴄᴛᴇᴅ ᴜʀʟ.</b>", parse_mode=enums.ParseMode.HTML)
 
-    logger.info("🌐 /webi ɪɴᴠᴏᴋᴇᴅ › ᴜsᴇʀ=%s ᴜʀʟ=%s", message.from_user.id if message.from_user else 0, url)
-    status_msg = await message.reply_text("🌐 <b>ғᴇᴛᴄʜɪɴɢ ᴜʀʟ...</b>", parse_mode=enums.ParseMode.HTML)
+    logger.info(" /webi ɪɴᴠᴏᴋᴇᴅ › ᴜsᴇʀ=%s ᴜʀʟ=%s", message.from_user.id if message.from_user else 0, url)
+    status_msg = await message.reply_text(" <b>ғᴇᴛᴄʜɪɴɢ ᴜʀʟ...</b>", parse_mode=enums.ParseMode.HTML)
 
     try:
         async with aiohttp.ClientSession() as session:
             async with session.get(url, timeout=10) as resp:
                 if resp.status != 200:
                     await safe_edit_message(status_msg, 
-                        f"❌ <b>ғᴀɪʟᴇᴅ:</b> ʜᴛᴛᴘ {resp.status} — {resp.reason}",
+                        f" <b>ғᴀɪʟᴇᴅ:</b> ʜᴛᴛᴘ {resp.status} — {resp.reason}",
                         parse_mode=enums.ParseMode.HTML,
                     )
                     return
                 raw_text = resp if isinstance(resp, str) else (await resp.text() if callable(getattr(resp, 'text', None)) else str(getattr(resp, 'text', '') or ''))
                 if len(raw_text) > 5 * 1024 * 1024:
-                    await safe_edit_message(status_msg, "⚠️ <b>ᴛᴇxᴛ ᴛᴏᴏ ʟᴀʀɢᴇ</b> (&gt;5ᴍʙ). ᴄᴀɴ'ᴛ ғᴇᴛᴄʜ.", parse_mode=enums.ParseMode.HTML)
+                    await safe_edit_message(status_msg, " <b>ᴛᴇxᴛ ᴛᴏᴏ ʟᴀʀɢᴇ</b> (&gt;5ᴍʙ). ᴄᴀɴ'ᴛ ғᴇᴛᴄʜ.", parse_mode=enums.ParseMode.HTML)
                     return
 
         escaped_text = html.escape(raw_text)
@@ -209,8 +209,8 @@ async def web_cmdi(client: Client, message: Message):
 
         if text_len <= MAX_MSG_LEN:
             await safe_edit_message(status_msg, 
-                f"🌐 <b>ғᴇᴛᴄʜᴇᴅ ᴜʀʟ:</b>\n<code>{html.escape(url)}</code>\n\n"
-                f"📄 <b>ᴘʀᴇᴠɪᴇᴡ:</b>\n<pre>{escaped_text}</pre>",
+                f" <b>ғᴇᴛᴄʜᴇᴅ ᴜʀʟ:</b>\n<code>{html.escape(url)}</code>\n\n"
+                f" <b>ᴘʀᴇᴠɪᴇᴡ:</b>\n<pre>{escaped_text}</pre>",
                 parse_mode=enums.ParseMode.HTML,
                 disable_web_page_preview=True,
             )
@@ -218,10 +218,10 @@ async def web_cmdi(client: Client, message: Message):
             success, paste_url, raw_url = await paste_to_pasty(raw_text, "html")
             if success:
                 await safe_edit_message(status_msg, 
-                    f"🌐 <b>ғᴇᴛᴄʜᴇᴅ ᴜʀʟ:</b>\n<code>{html.escape(url)}</code>\n\n"
-                    "📄 <b>ᴄᴏɴᴛᴇɴᴛ ᴛᴏᴏ ʟᴏɴɢ</b> — ᴜᴘʟᴏᴀᴅᴇᴅ ᴛᴏ ᴘᴀsᴛʏ:\n\n"
-                    f"🔗 <b>ʟɪɴᴋ:</b> <a href='{paste_url}'>ᴏᴘᴇɴ ʜᴇʀᴇ</a>\n"
-                    f"📜 <b>ʀᴀᴡ:</b> <a href='{raw_url}'>ᴏᴘᴇɴ ʜᴇʀᴇ</a>",
+                    f" <b>ғᴇᴛᴄʜᴇᴅ ᴜʀʟ:</b>\n<code>{html.escape(url)}</code>\n\n"
+                    " <b>ᴄᴏɴᴛᴇɴᴛ ᴛᴏᴏ ʟᴏɴɢ</b> — ᴜᴘʟᴏᴀᴅᴇᴅ ᴛᴏ ᴘᴀsᴛʏ:\n\n"
+                    f" <b>ʟɪɴᴋ:</b> <a href='{paste_url}'>ᴏᴘᴇɴ ʜᴇʀᴇ</a>\n"
+                    f" <b>ʀᴀᴡ:</b> <a href='{raw_url}'>ᴏᴘᴇɴ ʜᴇʀᴇ</a>",
                     parse_mode=enums.ParseMode.HTML,
                     disable_web_page_preview=True,
                 )
@@ -231,29 +231,29 @@ async def web_cmdi(client: Client, message: Message):
                 await status_msg.delete()
                 await message.reply_document(
                     document=file_stream,
-                    caption=f"🌐 <b>ᴜʀʟ:</b> <code>{html.escape(url)}</code>",
+                    caption=f" <b>ᴜʀʟ:</b> <code>{html.escape(url)}</code>",
                     parse_mode=enums.ParseMode.HTML,
                 )
 
     except asyncio.TimeoutError:
-        await safe_edit_message(status_msg, "❌ <b>ғᴀɪʟᴇᴅ:</b> ʀᴇǫᴜᴇsᴛ ᴛɪᴍᴇᴅ ᴏᴜᴛ.", parse_mode=enums.ParseMode.HTML)
+        await safe_edit_message(status_msg, " <b>ғᴀɪʟᴇᴅ:</b> ʀᴇǫᴜᴇsᴛ ᴛɪᴍᴇᴅ ᴏᴜᴛ.", parse_mode=enums.ParseMode.HTML)
     except Exception as e:
-        await safe_edit_message(status_msg, f"❌ <b>ғᴀɪʟᴇᴅ:</b> ɴᴇᴛᴡᴏʀᴋ ᴇʀʀᴏʀ — <code>{html.escape(str(e))}</code>", parse_mode=enums.ParseMode.HTML)
+        await safe_edit_message(status_msg, f" <b>ғᴀɪʟᴇᴅ:</b> ɴᴇᴛᴡᴏʀᴋ ᴇʀʀᴏʀ — <code>{html.escape(str(e))}</code>", parse_mode=enums.ParseMode.HTML)
     except Exception as e:
-        await safe_edit_message(status_msg, f"❌ <b>ғᴀɪʟᴇᴅ:</b> <code>{html.escape(str(e))}</code>", parse_mode=enums.ParseMode.HTML)
+        await safe_edit_message(status_msg, f" <b>ғᴀɪʟᴇᴅ:</b> <code>{html.escape(str(e))}</code>", parse_mode=enums.ParseMode.HTML)
 
 
 @Client.on_message(filters.command(["webss", "fwebss"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def webss_cmd(client: Client, message: Message):
     cmd = message.command[0].lower()
     if len(message.command) < 2:
-        return await message.reply_text(f"⚠️ <b>ᴜsᴀɢᴇ:</b> <code>/{cmd} &lt;url&gt;</code>", parse_mode=enums.ParseMode.HTML)
+        return await message.reply_text(f" <b>ᴜsᴀɢᴇ:</b> <code>/{cmd} &lt;url&gt;</code>", parse_mode=enums.ParseMode.HTML)
 
     url = message.command[1]
     if not _is_safe_public_url(url):
-        return await message.reply_text("❌ <b>ɪɴᴠᴀʟɪᴅ ᴏʀ ʀᴇsᴛʀɪᴄᴛᴇᴅ ᴜʀʟ.</b>", parse_mode=enums.ParseMode.HTML)
+        return await message.reply_text(" <b>ɪɴᴠᴀʟɪᴅ ᴏʀ ʀᴇsᴛʀɪᴄᴛᴇᴅ ᴜʀʟ.</b>", parse_mode=enums.ParseMode.HTML)
 
-    logger.info("📸 /%s ɪɴᴠᴏᴋᴇᴅ › ᴜsᴇʀ=%s ᴜʀʟ=%s", cmd, message.from_user.id if message.from_user else 0, url)
+    logger.info(" /%s ɪɴᴠᴏᴋᴇᴅ › ᴜsᴇʀ=%s ᴜʀʟ=%s", cmd, message.from_user.id if message.from_user else 0, url)
     progress_msg = await message.reply_text("⏳ <b>ɢᴇɴᴇʀᴀᴛɪɴɢ ᴡᴇʙ sᴄʀᴇᴇɴsʜᴏᴛ...</b>", parse_mode=enums.ParseMode.HTML)
 
     try:
@@ -264,7 +264,7 @@ async def webss_cmd(client: Client, message: Message):
         response = await asyncio.to_thread(requests.get, screenshot_url, timeout=20)
 
         if response.status_code != 200:
-            return await safe_edit_message(progress_msg, "❌ <b>ғᴀɪʟᴇᴅ:</b> ᴄᴏᴜʟᴅɴ'ᴛ ғᴇᴛᴄʜ sᴄʀᴇᴇɴsʜᴏᴛ.", parse_mode=enums.ParseMode.HTML)
+            return await safe_edit_message(progress_msg, " <b>ғᴀɪʟᴇᴅ:</b> ᴄᴏᴜʟᴅɴ'ᴛ ғᴇᴛᴄʜ sᴄʀᴇᴇɴsʜᴏᴛ.", parse_mode=enums.ParseMode.HTML)
 
         img = BytesIO(response.content)
         img.name = "screenshot.jpg"
@@ -272,68 +272,68 @@ async def webss_cmd(client: Client, message: Message):
         await message.reply_photo(
             photo=img,
             caption=(
-                f"🌐 <b>ғᴇᴛᴄʜᴇᴅ ᴜʀʟ:</b> <code>{html.escape(url)}</code>\n"
-                "📸 <b>sᴄʀᴇᴇɴsʜᴏᴛ ʀᴇᴀᴅʏ!</b> ⚡"
+                f" <b>ғᴇᴛᴄʜᴇᴅ ᴜʀʟ:</b> <code>{html.escape(url)}</code>\n"
+                " <b>sᴄʀᴇᴇɴsʜᴏᴛ ʀᴇᴀᴅʏ!</b> "
             ),
             parse_mode=enums.ParseMode.HTML,
         )
         await progress_msg.delete()
 
     except Exception as e:
-        await safe_edit_message(progress_msg, f"❌ <b>ғᴀɪʟᴇᴅ:</b> <code>{html.escape(str(e))}</code>", parse_mode=enums.ParseMode.HTML)
+        await safe_edit_message(progress_msg, f" <b>ғᴀɪʟᴇᴅ:</b> <code>{html.escape(str(e))}</code>", parse_mode=enums.ParseMode.HTML)
 
 
 def build_logs_markup(active_mode: str = "all", lines_count: int = 50) -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup([
         [
             InlineKeyboardButton(
-                f"{'🟢 ' if lines_count == 35 else ''}📋 35 ʟɪɴᴇs",
+                f"{' ' if lines_count == 35 else ''} 35 ʟɪɴᴇs",
                 callback_data=f"logs_act#view_{active_mode}_35",
             ),
             InlineKeyboardButton(
-                f"{'🟢 ' if lines_count == 65 else ''}📜 65 ʟɪɴᴇs",
+                f"{' ' if lines_count == 65 else ''} 65 ʟɪɴᴇs",
                 callback_data=f"logs_act#view_{active_mode}_65",
             ),
             InlineKeyboardButton(
-                f"{'🟢 ' if lines_count >= 120 else ''}📚 120 ᴍᴀx",
+                f"{' ' if lines_count >= 120 else ''} 120 ᴍᴀx",
                 callback_data=f"logs_act#view_{active_mode}_120",
             ),
         ],
         [
             InlineKeyboardButton(
-                f"{'🟢 ' if active_mode == 'all' else ''}🌐 ᴀʟʟ",
+                f"{' ' if active_mode == 'all' else ''} ᴀʟʟ",
                 callback_data=f"logs_act#view_all_{lines_count}",
             ),
             InlineKeyboardButton(
-                f"{'🟢 ' if active_mode == 'err' else ''}⚠️ ᴇʀʀᴏʀs",
+                f"{' ' if active_mode == 'err' else ''} ᴇʀʀᴏʀs",
                 callback_data=f"logs_act#view_err_{lines_count}",
             ),
             InlineKeyboardButton(
-                f"{'🟢 ' if active_mode == 'flood' else ''}🌊 ғʟᴏᴏᴅ",
+                f"{' ' if active_mode == 'flood' else ''} ғʟᴏᴏᴅ",
                 callback_data=f"logs_act#view_flood_{lines_count}",
             ),
             InlineKeyboardButton(
-                f"{'🟢 ' if active_mode == 'media' else ''}🎬 ᴍᴇᴅɪᴀ",
+                f"{' ' if active_mode == 'media' else ''} ᴍᴇᴅɪᴀ",
                 callback_data=f"logs_act#view_media_{lines_count}",
             ),
             InlineKeyboardButton(
-                f"{'🟢 ' if active_mode == 'tasks' else ''}♻️ ᴛᴀsᴋs",
+                f"{' ' if active_mode == 'tasks' else ''} ᴛᴀsᴋs",
                 callback_data=f"logs_act#view_tasks_{lines_count}",
             ),
         ],
         [
-            InlineKeyboardButton("📊 ʟᴏɢ & ғʟᴏᴏᴅ sᴛᴀᴛs", callback_data="logs_act#stats"),
-            InlineKeyboardButton("♻️ ᴛᴀsᴋ ʀᴇᴄᴏᴠᴇʀʏ", callback_data="task_rec#report"),
-            InlineKeyboardButton("🔗 ᴡᴇʙ ᴘᴀsᴛᴇ", callback_data="logs_act#paste"),
+            InlineKeyboardButton(" ʟᴏɢ & ғʟᴏᴏᴅ sᴛᴀᴛs", callback_data="logs_act#stats"),
+            InlineKeyboardButton(" ᴛᴀsᴋ ʀᴇᴄᴏᴠᴇʀʏ", callback_data="task_rec#report"),
+            InlineKeyboardButton(" ᴡᴇʙ ᴘᴀsᴛᴇ", callback_data="logs_act#paste"),
         ],
         [
-            InlineKeyboardButton("📥 ᴅᴏᴡɴʟᴏᴀᴅ ғᴜʟʟ ʟᴏɢs", callback_data="logs_act#download"),
-            InlineKeyboardButton("🗑️ ᴄʟᴇᴀʀ ʟᴏɢs", callback_data="logs_act#confirm_clear"),
+            InlineKeyboardButton(" ᴅᴏᴡɴʟᴏᴀᴅ ғᴜʟʟ ʟᴏɢs", callback_data="logs_act#download"),
+            InlineKeyboardButton(" ᴄʟᴇᴀʀ ʟᴏɢs", callback_data="logs_act#confirm_clear"),
         ],
         [
-            InlineKeyboardButton("🔄 ʀᴇғʀᴇsʜ", callback_data=f"logs_act#refresh_{active_mode}_{lines_count}"),
-            InlineKeyboardButton("👑 ᴀᴅᴍɪɴ ᴘᴀɴᴇʟ", callback_data="adm_panel#home"),
-            InlineKeyboardButton("❌ ᴄʟᴏsᴇ", callback_data="logs_act#close"),
+            InlineKeyboardButton(" ʀᴇғʀᴇsʜ", callback_data=f"logs_act#refresh_{active_mode}_{lines_count}"),
+            InlineKeyboardButton(" ᴀᴅᴍɪɴ ᴘᴀɴᴇʟ", callback_data="adm_panel#home"),
+            InlineKeyboardButton(" ᴄʟᴏsᴇ", callback_data="logs_act#close"),
         ],
     ])
 
@@ -351,12 +351,12 @@ def _render_logs_header(mode: str, lines_count: int) -> str:
     }
     label = mode_labels.get(mode, mode.upper())
     return (
-        f"📋 <b>ᴇxᴘᴀɴᴅᴇᴅ ᴘʀᴏ ʟᴏɢ ᴄᴏɴsᴏʟᴇ ({label} • ʟᴀsᴛ {lines_count})</b> 🛡️\n"
-        f"• 📊 <b>ᴛᴏᴛᴀʟ:</b> <code>{stats['total_lines']}</code> │ "
-        f"⚠️ <b>ᴡᴀʀɴ:</b> <code>{stats['warning_count']}</code> │ "
-        f"❌ <b>ᴇʀʀ:</b> <code>{stats['error_count']}</code> │ "
-        f"🌊 <b>ғʟᴏᴏᴅs:</b> <code>{fw.get('total_events', 0)}</code> │ "
-        f"♻️ <b>ᴛᴀsᴋs:</b> <code>{tr.get('completed_tasks', 0)}/{tr.get('total_tasks_detected', tr.get('total_detected', 0))}</code>\n"
+        f" <b>ᴇxᴘᴀɴᴅᴇᴅ ᴘʀᴏ ʟᴏɢ ᴄᴏɴsᴏʟᴇ ({label} • ʟᴀsᴛ {lines_count})</b> \n"
+        f"•  <b>ᴛᴏᴛᴀʟ:</b> <code>{stats['total_lines']}</code> │ "
+        f" <b>ᴡᴀʀɴ:</b> <code>{stats['warning_count']}</code> │ "
+        f" <b>ᴇʀʀ:</b> <code>{stats['error_count']}</code> │ "
+        f" <b>ғʟᴏᴏᴅs:</b> <code>{fw.get('total_events', 0)}</code> │ "
+        f" <b>ᴛᴀsᴋs:</b> <code>{tr.get('completed_tasks', 0)}/{tr.get('total_tasks_detected', tr.get('total_detected', 0))}</code>\n"
         "━━━━━━━━━━━━━━━━━━━━━━\n"
     )
 
@@ -375,13 +375,13 @@ async def handle_logs_cmds(client: Client, message: Message):
         return
 
     cmd = message.command[0].lower()
-    logger.info("📋 /%s ɪɴᴠᴏᴋᴇᴅ › ᴀᴅᴍɪɴ=%s ᴀʀɢs=%s", cmd, user_id, message.command[1:])
+    logger.info(" /%s ɪɴᴠᴏᴋᴇᴅ › ᴀᴅᴍɪɴ=%s ᴀʀɢs=%s", cmd, user_id, message.command[1:])
 
     has_file = os.path.isfile(LOG_FILE_PATH) and os.path.getsize(LOG_FILE_PATH) > 0
     if not has_file and not MEMORY_LOGS:
         await safe_reply_text(
             message,
-            "ℹ️ <b>ʟᴏɢ ғɪʟᴇ ɪs ᴄᴜʀʀᴇɴᴛʟʏ ᴇᴍᴘᴛʏ ᴏʀ ɴᴏᴛ ғᴏᴜɴᴅ.</b>",
+            "ℹ <b>ʟᴏɢ ғɪʟᴇ ɪs ᴄᴜʀʀᴇɴᴛʟʏ ᴇᴍᴘᴛʏ ᴏʀ ɴᴏᴛ ғᴏᴜɴᴅ.</b>",
             parse_mode=enums.ParseMode.HTML,
         )
         message.stop_propagation()
@@ -402,12 +402,12 @@ async def handle_logs_cmds(client: Client, message: Message):
             fw = stats["floodwait_solver"]
 
             caption = (
-                "📄 <b>ᴍᴍᴡ ᴘʀᴏ ᴇxᴘᴀɴᴅᴇᴅ ᴀᴘᴘʟɪᴄᴀᴛɪᴏɴ ʟᴏɢs</b> 🛡️\n\n"
-                f"• 📏 <b>ᴛᴏᴛᴀʟ ʟɪɴᴇs:</b> <code>{stats['total_lines']}</code>\n"
-                f"• 📦 <b>sɪᴢᴇ:</b> <code>{len(redacted_full) / 1024:.2f} ᴋʙ</code>\n"
-                f"• ⚠️ <b>ᴡᴀʀɴɪɴɢs / ᴇʀʀᴏʀs:</b> <code>{stats['warning_count']} / {stats['error_count']}</code>\n"
-                f"• 🌊 <b>ғʟᴏᴏᴅᴡᴀɪᴛ sᴏʟᴠᴇᴅ:</b> <code>{fw.get('total_events', 0)} ({fw.get('total_slept_seconds', 0)}s slept)</code>\n"
-                "• 🔒 <b>sᴇᴄᴜʀɪᴛʏ:</b> <code>sᴇᴄʀᴇᴛs ʀᴇᴅᴀᴄᴛᴇᴅ</code>"
+                " <b>ᴍᴍᴡ ᴘʀᴏ ᴇxᴘᴀɴᴅᴇᴅ ᴀᴘᴘʟɪᴄᴀᴛɪᴏɴ ʟᴏɢs</b> \n\n"
+                f"•  <b>ᴛᴏᴛᴀʟ ʟɪɴᴇs:</b> <code>{stats['total_lines']}</code>\n"
+                f"•  <b>sɪᴢᴇ:</b> <code>{len(redacted_full) / 1024:.2f} ᴋʙ</code>\n"
+                f"•  <b>ᴡᴀʀɴɪɴɢs / ᴇʀʀᴏʀs:</b> <code>{stats['warning_count']} / {stats['error_count']}</code>\n"
+                f"•  <b>ғʟᴏᴏᴅᴡᴀɪᴛ sᴏʟᴠᴇᴅ:</b> <code>{fw.get('total_events', 0)} ({fw.get('total_slept_seconds', 0)}s slept)</code>\n"
+                "•  <b>sᴇᴄᴜʀɪᴛʏ:</b> <code>sᴇᴄʀᴇᴛs ʀᴇᴅᴀᴄᴛᴇᴅ</code>"
             )
 
             await execute_with_floodwait(
@@ -425,7 +425,7 @@ async def handle_logs_cmds(client: Client, message: Message):
                     pass
         except Exception as e:
             if status_msg:
-                await safe_edit_message(status_msg, f"❌ <b>ᴇʀʀᴏʀ:</b> <code>{html.escape(str(e))}</code>", parse_mode=enums.ParseMode.HTML)
+                await safe_edit_message(status_msg, f" <b>ᴇʀʀᴏʀ:</b> <code>{html.escape(str(e))}</code>", parse_mode=enums.ParseMode.HTML)
 
         message.stop_propagation()
         return
@@ -434,20 +434,20 @@ async def handle_logs_cmds(client: Client, message: Message):
         stats = get_log_analytics()
         fw = stats["floodwait_solver"]
         text = (
-            "📊 <b>ᴇxᴘᴀɴᴅᴇᴅ ʟᴏɢs &amp; ғʟᴏᴏᴅᴡᴀɪᴛ sᴏʟᴠᴇʀ ᴀɴᴀʟʏᴛɪᴄs</b> ⚡\n\n"
-            f"• 📏 <b>ᴛᴏᴛᴀʟ ʟᴏɢ ʟɪɴᴇs:</b> <code>{stats['total_lines']}</code>\n"
-            f"• ℹ️ <b>ɪɴғᴏ ᴇᴠᴇɴᴛs:</b> <code>{stats['info_count']}</code>\n"
-            f"• ⚠️ <b>ᴡᴀʀɴɪɴɢ ᴇᴠᴇɴᴛs:</b> <code>{stats['warning_count']}</code>\n"
-            f"• ❌ <b>ᴇʀʀᴏʀ ᴇᴠᴇɴᴛs:</b> <code>{stats['error_count']}</code>\n"
-            f"• 🎬 <b>ᴍᴇᴅɪᴀ/ғғᴍᴘᴇɢ ᴇᴠᴇɴᴛs:</b> <code>{stats['media_log_lines']}</code>\n"
-            f"• 💾 <b>ʟᴏɢ ғɪʟᴇ sɪᴢᴇ:</b> <code>{stats['file_size_kb']} KB</code> (ʀᴀᴍ: <code>{stats['memory_buffer_count']}/2000</code>)\n"
-            f"• ⚙️ <b>ᴀᴄᴛɪᴠᴇ ᴍᴇᴅɪᴀ ᴛᴀsᴋs:</b> <code>{stats['active_media_tasks']}</code>\n\n"
-            "🌊 <b>ᴘʀᴏ ғʟᴏᴏᴅᴡᴀɪᴛ sᴏʟᴠᴇʀ (asyncio.sleep):</b>\n"
-            f"• 🛡️ <b>ʜᴀɴᴅʟᴇᴅ ғʟᴏᴏᴅᴡᴀɪᴛs:</b> <code>{fw.get('total_events', 0)}</code>\n"
-            f"• ⏱️ <b>ᴛᴏᴛᴀʟ ᴀᴜᴛᴏ-sʟᴇᴘᴛ:</b> <code>{fw.get('total_slept_seconds', 0)}s</code>\n"
-            f"• 🏷️ <b>ʟᴀsᴛ ᴍᴇᴛʜᴏᴅ:</b> <code>{html.escape(str(fw.get('last_method', 'None')))}</code> (<code>{fw.get('last_wait_seconds', 0)}s</code>)\n"
-            f"• ⚡ <b>ᴅᴇᴅᴜᴘʟɪᴄᴀᴛᴇᴅ / ᴄᴏᴀʟᴇsᴄᴇᴅ ᴇᴅɪᴛs:</b> <code>{fw.get('deduplicated_edits', 0)} / {fw.get('coalesced_progress_edits', 0)}</code>\n"
-            f"• ♻️ <b>ᴛᴀsᴋ ʀᴇᴄᴏᴠᴇʀʏ (ᴅᴇᴛᴇᴄᴛᴇᴅ/ᴅᴏɴᴇ/ʀᴇᴄᴏᴠᴇʀᴇᴅ):</b> <code>{stats.get('task_recovery', {}).get('total_detected', 0)} / {stats.get('task_recovery', {}).get('completed_tasks', 0)} / {stats.get('task_recovery', {}).get('recovered_tasks', 0)}</code>"
+            " <b>ᴇxᴘᴀɴᴅᴇᴅ ʟᴏɢs &amp; ғʟᴏᴏᴅᴡᴀɪᴛ sᴏʟᴠᴇʀ ᴀɴᴀʟʏᴛɪᴄs</b> \n\n"
+            f"•  <b>ᴛᴏᴛᴀʟ ʟᴏɢ ʟɪɴᴇs:</b> <code>{stats['total_lines']}</code>\n"
+            f"• ℹ <b>ɪɴғᴏ ᴇᴠᴇɴᴛs:</b> <code>{stats['info_count']}</code>\n"
+            f"•  <b>ᴡᴀʀɴɪɴɢ ᴇᴠᴇɴᴛs:</b> <code>{stats['warning_count']}</code>\n"
+            f"•  <b>ᴇʀʀᴏʀ ᴇᴠᴇɴᴛs:</b> <code>{stats['error_count']}</code>\n"
+            f"•  <b>ᴍᴇᴅɪᴀ/ғғᴍᴘᴇɢ ᴇᴠᴇɴᴛs:</b> <code>{stats['media_log_lines']}</code>\n"
+            f"•  <b>ʟᴏɢ ғɪʟᴇ sɪᴢᴇ:</b> <code>{stats['file_size_kb']} KB</code> (ʀᴀᴍ: <code>{stats['memory_buffer_count']}/2000</code>)\n"
+            f"•  <b>ᴀᴄᴛɪᴠᴇ ᴍᴇᴅɪᴀ ᴛᴀsᴋs:</b> <code>{stats['active_media_tasks']}</code>\n\n"
+            " <b>ᴘʀᴏ ғʟᴏᴏᴅᴡᴀɪᴛ sᴏʟᴠᴇʀ (asyncio.sleep):</b>\n"
+            f"•  <b>ʜᴀɴᴅʟᴇᴅ ғʟᴏᴏᴅᴡᴀɪᴛs:</b> <code>{fw.get('total_events', 0)}</code>\n"
+            f"• ⏱ <b>ᴛᴏᴛᴀʟ ᴀᴜᴛᴏ-sʟᴇᴘᴛ:</b> <code>{fw.get('total_slept_seconds', 0)}s</code>\n"
+            f"•  <b>ʟᴀsᴛ ᴍᴇᴛʜᴏᴅ:</b> <code>{html.escape(str(fw.get('last_method', 'None')))}</code> (<code>{fw.get('last_wait_seconds', 0)}s</code>)\n"
+            f"•  <b>ᴅᴇᴅᴜᴘʟɪᴄᴀᴛᴇᴅ / ᴄᴏᴀʟᴇsᴄᴇᴅ ᴇᴅɪᴛs:</b> <code>{fw.get('deduplicated_edits', 0)} / {fw.get('coalesced_progress_edits', 0)}</code>\n"
+            f"•  <b>ᴛᴀsᴋ ʀᴇᴄᴏᴠᴇʀʏ (ᴅᴇᴛᴇᴄᴛᴇᴅ/ᴅᴏɴᴇ/ʀᴇᴄᴏᴠᴇʀᴇᴅ):</b> <code>{stats.get('task_recovery', {}).get('total_detected', 0)} / {stats.get('task_recovery', {}).get('completed_tasks', 0)} / {stats.get('task_recovery', {}).get('recovered_tasks', 0)}</code>"
         )
         await safe_reply_text(
             message,
@@ -504,7 +504,7 @@ async def handle_logs_cmds(client: Client, message: Message):
     except Exception as e:
         await safe_reply_text(
             message,
-            f"❌ <b>ᴇʀʀᴏʀ ʀᴇᴀᴅɪɴɢ ʟᴏɢs:</b> <code>{html.escape(str(e))}</code>",
+            f" <b>ᴇʀʀᴏʀ ʀᴇᴀᴅɪɴɢ ʟᴏɢs:</b> <code>{html.escape(str(e))}</code>",
             parse_mode=enums.ParseMode.HTML,
         )
 
@@ -514,17 +514,17 @@ async def handle_logs_cmds(client: Client, message: Message):
 @Client.on_callback_query(filters.regex(r"^logs_act#"))
 async def logs_action_cb(client: Client, query: CallbackQuery):
     if not query.from_user or not is_admin_sync(query.from_user.id):
-        return await query.answer("⛔ ᴀᴅᴍɪɴs ᴏɴʟʏ!", show_alert=True)
+        return await query.answer(" ᴀᴅᴍɪɴs ᴏɴʟʏ!", show_alert=True)
 
     act = query.data.split("#", 1)[1]
-    logger.info("🔘 ʟᴏɢs_ᴀᴄᴛ › ᴀᴅᴍɪɴ=%s ᴀᴄᴛɪᴏɴ=%s", query.from_user.id, act)
+    logger.info(" ʟᴏɢs_ᴀᴄᴛ › ᴀᴅᴍɪɴ=%s ᴀᴄᴛɪᴏɴ=%s", query.from_user.id, act)
 
     if act == "download":
         has_file = os.path.isfile(LOG_FILE_PATH) and os.path.getsize(LOG_FILE_PATH) > 0
         if not has_file and not MEMORY_LOGS:
-            return await query.answer("ℹ️ ʟᴏɢ ғɪʟᴇ ɪs ᴇᴍᴘᴛʏ!", show_alert=True)
+            return await query.answer("ℹ ʟᴏɢ ғɪʟᴇ ɪs ᴇᴍᴘᴛʏ!", show_alert=True)
 
-        await query.answer("📥 sᴇɴᴅɪɴɢ ғᴜʟʟ ʟᴏɢ ғɪʟᴇ...")
+        await query.answer(" sᴇɴᴅɪɴɢ ғᴜʟʟ ʟᴏɢ ғɪʟᴇ...")
         if has_file:
             with open(LOG_FILE_PATH, "r", encoding="utf-8", errors="ignore") as f:
                 redacted_full = redact_secrets(f.read())
@@ -539,14 +539,14 @@ async def logs_action_cb(client: Client, query: CallbackQuery):
             query.message.reply_document,
             document=bio,
             caption=(
-                "📄 <b>ʙᴏᴛ ᴇxᴘᴀɴᴅᴇᴅ ᴀᴘᴘʟɪᴄᴀᴛɪᴏɴ ʟᴏɢs (sᴇᴄʀᴇᴛs ʀᴇᴅᴀᴄᴛᴇᴅ)</b> 🛡️\n"
-                f"• 📏 <b>ʟɪɴᴇs:</b> <code>{stats['total_lines']}</code> │ 📦 <b>sɪᴢᴇ:</b> <code>{len(redacted_full)/1024:.2f} KB</code>"
+                " <b>ʙᴏᴛ ᴇxᴘᴀɴᴅᴇᴅ ᴀᴘᴘʟɪᴄᴀᴛɪᴏɴ ʟᴏɢs (sᴇᴄʀᴇᴛs ʀᴇᴅᴀᴄᴛᴇᴅ)</b> \n"
+                f"•  <b>ʟɪɴᴇs:</b> <code>{stats['total_lines']}</code> │  <b>sɪᴢᴇ:</b> <code>{len(redacted_full)/1024:.2f} KB</code>"
             ),
             parse_mode=enums.ParseMode.HTML,
         )
 
     elif act == "paste":
-        await query.answer("🔗 ᴜᴘʟᴏᴀᴅɪɴɢ ғᴜʟʟ ʟᴏɢs ᴛᴏ ᴘᴀsᴛʏ...")
+        await query.answer(" ᴜᴘʟᴏᴀᴅɪɴɢ ғᴜʟʟ ʟᴏɢs ᴛᴏ ᴘᴀsᴛʏ...")
         has_file = os.path.isfile(LOG_FILE_PATH) and os.path.getsize(LOG_FILE_PATH) > 0
         if has_file:
             with open(LOG_FILE_PATH, "r", encoding="utf-8", errors="ignore") as f:
@@ -557,34 +557,34 @@ async def logs_action_cb(client: Client, query: CallbackQuery):
         if ok:
             await safe_edit_message(
                 query.message,
-                "🔗 <b>ғᴜʟʟ ᴇxᴘᴀɴᴅᴇᴅ ʟᴏɢs ᴜᴘʟᴏᴀᴅᴇᴅ!</b> 🌐\n\n"
-                f"• 📄 <b>ᴡᴇʙ ᴠɪᴇᴡ:</b> <a href='{paste_url}'>{paste_url}</a>\n"
-                f"• 📜 <b>ʀᴀᴡ ᴛᴇxᴛ:</b> <a href='{raw_url}'>{raw_url}</a>",
+                " <b>ғᴜʟʟ ᴇxᴘᴀɴᴅᴇᴅ ʟᴏɢs ᴜᴘʟᴏᴀᴅᴇᴅ!</b> \n\n"
+                f"•  <b>ᴡᴇʙ ᴠɪᴇᴡ:</b> <a href='{paste_url}'>{paste_url}</a>\n"
+                f"•  <b>ʀᴀᴡ ᴛᴇxᴛ:</b> <a href='{raw_url}'>{raw_url}</a>",
                 reply_markup=build_logs_markup("all", 65),
                 parse_mode=enums.ParseMode.HTML,
             )
         else:
-            await query.answer("⚠️ ᴘᴀsᴛᴇ sᴇʀᴠɪᴄᴇ ᴜɴᴀᴠᴀɪʟᴀʙʟᴇ; ᴜsᴇ ᴅᴏᴡɴʟᴏᴀᴅ ʙᴜᴛᴛᴏɴ.", show_alert=True)
+            await query.answer(" ᴘᴀsᴛᴇ sᴇʀᴠɪᴄᴇ ᴜɴᴀᴠᴀɪʟᴀʙʟᴇ; ᴜsᴇ ᴅᴏᴡɴʟᴏᴀᴅ ʙᴜᴛᴛᴏɴ.", show_alert=True)
 
     elif act == "stats":
-        await query.answer("📊 ʟᴏɢ & ғʟᴏᴏᴅᴡᴀɪᴛ sᴛᴀᴛs")
+        await query.answer(" ʟᴏɢ & ғʟᴏᴏᴅᴡᴀɪᴛ sᴛᴀᴛs")
         stats = get_log_analytics()
         fw = stats["floodwait_solver"]
         text = (
-            "📊 <b>ᴇxᴘᴀɴᴅᴇᴅ ʟᴏɢs &amp; ғʟᴏᴏᴅᴡᴀɪᴛ sᴏʟᴠᴇʀ ᴀɴᴀʟʏᴛɪᴄs</b> ⚡\n\n"
-            f"• 📏 <b>ᴛᴏᴛᴀʟ ʟᴏɢ ʟɪɴᴇs:</b> <code>{stats['total_lines']}</code>\n"
-            f"• ℹ️ <b>ɪɴғᴏ ᴇᴠᴇɴᴛs:</b> <code>{stats['info_count']}</code>\n"
-            f"• ⚠️ <b>ᴡᴀʀɴɪɴɢ ᴇᴠᴇɴᴛs:</b> <code>{stats['warning_count']}</code>\n"
-            f"• ❌ <b>ᴇʀʀᴏʀ ᴇᴠᴇɴᴛs:</b> <code>{stats['error_count']}</code>\n"
-            f"• 🎬 <b>ᴍᴇᴅɪᴀ/ғғᴍᴘᴇɢ ᴇᴠᴇɴᴛs:</b> <code>{stats['media_log_lines']}</code>\n"
-            f"• 💾 <b>ʟᴏɢ ғɪʟᴇ sɪᴢᴇ:</b> <code>{stats['file_size_kb']} KB</code> (ʀᴀᴍ: <code>{stats['memory_buffer_count']}/2000</code>)\n"
-            f"• ⚙️ <b>ᴀᴄᴛɪᴠᴇ ᴍᴇᴅɪᴀ ᴛᴀsᴋs:</b> <code>{stats['active_media_tasks']}</code>\n\n"
-            "🌊 <b>ᴘʀᴏ ғʟᴏᴏᴅᴡᴀɪᴛ sᴏʟᴠᴇʀ (asyncio.sleep):</b>\n"
-            f"• 🛡️ <b>ʜᴀɴᴅʟᴇᴅ ғʟᴏᴏᴅᴡᴀɪᴛs:</b> <code>{fw.get('total_events', 0)}</code>\n"
-            f"• ⏱️ <b>ᴛᴏᴛᴀʟ ᴀᴜᴛᴏ-sʟᴇᴘᴛ:</b> <code>{fw.get('total_slept_seconds', 0)}s</code>\n"
-            f"• 🏷️ <b>ʟᴀsᴛ ᴍᴇᴛʜᴏᴅ:</b> <code>{html.escape(str(fw.get('last_method', 'None')))}</code> (<code>{fw.get('last_wait_seconds', 0)}s</code>)\n"
-            f"• ⚡ <b>ᴅᴇᴅᴜᴘʟɪᴄᴀᴛᴇᴅ / ᴄᴏᴀʟᴇsᴄᴇᴅ ᴇᴅɪᴛs:</b> <code>{fw.get('deduplicated_edits', 0)} / {fw.get('coalesced_progress_edits', 0)}</code>\n"
-            f"• ♻️ <b>ᴛᴀsᴋ ʀᴇᴄᴏᴠᴇʀʏ (ᴅᴇᴛᴇᴄᴛᴇᴅ/ᴅᴏɴᴇ/ʀᴇᴄᴏᴠᴇʀᴇᴅ):</b> <code>{stats.get('task_recovery', {}).get('total_detected', 0)} / {stats.get('task_recovery', {}).get('completed_tasks', 0)} / {stats.get('task_recovery', {}).get('recovered_tasks', 0)}</code>"
+            " <b>ᴇxᴘᴀɴᴅᴇᴅ ʟᴏɢs &amp; ғʟᴏᴏᴅᴡᴀɪᴛ sᴏʟᴠᴇʀ ᴀɴᴀʟʏᴛɪᴄs</b> \n\n"
+            f"•  <b>ᴛᴏᴛᴀʟ ʟᴏɢ ʟɪɴᴇs:</b> <code>{stats['total_lines']}</code>\n"
+            f"• ℹ <b>ɪɴғᴏ ᴇᴠᴇɴᴛs:</b> <code>{stats['info_count']}</code>\n"
+            f"•  <b>ᴡᴀʀɴɪɴɢ ᴇᴠᴇɴᴛs:</b> <code>{stats['warning_count']}</code>\n"
+            f"•  <b>ᴇʀʀᴏʀ ᴇᴠᴇɴᴛs:</b> <code>{stats['error_count']}</code>\n"
+            f"•  <b>ᴍᴇᴅɪᴀ/ғғᴍᴘᴇɢ ᴇᴠᴇɴᴛs:</b> <code>{stats['media_log_lines']}</code>\n"
+            f"•  <b>ʟᴏɢ ғɪʟᴇ sɪᴢᴇ:</b> <code>{stats['file_size_kb']} KB</code> (ʀᴀᴍ: <code>{stats['memory_buffer_count']}/2000</code>)\n"
+            f"•  <b>ᴀᴄᴛɪᴠᴇ ᴍᴇᴅɪᴀ ᴛᴀsᴋs:</b> <code>{stats['active_media_tasks']}</code>\n\n"
+            " <b>ᴘʀᴏ ғʟᴏᴏᴅᴡᴀɪᴛ sᴏʟᴠᴇʀ (asyncio.sleep):</b>\n"
+            f"•  <b>ʜᴀɴᴅʟᴇᴅ ғʟᴏᴏᴅᴡᴀɪᴛs:</b> <code>{fw.get('total_events', 0)}</code>\n"
+            f"• ⏱ <b>ᴛᴏᴛᴀʟ ᴀᴜᴛᴏ-sʟᴇᴘᴛ:</b> <code>{fw.get('total_slept_seconds', 0)}s</code>\n"
+            f"•  <b>ʟᴀsᴛ ᴍᴇᴛʜᴏᴅ:</b> <code>{html.escape(str(fw.get('last_method', 'None')))}</code> (<code>{fw.get('last_wait_seconds', 0)}s</code>)\n"
+            f"•  <b>ᴅᴇᴅᴜᴘʟɪᴄᴀᴛᴇᴅ / ᴄᴏᴀʟᴇsᴄᴇᴅ ᴇᴅɪᴛs:</b> <code>{fw.get('deduplicated_edits', 0)} / {fw.get('coalesced_progress_edits', 0)}</code>\n"
+            f"•  <b>ᴛᴀsᴋ ʀᴇᴄᴏᴠᴇʀʏ (ᴅᴇᴛᴇᴄᴛᴇᴅ/ᴅᴏɴᴇ/ʀᴇᴄᴏᴠᴇʀᴇᴅ):</b> <code>{stats.get('task_recovery', {}).get('total_detected', 0)} / {stats.get('task_recovery', {}).get('completed_tasks', 0)} / {stats.get('task_recovery', {}).get('recovered_tasks', 0)}</code>"
         )
         await safe_edit_message(
             query.message,
@@ -610,18 +610,18 @@ async def logs_action_cb(client: Client, query: CallbackQuery):
             reply_markup=build_logs_markup(mode, lines_count),
             parse_mode=enums.ParseMode.HTML,
         )
-        await query.answer(f"🔄 ʟᴏɢs ({mode.upper()} • {lines_count})" if ok else "⚡ ᴀʟʀᴇᴀᴅʏ ᴜᴘ ᴛᴏ ᴅᴀᴛᴇ!")
+        await query.answer(f" ʟᴏɢs ({mode.upper()} • {lines_count})" if ok else " ᴀʟʀᴇᴀᴅʏ ᴜᴘ ᴛᴏ ᴅᴀᴛᴇ!")
 
     elif act == "confirm_clear":
         await query.answer()
         await safe_edit_message(
             query.message,
-            "⚠️ <b>ᴄᴏɴғɪʀᴍ ᴄʟᴇᴀʀ ʟᴏɢs?</b> 🗑️\n\n"
+            " <b>ᴄᴏɴғɪʀᴍ ᴄʟᴇᴀʀ ʟᴏɢs?</b> \n\n"
             "ᴛʜɪs ᴡɪʟʟ ᴛʀᴜɴᴄᴀᴛᴇ <code>TelegramBot.txt</code> ᴀɴᴅ ʀᴇsᴇᴛ ᴛʜᴇ ɪɴ-ᴍᴇᴍᴏʀʏ ʟᴏɢ ʙᴜғғᴇʀ.",
             reply_markup=InlineKeyboardMarkup([
                 [
-                    InlineKeyboardButton("✅ ᴄᴏɴғɪʀᴍ", callback_data="logs_act#do_clear"),
-                    InlineKeyboardButton("❌ ᴄᴀɴᴄᴇʟ", callback_data="logs_act#refresh"),
+                    InlineKeyboardButton(" ᴄᴏɴғɪʀᴍ", callback_data="logs_act#do_clear"),
+                    InlineKeyboardButton(" ᴄᴀɴᴄᴇʟ", callback_data="logs_act#refresh"),
                 ]
             ]),
             parse_mode=enums.ParseMode.HTML,
@@ -632,27 +632,27 @@ async def logs_action_cb(client: Client, query: CallbackQuery):
             with open(LOG_FILE_PATH, "w", encoding="utf-8") as f:
                 f.write("")
             MEMORY_LOGS.clear()
-            logger.info("🧹 ʟᴏɢs ᴄʟᴇᴀʀᴇᴅ ʙʏ ᴀᴅᴍɪɴ › %s", query.from_user.id)
-            await query.answer("✅ ʟᴏɢs ᴄʟᴇᴀʀᴇᴅ!", show_alert=True)
+            logger.info(" ʟᴏɢs ᴄʟᴇᴀʀᴇᴅ ʙʏ ᴀᴅᴍɪɴ › %s", query.from_user.id)
+            await query.answer(" ʟᴏɢs ᴄʟᴇᴀʀᴇᴅ!", show_alert=True)
             await safe_edit_message(
                 query.message,
-                "✅ <b>ʟᴏɢs ᴄʟᴇᴀʀᴇᴅ sᴜᴄᴄᴇssғᴜʟʟʏ!</b> 🧹",
+                " <b>ʟᴏɢs ᴄʟᴇᴀʀᴇᴅ sᴜᴄᴄᴇssғᴜʟʟʏ!</b> ",
                 reply_markup=InlineKeyboardMarkup([
                     [
-                        InlineKeyboardButton("🔄 ᴠɪᴇᴡ ʟᴏɢs", callback_data="logs_act#refresh"),
-                        InlineKeyboardButton("👑 ᴀᴅᴍɪɴ ᴘᴀɴᴇʟ", callback_data="adm_panel#home"),
+                        InlineKeyboardButton(" ᴠɪᴇᴡ ʟᴏɢs", callback_data="logs_act#refresh"),
+                        InlineKeyboardButton(" ᴀᴅᴍɪɴ ᴘᴀɴᴇʟ", callback_data="adm_panel#home"),
                     ]
                 ]),
                 parse_mode=enums.ParseMode.HTML,
             )
         except Exception as e:
-            await query.answer(f"❌ ᴇʀʀᴏʀ: {e}", show_alert=True)
+            await query.answer(f" ᴇʀʀᴏʀ: {e}", show_alert=True)
 
     elif act == "close":
-        await query.answer("✅ ᴄʟᴏsᴇᴅ")
+        await query.answer(" ᴄʟᴏsᴇᴅ")
         try:
             await query.message.delete()
         except Exception:
             pass
     else:
-        await query.answer("⚠️ ᴜɴᴋɴᴏᴡɴ ʟᴏɢ ᴀᴄᴛɪᴏɴ", show_alert=True)
+        await query.answer(" ᴜɴᴋɴᴏᴡɴ ʟᴏɢ ᴀᴄᴛɪᴏɴ", show_alert=True)

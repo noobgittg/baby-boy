@@ -11,7 +11,6 @@ from pyrogram.types import (
     ForceReply
 )
 from config import Config
-from plugins.core_db import user_repo
 from plugins.core_utils import (
     cache,
     to_smallcaps,
@@ -57,7 +56,7 @@ async def file_pro_command_entry(client: Client, message: Message):
     target = await resolve_target_media_message(client, message)
     if not target or not (target.video or target.document or target.audio):
         return await message.reply_text(
-            f"⚠️ **{to_smallcaps('please reply to a video, audio or document file!')}**\n\n"
+            f" **{to_smallcaps('please reply to a video, audio or document file!')}**\n\n"
             f"• **{to_smallcaps('usage')}** : {to_smallcaps('reply to any media with')} `/pro`"
             f"{format_watermark()}"
         )
@@ -82,39 +81,39 @@ async def show_file_pro_menu(media_msg: Message, target_msg: Message, is_callbac
     dur_str = time_formatter(seconds=dur) if dur > 0 else "N/A"
 
     text = (
-        f"✦ **{to_smallcaps('file pro media studio')}** ✦\n\n"
-        f"• 📁 **{to_smallcaps('file name')}** : `{file_name}`\n"
-        f"• 📦 **{to_smallcaps('file size')}** : `{file_size}`\n"
-        f"• ⏱️ **{to_smallcaps('duration')}** : `{dur_str}`\n\n"
-        f"💡 **{to_smallcaps('choose a file pro advance feature below:')}**"
+        f" **{to_smallcaps('file pro media studio')}** \n\n"
+        f"•  **{to_smallcaps('file name')}** : `{file_name}`\n"
+        f"•  **{to_smallcaps('file size')}** : `{file_size}`\n"
+        f"• ⏱ **{to_smallcaps('duration')}** : `{dur_str}`\n\n"
+        f" **{to_smallcaps('choose a file pro advance feature below:')}**"
         f"{format_watermark()}"
     )
 
     buttons = [
         [
-            InlineKeyboardButton(f"📊 {to_smallcaps('mediainfo')}", callback_data=f"pro_mediainfo_{msg_id}"),
-            InlineKeyboardButton(f"📸 {to_smallcaps('screenshots')}", callback_data=f"pro_ss_{msg_id}"),
+            InlineKeyboardButton(f" {to_smallcaps('mediainfo')}", callback_data=f"pro_mediainfo_{msg_id}"),
+            InlineKeyboardButton(f" {to_smallcaps('screenshots')}", callback_data=f"pro_ss_{msg_id}"),
         ],
         [
-            InlineKeyboardButton(f"🎵 {to_smallcaps('extract all audio')}", callback_data=f"pro_extaudio_{msg_id}"),
-            InlineKeyboardButton(f"💬 {to_smallcaps('extract all subtitle')}", callback_data=f"pro_extsub_{msg_id}")
+            InlineKeyboardButton(f" {to_smallcaps('extract all audio')}", callback_data=f"pro_extaudio_{msg_id}"),
+            InlineKeyboardButton(f" {to_smallcaps('extract all subtitle')}", callback_data=f"pro_extsub_{msg_id}")
         ],
         [
-            InlineKeyboardButton(f"➕🎵 {to_smallcaps('add audio')}", callback_data=f"pro_addaudio_ask_{msg_id}"),
-            InlineKeyboardButton(f"➕💬 {to_smallcaps('add subtitle')}", callback_data=f"pro_addsub_ask_{msg_id}")
+            InlineKeyboardButton(f" {to_smallcaps('add audio')}", callback_data=f"pro_addaudio_ask_{msg_id}"),
+            InlineKeyboardButton(f" {to_smallcaps('add subtitle')}", callback_data=f"pro_addsub_ask_{msg_id}")
         ],
         [
-            InlineKeyboardButton(f"✂️ {to_smallcaps('trim video')}", callback_data=f"pro_trim_ask_{msg_id}"),
-            InlineKeyboardButton(f"🎞️ {to_smallcaps('15s sample')}", callback_data=f"pro_sample_{msg_id}"),
+            InlineKeyboardButton(f" {to_smallcaps('trim video')}", callback_data=f"pro_trim_ask_{msg_id}"),
+            InlineKeyboardButton(f" {to_smallcaps('15s sample')}", callback_data=f"pro_sample_{msg_id}"),
         ],
         [
-            InlineKeyboardButton(f"🔇 {to_smallcaps('mute audio')}", callback_data=f"pro_mute_{msg_id}"),
-            InlineKeyboardButton(f"🔄 {to_smallcaps('remux mp4/mkv')}", callback_data=f"pro_remux_{msg_id}"),
+            InlineKeyboardButton(f" {to_smallcaps('mute audio')}", callback_data=f"pro_mute_{msg_id}"),
+            InlineKeyboardButton(f" {to_smallcaps('remux mp4/mkv')}", callback_data=f"pro_remux_{msg_id}"),
         ],
         [
-            InlineKeyboardButton(f"🔙 {to_smallcaps('back')}", callback_data=f"back_to_media_{msg_id}"),
-            InlineKeyboardButton(f"🏠 {to_smallcaps('home')}", callback_data="nav_home"),
-            InlineKeyboardButton(f"❌ {to_smallcaps('close')}", callback_data="close_data")
+            InlineKeyboardButton(f" {to_smallcaps('back')}", callback_data=f"back_to_media_{msg_id}"),
+            InlineKeyboardButton(f" {to_smallcaps('home')}", callback_data="nav_home"),
+            InlineKeyboardButton(f" {to_smallcaps('close')}", callback_data="close_data")
         ]
     ]
 
@@ -129,7 +128,7 @@ async def back_to_media_handler(client: Client, query: CallbackQuery):
     from plugins.rename import render_media_studio_card
     original = await client.get_messages(query.message.chat.id, msg_id)
     if original and original.media:
-        await query.answer("🔙 ᴍᴇᴅɪᴀ sᴛᴜᴅɪᴏ")
+        await query.answer(" ᴍᴇᴅɪᴀ sᴛᴜᴅɪᴏ")
         await render_media_studio_card(
             client,
             original,
@@ -147,8 +146,8 @@ async def pro_mediainfo_callback(client: Client, query: CallbackQuery):
     original = await client.get_messages(query.message.chat.id, msg_id)
     if not original or not original.media:
         return await query.answer(to_smallcaps("media not found!"), show_alert=True)
-    await query.answer("📊 ᴇxᴛʀᴀᴄᴛɪɴɢ ᴍᴇᴅɪᴀɪɴғᴏ...")
-    status = await safe_edit_text(query.message, f"🔍 **{to_smallcaps('generating detailed mediainfo...')}**")
+    await query.answer(" ᴇxᴛʀᴀᴄᴛɪɴɢ ᴍᴇᴅɪᴀɪɴғᴏ...")
+    status = await safe_edit_text(query.message, f" **{to_smallcaps('generating detailed mediainfo...')}**")
 
     media = original.video or original.document or original.audio
     raw_name = getattr(media, "file_name", None) or f"media_{msg_id}.mp4"
@@ -163,34 +162,34 @@ async def pro_mediainfo_callback(client: Client, query: CallbackQuery):
         await download_media_with_auth_recovery(
             client, original, file_name=temp_path,
             progress=progress_for_pyrogram,
-            progress_args=("📥 downloading header", status, time.time())
+            progress_args=(" downloading header", status, time.time())
         )
     except Exception as e:
         clean_temp_files(temp_path, download_dir)
-        return await safe_edit_text(status, f"❌ **{to_smallcaps('download failed')}** : `{e}`")
+        return await safe_edit_text(status, f" **{to_smallcaps('download failed')}** : `{e}`")
 
     if is_code_file(clean_name, getattr(media, "mime_type", "")):
         cinfo = await analyze_code_file(temp_path, clean_name)
         clean_temp_files(temp_path, download_dir)
-        st_badge = "✅ ᴠᴀʟɪᴅ" if cinfo.get("syntax_ok") else "❌ sʏɴᴛᴀx ᴇʀʀᴏʀ"
+        st_badge = " ᴠᴀʟɪᴅ" if cinfo.get("syntax_ok") else " sʏɴᴛᴀx ᴇʀʀᴏʀ"
         txt = (
-            f"✦ **{to_smallcaps('code file analysis & metadata')}** ✦ 💻\n\n"
-            f"• 📁 **{to_smallcaps('file name')}** : `{clean_name}`\n"
-            f"• 📦 **{to_smallcaps('file size')}** : `{humanbytes(cinfo.get('size_bytes', 0))}`\n"
-            f"• 🏷️ **{to_smallcaps('language')}** : `{cinfo.get('language', 'code').upper()}`\n"
-            f"• 📏 **{to_smallcaps('lines')}** : `{cinfo.get('lines', 0)}` (`{cinfo.get('active_lines', 0)}` active)\n"
-            f"• 🛡️ **{to_smallcaps('syntax status')}** : `{st_badge}`\n"
-            f"• 🔍 **{to_smallcaps('details')}** : `{cinfo.get('syntax_detail', 'N/A')}`"
+            f" **{to_smallcaps('code file analysis & metadata')}**  \n\n"
+            f"•  **{to_smallcaps('file name')}** : `{clean_name}`\n"
+            f"•  **{to_smallcaps('file size')}** : `{humanbytes(cinfo.get('size_bytes', 0))}`\n"
+            f"•  **{to_smallcaps('language')}** : `{cinfo.get('language', 'code').upper()}`\n"
+            f"•  **{to_smallcaps('lines')}** : `{cinfo.get('lines', 0)}` (`{cinfo.get('active_lines', 0)}` active)\n"
+            f"•  **{to_smallcaps('syntax status')}** : `{st_badge}`\n"
+            f"•  **{to_smallcaps('details')}** : `{cinfo.get('syntax_detail', 'N/A')}`"
             f"{format_watermark()}"
         )
         btn = [
             [
-                InlineKeyboardButton(f"💻 {to_smallcaps('code pro studio')}", callback_data=f"codepro_menu_{msg_id}"),
-                InlineKeyboardButton(f"🎬 {to_smallcaps('media studio')}", callback_data=f"back_to_media_{msg_id}"),
+                InlineKeyboardButton(f" {to_smallcaps('code pro studio')}", callback_data=f"codepro_menu_{msg_id}"),
+                InlineKeyboardButton(f" {to_smallcaps('media studio')}", callback_data=f"back_to_media_{msg_id}"),
             ],
             [
-                InlineKeyboardButton(f"🏠 {to_smallcaps('home')}", callback_data="nav_home"),
-                InlineKeyboardButton(f"❌ {to_smallcaps('close')}", callback_data="close_data"),
+                InlineKeyboardButton(f" {to_smallcaps('home')}", callback_data="nav_home"),
+                InlineKeyboardButton(f" {to_smallcaps('close')}", callback_data="close_data"),
             ]
         ]
         return await safe_edit_text(status, txt, reply_markup=InlineKeyboardMarkup(btn))
@@ -199,19 +198,19 @@ async def pro_mediainfo_callback(client: Client, query: CallbackQuery):
     clean_temp_files(temp_path, download_dir)
 
     if not info:
-        return await safe_edit_text(status, f"❌ **{to_smallcaps('failed to extract media information.')}**")
+        return await safe_edit_text(status, f" **{to_smallcaps('failed to extract media information.')}**")
 
-    txt = f"✦ **{to_smallcaps('media information')}** ✦\n\n"
-    txt += f"• 📁 **{to_smallcaps('file name')}** : `{clean_name}`\n"
-    txt += f"• 📦 **{to_smallcaps('file size')}** : `{humanbytes(info.get('size', 0))}`\n"
-    txt += f"• ⏱️ **{to_smallcaps('duration')}** : `{time_formatter(seconds=info.get('duration', 0))}`\n"
-    txt += f"• 🏷️ **{to_smallcaps('container')}** : `{info.get('container', 'Unknown')}`\n"
+    txt = f" **{to_smallcaps('media information')}** \n\n"
+    txt += f"•  **{to_smallcaps('file name')}** : `{clean_name}`\n"
+    txt += f"•  **{to_smallcaps('file size')}** : `{humanbytes(info.get('size', 0))}`\n"
+    txt += f"• ⏱ **{to_smallcaps('duration')}** : `{time_formatter(seconds=info.get('duration', 0))}`\n"
+    txt += f"•  **{to_smallcaps('container')}** : `{info.get('container', 'Unknown')}`\n"
     if info.get('bitrate'):
-        txt += f"• 🚀 **{to_smallcaps('bitrate')}** : `{humanbytes(info['bitrate'])}/s`\n"
+        txt += f"•  **{to_smallcaps('bitrate')}** : `{humanbytes(info['bitrate'])}/s`\n"
 
     v_streams = info.get("video_streams", [])
     if v_streams:
-        txt += f"\n🎬 **{to_smallcaps('video streams')}** (`{len(v_streams)}`):\n"
+        txt += f"\n **{to_smallcaps('video streams')}** (`{len(v_streams)}`):\n"
         for i, v in enumerate(v_streams, 1):
             txt += (
                 f"  `#{i}` • **{v['codec']}** ({v['profile']}) | "
@@ -221,7 +220,7 @@ async def pro_mediainfo_callback(client: Client, query: CallbackQuery):
 
     a_streams = info.get("audio_streams", [])
     if a_streams:
-        txt += f"\n🎵 **{to_smallcaps('audio streams')}** (`{len(a_streams)}`):\n"
+        txt += f"\n **{to_smallcaps('audio streams')}** (`{len(a_streams)}`):\n"
         for i, a in enumerate(a_streams, 1):
             lang_label = a.get('language') or a.get('lang') or a.get('lang_code', 'UND')
             txt += (
@@ -231,7 +230,7 @@ async def pro_mediainfo_callback(client: Client, query: CallbackQuery):
 
     s_streams = info.get("subtitle_streams", [])
     if s_streams:
-        txt += f"\n💬 **{to_smallcaps('subtitle streams')}** (`{len(s_streams)}`):\n"
+        txt += f"\n **{to_smallcaps('subtitle streams')}** (`{len(s_streams)}`):\n"
         for i, s in enumerate(s_streams, 1):
             lang_label = s.get('language') or s.get('lang') or s.get('lang_code', 'UND')
             txt += f"  `#{i}` • **{s['codec']}** | Lang: `{str(lang_label).upper()}` | Title: `{s['title']}`\n"
@@ -240,12 +239,12 @@ async def pro_mediainfo_callback(client: Client, query: CallbackQuery):
 
     btn = [
         [
-            InlineKeyboardButton(f"🔙 {to_smallcaps('back to pro menu')}", callback_data=f"pro_menu_{msg_id}"),
-            InlineKeyboardButton(f"🎬 {to_smallcaps('media studio')}", callback_data=f"back_to_media_{msg_id}"),
+            InlineKeyboardButton(f" {to_smallcaps('back to pro menu')}", callback_data=f"pro_menu_{msg_id}"),
+            InlineKeyboardButton(f" {to_smallcaps('media studio')}", callback_data=f"back_to_media_{msg_id}"),
         ],
         [
-            InlineKeyboardButton(f"🏠 {to_smallcaps('home')}", callback_data="nav_home"),
-            InlineKeyboardButton(f"❌ {to_smallcaps('close')}", callback_data="close_data"),
+            InlineKeyboardButton(f" {to_smallcaps('home')}", callback_data="nav_home"),
+            InlineKeyboardButton(f" {to_smallcaps('close')}", callback_data="close_data"),
         ]
     ]
 
@@ -257,7 +256,7 @@ async def pro_mediainfo_callback(client: Client, query: CallbackQuery):
             f.write(txt.replace("**", "").replace("`", ""))
         await query.message.reply_document(
             document=doc_path,
-            caption=f"📊 **{to_smallcaps('full mediainfo report')}** : `{clean_name}`{format_watermark()}",
+            caption=f" **{to_smallcaps('full mediainfo report')}** : `{clean_name}`{format_watermark()}",
             reply_markup=InlineKeyboardMarkup(btn)
         )
         clean_temp_files(doc_path)
@@ -270,7 +269,7 @@ async def extract_audio_cmd(client: Client, message: Message):
     target = await resolve_target_media_message(client, message)
     if not target or not (target.video or target.document):
         return await message.reply_text(
-            f"⚠️ **{to_smallcaps('please reply to a video to extract audio!')}**\n\n"
+            f" **{to_smallcaps('please reply to a video to extract audio!')}**\n\n"
             f"• **{to_smallcaps('usage')}** : {to_smallcaps('reply with')} `/extractaudio`"
             f"{format_watermark()}"
         )
@@ -282,7 +281,7 @@ async def pro_extaudio_callback(client: Client, query: CallbackQuery):
     original = await client.get_messages(query.message.chat.id, msg_id)
     if not original or not original.media:
         return await query.answer(to_smallcaps("media not found!"), show_alert=True)
-    await query.answer("🎵 ᴇxᴛʀᴀᴄᴛɪɴɢ ᴀᴜᴅɪᴏ ᴛʀᴀᴄᴋs...")
+    await query.answer(" ᴇxᴛʀᴀᴄᴛɪɴɢ ᴀᴜᴅɪᴏ ᴛʀᴀᴄᴋs...")
     await run_extract_all_audio(client, original, query.message, is_callback=True)
 
 async def run_extract_all_audio(client: Client, media_msg: Message, target_msg: Message, is_callback: bool = False):
@@ -305,36 +304,36 @@ async def run_extract_all_audio(client: Client, media_msg: Message, target_msg: 
         await download_media_with_auth_recovery(
             client, media_msg, file_name=video_path,
             progress=progress_for_pyrogram,
-            progress_args=("📥 downloading video", status, start_dl)
+            progress_args=(" downloading video", status, start_dl)
         )
     except Exception as e:
         clean_temp_files(video_path, download_dir)
-        return await safe_edit_text(status, f"❌ **{to_smallcaps('download failed')}** : `{e}`")
+        return await safe_edit_text(status, f" **{to_smallcaps('download failed')}** : `{e}`")
 
-    await safe_edit_text(status, f"🎵 **{to_smallcaps('extracting all audio tracks...')}**")
+    await safe_edit_text(status, f" **{to_smallcaps('extracting all audio tracks...')}**")
     tracks = await extract_all_audio_tracks(video_path, download_dir)
 
     if not tracks:
         clean_temp_files(video_path, download_dir)
         return await safe_edit_text(status, 
-            f"❌ **{to_smallcaps('no audio streams found in this video!')}**"
+            f" **{to_smallcaps('no audio streams found in this video!')}**"
             f"{format_watermark()}",
             reply_markup=InlineKeyboardMarkup([[
-                InlineKeyboardButton(f"🔙 {to_smallcaps('back')}", callback_data=f"pro_menu_{media_msg.id}"),
-                InlineKeyboardButton(f"🏠 {to_smallcaps('home')}", callback_data="nav_home")
+                InlineKeyboardButton(f" {to_smallcaps('back')}", callback_data=f"pro_menu_{media_msg.id}"),
+                InlineKeyboardButton(f" {to_smallcaps('home')}", callback_data="nav_home")
             ]])
         )
 
-    await safe_edit_text(status, f"📤 **{to_smallcaps('uploading')}** `{len(tracks)}` **{to_smallcaps('audio track(s)...')}**")
+    await safe_edit_text(status, f" **{to_smallcaps('uploading')}** `{len(tracks)}` **{to_smallcaps('audio track(s)...')}**")
 
     for t in tracks:
         track_path = t["path"]
         caption = (
-            f"🎵 **{to_smallcaps('audio track')}** `#{t['index']}`\n\n"
-            f"• 🏷️ **{to_smallcaps('language')}** : `{t['language'].upper()}`\n"
-            f"• 🎼 **{to_smallcaps('title')}** : `{t['title']}`\n"
-            f"• 🎚️ **{to_smallcaps('codec')}** : `{t['codec']}`\n"
-            f"• 📦 **{to_smallcaps('size')}** : `{humanbytes(os.path.getsize(track_path))}`"
+            f" **{to_smallcaps('audio track')}** `#{t['index']}`\n\n"
+            f"•  **{to_smallcaps('language')}** : `{t['language'].upper()}`\n"
+            f"•  **{to_smallcaps('title')}** : `{t['title']}`\n"
+            f"•  **{to_smallcaps('codec')}** : `{t['codec']}`\n"
+            f"•  **{to_smallcaps('size')}** : `{humanbytes(os.path.getsize(track_path))}`"
             f"{format_watermark()}"
         )
         try:
@@ -351,11 +350,11 @@ async def run_extract_all_audio(client: Client, media_msg: Message, target_msg: 
 
     clean_temp_files(video_path, download_dir)
     btn = [[
-        InlineKeyboardButton(f"🔙 {to_smallcaps('back to menu')}", callback_data=f"pro_menu_{media_msg.id}"),
-        InlineKeyboardButton(f"🏠 {to_smallcaps('home')}", callback_data="nav_home")
+        InlineKeyboardButton(f" {to_smallcaps('back to menu')}", callback_data=f"pro_menu_{media_msg.id}"),
+        InlineKeyboardButton(f" {to_smallcaps('home')}", callback_data="nav_home")
     ]]
     await safe_edit_text(status, 
-        f"✅ **{to_smallcaps('successfully extracted')}** `{len(tracks)}` **{to_smallcaps('audio track(s)!')}**"
+        f" **{to_smallcaps('successfully extracted')}** `{len(tracks)}` **{to_smallcaps('audio track(s)!')}**"
         f"{format_watermark()}",
         reply_markup=InlineKeyboardMarkup(btn)
     )
@@ -367,7 +366,7 @@ async def extract_sub_cmd(client: Client, message: Message):
     target = await resolve_target_media_message(client, message)
     if not target or not (target.video or target.document):
         return await message.reply_text(
-            f"⚠️ **{to_smallcaps('please reply to a video to extract subtitles!')}**\n\n"
+            f" **{to_smallcaps('please reply to a video to extract subtitles!')}**\n\n"
             f"• **{to_smallcaps('usage')}** : {to_smallcaps('reply with')} `/extractsub`"
             f"{format_watermark()}"
         )
@@ -401,35 +400,35 @@ async def run_extract_all_sub(client: Client, media_msg: Message, target_msg: Me
         await download_media_with_auth_recovery(
             client, media_msg, file_name=video_path,
             progress=progress_for_pyrogram,
-            progress_args=("📥 downloading video", status, start_dl)
+            progress_args=(" downloading video", status, start_dl)
         )
     except Exception as e:
         clean_temp_files(video_path, download_dir)
-        return await safe_edit_text(status, f"❌ **{to_smallcaps('download failed')}** : `{e}`")
+        return await safe_edit_text(status, f" **{to_smallcaps('download failed')}** : `{e}`")
 
-    await safe_edit_text(status, f"💬 **{to_smallcaps('extracting all subtitle tracks...')}**")
+    await safe_edit_text(status, f" **{to_smallcaps('extracting all subtitle tracks...')}**")
     tracks = await extract_all_subtitle_tracks(video_path, download_dir)
 
     if not tracks:
         clean_temp_files(video_path, download_dir)
         return await safe_edit_text(status, 
-            f"❌ **{to_smallcaps('no subtitle streams found in this video!')}**"
+            f" **{to_smallcaps('no subtitle streams found in this video!')}**"
             f"{format_watermark()}",
             reply_markup=InlineKeyboardMarkup([[
-                InlineKeyboardButton(f"🔙 {to_smallcaps('back')}", callback_data=f"pro_menu_{media_msg.id}"),
-                InlineKeyboardButton(f"🏠 {to_smallcaps('home')}", callback_data="nav_home")
+                InlineKeyboardButton(f" {to_smallcaps('back')}", callback_data=f"pro_menu_{media_msg.id}"),
+                InlineKeyboardButton(f" {to_smallcaps('home')}", callback_data="nav_home")
             ]])
         )
 
-    await safe_edit_text(status, f"📤 **{to_smallcaps('uploading')}** `{len(tracks)}` **{to_smallcaps('subtitle track(s)...')}**")
+    await safe_edit_text(status, f" **{to_smallcaps('uploading')}** `{len(tracks)}` **{to_smallcaps('subtitle track(s)...')}**")
 
     for t in tracks:
         sub_path = t["path"]
         caption = (
-            f"💬 **{to_smallcaps('subtitle track')}** `#{t['index']}`\n\n"
-            f"• 🏷️ **{to_smallcaps('language')}** : `{t['language'].upper()}`\n"
-            f"• 📝 **{to_smallcaps('title')}** : `{t['title']}`\n"
-            f"• 🔤 **{to_smallcaps('format')}** : `{t['codec']}`"
+            f" **{to_smallcaps('subtitle track')}** `#{t['index']}`\n\n"
+            f"•  **{to_smallcaps('language')}** : `{t['language'].upper()}`\n"
+            f"•  **{to_smallcaps('title')}** : `{t['title']}`\n"
+            f"•  **{to_smallcaps('format')}** : `{t['codec']}`"
             f"{format_watermark()}"
         )
         try:
@@ -444,11 +443,11 @@ async def run_extract_all_sub(client: Client, media_msg: Message, target_msg: Me
 
     clean_temp_files(video_path, download_dir)
     btn = [[
-        InlineKeyboardButton(f"🔙 {to_smallcaps('back to menu')}", callback_data=f"pro_menu_{media_msg.id}"),
-        InlineKeyboardButton(f"🏠 {to_smallcaps('home')}", callback_data="nav_home")
+        InlineKeyboardButton(f" {to_smallcaps('back to menu')}", callback_data=f"pro_menu_{media_msg.id}"),
+        InlineKeyboardButton(f" {to_smallcaps('home')}", callback_data="nav_home")
     ]]
     await safe_edit_text(status, 
-        f"✅ **{to_smallcaps('successfully extracted')}** `{len(tracks)}` **{to_smallcaps('subtitle track(s)!')}**"
+        f" **{to_smallcaps('successfully extracted')}** `{len(tracks)}` **{to_smallcaps('subtitle track(s)!')}**"
         f"{format_watermark()}",
         reply_markup=InlineKeyboardMarkup(btn)
     )
@@ -460,7 +459,7 @@ async def add_audio_cmd(client: Client, message: Message):
     target = await resolve_target_media_message(client, message)
     if not target or not (target.video or target.document):
         return await message.reply_text(
-            f"⚠️ **{to_smallcaps('please reply to a video to add audio!')}**\n\n"
+            f" **{to_smallcaps('please reply to a video to add audio!')}**\n\n"
             f"• **{to_smallcaps('usage')}** : {to_smallcaps('reply with')} `/addaudio`"
             f"{format_watermark()}"
         )
@@ -469,7 +468,7 @@ async def add_audio_cmd(client: Client, message: Message):
 @Client.on_callback_query(filters.regex(r"^pro_addaudio_ask_(\d+)"))
 async def pro_addaudio_callback(client: Client, query: CallbackQuery):
     msg_id = int(query.matches[0].group(1))
-    await query.answer("🎵 sᴇɴᴅ ᴀᴜᴅɪᴏ ғɪʟᴇ ᴛᴏ ᴍᴜx")
+    await query.answer(" sᴇɴᴅ ᴀᴜᴅɪᴏ ғɪʟᴇ ᴛᴏ ᴍᴜx")
     try:
         await query.message.delete()
     except Exception:
@@ -481,9 +480,9 @@ async def prompt_add_audio(client: Client, chat_id: int, video_msg_id: int, user
     await client.send_message(
         chat_id=chat_id,
         text=(
-            f"🎵 **{to_smallcaps('add audio to video')}** ✦\n\n"
-            f"💬 {to_smallcaps('please reply to this message with the audio file (.mp3, .m4a, .aac, .wav) you want to add.')}\n\n"
-            f"💡 {to_smallcaps('send')} `/cancel` {to_smallcaps('to abort.')}"
+            f" **{to_smallcaps('add audio to video')}** \n\n"
+            f" {to_smallcaps('please reply to this message with the audio file (.mp3, .m4a, .aac, .wav) you want to add.')}\n\n"
+            f" {to_smallcaps('send')} `/cancel` {to_smallcaps('to abort.')}"
             f"{format_watermark()}"
         ),
         reply_markup=ForceReply(placeholder=to_smallcaps("send or reply with audio file..."))
@@ -499,14 +498,14 @@ async def execute_add_audio(client: Client, query: CallbackQuery):
     mode = query.matches[0].group(3)
     replace = (mode == "replace")
     user_id = query.from_user.id
-    await query.answer("🎛️ ᴍᴜxɪɴɢ ᴀᴜᴅɪᴏ ɪɴᴛᴏ ᴠɪᴅᴇᴏ...")
+    await query.answer(" ᴍᴜxɪɴɢ ᴀᴜᴅɪᴏ ɪɴᴛᴏ ᴠɪᴅᴇᴏ...")
     status = await safe_edit_text(query.message, f"⏳ **{to_smallcaps('initializing audio muxing...')}**")
 
     video_msg = await client.get_messages(query.message.chat.id, video_id)
     audio_msg = await client.get_messages(query.message.chat.id, audio_id)
 
     if not video_msg or not audio_msg:
-        return await safe_edit_text(status, f"❌ **{to_smallcaps('media no longer exists!')}**")
+        return await safe_edit_text(status, f" **{to_smallcaps('media no longer exists!')}**")
 
     unique_token = secrets.token_hex(4)
     download_dir = os.path.join(Config.DOWNLOAD_DIR, f"{user_id}_addaud_{unique_token}")
@@ -527,23 +526,23 @@ async def execute_add_audio(client: Client, query: CallbackQuery):
         await download_media_with_auth_recovery(
             client, video_msg, file_name=v_path,
             progress=progress_for_pyrogram,
-            progress_args=("📥 downloading video", status, time.time())
+            progress_args=(" downloading video", status, time.time())
         )
         await download_media_with_auth_recovery(
             client, audio_msg, file_name=a_path,
             progress=progress_for_pyrogram,
-            progress_args=("📥 downloading audio", status, time.time())
+            progress_args=(" downloading audio", status, time.time())
         )
     except Exception as e:
         clean_temp_files(v_path, a_path, download_dir)
-        return await safe_edit_text(status, f"❌ **{to_smallcaps('download failed')}** : `{e}`")
+        return await safe_edit_text(status, f" **{to_smallcaps('download failed')}** : `{e}`")
 
-    await safe_edit_text(status, f"🎛️ **{to_smallcaps('muxing audio track into video...')}**")
+    await safe_edit_text(status, f" **{to_smallcaps('muxing audio track into video...')}**")
     success = await add_audio_to_video(v_path, a_path, out_path, replace_existing=replace)
 
     if not success or not os.path.exists(out_path):
         clean_temp_files(v_path, a_path, out_path, download_dir)
-        return await safe_edit_text(status, f"❌ **{to_smallcaps('audio muxing failed!')}**{format_watermark()}")
+        return await safe_edit_text(status, f" **{to_smallcaps('audio muxing failed!')}**{format_watermark()}")
 
     out_size = os.path.getsize(out_path)
     attrs = await get_media_attributes(out_path)
@@ -553,16 +552,16 @@ async def execute_add_audio(client: Client, query: CallbackQuery):
         thumb_path = None
 
     caption = (
-        f"✅ **{to_smallcaps('audio muxed successfully!')}**\n\n"
-        f"• 📁 **{to_smallcaps('file name')}** : `{out_name}`\n"
-        f"• 📦 **{to_smallcaps('file size')}** : `{humanbytes(out_size)}`\n"
-        f"• ⏱️ **{to_smallcaps('duration')}** : `{time_formatter(seconds=dur)}`\n"
-        f"• 🎚️ **{to_smallcaps('mode')}** : `{'REPLACE EXISTING' if replace else 'ADD NEW TRACK'}`"
+        f" **{to_smallcaps('audio muxed successfully!')}**\n\n"
+        f"•  **{to_smallcaps('file name')}** : `{out_name}`\n"
+        f"•  **{to_smallcaps('file size')}** : `{humanbytes(out_size)}`\n"
+        f"• ⏱ **{to_smallcaps('duration')}** : `{time_formatter(seconds=dur)}`\n"
+        f"•  **{to_smallcaps('mode')}** : `{'REPLACE EXISTING' if replace else 'ADD NEW TRACK'}`"
         f"{format_watermark()}"
     )
 
     upload_start = time.time()
-    await safe_edit_text(status, f"📤 **{to_smallcaps('uploading video with new audio...')}**")
+    await safe_edit_text(status, f" **{to_smallcaps('uploading video with new audio...')}**")
 
     try:
         await client.send_video(
@@ -575,11 +574,11 @@ async def execute_add_audio(client: Client, query: CallbackQuery):
             thumb=thumb_path,
             supports_streaming=True,
             progress=progress_for_pyrogram,
-            progress_args=("📤 uploading video", status, upload_start)
+            progress_args=(" uploading video", status, upload_start)
         )
     except Exception as e:
         clean_temp_files(download_dir)
-        return await safe_edit_text(status, f"❌ **{to_smallcaps('upload failed')}** : `{e}`")
+        return await safe_edit_text(status, f" **{to_smallcaps('upload failed')}** : `{e}`")
 
     clean_temp_files(download_dir)
     try:
@@ -594,7 +593,7 @@ async def add_sub_cmd(client: Client, message: Message):
     target = await resolve_target_media_message(client, message)
     if not target or not (target.video or target.document):
         return await message.reply_text(
-            f"⚠️ **{to_smallcaps('please reply to a video to add subtitles!')}**\n\n"
+            f" **{to_smallcaps('please reply to a video to add subtitles!')}**\n\n"
             f"• **{to_smallcaps('usage')}** : {to_smallcaps('reply with')} `/addsub`"
             f"{format_watermark()}"
         )
@@ -603,7 +602,7 @@ async def add_sub_cmd(client: Client, message: Message):
 @Client.on_callback_query(filters.regex(r"^pro_addsub_ask_(\d+)"))
 async def pro_addsub_callback(client: Client, query: CallbackQuery):
     msg_id = int(query.matches[0].group(1))
-    await query.answer("💬 sᴇɴᴅ sᴜʙᴛɪᴛʟᴇ ғɪʟᴇ (.sʀᴛ/.ᴀss/.ᴠᴛᴛ)")
+    await query.answer(" sᴇɴᴅ sᴜʙᴛɪᴛʟᴇ ғɪʟᴇ (.sʀᴛ/.ᴀss/.ᴠᴛᴛ)")
     try:
         await query.message.delete()
     except Exception:
@@ -615,9 +614,9 @@ async def prompt_add_sub(client: Client, chat_id: int, video_msg_id: int, user_i
     await client.send_message(
         chat_id=chat_id,
         text=(
-            f"💬 **{to_smallcaps('add subtitle to video')}** ✦\n\n"
-            f"💬 {to_smallcaps('please reply to this message with your subtitle file (.srt, .ass, .vtt).')}\n\n"
-            f"💡 {to_smallcaps('send')} `/cancel` {to_smallcaps('to abort.')}"
+            f" **{to_smallcaps('add subtitle to video')}** \n\n"
+            f" {to_smallcaps('please reply to this message with your subtitle file (.srt, .ass, .vtt).')}\n\n"
+            f" {to_smallcaps('send')} `/cancel` {to_smallcaps('to abort.')}"
             f"{format_watermark()}"
         ),
         reply_markup=ForceReply(placeholder=to_smallcaps("send or reply with subtitle file..."))
@@ -632,7 +631,7 @@ async def execute_add_subtitle(client: Client, reply_msg: Message, video_id: int
 
     video_msg = await client.get_messages(reply_msg.chat.id, video_id)
     if not video_msg or not video_msg.media:
-        return await safe_edit_text(status, f"❌ **{to_smallcaps('video message no longer exists!')}**")
+        return await safe_edit_text(status, f" **{to_smallcaps('video message no longer exists!')}**")
 
     unique_token = secrets.token_hex(4)
     download_dir = os.path.join(Config.DOWNLOAD_DIR, f"{user_id}_addsub_{unique_token}")
@@ -653,23 +652,23 @@ async def execute_add_subtitle(client: Client, reply_msg: Message, video_id: int
         await download_media_with_auth_recovery(
             client, video_msg, file_name=v_path,
             progress=progress_for_pyrogram,
-            progress_args=("📥 downloading video", status, time.time())
+            progress_args=(" downloading video", status, time.time())
         )
         await download_media_with_auth_recovery(
             client, sub_msg, file_name=s_path,
             progress=progress_for_pyrogram,
-            progress_args=("📥 downloading subtitle", status, time.time())
+            progress_args=(" downloading subtitle", status, time.time())
         )
     except Exception as e:
         clean_temp_files(download_dir)
-        return await safe_edit_text(status, f"❌ **{to_smallcaps('download failed')}** : `{e}`")
+        return await safe_edit_text(status, f" **{to_smallcaps('download failed')}** : `{e}`")
 
-    await safe_edit_text(status, f"💬 **{to_smallcaps('soft-muxing subtitle into video...')}**")
+    await safe_edit_text(status, f" **{to_smallcaps('soft-muxing subtitle into video...')}**")
     success = await add_subtitle_to_video(v_path, s_path, out_path)
 
     if not success or not os.path.exists(out_path):
         clean_temp_files(download_dir)
-        return await safe_edit_text(status, f"❌ **{to_smallcaps('subtitle muxing failed!')}**")
+        return await safe_edit_text(status, f" **{to_smallcaps('subtitle muxing failed!')}**")
 
     out_size = os.path.getsize(out_path)
     attrs = await get_media_attributes(out_path)
@@ -679,16 +678,16 @@ async def execute_add_subtitle(client: Client, reply_msg: Message, video_id: int
         thumb_path = None
 
     caption = (
-        f"✅ **{to_smallcaps('subtitle muxed successfully!')}**\n\n"
-        f"• 📁 **{to_smallcaps('file name')}** : `{out_name}`\n"
-        f"• 📦 **{to_smallcaps('file size')}** : `{humanbytes(out_size)}`\n"
-        f"• ⏱️ **{to_smallcaps('duration')}** : `{time_formatter(seconds=dur)}`\n"
-        f"• 💬 **{to_smallcaps('subtitle file')}** : `{s_name}`"
+        f" **{to_smallcaps('subtitle muxed successfully!')}**\n\n"
+        f"•  **{to_smallcaps('file name')}** : `{out_name}`\n"
+        f"•  **{to_smallcaps('file size')}** : `{humanbytes(out_size)}`\n"
+        f"• ⏱ **{to_smallcaps('duration')}** : `{time_formatter(seconds=dur)}`\n"
+        f"•  **{to_smallcaps('subtitle file')}** : `{s_name}`"
         f"{format_watermark()}"
     )
 
     upload_start = time.time()
-    await safe_edit_text(status, f"📤 **{to_smallcaps('uploading video with subtitle...')}**")
+    await safe_edit_text(status, f" **{to_smallcaps('uploading video with subtitle...')}**")
 
     try:
         await client.send_video(
@@ -701,11 +700,11 @@ async def execute_add_subtitle(client: Client, reply_msg: Message, video_id: int
             thumb=thumb_path,
             supports_streaming=True,
             progress=progress_for_pyrogram,
-            progress_args=("📤 uploading video", status, upload_start)
+            progress_args=(" uploading video", status, upload_start)
         )
     except Exception as e:
         clean_temp_files(download_dir)
-        return await safe_edit_text(status, f"❌ **{to_smallcaps('upload failed')}** : `{e}`")
+        return await safe_edit_text(status, f" **{to_smallcaps('upload failed')}** : `{e}`")
 
     clean_temp_files(download_dir)
     try:
@@ -720,7 +719,7 @@ async def trim_video_cmd(client: Client, message: Message):
     target = await resolve_target_media_message(client, message)
     if not target or not (target.video or target.document):
         return await message.reply_text(
-            f"⚠️ **{to_smallcaps('please reply to a video to trim!')}**\n\n"
+            f" **{to_smallcaps('please reply to a video to trim!')}**\n\n"
             f"• **{to_smallcaps('usage')}** : {to_smallcaps('reply with')} `/trim`"
             f"{format_watermark()}"
         )
@@ -729,7 +728,7 @@ async def trim_video_cmd(client: Client, message: Message):
 @Client.on_callback_query(filters.regex(r"^pro_trim_ask_(\d+)"))
 async def pro_trim_callback(client: Client, query: CallbackQuery):
     msg_id = int(query.matches[0].group(1))
-    await query.answer("✂️ ᴇɴᴛᴇʀ sᴛᴀʀᴛ & ᴇɴᴅ ᴛɪᴍᴇ")
+    await query.answer(" ᴇɴᴛᴇʀ sᴛᴀʀᴛ & ᴇɴᴅ ᴛɪᴍᴇ")
     try:
         await query.message.delete()
     except Exception:
@@ -741,13 +740,13 @@ async def prompt_trim(client: Client, chat_id: int, video_msg_id: int, user_id: 
     await client.send_message(
         chat_id=chat_id,
         text=(
-            f"✂️ **{to_smallcaps('trim video segment')}** ✦\n\n"
-            f"💬 {to_smallcaps('please reply to this message with start and end time.')}\n\n"
+            f" **{to_smallcaps('trim video segment')}** \n\n"
+            f" {to_smallcaps('please reply to this message with start and end time.')}\n\n"
             f"• **{to_smallcaps('format')}** : `HH:MM:SS HH:MM:SS`\n"
             f"• **{to_smallcaps('example')} 1** : `00:01:30 00:05:00`\n"
             f"• **{to_smallcaps('example')} 2** : `01:30 to 05:00`\n"
             f"• **{to_smallcaps('example')} 3** : `90 300`\n\n"
-            f"💡 {to_smallcaps('send')} `/cancel` {to_smallcaps('to abort.')}"
+            f" {to_smallcaps('send')} `/cancel` {to_smallcaps('to abort.')}"
             f"{format_watermark()}"
         ),
         reply_markup=ForceReply(placeholder=to_smallcaps("e.g. 00:01:30 00:05:00"))
@@ -760,7 +759,7 @@ async def execute_trim_video(client: Client, reply_msg: Message, video_id: int, 
     start_sec, end_sec = parse_time_range(time_text)
     if start_sec is None or end_sec is None or end_sec <= start_sec:
         return await reply_msg.reply_text(
-            f"⚠️ **{to_smallcaps('invalid time range!')}**\n\n"
+            f" **{to_smallcaps('invalid time range!')}**\n\n"
             f"• **{to_smallcaps('format')}** : `HH:MM:SS HH:MM:SS`\n"
             f"• **{to_smallcaps('example')}** : `00:01:30 00:05:00`"
             f"{format_watermark()}"
@@ -771,7 +770,7 @@ async def execute_trim_video(client: Client, reply_msg: Message, video_id: int, 
 
     video_msg = await client.get_messages(reply_msg.chat.id, video_id)
     if not video_msg or not video_msg.media:
-        return await safe_edit_text(status, f"❌ **{to_smallcaps('video message no longer exists!')}**")
+        return await safe_edit_text(status, f" **{to_smallcaps('video message no longer exists!')}**")
 
     unique_token = secrets.token_hex(4)
     download_dir = os.path.join(Config.DOWNLOAD_DIR, f"{user_id}_trim_{unique_token}")
@@ -789,18 +788,18 @@ async def execute_trim_video(client: Client, reply_msg: Message, video_id: int, 
         await download_media_with_auth_recovery(
             client, video_msg, file_name=v_path,
             progress=progress_for_pyrogram,
-            progress_args=("📥 downloading video", status, time.time())
+            progress_args=(" downloading video", status, time.time())
         )
     except Exception as e:
         clean_temp_files(download_dir)
-        return await safe_edit_text(status, f"❌ **{to_smallcaps('download failed')}** : `{e}`")
+        return await safe_edit_text(status, f" **{to_smallcaps('download failed')}** : `{e}`")
 
-    await safe_edit_text(status, f"✂️ **{to_smallcaps('trimming video segment (stream copy)...')}**")
+    await safe_edit_text(status, f" **{to_smallcaps('trimming video segment (stream copy)...')}**")
     success = await trim_video(v_path, out_path, start_sec, end_sec)
 
     if not success or not os.path.exists(out_path):
         clean_temp_files(download_dir)
-        return await safe_edit_text(status, f"❌ **{to_smallcaps('video trim failed!')}**")
+        return await safe_edit_text(status, f" **{to_smallcaps('video trim failed!')}**")
 
     out_size = os.path.getsize(out_path)
     attrs = await get_media_attributes(out_path)
@@ -810,16 +809,16 @@ async def execute_trim_video(client: Client, reply_msg: Message, video_id: int, 
         thumb_path = None
 
     caption = (
-        f"✅ **{to_smallcaps('video trimmed successfully!')}**\n\n"
-        f"• 📁 **{to_smallcaps('file name')}** : `{out_name}`\n"
-        f"• 📦 **{to_smallcaps('file size')}** : `{humanbytes(out_size)}`\n"
-        f"• ⏱️ **{to_smallcaps('segment')}** : `{time_formatter(seconds=int(start_sec))}` ➔ `{time_formatter(seconds=int(end_sec))}`\n"
-        f"• ⏱️ **{to_smallcaps('total length')}** : `{time_formatter(seconds=dur)}`"
+        f" **{to_smallcaps('video trimmed successfully!')}**\n\n"
+        f"•  **{to_smallcaps('file name')}** : `{out_name}`\n"
+        f"•  **{to_smallcaps('file size')}** : `{humanbytes(out_size)}`\n"
+        f"• ⏱ **{to_smallcaps('segment')}** : `{time_formatter(seconds=int(start_sec))}`  `{time_formatter(seconds=int(end_sec))}`\n"
+        f"• ⏱ **{to_smallcaps('total length')}** : `{time_formatter(seconds=dur)}`"
         f"{format_watermark()}"
     )
 
     upload_start = time.time()
-    await safe_edit_text(status, f"📤 **{to_smallcaps('uploading trimmed video...')}**")
+    await safe_edit_text(status, f" **{to_smallcaps('uploading trimmed video...')}**")
 
     try:
         await client.send_video(
@@ -832,11 +831,11 @@ async def execute_trim_video(client: Client, reply_msg: Message, video_id: int, 
             thumb=thumb_path,
             supports_streaming=True,
             progress=progress_for_pyrogram,
-            progress_args=("📤 uploading video", status, upload_start)
+            progress_args=(" uploading video", status, upload_start)
         )
     except Exception as e:
         clean_temp_files(download_dir)
-        return await safe_edit_text(status, f"❌ **{to_smallcaps('upload failed')}** : `{e}`")
+        return await safe_edit_text(status, f" **{to_smallcaps('upload failed')}** : `{e}`")
 
     clean_temp_files(download_dir)
     try:
@@ -854,24 +853,24 @@ async def file_pro_force_reply_media_listener(client: Client, message: Message):
         await cache.delete(f"waiting_addaudio_{user_id}")
         if not (message.audio or message.voice or (message.document and message.document.mime_type and "audio" in message.document.mime_type)):
             return await message.reply_text(
-                f"❌ **{to_smallcaps('no valid audio file received!')}**\n\n"
+                f" **{to_smallcaps('no valid audio file received!')}**\n\n"
                 f"{to_smallcaps('please send a valid audio file (.mp3, .m4a, .aac, .wav).')}"
                 f"{format_watermark()}"
             )
         btn = [
             [
-                InlineKeyboardButton(f"➕ {to_smallcaps('add as new track')}", callback_data=f"pro_addaud_mode_{aud_video_id}_{message.id}_add"),
-                InlineKeyboardButton(f"🔄 {to_smallcaps('replace audio')}", callback_data=f"pro_addaud_mode_{aud_video_id}_{message.id}_replace")
+                InlineKeyboardButton(f" {to_smallcaps('add as new track')}", callback_data=f"pro_addaud_mode_{aud_video_id}_{message.id}_add"),
+                InlineKeyboardButton(f" {to_smallcaps('replace audio')}", callback_data=f"pro_addaud_mode_{aud_video_id}_{message.id}_replace")
             ],
             [
-                InlineKeyboardButton(f"🔙 {to_smallcaps('back')}", callback_data=f"pro_menu_{aud_video_id}"),
-                InlineKeyboardButton(f"❌ {to_smallcaps('cancel')}", callback_data="cancel_op")
+                InlineKeyboardButton(f" {to_smallcaps('back')}", callback_data=f"pro_menu_{aud_video_id}"),
+                InlineKeyboardButton(f" {to_smallcaps('cancel')}", callback_data="cancel_op")
             ]
         ]
         return await message.reply_text(
-            f"✦ **{to_smallcaps('select audio mode')}** ✦\n\n"
-            f"• 🎵 **{to_smallcaps('audio')}** : `{getattr(message.audio or message.document, 'file_name', 'audio.mp3')}`\n\n"
-            f"💡 **{to_smallcaps('choose how to mux this audio into your video:')}**"
+            f" **{to_smallcaps('select audio mode')}** \n\n"
+            f"•  **{to_smallcaps('audio')}** : `{getattr(message.audio or message.document, 'file_name', 'audio.mp3')}`\n\n"
+            f" **{to_smallcaps('choose how to mux this audio into your video:')}**"
             f"{format_watermark()}",
             reply_markup=InlineKeyboardMarkup(btn)
         )
@@ -881,7 +880,7 @@ async def file_pro_force_reply_media_listener(client: Client, message: Message):
         await cache.delete(f"waiting_addsub_{user_id}")
         if not (message.document and (message.document.file_name or "").lower().endswith((".srt", ".ass", ".vtt", ".sub"))):
             return await message.reply_text(
-                f"❌ **{to_smallcaps('no valid subtitle file received!')}**\n\n"
+                f" **{to_smallcaps('no valid subtitle file received!')}**\n\n"
                 f"{to_smallcaps('please send a valid .srt, .ass, or .vtt subtitle file.')}"
                 f"{format_watermark()}"
             )
@@ -897,7 +896,7 @@ async def screenshots_cmd_handler(client: Client, message: Message):
     if not target or not (target.video or target.document):
         return await safe_reply_text(
             message,
-            f"⚠️ **{to_smallcaps('please reply to a video with')}** `/screenshots`{format_watermark()}",
+            f" **{to_smallcaps('please reply to a video with')}** `/screenshots`{format_watermark()}",
         )
     await _run_screenshots_job(client, target, message, is_callback=False)
 
@@ -908,13 +907,13 @@ async def pro_ss_callback(client: Client, query: CallbackQuery):
     original = await client.get_messages(query.message.chat.id, msg_id)
     if not original or not original.media:
         return await query.answer(to_smallcaps("media not found!"), show_alert=True)
-    await query.answer("📸 ɢᴇɴᴇʀᴀᴛɪɴɢ sᴄʀᴇᴇɴsʜᴏᴛs...")
+    await query.answer(" ɢᴇɴᴇʀᴀᴛɪɴɢ sᴄʀᴇᴇɴsʜᴏᴛs...")
     await _run_screenshots_job(client, original, query.message, is_callback=True)
 
 
 async def _run_screenshots_job(client: Client, media_msg: Message, target_msg: Message, is_callback: bool = False):
     status = await (safe_edit_text if is_callback else safe_reply_text)(
-        target_msg, f"📸 **{to_smallcaps('downloading video for multi-frame screenshots...')}**"
+        target_msg, f" **{to_smallcaps('downloading video for multi-frame screenshots...')}**"
     )
     media = media_msg.video or media_msg.document
     clean_name = sanitize_filename(getattr(media, "file_name", None) or f"video_{media_msg.id}.mp4")
@@ -925,19 +924,19 @@ async def _run_screenshots_job(client: Client, media_msg: Message, target_msg: M
         await download_media_with_auth_recovery(
             client, media_msg, file_name=in_path,
             progress=progress_for_pyrogram,
-            progress_args=("📥 downloading video for screenshots", status, time.time()),
+            progress_args=(" downloading video for screenshots", status, time.time()),
         )
-        await safe_edit_text(status, f"📸 **{to_smallcaps('capturing 4 high-res frames with ffmpeg...')}**")
+        await safe_edit_text(status, f" **{to_smallcaps('capturing 4 high-res frames with ffmpeg...')}**")
         shots = await generate_video_screenshots(in_path, work_dir, count=4)
         if not shots:
             clean_temp_files(work_dir)
-            return await safe_edit_text(status, f"❌ **{to_smallcaps('failed to capture screenshots from this media.')}**")
+            return await safe_edit_text(status, f" **{to_smallcaps('failed to capture screenshots from this media.')}**")
         for idx, spath in enumerate(shots, 1):
             await execute_with_floodwait(
                 client.send_photo,
                 chat_id=target_msg.chat.id,
                 photo=spath,
-                caption=f"📸 **{to_smallcaps(f'frame #{idx}')}** — `{clean_name}`{format_watermark()}",
+                caption=f" **{to_smallcaps(f'frame #{idx}')}** — `{clean_name}`{format_watermark()}",
             )
         clean_temp_files(work_dir)
         if status:
@@ -947,7 +946,7 @@ async def _run_screenshots_job(client: Client, media_msg: Message, target_msg: M
                 pass
     except Exception as e:
         clean_temp_files(work_dir)
-        await safe_edit_text(status, f"❌ **{to_smallcaps('screenshot error')}** : `{e}`")
+        await safe_edit_text(status, f" **{to_smallcaps('screenshot error')}** : `{e}`")
 
 
 @Client.on_message(filters.private & filters.command(["sample", "clip"], prefixes=COMMAND_PREFIXES))
@@ -957,7 +956,7 @@ async def sample_clip_cmd_handler(client: Client, message: Message):
     if not target or not (target.video or target.document):
         return await safe_reply_text(
             message,
-            f"⚠️ **{to_smallcaps('please reply to a video with')}** `/sample`{format_watermark()}",
+            f" **{to_smallcaps('please reply to a video with')}** `/sample`{format_watermark()}",
         )
     await _run_sample_or_mute_or_remux(client, target, message, mode="sample", is_callback=False)
 
@@ -969,7 +968,7 @@ async def mute_video_cmd_handler(client: Client, message: Message):
     if not target or not (target.video or target.document):
         return await safe_reply_text(
             message,
-            f"⚠️ **{to_smallcaps('please reply to a video with')}** `/mutevideo`{format_watermark()}",
+            f" **{to_smallcaps('please reply to a video with')}** `/mutevideo`{format_watermark()}",
         )
     await _run_sample_or_mute_or_remux(client, target, message, mode="mute", is_callback=False)
 
@@ -981,7 +980,7 @@ async def remux_video_cmd_handler(client: Client, message: Message):
     if not target or not (target.video or target.document):
         return await safe_reply_text(
             message,
-            f"⚠️ **{to_smallcaps('please reply to a video with')}** `/remux`{format_watermark()}",
+            f" **{to_smallcaps('please reply to a video with')}** `/remux`{format_watermark()}",
         )
     await _run_sample_or_mute_or_remux(client, target, message, mode="remux", is_callback=False)
 
@@ -993,7 +992,7 @@ async def pro_extra_ops_callback(client: Client, query: CallbackQuery):
     original = await client.get_messages(query.message.chat.id, msg_id)
     if not original or not original.media:
         return await query.answer(to_smallcaps("media not found!"), show_alert=True)
-    await query.answer(f"⚡ sᴛᴀʀᴛɪɴɢ {mode.upper()}...")
+    await query.answer(f" sᴛᴀʀᴛɪɴɢ {mode.upper()}...")
     await _run_sample_or_mute_or_remux(client, original, query.message, mode=mode, is_callback=True)
 
 
@@ -1012,41 +1011,41 @@ async def _run_sample_or_mute_or_remux(client: Client, media_msg: Message, targe
         await download_media_with_auth_recovery(
             client, media_msg, file_name=in_path,
             progress=progress_for_pyrogram,
-            progress_args=(f"📥 downloading for {mode}", status, time.time()),
+            progress_args=(f" downloading for {mode}", status, time.time()),
         )
         if mode == "sample":
             out_name = sanitize_filename(f"sample_15s_{base_n}.mp4")
             out_path = os.path.join(work_dir, out_name)
-            await safe_edit_text(status, f"🎞️ **{to_smallcaps('generating 15-second video sample with ffmpeg...')}**")
+            await safe_edit_text(status, f" **{to_smallcaps('generating 15-second video sample with ffmpeg...')}**")
             ok = await generate_video_sample(in_path, out_path, sample_seconds=15)
             label = "15s sample clip"
         elif mode == "mute":
             out_name = sanitize_filename(f"muted_{base_n}.mp4")
             out_path = os.path.join(work_dir, out_name)
-            await safe_edit_text(status, f"🔇 **{to_smallcaps('stripping audio stream with ffmpeg (-c:v copy -an)...')}**")
+            await safe_edit_text(status, f" **{to_smallcaps('stripping audio stream with ffmpeg (-c:v copy -an)...')}**")
             ok = await strip_video_audio(in_path, out_path)
             label = "muted video (no audio)"
         else:
             target_ext = ".mkv" if ext.lower() == ".mp4" else ".mp4"
             out_name = sanitize_filename(f"remuxed_{base_n}{target_ext}")
             out_path = os.path.join(work_dir, out_name)
-            await safe_edit_text(status, f"🔄 **{to_smallcaps(f'fast remuxing container to {target_ext}...') }**")
+            await safe_edit_text(status, f" **{to_smallcaps(f'fast remuxing container to {target_ext}...') }**")
             ok = await remux_container(in_path, out_path)
             label = f"remuxed ({target_ext})"
 
         if not ok or not os.path.exists(out_path):
             clean_temp_files(work_dir)
-            return await safe_edit_text(status, f"❌ **{to_smallcaps(f'{mode} processing failed!')}**")
+            return await safe_edit_text(status, f" **{to_smallcaps(f'{mode} processing failed!')}**")
 
         attrs = await get_media_attributes(out_path)
-        await safe_edit_text(status, f"📤 **{to_smallcaps(f'uploading {label}...')}**")
+        await safe_edit_text(status, f" **{to_smallcaps(f'uploading {label}...')}**")
         await execute_with_floodwait(
             client.send_video,
             chat_id=target_msg.chat.id,
             video=out_path,
             caption=(
-                f"✅ **{to_smallcaps(label)}**\n"
-                f"• 📁 `{out_name}` (`{humanbytes(os.path.getsize(out_path))}`)"
+                f" **{to_smallcaps(label)}**\n"
+                f"•  `{out_name}` (`{humanbytes(os.path.getsize(out_path))}`)"
                 f"{format_watermark()}"
             ),
             duration=int(attrs.get("duration", 0) or 0),
@@ -1054,7 +1053,7 @@ async def _run_sample_or_mute_or_remux(client: Client, media_msg: Message, targe
             height=int(attrs.get("height", 720) or 720),
             supports_streaming=True,
             progress=progress_for_pyrogram,
-            progress_args=(f"📤 uploading {mode}", status, time.time()),
+            progress_args=(f" uploading {mode}", status, time.time()),
         )
         clean_temp_files(work_dir)
         if status:
@@ -1064,7 +1063,7 @@ async def _run_sample_or_mute_or_remux(client: Client, media_msg: Message, targe
                 pass
     except Exception as e:
         clean_temp_files(work_dir)
-        await safe_edit_text(status, f"❌ **{to_smallcaps('processing failed')}** : `{e}`")
+        await safe_edit_text(status, f" **{to_smallcaps('processing failed')}** : `{e}`")
 
 
 @Client.on_message(filters.private & filters.command(["codepro", "minify", "checkcode", "pycheck"], prefixes=COMMAND_PREFIXES))
@@ -1074,7 +1073,7 @@ async def code_pro_command_entry(client: Client, message: Message):
     if not target or not target.document:
         return await safe_reply_text(
             message,
-            f"⚠️ **{to_smallcaps('please reply to a .py, .html, .js, .ts, .json, .sql, or .sh code file!')}**\n\n"
+            f" **{to_smallcaps('please reply to a .py, .html, .js, .ts, .json, .sql, or .sh code file!')}**\n\n"
             f"• **{to_smallcaps('usage')}** : {to_smallcaps('reply to any code file with')} `/codepro`, `/minify`, {to_smallcaps('or')} `/checkcode`"
             f"{format_watermark()}"
         )
@@ -1094,9 +1093,9 @@ async def code_pro_callback_router(client: Client, query: CallbackQuery):
     if not original or not original.document:
         return await query.answer(to_smallcaps("code file not found!"), show_alert=True)
     if action == "menu":
-        await query.answer("💻 ᴄᴏᴅᴇ ᴘʀᴏ sᴛᴜᴅɪᴏ")
+        await query.answer(" ᴄᴏᴅᴇ ᴘʀᴏ sᴛᴜᴅɪᴏ")
         return await show_code_pro_menu(original, query.message, is_callback=True)
-    await query.answer(f"⚡ ʀᴜɴɴɪɴɢ ᴄᴏᴅᴇ {action.upper()}...")
+    await query.answer(f" ʀᴜɴɴɪɴɢ ᴄᴏᴅᴇ {action.upper()}...")
     await _execute_code_pro_action(client, original, query.message, action=action, is_callback=True)
 
 
@@ -1109,29 +1108,29 @@ async def show_code_pro_menu(media_msg: Message, target_msg: Message, is_callbac
     lang = detect_code_language(raw_name, getattr(doc, "mime_type", "")).upper()
 
     text = (
-        f"✦ **{to_smallcaps('code pro studio (py • html • js • json)')}** ✦ 💻⚡\n\n"
-        f"• 📁 **{to_smallcaps('file name')}** : `{clean_name}`\n"
-        f"• 📦 **{to_smallcaps('file size')}** : `{fsize}`\n"
-        f"• 🧠 **{to_smallcaps('language')}** : `{lang}`\n\n"
-        f"💡 **{to_smallcaps('select a fast code operation below:')}**"
+        f" **{to_smallcaps('code pro studio (py • html • js • json)')}**  \n\n"
+        f"•  **{to_smallcaps('file name')}** : `{clean_name}`\n"
+        f"•  **{to_smallcaps('file size')}** : `{fsize}`\n"
+        f"•  **{to_smallcaps('language')}** : `{lang}`\n\n"
+        f" **{to_smallcaps('select a fast code operation below:')}**"
         f"{format_watermark()}"
     )
     buttons = [
         [
-            InlineKeyboardButton(f"✅ {to_smallcaps('syntax & ast check')}", callback_data=f"codepro_check_{msg_id}"),
-            InlineKeyboardButton(f"⚡ {to_smallcaps('minify & optimize')}", callback_data=f"codepro_opt_{msg_id}"),
+            InlineKeyboardButton(f" {to_smallcaps('syntax & ast check')}", callback_data=f"codepro_check_{msg_id}"),
+            InlineKeyboardButton(f" {to_smallcaps('minify & optimize')}", callback_data=f"codepro_opt_{msg_id}"),
         ],
         [
-            InlineKeyboardButton(f"🗜️ {to_smallcaps('compress to .zip')}", callback_data=f"codepro_zip_{msg_id}"),
-            InlineKeyboardButton(f"✏️ {to_smallcaps('fast rename')}", callback_data=f"rename_{msg_id}"),
+            InlineKeyboardButton(f" {to_smallcaps('compress to .zip')}", callback_data=f"codepro_zip_{msg_id}"),
+            InlineKeyboardButton(f" {to_smallcaps('fast rename')}", callback_data=f"rename_{msg_id}"),
         ],
         [
-            InlineKeyboardButton(f"🎬 {to_smallcaps('web stream / preview')}", callback_data=f"stream_{msg_id}"),
-            InlineKeyboardButton(f"🔙 {to_smallcaps('back to studio')}", callback_data=f"back_to_media_{msg_id}"),
+            InlineKeyboardButton(f" {to_smallcaps('web stream / preview')}", callback_data=f"stream_{msg_id}"),
+            InlineKeyboardButton(f" {to_smallcaps('back to studio')}", callback_data=f"back_to_media_{msg_id}"),
         ],
         [
-            InlineKeyboardButton(f"🏠 {to_smallcaps('home')}", callback_data="nav_home"),
-            InlineKeyboardButton(f"❌ {to_smallcaps('close')}", callback_data="close_data"),
+            InlineKeyboardButton(f" {to_smallcaps('home')}", callback_data="nav_home"),
+            InlineKeyboardButton(f" {to_smallcaps('close')}", callback_data="close_data"),
         ],
     ]
     if is_callback:
@@ -1150,7 +1149,7 @@ async def _execute_code_pro_action(client: Client, media_msg: Message, target_ms
     in_path = os.path.join(work_dir, raw_name)
 
     status = await (safe_edit_text if is_callback else safe_reply_text)(
-        target_msg, f"⚡ **{to_smallcaps(f'processing {raw_name} in code pro engine...')}**"
+        target_msg, f" **{to_smallcaps(f'processing {raw_name} in code pro engine...')}**"
     )
     try:
         await download_media_with_auth_recovery(client, media_msg, file_name=in_path)
@@ -1159,27 +1158,27 @@ async def _execute_code_pro_action(client: Client, media_msg: Message, target_ms
 
         if action == "check":
             clean_temp_files(work_dir)
-            badge = "✅ ᴠᴀʟɪᴅ sʏɴᴛᴀx & sᴛʀᴜᴄᴛᴜʀᴇ" if cinfo.get("syntax_ok") else "❌ sʏɴᴛᴀx / sᴛʀᴜᴄᴛᴜʀᴇ ᴇʀʀᴏʀ"
+            badge = " ᴠᴀʟɪᴅ sʏɴᴛᴀx & sᴛʀᴜᴄᴛᴜʀᴇ" if cinfo.get("syntax_ok") else " sʏɴᴛᴀx / sᴛʀᴜᴄᴛᴜʀᴇ ᴇʀʀᴏʀ"
             txt = (
-                f"✦ **{to_smallcaps('code syntax & structure report')}** ✦ 💻\n\n"
-                f"• 📁 **{to_smallcaps('file')}** : `{raw_name}` (`{humanbytes(orig_sz)}`)\n"
-                f"• 🧠 **{to_smallcaps('language')}** : `{cinfo.get('language', 'code').upper()}`\n"
-                f"• 📏 **{to_smallcaps('total lines')}** : `{cinfo.get('lines', 0)}` (`{cinfo.get('active_lines', 0)}` active)\n"
-                f"• ⚙️ **{to_smallcaps('functions / scripts')}** : `{cinfo.get('functions', 0)}`\n"
-                f"• 📦 **{to_smallcaps('classes / rules')}** : `{cinfo.get('classes', 0)}`\n"
-                f"• 🔗 **{to_smallcaps('imports / links')}** : `{cinfo.get('imports', 0)}`\n"
-                f"• 🛡️ **{to_smallcaps('status')}** : `{badge}`\n"
-                f"• 📋 **{to_smallcaps('diagnostic')}** : `{cinfo.get('syntax_detail', 'OK')}`"
+                f" **{to_smallcaps('code syntax & structure report')}**  \n\n"
+                f"•  **{to_smallcaps('file')}** : `{raw_name}` (`{humanbytes(orig_sz)}`)\n"
+                f"•  **{to_smallcaps('language')}** : `{cinfo.get('language', 'code').upper()}`\n"
+                f"•  **{to_smallcaps('total lines')}** : `{cinfo.get('lines', 0)}` (`{cinfo.get('active_lines', 0)}` active)\n"
+                f"•  **{to_smallcaps('functions / scripts')}** : `{cinfo.get('functions', 0)}`\n"
+                f"•  **{to_smallcaps('classes / rules')}** : `{cinfo.get('classes', 0)}`\n"
+                f"•  **{to_smallcaps('imports / links')}** : `{cinfo.get('imports', 0)}`\n"
+                f"•  **{to_smallcaps('status')}** : `{badge}`\n"
+                f"•  **{to_smallcaps('diagnostic')}** : `{cinfo.get('syntax_detail', 'OK')}`"
                 f"{format_watermark()}"
             )
             btn = [
                 [
-                    InlineKeyboardButton(f"⚡ {to_smallcaps('minify / optimize')}", callback_data=f"codepro_opt_{msg_id}"),
-                    InlineKeyboardButton(f"🗜️ {to_smallcaps('compress .zip')}", callback_data=f"codepro_zip_{msg_id}"),
+                    InlineKeyboardButton(f" {to_smallcaps('minify / optimize')}", callback_data=f"codepro_opt_{msg_id}"),
+                    InlineKeyboardButton(f" {to_smallcaps('compress .zip')}", callback_data=f"codepro_zip_{msg_id}"),
                 ],
                 [
-                    InlineKeyboardButton(f"🔙 {to_smallcaps('back to code studio')}", callback_data=f"codepro_menu_{msg_id}"),
-                    InlineKeyboardButton(f"🏠 {to_smallcaps('home')}", callback_data="nav_home"),
+                    InlineKeyboardButton(f" {to_smallcaps('back to code studio')}", callback_data=f"codepro_menu_{msg_id}"),
+                    InlineKeyboardButton(f" {to_smallcaps('home')}", callback_data="nav_home"),
                 ],
             ]
             return await safe_edit_text(status, txt, reply_markup=InlineKeyboardMarkup(btn))
@@ -1197,15 +1196,15 @@ async def _execute_code_pro_action(client: Client, media_msg: Message, target_ms
 
         if not ok or not os.path.exists(out_path):
             clean_temp_files(work_dir)
-            return await safe_edit_text(status, f"❌ **{to_smallcaps('code processing failed!')}**")
+            return await safe_edit_text(status, f" **{to_smallcaps('code processing failed!')}**")
 
         new_sz = os.path.getsize(out_path)
         saved_pct = round(max(0.0, (1.0 - (new_sz / max(1, orig_sz))) * 100.0), 1)
         cap = (
-            f"✅ **{to_smallcaps(label)}** ⚡\n\n"
-            f"• 📁 **{to_smallcaps('file')}** : `{out_name}`\n"
-            f"• 📦 **{to_smallcaps('size')}** : `{humanbytes(orig_sz)}` ➔ `{humanbytes(new_sz)}` (`-{saved_pct}%`)\n"
-            f"• 🛡️ **{to_smallcaps('validation')}** : `{cinfo.get('syntax_detail', 'Verified')}`"
+            f" **{to_smallcaps(label)}** \n\n"
+            f"•  **{to_smallcaps('file')}** : `{out_name}`\n"
+            f"•  **{to_smallcaps('size')}** : `{humanbytes(orig_sz)}`  `{humanbytes(new_sz)}` (`-{saved_pct}%`)\n"
+            f"•  **{to_smallcaps('validation')}** : `{cinfo.get('syntax_detail', 'Verified')}`"
             f"{format_watermark()}"
         )
         sent = await execute_with_floodwait(
@@ -1221,8 +1220,8 @@ async def _execute_code_pro_action(client: Client, media_msg: Message, target_ms
                 await sent.edit_reply_markup(
                     reply_markup=InlineKeyboardMarkup([
                         [
-                            InlineKeyboardButton(f"🎬 {to_smallcaps('stream / preview')}", callback_data=f"stream_{sent.id}"),
-                            InlineKeyboardButton(f"✏️ {to_smallcaps('rename')}", callback_data=f"rename_{sent.id}"),
+                            InlineKeyboardButton(f" {to_smallcaps('stream / preview')}", callback_data=f"stream_{sent.id}"),
+                            InlineKeyboardButton(f" {to_smallcaps('rename')}", callback_data=f"rename_{sent.id}"),
                         ]
                     ])
                 )
@@ -1236,6 +1235,6 @@ async def _execute_code_pro_action(client: Client, media_msg: Message, target_ms
                 pass
     except Exception as e:
         clean_temp_files(work_dir)
-        await safe_edit_text(status, f"❌ **{to_smallcaps('code pro error')}** : `{e}`")
+        await safe_edit_text(status, f" **{to_smallcaps('code pro error')}** : `{e}`")
     finally:
         cache.auto_clear_after_response_sync(preserve_workflows=True)

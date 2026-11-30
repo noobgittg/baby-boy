@@ -109,7 +109,7 @@ class CommandExtractorEngine:
                     })
 
         except Exception as e:
-            logger.warning("⚠️ ғᴀɪʟᴇᴅ ᴛᴏ sᴄᴀɴ %s: %s", file_path, e)
+            logger.warning(" ғᴀɪʟᴇᴅ ᴛᴏ sᴄᴀɴ %s: %s", file_path, e)
 
         return extracted
 
@@ -174,7 +174,7 @@ Admin Commands : {len(admin_cmds)}
 User Commands  : {len(user_cmds)}
 ================================================================================
 
-[+] 🛡️ ADMIN / MODERATOR COMMANDS ({len(admin_cmds)} Commands)
+[+]  ADMIN / MODERATOR COMMANDS ({len(admin_cmds)} Commands)
 --------------------------------------------------------------------------------
 """
     buffer.write(header.encode("utf-8"))
@@ -189,7 +189,7 @@ User Commands  : {len(user_cmds)}
 
     mid_section = f"""
 --------------------------------------------------------------------------------
-[+] 👤 PUBLIC & USER USABLE COMMANDS ({len(user_cmds)} Commands)
+[+]  PUBLIC & USER USABLE COMMANDS ({len(user_cmds)} Commands)
 --------------------------------------------------------------------------------
 """
     buffer.write(mid_section.encode("utf-8"))
@@ -226,22 +226,22 @@ async def extract_all_commands_handler(client: Client, message: Message):
     user_name = message.from_user.first_name if message.from_user else "Unknown Admin"
 
     if not is_admin_sync(user_id):
-        logger.warning("🚫 ᴜɴᴀᴜᴛʜᴏʀɪᴢᴇᴅ /excommands ᴀᴛᴛᴇᴍᴘᴛ › ᴜsᴇʀ=%s", user_id)
+        logger.warning(" ᴜɴᴀᴜᴛʜᴏʀɪᴢᴇᴅ /excommands ᴀᴛᴛᴇᴍᴘᴛ › ᴜsᴇʀ=%s", user_id)
         return await message.reply_text(
-            f"⚠️ **{to_smallcap('Access Restricted')}**\n\n"
-            f"🔒 {to_smallcap('This command is strictly reserved for Authorized Admins only.')}",
+            f" **{to_smallcap('Access Restricted')}**\n\n"
+            f" {to_smallcap('This command is strictly reserved for Authorized Admins only.')}",
             parse_mode=enums.ParseMode.MARKDOWN,
         )
 
     start_time = time.time()
     status_msg = await message.reply_text(
-        f"⚡ **{to_smallcap('Scanning Repository & Plugins')}**...\n"
-        f"🔍 {to_smallcap('Parsing all forward slash commands in real-time')}...",
+        f" **{to_smallcap('Scanning Repository & Plugins')}**...\n"
+        f" {to_smallcap('Parsing all forward slash commands in real-time')}...",
         parse_mode=enums.ParseMode.MARKDOWN,
     )
 
     try:
-        logger.info("⚡ ᴄᴏᴍᴍᴀɴᴅ ᴇxᴛʀᴀᴄᴛɪᴏɴ ɪɴɪᴛɪᴀᴛᴇᴅ › ᴀᴅᴍɪɴ=%s (%s)", user_name, user_id)
+        logger.info(" ᴄᴏᴍᴍᴀɴᴅ ᴇxᴛʀᴀᴄᴛɪᴏɴ ɪɴɪᴛɪᴀᴛᴇᴅ › ᴀᴅᴍɪɴ=%s (%s)", user_name, user_id)
 
         admin_cmds, user_cmds = CommandExtractorEngine.get_all_commands(root_dir=".")
         total_found = len(admin_cmds) + len(user_cmds)
@@ -250,32 +250,32 @@ async def extract_all_commands_handler(client: Client, message: Message):
         bot_info = await client.get_me()
         bot_title = bot_info.first_name
 
-        title_tag = f"⚡ **{to_smallcap('Bot Commands Extraction Report')}** ⚡"
+        title_tag = f" **{to_smallcap('Bot Commands Extraction Report')}** "
         stats_block = (
-            f"🤖 **{to_smallcap('Bot')}** : `{bot_title}`\n"
-            f"📊 **{to_smallcap('Total Commands')}** : `{total_found}`\n"
-            f"🛡️ **{to_smallcap('Admin Commands')}** : `{len(admin_cmds)}`\n"
-            f"👤 **{to_smallcap('User Commands')}** : `{len(user_cmds)}`\n"
-            f"⏱️ **{to_smallcap('Scan Time')}** : `{elapsed_sec}s`\n"
+            f" **{to_smallcap('Bot')}** : `{bot_title}`\n"
+            f" **{to_smallcap('Total Commands')}** : `{total_found}`\n"
+            f" **{to_smallcap('Admin Commands')}** : `{len(admin_cmds)}`\n"
+            f" **{to_smallcap('User Commands')}** : `{len(user_cmds)}`\n"
+            f"⏱ **{to_smallcap('Scan Time')}** : `{elapsed_sec}s`\n"
             f"────────────────────────"
         )
 
-        admin_preview = "\n".join([f"• `/{c['command']}` ➔ 📁 `{c['file'].split('/')[-1]}`" for c in admin_cmds[:120]])
+        admin_preview = "\n".join([f"• `/{c['command']}`   `{c['file'].split('/')[-1]}`" for c in admin_cmds[:120]])
         if len(admin_cmds) > 120:
             admin_preview += f"\n... {to_smallcap('and')} `{len(admin_cmds) - 120}` {to_smallcap('more admin commands')}."
 
-        user_preview = "\n".join([f"• `/{c['command']}` ➔ 📁 `{c['file'].split('/')[-1]}`" for c in user_cmds[:120]])
+        user_preview = "\n".join([f"• `/{c['command']}`   `{c['file'].split('/')[-1]}`" for c in user_cmds[:120]])
         if len(user_cmds) > 120:
             user_preview += f"\n... {to_smallcap('and')} `{len(user_cmds) - 120}` {to_smallcap('more user commands')}."
 
         message_text = (
             f"{title_tag}\n\n"
             f"{stats_block}\n\n"
-            f"🛡️ **{to_smallcap('Admin & Moderator Commands')}** ({len(admin_cmds)}):\n"
+            f" **{to_smallcap('Admin & Moderator Commands')}** ({len(admin_cmds)}):\n"
             f"{admin_preview or '• ' + to_smallcap('None found')}\n\n"
-            f"👤 **{to_smallcap('User Usable Commands')}** ({len(user_cmds)}):\n"
+            f" **{to_smallcap('User Usable Commands')}** ({len(user_cmds)}):\n"
             f"{user_preview or '• ' + to_smallcap('None found')}\n\n"
-            f"📜 **{to_smallcap('Complete record file Attached Above')}** 👇"
+            f" **{to_smallcap('Complete record file Attached Above')}** "
         )
 
         record_file = generate_record_file(
@@ -286,9 +286,9 @@ async def extract_all_commands_handler(client: Client, message: Message):
         )
 
         caption_text = (
-            f"📑 **{to_smallcap('Official Bot Commands Record')}**\n"
-            f"📁 {to_smallcap('Contains every forward slash command with source file, handler function, and authorization level.')}\n\n"
-            f"✨ {to_smallcap('Auto-updated dynamically on every run.')}"
+            f" **{to_smallcap('Official Bot Commands Record')}**\n"
+            f" {to_smallcap('Contains every forward slash command with source file, handler function, and authorization level.')}\n\n"
+            f" {to_smallcap('Auto-updated dynamically on every run.')}"
         )
 
         await status_msg.delete()
@@ -305,17 +305,17 @@ async def extract_all_commands_handler(client: Client, message: Message):
                 disable_web_page_preview=True,
             )
 
-        logger.info("✅ ᴇxᴛʀᴀᴄᴛᴇᴅ %s ᴄᴏᴍᴍᴀɴᴅs sᴜᴄᴄᴇssғᴜʟʟʏ ғᴏʀ ᴀᴅᴍɪɴ › %s", total_found, user_id)
+        logger.info(" ᴇxᴛʀᴀᴄᴛᴇᴅ %s ᴄᴏᴍᴍᴀɴᴅs sᴜᴄᴄᴇssғᴜʟʟʏ ғᴏʀ ᴀᴅᴍɪɴ › %s", total_found, user_id)
 
         if LOG_CHANNEL:
             try:
                 log_text = (
-                    f"🔔 **{to_smallcap('Admin Audit Log')} : {to_smallcap('Commands Extracted')}**\n\n"
-                    f"👤 **{to_smallcap('Admin')}** : [{user_name}](tg://user?id={user_id}) (`{user_id}`)\n"
-                    f"📊 **{to_smallcap('Total Commands')}** : `{total_found}`\n"
-                    f"🛡️ **{to_smallcap('Admin Commands')}** : `{len(admin_cmds)}`\n"
-                    f"👤 **{to_smallcap('User Commands')}** : `{len(user_cmds)}`\n"
-                    f"📅 **{to_smallcap('Time')}** : `{datetime.now().strftime('%Y-%m-%d %H:%M:%S UTC')}`"
+                    f" **{to_smallcap('Admin Audit Log')} : {to_smallcap('Commands Extracted')}**\n\n"
+                    f" **{to_smallcap('Admin')}** : [{user_name}](tg://user?id={user_id}) (`{user_id}`)\n"
+                    f" **{to_smallcap('Total Commands')}** : `{total_found}`\n"
+                    f" **{to_smallcap('Admin Commands')}** : `{len(admin_cmds)}`\n"
+                    f" **{to_smallcap('User Commands')}** : `{len(user_cmds)}`\n"
+                    f" **{to_smallcap('Time')}** : `{datetime.now().strftime('%Y-%m-%d %H:%M:%S UTC')}`"
                 )
                 await client.send_message(
                     chat_id=LOG_CHANNEL,
@@ -323,17 +323,17 @@ async def extract_all_commands_handler(client: Client, message: Message):
                     parse_mode=enums.ParseMode.MARKDOWN,
                 )
             except Exception as log_err:
-                logger.warning("⚠️ ᴄᴏᴜʟᴅ ɴᴏᴛ ᴅɪsᴘᴀᴛᴄʜ ʟᴏɢ ᴍᴇssᴀɢᴇ ᴛᴏ ʟᴏɢ_ᴄʜᴀɴɴᴇʟ: %s", log_err)
+                logger.warning(" ᴄᴏᴜʟᴅ ɴᴏᴛ ᴅɪsᴘᴀᴛᴄʜ ʟᴏɢ ᴍᴇssᴀɢᴇ ᴛᴏ ʟᴏɢ_ᴄʜᴀɴɴᴇʟ: %s", log_err)
 
     except Exception as e:
-        logger.error("❌ ᴇʀʀᴏʀ ᴅᴜʀɪɴɢ ᴄᴏᴍᴍᴀɴᴅ ᴇxᴛʀᴀᴄᴛɪᴏɴ: %s", e, exc_info=True)
+        logger.error(" ᴇʀʀᴏʀ ᴅᴜʀɪɴɢ ᴄᴏᴍᴍᴀɴᴅ ᴇxᴛʀᴀᴄᴛɪᴏɴ: %s", e, exc_info=True)
         try:
             await status_msg.edit_text(
-                f"❌ **{to_smallcap('Extraction Failed')}**\n`{str(e)}`",
+                f" **{to_smallcap('Extraction Failed')}**\n`{str(e)}`",
                 parse_mode=enums.ParseMode.MARKDOWN,
             )
         except Exception:
             await message.reply_text(
-                f"❌ **{to_smallcap('Extraction Failed')}**\n`{str(e)}`",
+                f" **{to_smallcap('Extraction Failed')}**\n`{str(e)}`",
                 parse_mode=enums.ParseMode.MARKDOWN,
             )

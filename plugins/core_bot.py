@@ -152,7 +152,7 @@ class MMWProBot(Client):
                 )
                 if is_auth_err and not yielded_any and attempt < 3:
                     logger.warning(
-                        "⚠️ [ᴍᴇᴅɪᴀ sᴇssɪᴏɴ ʀᴇᴄᴏᴠᴇʀʏ] %s on DC=%s (attempt %s/4) — resetting stale media session",
+                        " [ᴍᴇᴅɪᴀ sᴇssɪᴏɴ ʀᴇᴄᴏᴠᴇʀʏ] %s on DC=%s (attempt %s/4) — resetting stale media session",
                         type(exc).__name__,
                         target_dc,
                         attempt + 1,
@@ -223,7 +223,7 @@ class MMWProBot(Client):
                     raise
                 if attempt >= 4:
                     logger.error(
-                        "❌ [ᴘʀᴏ ғʟᴏᴏᴅᴡᴀɪᴛ sᴏʟᴠᴇʀ] %s exhausted retries after %ss wait",
+                        " [ᴘʀᴏ ғʟᴏᴏᴅᴡᴀɪᴛ sᴏʟᴠᴇʀ] %s exhausted retries after %ss wait",
                         rpc_name,
                         wait_s,
                     )
@@ -261,7 +261,7 @@ class MMWProBot(Client):
 
     async def start(self):
         t0 = time.perf_counter()
-        logger.info(f"🚀 {to_smallcaps('initializing mmw all-in-one pro client engine (mallu branch)...')}")
+        logger.info(f" {to_smallcaps('initializing mmw all-in-one pro client engine (mallu branch)...')}")
         await db.ensure_indexes()
         b_users, b_chats = await db.get_banned()
         temp.BANNED_USERS = b_users
@@ -275,39 +275,39 @@ class MMWProBot(Client):
         me = await self.get_me()
         temp.ME, temp.U_NAME, temp.B_NAME = me.id, me.username, me.first_name
         boot_ms = (time.perf_counter() - t0) * 1000.0
-        logger.info(f"⚡ {to_smallcaps('bot connected as')} @{me.username} (ɪᴅ={me.id}) ɪɴ {boot_ms:.0f}ᴍs")
-        logger.info(f"🚀 {to_smallcaps('adaptive range stream & watermark engine')}: {Config.WATERMARK}")
-        logger.info(f"📋 {to_smallcaps('boot configuration summary')}:\n{LOG_STR}")
+        logger.info(f" {to_smallcaps('bot connected as')} @{me.username} (ɪᴅ={me.id}) ɪɴ {boot_ms:.0f}ᴍs")
+        logger.info(f" {to_smallcaps('adaptive range stream & watermark engine')}: {Config.WATERMARK}")
+        logger.info(f" {to_smallcaps('boot configuration summary')}:\n{LOG_STR}")
 
         try:
             from plugins.seruptime import resume_uptime_monitors
             resumed_cnt = await resume_uptime_monitors(self)
-            logger.info(f"🌐 {to_smallcaps('24/7 uptime monitor engine ready')} › ᴀᴄᴛɪᴠᴇ={resumed_cnt}")
+            logger.info(f" {to_smallcaps('24/7 uptime monitor engine ready')} › ᴀᴄᴛɪᴠᴇ={resumed_cnt}")
         except Exception as e:
-            logger.warning(f"⚠️ {to_smallcaps('uptime monitor resume notice')} › {e}")
+            logger.warning(f" {to_smallcaps('uptime monitor resume notice')} › {e}")
 
         if LOG_CHANNEL:
             try:
                 await self.send_message(
                     int(LOG_CHANNEL),
-                    f"⚡ <b>{to_smallcaps('mmw all-in-one pro bot online & ready!')}</b> 🚀✨\n"
-                    f"• 🤖 <b>{to_smallcaps('bot')}:</b> @{me.username} (<code>{me.id}</code>)\n"
-                    f"• 🌿 <b>{to_smallcaps('branch')}:</b> <code>MALLU</code>\n"
-                    f"• ⏱️ <b>{to_smallcaps('boot latency')}:</b> <code>{boot_ms:.0f} ms</code>\n"
-                    f"• 🛡️ <b>{to_smallcaps('modules')}:</b> <code>/admin</code> │ <code>/helpdesk</code> │ <code>/channelhelp</code> │ <code>/autoset</code> │ <code>/codepro</code>",
+                    f" <b>{to_smallcaps('mmw all-in-one pro bot online & ready!')}</b> \n"
+                    f"•  <b>{to_smallcaps('bot')}:</b> @{me.username} (<code>{me.id}</code>)\n"
+                    f"•  <b>{to_smallcaps('branch')}:</b> <code>MALLU</code>\n"
+                    f"• ⏱ <b>{to_smallcaps('boot latency')}:</b> <code>{boot_ms:.0f} ms</code>\n"
+                    f"•  <b>{to_smallcaps('modules')}:</b> <code>/admin</code> │ <code>/helpdesk</code> │ <code>/channelhelp</code> │ <code>/autoset</code> │ <code>/codepro</code>",
                 )
             except Exception as e:
-                logger.debug(f"⚠️ {to_smallcaps('log channel startup notify skipped')}: {e}")
+                logger.debug(f" {to_smallcaps('log channel startup notify skipped')}: {e}")
 
     async def stop(self, *args):
-        logger.info(f"🛑 {to_smallcaps('shutting down mmw pro bot client...')}")
+        logger.info(f" {to_smallcaps('shutting down mmw pro bot client...')}")
         try:
             from plugins.compressor import checkpoint_active_tasks_before_shutdown
             await checkpoint_active_tasks_before_shutdown("bot_stop")
         except Exception as e:
             logger.debug(f"Shutdown task checkpoint notice: {e}")
         await super().stop(*args)
-        logger.info(f"✅ {to_smallcaps('bot disconnected gracefully.')}")
+        logger.info(f" {to_smallcaps('bot disconnected gracefully.')}")
 
     async def iter_messages(self, chat_id: Union[int, str], limit: int, offset: int = 0):
         current = offset

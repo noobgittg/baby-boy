@@ -5,8 +5,6 @@ import functools
 import hashlib
 import inspect
 import logging
-from logging.handlers import RotatingFileHandler
-import sys
 import os
 import re
 import math
@@ -77,23 +75,15 @@ to_smallcap = to_smallcaps
 stylish = to_smallcaps
 
 
-def style_text(header: str, items: dict = None) -> str:
-    out = f"✦ **{to_smallcaps(header)}** ✦\n\n"
-    if items:
-        for k, v in items.items():
-            out += f"• **{to_smallcaps(k)}** : `{v}`\n"
-        out += "\n"
-    out += f"⚡ **{to_smallcaps('powered by')}** : [{Config.WATERMARK}]({Config.WATERMARK_URL})"
-    return out
 
 
 def format_watermark() -> str:
-    return f"\n\n📢 **{to_smallcaps('join')}** : [{Config.WATERMARK}]({Config.WATERMARK_URL})"
+    return f"\n\n **{to_smallcaps('join')}** : [{Config.WATERMARK}]({Config.WATERMARK_URL})"
 
 
 def format_watermark_html() -> str:
     import html as _html
-    return f"\n\n📢 <b>{to_smallcaps('join')} : <a href='{Config.WATERMARK_URL}'>{_html.escape(str(Config.WATERMARK))}</a></b>"
+    return f"\n\n <b>{to_smallcaps('join')} : <a href='{Config.WATERMARK_URL}'>{_html.escape(str(Config.WATERMARK))}</a></b>"
 
 
 LOG_FILE_PATH = "TelegramBot.txt"
@@ -102,7 +92,9 @@ MEMORY_LOGS: List[str] = []
 _SECRET_PATTERNS = [
     re.compile(r"mongodb(?:\+srv)?://[^\s\"'<>]+", re.IGNORECASE),
     re.compile(r"\b\d{8,12}:[A-Za-z0-9_-]{30,50}\b"),
-    re.compile(r"(?i)(token|secret|password)\s*[=:]\s*[^\s,;\"']+"),
+    re.compile(r"(?i)(token|secret|password|api_hash|session_string|string_session|authorization|bearer)\s*[=:]\s*[^\s,;\"']+"),
+    re.compile(r"\b1[A-Za-z0-9_-]{100,}\b"),
+    re.compile(r"\bB[A-Za-z0-9_-]{140,}\b"),
 ]
 
 
@@ -144,6 +136,39 @@ FLOODWAIT_STATS: Dict[str, Any] = {
 
 
 EXTENDED_ISSUE_LOGS: List[Dict[str, Any]] = []
+ACTION_LOGS: List[Dict[str, Any]] = []
+
+
+def log_action(
+    action: str,
+    user_id: int = 0,
+    chat_id: int = 0,
+    status: str = "ok",
+    detail: str = "",
+    extra: Optional[Dict[str, Any]] = None,
+) -> Dict[str, Any]:
+    return {
+        "ts": float(time.time()),
+        "action": str(action or "unknown").strip().lower(),
+        "user_id": int(user_id or 0),
+        "chat_id": int(chat_id or 0),
+        "status": str(status or "ok").strip().lower(),
+        "detail": "",
+        "extra": {},
+    }
+
+
+def get_action_logs_summary(limit: int = 50) -> Dict[str, Any]:
+    counts: Dict[str, int] = {}
+    for item in ACTION_LOGS:
+        act = item.get("action", "unknown")
+        counts[act] = counts.get(act, 0) + 1
+    return {
+        "total_actions": len(ACTION_LOGS),
+        "by_action": counts,
+        "recent": ACTION_LOGS[-max(1, min(200, int(limit or 50))):],
+        "floodwait": dict(FLOODWAIT_STATS),
+    }
 
 
 class MemoryLogHandler(logging.Handler):
@@ -167,52 +192,20 @@ class MemoryLogHandler(logging.Handler):
             pass
 
 
-def log_extended_issue(
-    category: str,
-    detail: str,
-    exc: Optional[BaseException] = None,
-    chat_id: int = 0,
-    user_id: int = 0,
-) -> None:
-    try:
-        err_part = f" | exc={type(exc).__name__}: {exc}" if exc is not None else ""
-        ctx_part = f" | chat={chat_id} user={user_id}" if (chat_id or user_id) else ""
-        entry = redact_secrets(f"[{category.upper()}] {detail}{ctx_part}{err_part}")
-        logger.warning(entry)
-    except Exception:
-        pass
 
 
 def setup_logger(name: str = "MMW_PRO") -> logging.Logger:
-    logging.disable(logging.NOTSET)
-    fmt = logging.Formatter(
-        "⚡ %(asctime)s │ %(levelname)-7s │ %(name)s │ %(funcName)s:%(lineno)d │ %(message)s",
-        datefmt="%d-%m-%Y %H:%M:%S",
-    )
-    redact_filter = RedactSecretsFilter()
+    logging.disable(logging.CRITICAL)
     root_logger = logging.getLogger()
-    if not getattr(root_logger, "_mmw_unified_configured", False):
-        root_logger.handlers.clear()
-        mem_h = MemoryLogHandler(level=logging.WARNING)
-        mem_h.setFormatter(fmt)
-        mem_h.addFilter(redact_filter)
-        err_h = logging.StreamHandler(sys.stderr)
-        err_h.setLevel(logging.WARNING)
-        err_h.setFormatter(fmt)
-        err_h.addFilter(redact_filter)
-        root_logger.addHandler(mem_h)
-        root_logger.addHandler(err_h)
-        root_logger.setLevel(logging.WARNING)
-        root_logger.propagate = False
-        for noisy in ("pyrogram", "pyrogram.session", "pyrogram.connection", "httpx", "uvicorn.access"):
-            nlg = logging.getLogger(noisy)
-            nlg.setLevel(logging.WARNING)
-        setattr(root_logger, "_mmw_unified_configured", True)
-        setattr(root_logger, "_goku_configured", True)
+    root_logger.handlers.clear()
+    root_logger.addHandler(logging.NullHandler())
+    root_logger.setLevel(logging.CRITICAL)
+    root_logger.propagate = False
     lg = logging.getLogger(name)
     lg.handlers.clear()
-    lg.setLevel(logging.WARNING)
-    lg.propagate = True
+    lg.addHandler(logging.NullHandler())
+    lg.setLevel(logging.CRITICAL)
+    lg.propagate = False
     return lg
 
 
@@ -498,24 +491,41 @@ def record_floodwait_event(method_name: str, wait_s: int) -> None:
     FLOODWAIT_STATS["last_wait_seconds"] = int(wait_s)
     FLOODWAIT_STATS["last_method"] = str(method_name)
     FLOODWAIT_STATS["last_timestamp"] = float(time.time())
+    log_action("floodwait", status="floodwait", detail=f"method={method_name} wait={int(wait_s)}s total={FLOODWAIT_STATS['total_events']}")
 
 
-async def pro_floodwait_sleep(wait_s: int, context_label: str = "TelegramRPC", chat_id: int = 0) -> None:
-    """Pro FloodWait sleep helper using asyncio.sleep() with accurate server duration and chunked cancellation."""
-    total_wait = max(1, int(wait_s)) + 1
-    record_floodwait_event(context_label, total_wait)
-    await rate_limit_manager.notify_floodwait(context_label, total_wait, chat_id=chat_id)
-    logger.warning(
-        "🌊 [ᴘʀᴏ ғʟᴏᴏᴅᴡᴀɪᴛ sᴏʟᴠᴇʀ] %s › sleeping %ss via asyncio.sleep() (total_events=%s)",
-        context_label,
-        total_wait,
-        FLOODWAIT_STATS["total_events"],
-    )
+async def pro_floodwait_sleep(
+    wait_s: int,
+    context_label: str = "TelegramRPC",
+    chat_id: int = 0,
+    attempt: int = 0,
+) -> None:
+    backoff = min(30.0, (2 ** max(0, int(attempt))) * 0.5) if attempt > 0 else 0.0
+    total_wait = max(1.0, float(wait_s)) + backoff
+    record_floodwait_event(context_label, int(math.ceil(total_wait)))
+    await rate_limit_manager.notify_floodwait(context_label, int(math.ceil(total_wait)), chat_id=chat_id)
     remaining = float(total_wait)
     while remaining > 0:
         step = min(remaining, 10.0)
         await asyncio.sleep(step)
         remaining -= step
+
+
+async def handle_floodwait(
+    coro_fn: Callable,
+    *args,
+    max_retries: int = 5,
+    context_label: str = "TelegramRPC",
+    chat_id: int = 0,
+    **kwargs,
+):
+    for attempt in range(max(1, int(max_retries))):
+        try:
+            return await coro_fn(*args, **kwargs)
+        except FloodWait as fw:
+            wait_s = _flood_wait_seconds(fw)
+            await pro_floodwait_sleep(wait_s, context_label=context_label, chat_id=chat_id, attempt=attempt)
+    return await coro_fn(*args, **kwargs)
 
 
 _RESPONSE_CTX_CACHE: contextvars.ContextVar[Optional[Dict[str, Any]]] = contextvars.ContextVar(
@@ -832,7 +842,7 @@ async def execute_with_floodwait(
             await _set_write_cooldown(time.time() + min(wait_s, 60))
             if wait_s > max_wait_seconds or attempt >= max_retries - 1:
                 logger.warning(
-                    "🌊 ғʟᴏᴏᴅᴡᴀɪᴛ (%ss) ᴇxᴄᴇᴇᴅᴇᴅ ᴍᴀx_ᴡᴀɪᴛ/ʀᴇᴛʀɪᴇs (ᴀᴛᴛᴇᴍᴘᴛ %s/%s) ғᴏʀ %s",
+                    " ғʟᴏᴏᴅᴡᴀɪᴛ (%ss) ᴇxᴄᴇᴇᴅᴇᴅ ᴍᴀx_ᴡᴀɪᴛ/ʀᴇᴛʀɪᴇs (ᴀᴛᴛᴇᴍᴘᴛ %s/%s) ғᴏʀ %s",
                     wait_s,
                     attempt + 1,
                     max_retries,
@@ -978,7 +988,7 @@ async def safe_edit_text(message: Any, text: Any = "", **kwargs: Any) -> Any:
             except asyncio.CancelledError:
                 raise
             except Exception as error:
-                logger.debug(f"⚠️ ᴏᴘᴛɪᴏɴᴀʟ ᴛᴇʟᴇɢʀᴀᴍ sᴛᴀᴛᴜs ᴇᴅɪᴛ sᴋɪᴘᴘᴇᴅ: {error}")
+                logger.debug(f" ᴏᴘᴛɪᴏɴᴀʟ ᴛᴇʟᴇɢʀᴀᴍ sᴛᴀᴛᴜs ᴇᴅɪᴛ sᴋɪᴘᴘᴇᴅ: {error}")
                 return message
         return message
 
@@ -1017,7 +1027,7 @@ async def safe_reply_text(target: Any, text: Any = "", **kwargs: Any) -> Any:
         except asyncio.CancelledError:
             raise
         except Exception as error:
-            logger.debug(f"⚠️ ᴛᴇʟᴇɢʀᴀᴍ ʀᴇᴘʟʏ ғᴀʟʟʙᴀᴄᴋ: {error}")
+            logger.debug(f" ᴛᴇʟᴇɢʀᴀᴍ ʀᴇᴘʟʏ ғᴀʟʟʙᴀᴄᴋ: {error}")
             break
     client = getattr(target, "_client", None)
     chat = getattr(target, "chat", None)
@@ -1051,7 +1061,7 @@ async def safe_send_message(client: Any, **kwargs: Any) -> Any:
         except asyncio.CancelledError:
             raise
         except Exception as error:
-            logger.debug(f"⚠️ ᴛᴇʟᴇɢʀᴀᴍ ᴍᴇssᴀɢᴇ sᴇɴᴅ sᴋɪᴘᴘᴇᴅ: {error}")
+            logger.debug(f" ᴛᴇʟᴇɢʀᴀᴍ ᴍᴇssᴀɢᴇ sᴇɴᴅ sᴋɪᴘᴘᴇᴅ: {error}")
             return None
     return None
 
@@ -1072,12 +1082,12 @@ async def safe_forward_message(message: Any, chat_id: Any) -> Any:
             if wait_for <= 60 and attempt < 2:
                 await pro_floodwait_sleep(wait_for, "safe_forward_message", chat_id=target_cid)
                 continue
-            logger.warning(f"🌊 ᴛᴇʟᴇɢʀᴀᴍ ғᴏʀᴡᴀʀᴅ ᴄᴏᴏʟᴅᴏᴡᴡɴ ᴀᴄᴛɪᴠᴇ ғᴏʀ {wait_for}s; ɪɴᴅᴇxɪɴɢ ᴏʀɪɢɪɴᴀʟ ᴍsɢ")
+            logger.warning(f" ᴛᴇʟᴇɢʀᴀᴍ ғᴏʀᴡᴀʀᴅ ᴄᴏᴏʟᴅᴏᴡᴡɴ ᴀᴄᴛɪᴠᴇ ғᴏʀ {wait_for}s; ɪɴᴅᴇxɪɴɢ ᴏʀɪɢɪɴᴀʟ ᴍsɢ")
             return message
         except asyncio.CancelledError:
             raise
         except Exception as error:
-            logger.debug(f"⚠️ ᴏᴘᴛɪᴏɴᴀʟ ᴛᴇʟᴇɢʀᴀᴍ ғᴏʀᴡᴀʀᴅ sᴋɪᴘᴘᴇᴅ: {error}")
+            logger.debug(f" ᴏᴘᴛɪᴏɴᴀʟ ᴛᴇʟᴇɢʀᴀᴍ ғᴏʀᴡᴀʀᴅ sᴋɪᴘᴘᴇᴅ: {error}")
             return message
     return message
 
@@ -1097,12 +1107,12 @@ async def safe_delete_messages(client: Any, chat_id: Any, message_ids: Any) -> b
             if wait_for <= 60 and attempt < 2:
                 await pro_floodwait_sleep(wait_for, "safe_delete_messages", chat_id=target_cid)
                 continue
-            logger.warning(f"🌊 ᴛᴇʟᴇɢʀᴀᴍ ᴅᴇʟᴇᴛᴇ ᴄᴏᴏʟᴅᴏᴡɴ ᴀᴄᴛɪᴠᴇ ғᴏʀ {wait_for}s; ᴅᴇғᴇʀʀɪɴɢ ᴀᴜᴛᴏ-ᴅᴇʟᴇᴛᴇ ʙᴀᴛᴄʜ")
+            logger.warning(f" ᴛᴇʟᴇɢʀᴀᴍ ᴅᴇʟᴇᴛᴇ ᴄᴏᴏʟᴅᴏᴡɴ ᴀᴄᴛɪᴠᴇ ғᴏʀ {wait_for}s; ᴅᴇғᴇʀʀɪɴɢ ᴀᴜᴛᴏ-ᴅᴇʟᴇᴛᴇ ʙᴀᴛᴄʜ")
             return False
         except asyncio.CancelledError:
             raise
         except Exception as error:
-            logger.debug(f"⚠️ ᴏᴘᴛɪᴏɴᴀʟ ᴛᴇʟᴇɢʀᴀᴍ ᴅᴇʟᴇᴛᴇ sᴋɪᴘᴘᴇᴅ: {error}")
+            logger.debug(f" ᴏᴘᴛɪᴏɴᴀʟ ᴛᴇʟᴇɢʀᴀᴍ ᴅᴇʟᴇᴛᴇ sᴋɪᴘᴘᴇᴅ: {error}")
             return False
     return False
 
@@ -1120,8 +1130,6 @@ def set_devil_mode(state: bool) -> bool:
     return DEVIL_MODE_ACTIVE
 
 
-def get_current_timestamp() -> float:
-    return float(time.time())
 
 
 async def is_admin(*args, **kwargs) -> bool:
@@ -1150,8 +1158,8 @@ async def check_admin(client: Any, message: Any) -> bool:
     if not await is_admin(client, user_id):
         await safe_reply_text(
             message,
-            f"🚫 **{to_smallcaps('access denied!')}**\n\n"
-            f"🔒 {to_smallcaps('this command is restricted to bot admins only.')}"
+            f" **{to_smallcaps('access denied!')}**\n\n"
+            f" {to_smallcaps('this command is restricted to bot admins only.')}"
             f"{format_watermark()}"
         )
         return False
@@ -1318,7 +1326,7 @@ class ProgressTracker:
             if remaining <= 0:
                 eta = 0.0
             elif self.last_speed > 0:
-                eta = remaining / self.last_speed
+                eta = max(0.0, remaining / max(1e-6, self.last_speed))
             else:
                 eta = self.last_eta
             self.last_eta = eta
@@ -1341,23 +1349,12 @@ class ProgressTracker:
 
     def dynamic_interval(self, active_jobs: int = 1, is_ffmpeg: bool = False) -> float:
         jobs = max(1, int(active_jobs or 1))
+        floor_gap = max(3.0, float(getattr(Config, "PROGRESS_EDIT_MIN_INTERVAL_SEC", 4.0) or 4.0))
         if is_ffmpeg:
-            if self.last_speed >= 2.0:
-                base = 1.2
-            elif self.last_speed >= 0.8:
-                base = 2.0
-            elif self.last_speed > 0:
-                base = 3.2
-            else:
-                base = 2.5
+            base = 3.5 if self.last_speed >= 1.0 else 4.5
         else:
-            if self.last_speed >= 3 * 1024 * 1024:
-                base = 1.5
-            elif self.last_speed >= 512 * 1024:
-                base = 2.5
-            else:
-                base = 3.8
-        return min(8.0, max(1.0, base + (jobs - 1) * 0.9))
+            base = 3.0 if self.last_speed >= 4 * 1024 * 1024 else 4.0
+        return min(8.0, max(3.0, max(floor_gap, base) + (jobs - 1) * 0.5))
 
 
 async def progress_for_pyrogram(
@@ -1418,20 +1415,20 @@ async def progress_for_pyrogram(
     if total > 0:
         bar = render_progress_bar(percentage, width=10)
         progress = f"[{bar}] `{percentage:.1f}%`\n"
-        done_line = f"📦 **{to_smallcaps('done')}** : `{humanbytes(current)} / {humanbytes(total)}`\n"
+        done_line = f" **{to_smallcaps('done')}** : `{humanbytes(current)} / {humanbytes(total)}`\n"
         eta_disp = time_formatter(seconds=eta_sec) if (eta_sec > 0 or is_done) else "Calculating..."
         eta_line = f"⏳ **{to_smallcaps('eta')}** : `{eta_disp}`\n"
     else:
         progress = "[▰▰▰▰▰▱▱▱▱▱] `sᴛʀᴇᴀᴍɪɴɢ`\n"
-        done_line = f"📦 **{to_smallcaps('transferred')}** : `{humanbytes(current)}`\n"
+        done_line = f" **{to_smallcaps('transferred')}** : `{humanbytes(current)}`\n"
         eta_line = ""
 
     tmp = (
-        f"⚡ **{to_smallcaps(ud_type)}**...\n\n"
+        f" **{to_smallcaps(ud_type)}**...\n\n"
         f"{progress}"
-        f"🚀 **{to_smallcaps('speed')}** : `{humanbytes(speed)}/s`\n"
+        f" **{to_smallcaps('speed')}** : `{humanbytes(speed)}/s`\n"
         f"{done_line}"
-        f"⏱️ **{to_smallcaps('elapsed')}** : `{time_formatter(seconds=elapsed_sec)}`\n"
+        f"⏱ **{to_smallcaps('elapsed')}** : `{time_formatter(seconds=elapsed_sec)}`\n"
         f"{eta_line}".rstrip("\n")
         + f"{format_watermark()}"
     )
@@ -1680,20 +1677,3 @@ def bounded_media_job(func):
     return wrapped
 
 
-def auto_clear_cache_after(func: Callable):
-    if asyncio.iscoroutinefunction(func):
-        @functools.wraps(func)
-        async def _async_wrapped(*args, **kwargs):
-            try:
-                return await func(*args, **kwargs)
-            finally:
-                cache.auto_clear_after_response_sync(preserve_workflows=True)
-        return _async_wrapped
-    else:
-        @functools.wraps(func)
-        def _sync_wrapped(*args, **kwargs):
-            try:
-                return func(*args, **kwargs)
-            finally:
-                cache.auto_clear_after_response_sync(preserve_workflows=True)
-        return _sync_wrapped

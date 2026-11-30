@@ -6,6 +6,8 @@
     <meta name="color-scheme" content="light dark">
     <title>Download {{ file_name }} — MMW Ultra Max Stream</title>
     <style>
+        *, *::before, *::after { animation: none !important; transition: none !important; }
+
         .smallcap-ui { font-variant: small-caps; letter-spacing: 0.015em; }
         .smallcap-ui code, .smallcap-ui input, .smallcap-ui button { font-variant: normal; }
         :root {
@@ -83,18 +85,18 @@
         }
         .dl-progress-header { display: flex; justify-content: space-between; align-items: center; font-size: 0.84rem; margin-bottom: 8px; }
         .dl-progress-track { width: 100%; height: 10px; background: rgba(15, 23, 42, 0.1); border-radius: 999px; overflow: hidden; }
-        .dl-progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #0ea5e9, #10b981); transition: width 0.12s linear; }
+        .dl-progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #0ea5e9, #10b981); }
         .dl-progress-meta { display: flex; justify-content: space-between; margin-top: 8px; font-size: 0.78rem; color: var(--text-muted); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
         .players-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 14px; }
         .btn {
             display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%;
             padding: 13px; border-radius: 14px; font-weight: 800; font-size: 0.88rem;
-            text-decoration: none; transition: all 0.2s ease; cursor: pointer; border: none;
+            text-decoration: none; cursor: pointer; border: none;
         }
         .btn-primary { background: var(--accent-gradient); color: #ffffff; margin-bottom: 10px; }
-        .btn-primary:hover { transform: translateY(-1px); opacity: 0.95; }
+        .btn-primary:hover { opacity: 0.95; }
         .btn-secondary { background: var(--surface-2); color: var(--text-main); border: 1px solid var(--card-border); }
-        .btn-secondary:hover { background: #e0f2fe; border-color: var(--accent); transform: translateY(-1px); }
+        .btn-secondary:hover { background: #e0f2fe; border-color: var(--accent); }
         .btn-danger { background: rgba(220, 38, 38, 0.1); color: #dc2626; border: 1px solid rgba(220, 38, 38, 0.35); margin-bottom: 10px; }
         .section-label { font-size: 0.76rem; text-transform: uppercase; letter-spacing: 0.8px; color: var(--text-muted); margin: 14px 0 10px; font-weight: 800; }
         .footer { font-size: 0.84rem; color: var(--text-muted); margin-top: 16px; }
@@ -102,37 +104,37 @@
         div#toast {
             visibility: hidden; min-width: 240px; background: #059669; color: #ffffff; text-align: center;
             border-radius: 12px; padding: 12px 18px; position: fixed; bottom: 24px; left: 50%;
-            transform: translateX(-50%); font-weight: 700; font-size: 0.9rem; opacity: 0; transition: 0.25s;
+            transform: translateX(-50%); font-weight: 700; font-size: 0.9rem; opacity: 0;
         }
         div#toast.show { visibility: visible; opacity: 1; }
     </style>
 </head>
 <body class="smallcap-ui">
-    <button type="button" id="themeToggleBtn" class="theme-fab" onclick="toggleSiteTheme()">🌙 ᴅᴀʀᴋ</button>
+    <button type="button" id="themeToggleBtn" class="theme-fab" onclick="toggleSiteTheme()"> ᴅᴀʀᴋ</button>
     <div class="card">
-        <div class="badge-top">⚡ MMW ULTRA MAX HTTP 206 ZERO-BUFFER DELIVERY</div>
-        <div><span class="icon">📦</span></div>
+        <div class="badge-top"> MMW ULTRA MAX HTTP 206 ZERO-BUFFER DELIVERY</div>
+        <div><span class="icon"></span></div>
         <h1>{{ file_name }}</h1>
 
         <div class="file-meta-box">
             <div class="meta-row">
-                <span class="label">📦 ғɪʟᴇ sɪᴢᴇ:</span>
+                <span class="label"> ғɪʟᴇ sɪᴢᴇ:</span>
                 <span class="val">{{ file_size }}</span>
             </div>
             <div class="meta-row">
-                <span class="label">🏷️ ғᴏʀᴍᴀᴛ:</span>
+                <span class="label"> ғᴏʀᴍᴀᴛ:</span>
                 <span class="val">{{ mime_type }}</span>
             </div>
             <div class="meta-row">
-                <span class="label">⚡ sᴛʀᴇᴀᴍ sᴘᴇᴇᴅ:</span>
+                <span class="label"> sᴛʀᴇᴀᴍ sᴘᴇᴇᴅ:</span>
                 <span class="val">HTTP 206 Zero-Buffer Range</span>
             </div>
             <div class="meta-row">
-                <span class="label">🌐 ʟᴀɴɢᴜᴀɢᴇ:</span>
+                <span class="label"> ʟᴀɴɢᴜᴀɢᴇ:</span>
                 <span class="val">{{ metadata.language | default('Undetermined') }}</span>
             </div>
             <div class="meta-row">
-                <span class="label">🎧 ᴀᴜᴅɪᴏ ᴛʀᴀᴄᴋ:</span>
+                <span class="label"> ᴀᴜᴅɪᴏ ᴛʀᴀᴄᴋ:</span>
                 <span class="val">{{ metadata.audio_track | default('Undetermined') }}</span>
             </div>
         </div>
@@ -152,38 +154,38 @@
         </div>
 
         <div class="players-grid">
-            <a href="{{ watch_url }}#captionPanel" class="btn btn-secondary">📝 sᴇᴇ ᴄᴀᴘᴛɪᴏɴ</a>
-            <a href="{{ watch_url }}#audioPanel" class="btn btn-secondary">🎧 sᴇᴇ ᴀᴜᴅɪᴏ</a>
-            <a href="{{ watch_url }}#languagePanel" class="btn btn-secondary">🌐 sᴇᴇ ʟᴀɴɢᴜᴀɢᴇ</a>
-            <a href="{{ watch_url }}" class="btn btn-secondary">🎬 ᴏᴘᴇɴ ᴘʟᴀʏᴇʀ</a>
+            <a href="{{ watch_url }}#captionPanel" class="btn btn-secondary"> sᴇᴇ ᴄᴀᴘᴛɪᴏɴ</a>
+            <a href="{{ watch_url }}#audioPanel" class="btn btn-secondary"> sᴇᴇ ᴀᴜᴅɪᴏ</a>
+            <a href="{{ watch_url }}#languagePanel" class="btn btn-secondary"> sᴇᴇ ʟᴀɴɢᴜᴀɢᴇ</a>
+            <a href="{{ watch_url }}" class="btn btn-secondary"> ᴏᴘᴇɴ ᴘʟᴀʏᴇʀ</a>
         </div>
 
         <button type="button" class="btn btn-primary" onclick="streamSaveMedia()">
-            🚀 ᴢᴇʀᴏ-ʙᴜғғᴇʀ ᴄʜᴜɴᴋ sᴛʀᴇᴀᴍ ᴛᴏ ᴅɪsᴋ
+             ᴢᴇʀᴏ-ʙᴜғғᴇʀ ᴄʜᴜɴᴋ sᴛʀᴇᴀᴍ ᴛᴏ ᴅɪsᴋ
         </button>
 
         <button type="button" id="dlCancelBtn" class="btn btn-danger" onclick="cancelDlStream()" style="display: none;">
-            🛑 ᴄᴀɴᴄᴇʟ ᴀᴄᴛɪᴠᴇ sᴛʀᴇᴀᴍ
+             ᴄᴀɴᴄᴇʟ ᴀᴄᴛɪᴠᴇ sᴛʀᴇᴀᴍ
         </button>
 
         <a href="{{ download_url }}" class="btn btn-secondary" style="margin-bottom: 10px;" download="{{ file_name }}">
-            ⚡ ɪɴsᴛᴀɴᴛ ᴅɪʀᴇᴄᴛ ʙʏᴛᴇ-ʀᴀɴɢᴇ ᴅᴏᴡɴʟᴏᴀᴅ
+             ɪɴsᴛᴀɴᴛ ᴅɪʀᴇᴄᴛ ʙʏᴛᴇ-ʀᴀɴɢᴇ ᴅᴏᴡɴʟᴏᴀᴅ
         </a>
 
         <button type="button" class="btn btn-secondary" style="margin-bottom: 10px;" onclick="copyDirectUrl()">
-            📋 ᴄᴏᴘʏ ᴅɪʀᴇᴄᴛ ᴅᴏᴡɴʟᴏᴀᴅ ʟɪɴᴋ
+             ᴄᴏᴘʏ ᴅɪʀᴇᴄᴛ ᴅᴏᴡɴʟᴏᴀᴅ ʟɪɴᴋ
         </button>
 
-        <div class="section-label">📱 ᴘʟᴀʏ ɪɴ 4 ᴇxᴛᴇʀɴᴀʟ ᴘʟᴀʏᴇʀs ᴏɴʟʏ</div>
+        <div class="section-label"> ᴘʟᴀʏ ɪɴ 4 ᴇxᴛᴇʀɴᴀʟ ᴘʟᴀʏᴇʀs ᴏɴʟʏ</div>
         <div class="players-grid">
-            <a href="{{ player_links.playit if player_links else '#' }}" onclick="return openExternalPlayer(event, 'playit')" class="btn btn-secondary">▶️ 1. PLAYit</a>
-            <a href="{{ player_links.mxplayer if player_links else '#' }}" onclick="return openExternalPlayer(event, 'mxplayer')" class="btn btn-secondary">🎬 2. MX Player</a>
-            <a href="{{ player_links.vlc_intent if player_links else '#' }}" onclick="return openExternalPlayer(event, 'vlc')" class="btn btn-secondary">🔊 3. VLC Player</a>
-            <a href="{{ player_links.splayer if player_links else '#' }}" onclick="return openExternalPlayer(event, 'splayer')" class="btn btn-secondary">🚀 4. S Player</a>
+            <a href="{{ player_links.playit if player_links else '#' }}" onclick="return openExternalPlayer(event, 'playit')" class="btn btn-secondary">▶ 1. PLAYit</a>
+            <a href="{{ player_links.mxplayer if player_links else '#' }}" onclick="return openExternalPlayer(event, 'mxplayer')" class="btn btn-secondary"> 2. MX Player</a>
+            <a href="{{ player_links.vlc_intent if player_links else '#' }}" onclick="return openExternalPlayer(event, 'vlc')" class="btn btn-secondary"> 3. VLC Player</a>
+            <a href="{{ player_links.splayer if player_links else '#' }}" onclick="return openExternalPlayer(event, 'splayer')" class="btn btn-secondary"> 4. S Player</a>
         </div>
 
         <div class="footer">
-            ⚡ ᴘᴏᴡᴇʀᴇᴅ ʙʏ <a href="{{ watermark_url }}" target="_blank" rel="noopener">{{ watermark }}</a> • <a href="/">🏠 ᴅᴀsʜʙᴏᴀʀᴅ</a>
+             ᴘᴏᴡᴇʀᴇᴅ ʙʏ <a href="{{ watermark_url }}" target="_blank" rel="noopener">{{ watermark }}</a> • <a href="/"> ᴅᴀsʜʙᴏᴀʀᴅ</a>
         </div>
     </div>
 
@@ -279,15 +281,15 @@
                 barEl.style.width = '100%';
                 pctEl.textContent = '100%';
                 statusEl.textContent = 'Status: Completed (' + formatBytes(received) + ')';
-                showToast('✅ Stream saved to disk!');
+                showToast(' Stream saved to disk!');
             } catch (err) {
                 if (writable) { try { await writable.abort(); } catch (_) {} }
                 if (err && err.name === 'AbortError') {
                     statusEl.textContent = 'Status: Cancelled by user';
-                    showToast('🛑 Stream cancelled');
+                    showToast(' Stream cancelled');
                 } else {
                     statusEl.textContent = 'Status: Error (' + (err.message || err) + ')';
-                    showToast('⚠️ Error: ' + (err.message || err));
+                    showToast(' Error: ' + (err.message || err));
                 }
             } finally {
                 cancelBtn.style.display = 'none';
@@ -351,7 +353,7 @@
                 const isDark = mode === 'dark';
                 document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
                 const btn = document.getElementById('themeToggleBtn');
-                if (btn) btn.textContent = isDark ? '☀️ ʟɪɢʜᴛ' : '🌙 ᴅᴀʀᴋ';
+                if (btn) btn.textContent = isDark ? ' ʟɪɢʜᴛ' : ' ᴅᴀʀᴋ';
             }
             window.toggleSiteTheme = () => {
                 const cur = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';

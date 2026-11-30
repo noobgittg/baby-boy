@@ -1,7 +1,6 @@
 import asyncio
 import datetime
 import html
-import json
 import re
 import time
 from typing import Any, Dict, List, Optional, Tuple
@@ -26,7 +25,7 @@ XMGR_SEP = "|"
 
 XMGR_CATEGORIES: Dict[str, Tuple[str, str, List[Tuple[str, str, bool]]]] = {
     "caption": (
-        "📝 Caption Studio",
+        " Caption Studio",
         "Auto-caption formatting, metadata tags, and text cleanup",
         [
             ("cap_auto_enable", "Auto Caption Engine", False),
@@ -52,7 +51,7 @@ XMGR_CATEGORIES: Dict[str, Tuple[str, str, List[Tuple[str, str, bool]]]] = {
         ],
     ),
     "media": (
-        "🎬 Media Guard",
+        " Media Guard",
         "Allowed media types, link guards, size limits, and dedupe",
         [
             ("med_allow_video", "Allow Videos", True),
@@ -78,7 +77,7 @@ XMGR_CATEGORIES: Dict[str, Tuple[str, str, List[Tuple[str, str, bool]]]] = {
         ],
     ),
     "buttons": (
-        "🔘 Inline Buttons",
+        " Inline Buttons",
         "Auto-attached channel action and navigation buttons",
         [
             ("btn_auto_attach", "Auto Attach Buttons", False),
@@ -104,7 +103,7 @@ XMGR_CATEGORIES: Dict[str, Tuple[str, str, List[Tuple[str, str, bool]]]] = {
         ],
     ),
     "branding": (
-        "🏷️ Branding & Tags",
+        " Branding & Tags",
         "Watermarks, signatures, series badges, and visual frames",
         [
             ("brd_watermark_line", "Append Watermark Line", False),
@@ -130,7 +129,7 @@ XMGR_CATEGORIES: Dict[str, Tuple[str, str, List[Tuple[str, str, bool]]]] = {
         ],
     ),
     "automation": (
-        "⚡ Automation",
+        " Automation",
         "Pinning, silent mode, content protection, and auto-cleanup",
         [
             ("aut_pin_latest", "Auto Pin New Post", False),
@@ -156,7 +155,7 @@ XMGR_CATEGORIES: Dict[str, Tuple[str, str, List[Tuple[str, str, bool]]]] = {
         ],
     ),
     "filters": (
-        "🧹 Text Filters",
+        " Text Filters",
         "Word blacklists, regex sanitizers, and UTM/invisible cleaners",
         [
             ("flt_word_blacklist", "Word Blacklist Guard", False),
@@ -182,7 +181,7 @@ XMGR_CATEGORIES: Dict[str, Tuple[str, str, List[Tuple[str, str, bool]]]] = {
         ],
     ),
     "security": (
-        "🛡️ Channel Security",
+        " Channel Security",
         "Admin checks, flood throttling, audit logs, and safety locks",
         [
             ("sec_admin_only", "Admin-Only Panel Access", True),
@@ -208,7 +207,7 @@ XMGR_CATEGORIES: Dict[str, Tuple[str, str, List[Tuple[str, str, bool]]]] = {
         ],
     ),
     "indexing": (
-        "📊 Index & Analytics",
+        " Index & Analytics",
         "Live post counters, media volume stats, and catalog tracking",
         [
             ("idx_video_posts", "Index Video Posts", True),
@@ -234,7 +233,7 @@ XMGR_CATEGORIES: Dict[str, Tuple[str, str, List[Tuple[str, str, bool]]]] = {
         ],
     ),
     "engagement": (
-        "🎯 Engagement & Cards",
+        " Engagement & Cards",
         "Reaction helpers, welcome/rules cards, and post templates",
         [
             ("eng_react_thumbsup", "Auto Reaction ThumbsUp", False),
@@ -260,7 +259,7 @@ XMGR_CATEGORIES: Dict[str, Tuple[str, str, List[Tuple[str, str, bool]]]] = {
         ],
     ),
     "scheduling": (
-        "⏱️ Timing & Expiry",
+        "⏱ Timing & Expiry",
         "Quiet hours, slot tags, burst spacing, and auto-expiry rules",
         [
             ("sch_quiet_hours", "Night Quiet Hours (23-06)", False),
@@ -286,7 +285,7 @@ XMGR_CATEGORIES: Dict[str, Tuple[str, str, List[Tuple[str, str, bool]]]] = {
         ],
     ),
     "tools": (
-        "🛠️ Channel Tools",
+        " Channel Tools",
         "Live channel utilities, presets, health checks, and exports",
         [
             ("tls_live_stats", "Live Channel Stats Card", True),
@@ -329,7 +328,7 @@ def get_default_xmgr_config() -> Dict[str, Any]:
         "features": {k: v[2] for k, v in XMGR_ALL_FEATURES.items()},
         "header": "",
         "footer": "",
-        "watermark": f"📢 {getattr(Config, 'WATERMARK_TEXT', 'MMW BOTZ')}",
+        "watermark": f" {getattr(Config, 'WATERMARK_TEXT', 'MMW BOTZ')}",
         "blacklist": [],
         "replace_map": {},
         "stats": {
@@ -439,15 +438,15 @@ def _count_enabled(cfg: Dict[str, Any], cat_key: Optional[str] = None) -> Tuple[
 def _render_home_panel(channel_id: int, title: str, cfg: Dict[str, Any]) -> Tuple[str, InlineKeyboardMarkup]:
     on_cnt, total_cnt = _count_enabled(cfg)
     stats = cfg.get("stats") or {}
-    paused = "⏸️ ᴘᴀᴜsᴇᴅ" if cfg["features"].get("sec_emergency_pause") else "🟢 ᴀᴄᴛɪᴠᴇ"
+    paused = "⏸ ᴘᴀᴜsᴇᴅ" if cfg["features"].get("sec_emergency_pause") else " ᴀᴄᴛɪᴠᴇ"
     text = (
-        f"✦ <b>{to_smallcaps('channel extra manager pro')}</b> ✦ 📢\n\n"
-        f"• 📢 <b>{to_smallcaps('channel')}</b> : <code>{html.escape(title)}</code> (<code>{channel_id}</code>)\n"
-        f"• ⚙️ <b>{to_smallcaps('engine status')}</b> : <code>{paused}</code>\n"
-        f"• 🧩 <b>{to_smallcaps('active features')}</b> : <code>{on_cnt} / {total_cnt}</code>\n"
-        f"• 📊 <b>{to_smallcaps('indexed posts')}</b> : <code>{stats.get('total_posts', 0)}</code> "
+        f" <b>{to_smallcaps('channel extra manager pro')}</b>  \n\n"
+        f"•  <b>{to_smallcaps('channel')}</b> : <code>{html.escape(title)}</code> (<code>{channel_id}</code>)\n"
+        f"•  <b>{to_smallcaps('engine status')}</b> : <code>{paused}</code>\n"
+        f"•  <b>{to_smallcaps('active features')}</b> : <code>{on_cnt} / {total_cnt}</code>\n"
+        f"•  <b>{to_smallcaps('indexed posts')}</b> : <code>{stats.get('total_posts', 0)}</code> "
         f"(<code>{humanbytes(int(stats.get('total_bytes', 0) or 0))}</code>)\n\n"
-        f"💡 <b>{to_smallcaps('select a category below (channel-only 220 working features):')}</b>"
+        f" <b>{to_smallcaps('select a category below (channel-only 220 working features):')}</b>"
         f"{format_watermark_html()}"
     )
     cat_keys = list(XMGR_CATEGORIES.keys())
@@ -465,16 +464,16 @@ def _render_home_panel(channel_id: int, title: str, cfg: Dict[str, Any]) -> Tupl
             )
         rows.append(row)
     rows.append([
-        InlineKeyboardButton(f"🎬 {to_smallcaps('movie preset')}", callback_data=f"xmgr{XMGR_SEP}preset{XMGR_SEP}{channel_id}{XMGR_SEP}movie"),
-        InlineKeyboardButton(f"📦 {to_smallcaps('files preset')}", callback_data=f"xmgr{XMGR_SEP}preset{XMGR_SEP}{channel_id}{XMGR_SEP}files"),
+        InlineKeyboardButton(f" {to_smallcaps('movie preset')}", callback_data=f"xmgr{XMGR_SEP}preset{XMGR_SEP}{channel_id}{XMGR_SEP}movie"),
+        InlineKeyboardButton(f" {to_smallcaps('files preset')}", callback_data=f"xmgr{XMGR_SEP}preset{XMGR_SEP}{channel_id}{XMGR_SEP}files"),
     ])
     rows.append([
-        InlineKeyboardButton(f"📊 {to_smallcaps('channel stats')}", callback_data=f"xmgr{XMGR_SEP}stats{XMGR_SEP}{channel_id}{XMGR_SEP}0"),
-        InlineKeyboardButton(f"🩺 {to_smallcaps('health audit')}", callback_data=f"xmgr{XMGR_SEP}health{XMGR_SEP}{channel_id}{XMGR_SEP}0"),
+        InlineKeyboardButton(f" {to_smallcaps('channel stats')}", callback_data=f"xmgr{XMGR_SEP}stats{XMGR_SEP}{channel_id}{XMGR_SEP}0"),
+        InlineKeyboardButton(f" {to_smallcaps('health audit')}", callback_data=f"xmgr{XMGR_SEP}health{XMGR_SEP}{channel_id}{XMGR_SEP}0"),
     ])
     rows.append([
-        InlineKeyboardButton(f"🔄 {to_smallcaps('reset 220')}", callback_data=f"xmgr{XMGR_SEP}reset{XMGR_SEP}{channel_id}{XMGR_SEP}0"),
-        InlineKeyboardButton(f"❌ {to_smallcaps('close')}", callback_data=f"xmgr{XMGR_SEP}close{XMGR_SEP}{channel_id}{XMGR_SEP}0"),
+        InlineKeyboardButton(f" {to_smallcaps('reset 220')}", callback_data=f"xmgr{XMGR_SEP}reset{XMGR_SEP}{channel_id}{XMGR_SEP}0"),
+        InlineKeyboardButton(f" {to_smallcaps('close')}", callback_data=f"xmgr{XMGR_SEP}close{XMGR_SEP}{channel_id}{XMGR_SEP}0"),
     ])
     return text, InlineKeyboardMarkup(rows)
 
@@ -494,18 +493,18 @@ def _render_category_panel(
     feats = cfg["features"]
 
     text = (
-        f"✦ <b>{to_smallcaps(c_title)}</b> ✦ • <code>{channel_id}</code>\n"
+        f" <b>{to_smallcaps(c_title)}</b>  • <code>{channel_id}</code>\n"
         f"<i>{html.escape(to_smallcaps(c_desc))}</i>\n\n"
-        f"• 🧩 <b>{to_smallcaps('enabled')}</b> : <code>{c_on}/{c_tot}</code> • "
+        f"•  <b>{to_smallcaps('enabled')}</b> : <code>{c_on}/{c_tot}</code> • "
         f"<b>{to_smallcaps('page')}</b> : <code>{page + 1}/{total_pages}</code>\n"
-        f"• 💡 {to_smallcaps('tap any feature to toggle live in this channel:')}"
+        f"•  {to_smallcaps('tap any feature to toggle live in this channel:')}"
         f"{format_watermark_html()}"
     )
     rows: List[List[InlineKeyboardButton]] = []
     for i in range(0, len(chunk), 2):
         row = []
         for fkey, flabel, _ in chunk[i : i + 2]:
-            icon = "🟢" if feats.get(fkey, False) else "⚪"
+            icon = "" if feats.get(fkey, False) else ""
             row.append(
                 InlineKeyboardButton(
                     f"{icon} {to_smallcaps(flabel)}",
@@ -517,22 +516,22 @@ def _render_category_panel(
     nav_row = []
     if page > 0:
         nav_row.append(
-            InlineKeyboardButton("⬅️ ᴘʀᴇᴠ", callback_data=f"xmgr{XMGR_SEP}cat{XMGR_SEP}{channel_id}{XMGR_SEP}{cat_key}:{page - 1}")
+            InlineKeyboardButton("⬅ ᴘʀᴇᴠ", callback_data=f"xmgr{XMGR_SEP}cat{XMGR_SEP}{channel_id}{XMGR_SEP}{cat_key}:{page - 1}")
         )
     nav_row.append(
-        InlineKeyboardButton(f"✅ {to_smallcaps('all on')}", callback_data=f"xmgr{XMGR_SEP}caton{XMGR_SEP}{channel_id}{XMGR_SEP}{cat_key}:{page}")
+        InlineKeyboardButton(f" {to_smallcaps('all on')}", callback_data=f"xmgr{XMGR_SEP}caton{XMGR_SEP}{channel_id}{XMGR_SEP}{cat_key}:{page}")
     )
     nav_row.append(
-        InlineKeyboardButton(f"⚪ {to_smallcaps('all off')}", callback_data=f"xmgr{XMGR_SEP}catoff{XMGR_SEP}{channel_id}{XMGR_SEP}{cat_key}:{page}")
+        InlineKeyboardButton(f" {to_smallcaps('all off')}", callback_data=f"xmgr{XMGR_SEP}catoff{XMGR_SEP}{channel_id}{XMGR_SEP}{cat_key}:{page}")
     )
     if page + 1 < total_pages:
         nav_row.append(
-            InlineKeyboardButton("ɴᴇxᴛ ➡️", callback_data=f"xmgr{XMGR_SEP}cat{XMGR_SEP}{channel_id}{XMGR_SEP}{cat_key}:{page + 1}")
+            InlineKeyboardButton("ɴᴇxᴛ ", callback_data=f"xmgr{XMGR_SEP}cat{XMGR_SEP}{channel_id}{XMGR_SEP}{cat_key}:{page + 1}")
         )
     rows.append(nav_row)
     rows.append([
-        InlineKeyboardButton(f"🏠 {to_smallcaps('categories')}", callback_data=f"xmgr{XMGR_SEP}home{XMGR_SEP}{channel_id}{XMGR_SEP}0"),
-        InlineKeyboardButton(f"❌ {to_smallcaps('close')}", callback_data=f"xmgr{XMGR_SEP}close{XMGR_SEP}{channel_id}{XMGR_SEP}0"),
+        InlineKeyboardButton(f" {to_smallcaps('categories')}", callback_data=f"xmgr{XMGR_SEP}home{XMGR_SEP}{channel_id}{XMGR_SEP}0"),
+        InlineKeyboardButton(f" {to_smallcaps('close')}", callback_data=f"xmgr{XMGR_SEP}close{XMGR_SEP}{channel_id}{XMGR_SEP}0"),
     ])
     return text, InlineKeyboardMarkup(rows)
 
@@ -622,22 +621,22 @@ def apply_caption_transforms(
     if feats.get("cap_append_header") and cfg.get("header"):
         lines.append(html.escape(cfg["header"]))
     if feats.get("brd_frame_header") and channel_title:
-        lines.append(f"✦ <b>{html.escape(channel_title)}</b> ✦")
+        lines.append(f" <b>{html.escape(channel_title)}</b> ")
     if text:
         lines.append(text)
 
     meta_bits: List[str] = []
     if feats.get("cap_add_file_size") and file_size > 0:
-        meta_bits.append(f"📦 {humanbytes(file_size)}")
+        meta_bits.append(f" {humanbytes(file_size)}")
     if feats.get("cap_add_duration") and duration > 0:
         mins, secs = divmod(int(duration), 60)
         hrs, mins = divmod(mins, 60)
         d_str = f"{hrs}h {mins:02d}m" if hrs else f"{mins}m {secs:02d}s"
-        meta_bits.append(f"⏱️ {d_str}")
+        meta_bits.append(f"⏱ {d_str}")
     if feats.get("cap_add_resolution") and resolution:
-        meta_bits.append(f"🎞️ {resolution}")
+        meta_bits.append(f" {resolution}")
     if feats.get("cap_add_mime_tag") and mime_type:
-        meta_bits.append(f"🏷️ {mime_type}")
+        meta_bits.append(f" {mime_type}")
     if feats.get("cap_add_post_number") and post_number > 0:
         meta_bits.append(f"#{post_number}")
     if feats.get("cap_add_timestamp"):
@@ -648,15 +647,15 @@ def apply_caption_transforms(
     if feats.get("brd_divider_line"):
         lines.append("━━━━━━━━━━━━━━")
     if feats.get("brd_username_tag") and channel_username:
-        lines.append(f"📢 @{channel_username.lstrip('@')}")
+        lines.append(f" @{channel_username.lstrip('@')}")
     if feats.get("cap_add_channel_link") and channel_username:
-        lines.append(f"🔗 https://t.me/{channel_username.lstrip('@')}")
+        lines.append(f" https://t.me/{channel_username.lstrip('@')}")
     if feats.get("brd_watermark_line") and cfg.get("watermark"):
         lines.append(html.escape(cfg["watermark"]))
     if feats.get("cap_append_footer") and cfg.get("footer"):
         lines.append(html.escape(cfg["footer"]))
     if feats.get("eng_feedback_prompt"):
-        lines.append(f"💬 {to_smallcaps('react or share if this post helped!')}")
+        lines.append(f" {to_smallcaps('react or share if this post helped!')}")
 
     out = "\n".join(ln for ln in lines if ln).strip()
     if feats.get("flt_trim_1024") and len(out) > 1020:
@@ -677,13 +676,13 @@ def build_channel_post_buttons(
     post_url = f"{ch_url}/{message_id}" if (channel_username and message_id) else ch_url
 
     if feats.get("btn_join_channel"):
-        btns.append(InlineKeyboardButton(f"📢 {to_smallcaps('join channel')}", url=ch_url))
+        btns.append(InlineKeyboardButton(f" {to_smallcaps('join channel')}", url=ch_url))
     if feats.get("btn_share_post"):
-        btns.append(InlineKeyboardButton(f"📤 {to_smallcaps('share')}", url=f"https://t.me/share/url?url={post_url}"))
+        btns.append(InlineKeyboardButton(f" {to_smallcaps('share')}", url=f"https://t.me/share/url?url={post_url}"))
     if feats.get("btn_updates_link"):
-        btns.append(InlineKeyboardButton(f"⚡ {to_smallcaps('updates')}", url=Config.WATERMARK_URL))
+        btns.append(InlineKeyboardButton(f" {to_smallcaps('updates')}", url=Config.WATERMARK_URL))
     if feats.get("btn_support_chat") and getattr(Config, "SUPPORT_GROUP_URL", ""):
-        btns.append(InlineKeyboardButton(f"💬 {to_smallcaps('support')}", url=Config.SUPPORT_GROUP_URL))
+        btns.append(InlineKeyboardButton(f" {to_smallcaps('support')}", url=Config.SUPPORT_GROUP_URL))
     if not btns:
         return None
 
@@ -819,9 +818,9 @@ async def apply_extramanager_channel_pipeline(client: Client, message: Message) 
             pass
 
     for r_key, emoji_val in (
-        ("eng_react_thumbsup", "👍"),
-        ("eng_react_fire", "🔥"),
-        ("eng_react_heart", "❤️"),
+        ("eng_react_thumbsup", ""),
+        ("eng_react_fire", ""),
+        ("eng_react_heart", ""),
         ("eng_react_star", "⭐"),
     ):
         if feats.get(r_key):
@@ -834,11 +833,13 @@ async def apply_extramanager_channel_pipeline(client: Client, message: Message) 
 
 @Client.on_message(filters.command(["extramanager", "chx", "xmgr"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def extramanager_command(client: Client, message: Message):
+    from plugins.core_utils import log_action
+    log_action("extramanager_cmd", user_id=message.from_user.id if message.from_user else 0, chat_id=message.chat.id if message.chat else 0)
     cid, title = await _resolve_target_channel(client, message)
     if not cid:
         return await safe_reply_text(
             message,
-            f"📢 <b>{to_smallcaps('extramanager is channel-only (220 working features)')}</b>\n\n"
+            f" <b>{to_smallcaps('extramanager is channel-only (220 working features)')}</b>\n\n"
             f"• {to_smallcaps('run')} <code>/extramanager</code> {to_smallcaps('directly inside a channel, or pass')} <code>/extramanager -100xxxxxxxxxx</code> {to_smallcaps('after connecting your channel.')}",
             parse_mode=enums.ParseMode.HTML,
         )
@@ -846,7 +847,7 @@ async def extramanager_command(client: Client, message: Message):
     if message.chat.type != enums.ChatType.CHANNEL and not await _is_channel_admin(client, cid, uid):
         return await safe_reply_text(
             message,
-            f"🚫 <b>{to_smallcaps('only channel admins or bot admins can manage this channel.')}</b>",
+            f" <b>{to_smallcaps('only channel admins or bot admins can manage this channel.')}</b>",
             parse_mode=enums.ParseMode.HTML,
         )
     cfg = await get_channel_xmgr_config(cid)
@@ -872,19 +873,21 @@ async def extramanager_channel_listener(client: Client, message: Message):
 async def extramanager_callback(client: Client, query: CallbackQuery):
     parts = query.data.split(XMGR_SEP)
     if len(parts) < 4:
-        return await query.answer("⚠️ Invalid action", show_alert=True)
+        return await query.answer(" Invalid action", show_alert=True)
     action, raw_cid, arg = parts[1], parts[2], parts[3]
     try:
         cid = int(raw_cid)
     except ValueError:
-        return await query.answer("⚠️ Invalid channel ID", show_alert=True)
+        return await query.answer(" Invalid channel ID", show_alert=True)
 
     uid = query.from_user.id if query.from_user else 0
     if not await _is_channel_admin(client, cid, uid):
-        return await query.answer("🚫 ᴄʜᴀɴɴᴇʟ ᴀᴅᴍɪɴs ᴏɴʟʏ", show_alert=True)
+        return await query.answer(" ᴄʜᴀɴɴᴇʟ ᴀᴅᴍɪɴs ᴏɴʟʏ", show_alert=True)
 
+    from plugins.core_utils import log_action
+    log_action("extramanager_cb", user_id=query.from_user.id if query.from_user else 0, chat_id=cid, detail=f"action={action}")
     if action == "close":
-        await query.answer("🗑️ ᴄʟᴏsᴇᴅ")
+        await query.answer(" ᴄʟᴏsᴇᴅ")
         try:
             await query.message.delete()
         except Exception:
@@ -901,14 +904,14 @@ async def extramanager_callback(client: Client, query: CallbackQuery):
         pass
 
     if action == "home":
-        await query.answer("📢 ᴄʜᴀɴɴᴇʟ ᴇxᴛʀᴀ ᴍᴀɴᴀɢᴇʀ")
+        await query.answer(" ᴄʜᴀɴɴᴇʟ ᴇxᴛʀᴀ ᴍᴀɴᴀɢᴇʀ")
         text, markup = _render_home_panel(cid, title, cfg)
         return await safe_edit_message(query.message, text, reply_markup=markup, parse_mode=enums.ParseMode.HTML)
 
     if action == "cat":
         cat_key, page_s = (arg.split(":", 1) + ["0"])[:2]
         if cat_key not in XMGR_CATEGORIES:
-            return await query.answer("⚠️ Unknown category", show_alert=True)
+            return await query.answer(" Unknown category", show_alert=True)
         await query.answer(XMGR_CATEGORIES[cat_key][0])
         text, markup = _render_category_panel(cid, cat_key, int(page_s or 0), cfg)
         return await safe_edit_message(query.message, text, reply_markup=markup, parse_mode=enums.ParseMode.HTML)
@@ -916,24 +919,24 @@ async def extramanager_callback(client: Client, query: CallbackQuery):
     if action == "tog":
         fkey, page_s = (arg.split(":", 1) + ["0"])[:2]
         if fkey not in XMGR_ALL_FEATURES:
-            return await query.answer("⚠️ Unknown feature", show_alert=True)
+            return await query.answer(" Unknown feature", show_alert=True)
         cat_key, flabel, _ = XMGR_ALL_FEATURES[fkey]
         cfg["features"][fkey] = not bool(cfg["features"].get(fkey, False))
         await save_channel_xmgr_config(cid, cfg)
         state_lbl = "ON" if cfg["features"][fkey] else "OFF"
-        await query.answer(f"⚡ {to_smallcaps(flabel)}: {to_smallcaps(state_lbl)}")
+        await query.answer(f" {to_smallcaps(flabel)}: {to_smallcaps(state_lbl)}")
         text, markup = _render_category_panel(cid, cat_key, int(page_s or 0), cfg)
         return await safe_edit_message(query.message, text, reply_markup=markup, parse_mode=enums.ParseMode.HTML)
 
     if action in ("caton", "catoff"):
         cat_key, page_s = (arg.split(":", 1) + ["0"])[:2]
         if cat_key not in XMGR_CATEGORIES:
-            return await query.answer("⚠️ Unknown category", show_alert=True)
+            return await query.answer(" Unknown category", show_alert=True)
         new_val = action == "caton"
         for fkey, _, _ in XMGR_CATEGORIES[cat_key][2]:
             cfg["features"][fkey] = new_val
         await save_channel_xmgr_config(cid, cfg)
-        await query.answer(f"✅ {to_smallcaps(cat_key)}: {'ᴏɴ' if new_val else 'ᴏғғ'}")
+        await query.answer(f" {to_smallcaps(cat_key)}: {'ᴏɴ' if new_val else 'ᴏғғ'}")
         text, markup = _render_category_panel(cid, cat_key, int(page_s or 0), cfg)
         return await safe_edit_message(query.message, text, reply_markup=markup, parse_mode=enums.ParseMode.HTML)
 
@@ -954,53 +957,53 @@ async def extramanager_callback(client: Client, query: CallbackQuery):
             if fk in cfg["features"]:
                 cfg["features"][fk] = True
         await save_channel_xmgr_config(cid, cfg)
-        await query.answer(f"✅ {to_smallcaps(arg)} ᴘʀᴇsᴇᴛ ᴀᴘᴘʟɪᴇᴅ")
+        await query.answer(f" {to_smallcaps(arg)} ᴘʀᴇsᴇᴛ ᴀᴘᴘʟɪᴇᴅ")
         text, markup = _render_home_panel(cid, title, cfg)
         return await safe_edit_message(query.message, text, reply_markup=markup, parse_mode=enums.ParseMode.HTML)
 
     if action == "stats":
-        await query.answer("📊 ᴄʜᴀɴɴᴇʟ sᴛᴀᴛs")
+        await query.answer(" ᴄʜᴀɴɴᴇʟ sᴛᴀᴛs")
         st = cfg["stats"]
         on_cnt, tot_cnt = _count_enabled(cfg)
         top_ext = ", ".join(f".{k}({v})" for k, v in sorted((st.get("extensions") or {}).items(), key=lambda x: -x[1])[:6]) or "None"
         text = (
-            f"📊 <b>{to_smallcaps('channel extra analytics')}</b> • <code>{cid}</code>\n\n"
-            f"• 📨 <b>{to_smallcaps('total indexed posts')}</b> : <code>{st.get('total_posts', 0)}</code>\n"
-            f"• 🎬 <b>{to_smallcaps('videos / docs / audio / photos')}</b> : "
+            f" <b>{to_smallcaps('channel extra analytics')}</b> • <code>{cid}</code>\n\n"
+            f"•  <b>{to_smallcaps('total indexed posts')}</b> : <code>{st.get('total_posts', 0)}</code>\n"
+            f"•  <b>{to_smallcaps('videos / docs / audio / photos')}</b> : "
             f"<code>{st.get('video_posts', 0)} / {st.get('doc_posts', 0)} / {st.get('audio_posts', 0)} / {st.get('photo_posts', 0)}</code>\n"
-            f"• 📦 <b>{to_smallcaps('media volume')}</b> : <code>{humanbytes(int(st.get('total_bytes', 0) or 0))}</code>\n"
-            f"• 📅 <b>{to_smallcaps('today posts')}</b> : <code>{st.get('daily_count', 0)}</code>\n"
-            f"• 🏷️ <b>{to_smallcaps('top extensions')}</b> : <code>{html.escape(top_ext)}</code>\n"
-            f"• 🧩 <b>{to_smallcaps('active features')}</b> : <code>{on_cnt}/{tot_cnt}</code>"
+            f"•  <b>{to_smallcaps('media volume')}</b> : <code>{humanbytes(int(st.get('total_bytes', 0) or 0))}</code>\n"
+            f"•  <b>{to_smallcaps('today posts')}</b> : <code>{st.get('daily_count', 0)}</code>\n"
+            f"•  <b>{to_smallcaps('top extensions')}</b> : <code>{html.escape(top_ext)}</code>\n"
+            f"•  <b>{to_smallcaps('active features')}</b> : <code>{on_cnt}/{tot_cnt}</code>"
             f"{format_watermark_html()}"
         )
         markup = InlineKeyboardMarkup([[
-            InlineKeyboardButton(f"🏠 {to_smallcaps('back')}", callback_data=f"xmgr{XMGR_SEP}home{XMGR_SEP}{cid}{XMGR_SEP}0"),
-            InlineKeyboardButton(f"❌ {to_smallcaps('close')}", callback_data=f"xmgr{XMGR_SEP}close{XMGR_SEP}{cid}{XMGR_SEP}0"),
+            InlineKeyboardButton(f" {to_smallcaps('back')}", callback_data=f"xmgr{XMGR_SEP}home{XMGR_SEP}{cid}{XMGR_SEP}0"),
+            InlineKeyboardButton(f" {to_smallcaps('close')}", callback_data=f"xmgr{XMGR_SEP}close{XMGR_SEP}{cid}{XMGR_SEP}0"),
         ]])
         return await safe_edit_message(query.message, text, reply_markup=markup, parse_mode=enums.ParseMode.HTML)
 
     if action == "health":
-        await query.answer("🩺 ʜᴇᴀʟᴛʜ ᴀᴜᴅɪᴛ")
+        await query.answer(" ʜᴇᴀʟᴛʜ ᴀᴜᴅɪᴛ")
         on_cnt, tot_cnt = _count_enabled(cfg)
         paused = bool(cfg["features"].get("sec_emergency_pause"))
         text = (
-            f"🩺 <b>{to_smallcaps('channel health audit')}</b> • <code>{cid}</code>\n\n"
-            f"• 📢 <b>{to_smallcaps('channel')}</b> : <code>{html.escape(title)}</code>\n"
-            f"• 🧩 <b>{to_smallcaps('feature registry')}</b> : <code>{tot_cnt} verified ({on_cnt} active)</code>\n"
-            f"• 🛡️ <b>{to_smallcaps('pipeline state')}</b> : <code>{'PAUSED' if paused else 'HEALTHY'}</code>\n"
-            f"• ⚡ <b>{to_smallcaps('async runner')}</b> : <code>asyncio.create_task() active</code>"
+            f" <b>{to_smallcaps('channel health audit')}</b> • <code>{cid}</code>\n\n"
+            f"•  <b>{to_smallcaps('channel')}</b> : <code>{html.escape(title)}</code>\n"
+            f"•  <b>{to_smallcaps('feature registry')}</b> : <code>{tot_cnt} verified ({on_cnt} active)</code>\n"
+            f"•  <b>{to_smallcaps('pipeline state')}</b> : <code>{'PAUSED' if paused else 'HEALTHY'}</code>\n"
+            f"•  <b>{to_smallcaps('async runner')}</b> : <code>asyncio.create_task() active</code>"
             f"{format_watermark_html()}"
         )
         markup = InlineKeyboardMarkup([[
-            InlineKeyboardButton(f"🏠 {to_smallcaps('back')}", callback_data=f"xmgr{XMGR_SEP}home{XMGR_SEP}{cid}{XMGR_SEP}0"),
-            InlineKeyboardButton(f"❌ {to_smallcaps('close')}", callback_data=f"xmgr{XMGR_SEP}close{XMGR_SEP}{cid}{XMGR_SEP}0"),
+            InlineKeyboardButton(f" {to_smallcaps('back')}", callback_data=f"xmgr{XMGR_SEP}home{XMGR_SEP}{cid}{XMGR_SEP}0"),
+            InlineKeyboardButton(f" {to_smallcaps('close')}", callback_data=f"xmgr{XMGR_SEP}close{XMGR_SEP}{cid}{XMGR_SEP}0"),
         ]])
         return await safe_edit_message(query.message, text, reply_markup=markup, parse_mode=enums.ParseMode.HTML)
 
     if action == "reset":
         fresh = get_default_xmgr_config()
         await save_channel_xmgr_config(cid, fresh)
-        await query.answer("🔄 220 ғᴇᴀᴛᴜʀᴇs ʀᴇsᴇᴛ")
+        await query.answer(" 220 ғᴇᴀᴛᴜʀᴇs ʀᴇsᴇᴛ")
         text, markup = _render_home_panel(cid, title, fresh)
         return await safe_edit_message(query.message, text, reply_markup=markup, parse_mode=enums.ParseMode.HTML)
