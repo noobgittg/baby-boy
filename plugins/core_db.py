@@ -540,10 +540,10 @@ class UserRepository:
     async def update_data(self, user_id: int, data: Dict[str, Any]) -> bool:
         return await self.update_user(user_id, data)
 
-    async def ban_user(self, user_id: int, ban_reason: str = "ɴᴏ ʀᴇᴀsᴏɴ"):
+    async def ban_user(self, user_id: int, ban_reason: str = "𝐧𝐨 𝐫𝐞𝐚s𝐨𝐧"):
         await self.update_user(
             user_id,
-            {"is_banned": True, "ban_status": {"is_banned": True, "ban_reason": str(ban_reason or "ɴᴏ ʀᴇᴀsᴏɴ")}},
+            {"is_banned": True, "ban_status": {"is_banned": True, "ban_reason": str(ban_reason or "𝐧𝐨 𝐫𝐞𝐚s𝐨𝐧")}},
         )
         await cache.set(f"banned_{user_id}", True, ttl=86400)
         await cache.delete("stats_banned_users")

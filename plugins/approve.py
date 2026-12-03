@@ -67,7 +67,7 @@ async def auto_approve_command(client: Client, message: Message):
         curr = not curr
 
     await chat_repo.update_chat(chat_id, {"auto_approve_joins": curr})
-    status_str = " ᴇɴᴀʙʟᴇᴅ" if curr else " ᴅɪsᴀʙʟᴇᴅ"
+    status_str = " 𝐞𝐧𝐚𝐛𝐥𝐞𝐝" if curr else " 𝐝𝐢s𝐚𝐛𝐥𝐞𝐝"
 
     toggle_lbl = f" {to_smallcaps('disable auto-accept')}" if curr else f" {to_smallcaps('enable auto-accept')}"
     kb = InlineKeyboardMarkup([
@@ -96,7 +96,7 @@ async def approve_toggle_callback(client: Client, query: CallbackQuery):
     chat_doc = await chat_repo.get_or_create_chat(chat_id, getattr(query.message.chat, "title", None) or "Chat", str(getattr(query.message.chat, "type", "private")))
     new_state = not bool(chat_doc.get("auto_approve_joins", True))
     await chat_repo.update_chat(chat_id, {"auto_approve_joins": new_state})
-    status_str = " ᴇɴᴀʙʟᴇᴅ" if new_state else " ᴅɪsᴀʙʟᴇᴅ"
+    status_str = " 𝐞𝐧𝐚𝐛𝐥𝐞𝐝" if new_state else " 𝐝𝐢s𝐚𝐛𝐥𝐞𝐝"
     toggle_lbl = f" {to_smallcaps('disable auto-accept')}" if new_state else f" {to_smallcaps('enable auto-accept')}"
     kb = InlineKeyboardMarkup([
         [InlineKeyboardButton(toggle_lbl, callback_data=f"approve_toggle_{chat_id}")],

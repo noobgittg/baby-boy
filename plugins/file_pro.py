@@ -24,6 +24,7 @@ from plugins.core_utils import (
     safe_edit_text,
     safe_reply_text,
     execute_with_floodwait,
+    safe_send_document,
 )
 from plugins.core_services import (
     get_media_attributes,
@@ -128,7 +129,7 @@ async def back_to_media_handler(client: Client, query: CallbackQuery):
     from plugins.rename import render_media_studio_card
     original = await client.get_messages(query.message.chat.id, msg_id)
     if original and original.media:
-        await query.answer(" ᴍᴇᴅɪᴀ sᴛᴜᴅɪᴏ")
+        await query.answer(" 𝐦𝐞𝐝𝐢𝐚 s𝐭𝐮𝐝𝐢𝐨")
         await render_media_studio_card(
             client,
             original,
@@ -146,7 +147,7 @@ async def pro_mediainfo_callback(client: Client, query: CallbackQuery):
     original = await client.get_messages(query.message.chat.id, msg_id)
     if not original or not original.media:
         return await query.answer(to_smallcaps("media not found!"), show_alert=True)
-    await query.answer(" ᴇxᴛʀᴀᴄᴛɪɴɢ ᴍᴇᴅɪᴀɪɴғᴏ...")
+    await query.answer(" 𝐞x𝐭𝐫𝐚𝐜𝐭𝐢𝐧𝐠 𝐦𝐞𝐝𝐢𝐚𝐢𝐧𝐟𝐨...")
     status = await safe_edit_text(query.message, f" **{to_smallcaps('generating detailed mediainfo...')}**")
 
     media = original.video or original.document or original.audio
@@ -171,7 +172,7 @@ async def pro_mediainfo_callback(client: Client, query: CallbackQuery):
     if is_code_file(clean_name, getattr(media, "mime_type", "")):
         cinfo = await analyze_code_file(temp_path, clean_name)
         clean_temp_files(temp_path, download_dir)
-        st_badge = " ᴠᴀʟɪᴅ" if cinfo.get("syntax_ok") else " sʏɴᴛᴀx ᴇʀʀᴏʀ"
+        st_badge = " 𝐯𝐚𝐥𝐢𝐝" if cinfo.get("syntax_ok") else " s𝐲𝐧𝐭𝐚x 𝐞𝐫𝐫𝐨𝐫"
         txt = (
             f" **{to_smallcaps('code file analysis & metadata')}**  \n\n"
             f"•  **{to_smallcaps('file name')}** : `{clean_name}`\n"
@@ -281,7 +282,7 @@ async def pro_extaudio_callback(client: Client, query: CallbackQuery):
     original = await client.get_messages(query.message.chat.id, msg_id)
     if not original or not original.media:
         return await query.answer(to_smallcaps("media not found!"), show_alert=True)
-    await query.answer(" ᴇxᴛʀᴀᴄᴛɪɴɢ ᴀᴜᴅɪᴏ ᴛʀᴀᴄᴋs...")
+    await query.answer(" 𝐞x𝐭𝐫𝐚𝐜𝐭𝐢𝐧𝐠 𝐚𝐮𝐝𝐢𝐨 𝐭𝐫𝐚𝐜𝐤s...")
     await run_extract_all_audio(client, original, query.message, is_callback=True)
 
 async def run_extract_all_audio(client: Client, media_msg: Message, target_msg: Message, is_callback: bool = False):
@@ -432,7 +433,7 @@ async def run_extract_all_sub(client: Client, media_msg: Message, target_msg: Me
             f"{format_watermark()}"
         )
         try:
-            await client.send_document(
+            await safe_send_document(client, 
                 chat_id=target_msg.chat.id,
                 document=sub_path,
                 caption=caption[:1020] + "..." if len(caption) > 1024 else caption,
@@ -468,7 +469,7 @@ async def add_audio_cmd(client: Client, message: Message):
 @Client.on_callback_query(filters.regex(r"^pro_addaudio_ask_(\d+)"))
 async def pro_addaudio_callback(client: Client, query: CallbackQuery):
     msg_id = int(query.matches[0].group(1))
-    await query.answer(" sᴇɴᴅ ᴀᴜᴅɪᴏ ғɪʟᴇ ᴛᴏ ᴍᴜx")
+    await query.answer(" s𝐞𝐧𝐝 𝐚𝐮𝐝𝐢𝐨 𝐟𝐢𝐥𝐞 𝐭𝐨 𝐦𝐮x")
     try:
         await query.message.delete()
     except Exception:
@@ -498,7 +499,7 @@ async def execute_add_audio(client: Client, query: CallbackQuery):
     mode = query.matches[0].group(3)
     replace = (mode == "replace")
     user_id = query.from_user.id
-    await query.answer(" ᴍᴜxɪɴɢ ᴀᴜᴅɪᴏ ɪɴᴛᴏ ᴠɪᴅᴇᴏ...")
+    await query.answer(" 𝐦𝐮x𝐢𝐧𝐠 𝐚𝐮𝐝𝐢𝐨 𝐢𝐧𝐭𝐨 𝐯𝐢𝐝𝐞𝐨...")
     status = await safe_edit_text(query.message, f"⏳ **{to_smallcaps('initializing audio muxing...')}**")
 
     video_msg = await client.get_messages(query.message.chat.id, video_id)
@@ -560,7 +561,7 @@ async def execute_add_audio(client: Client, query: CallbackQuery):
         f"{format_watermark()}"
     )
 
-    upload_start = time.time()
+    upload_start = time.monotonic()
     await safe_edit_text(status, f" **{to_smallcaps('uploading video with new audio...')}**")
 
     try:
@@ -602,7 +603,7 @@ async def add_sub_cmd(client: Client, message: Message):
 @Client.on_callback_query(filters.regex(r"^pro_addsub_ask_(\d+)"))
 async def pro_addsub_callback(client: Client, query: CallbackQuery):
     msg_id = int(query.matches[0].group(1))
-    await query.answer(" sᴇɴᴅ sᴜʙᴛɪᴛʟᴇ ғɪʟᴇ (.sʀᴛ/.ᴀss/.ᴠᴛᴛ)")
+    await query.answer(" s𝐞𝐧𝐝 s𝐮𝐛𝐭𝐢𝐭𝐥𝐞 𝐟𝐢𝐥𝐞 (.s𝐫𝐭/.𝐚ss/.𝐯𝐭𝐭)")
     try:
         await query.message.delete()
     except Exception:
@@ -686,7 +687,7 @@ async def execute_add_subtitle(client: Client, reply_msg: Message, video_id: int
         f"{format_watermark()}"
     )
 
-    upload_start = time.time()
+    upload_start = time.monotonic()
     await safe_edit_text(status, f" **{to_smallcaps('uploading video with subtitle...')}**")
 
     try:
@@ -728,7 +729,7 @@ async def trim_video_cmd(client: Client, message: Message):
 @Client.on_callback_query(filters.regex(r"^pro_trim_ask_(\d+)"))
 async def pro_trim_callback(client: Client, query: CallbackQuery):
     msg_id = int(query.matches[0].group(1))
-    await query.answer(" ᴇɴᴛᴇʀ sᴛᴀʀᴛ & ᴇɴᴅ ᴛɪᴍᴇ")
+    await query.answer(" 𝐞𝐧𝐭𝐞𝐫 s𝐭𝐚𝐫𝐭 & 𝐞𝐧𝐝 𝐭𝐢𝐦𝐞")
     try:
         await query.message.delete()
     except Exception:
@@ -817,7 +818,7 @@ async def execute_trim_video(client: Client, reply_msg: Message, video_id: int, 
         f"{format_watermark()}"
     )
 
-    upload_start = time.time()
+    upload_start = time.monotonic()
     await safe_edit_text(status, f" **{to_smallcaps('uploading trimmed video...')}**")
 
     try:
@@ -907,7 +908,7 @@ async def pro_ss_callback(client: Client, query: CallbackQuery):
     original = await client.get_messages(query.message.chat.id, msg_id)
     if not original or not original.media:
         return await query.answer(to_smallcaps("media not found!"), show_alert=True)
-    await query.answer(" ɢᴇɴᴇʀᴀᴛɪɴɢ sᴄʀᴇᴇɴsʜᴏᴛs...")
+    await query.answer(" 𝐠𝐞𝐧𝐞𝐫𝐚𝐭𝐢𝐧𝐠 s𝐜𝐫𝐞𝐞𝐧s𝐡𝐨𝐭s...")
     await _run_screenshots_job(client, original, query.message, is_callback=True)
 
 
@@ -992,7 +993,7 @@ async def pro_extra_ops_callback(client: Client, query: CallbackQuery):
     original = await client.get_messages(query.message.chat.id, msg_id)
     if not original or not original.media:
         return await query.answer(to_smallcaps("media not found!"), show_alert=True)
-    await query.answer(f" sᴛᴀʀᴛɪɴɢ {mode.upper()}...")
+    await query.answer(f" s𝐭𝐚𝐫𝐭𝐢𝐧𝐠 {mode.upper()}...")
     await _run_sample_or_mute_or_remux(client, original, query.message, mode=mode, is_callback=True)
 
 
@@ -1093,9 +1094,9 @@ async def code_pro_callback_router(client: Client, query: CallbackQuery):
     if not original or not original.document:
         return await query.answer(to_smallcaps("code file not found!"), show_alert=True)
     if action == "menu":
-        await query.answer(" ᴄᴏᴅᴇ ᴘʀᴏ sᴛᴜᴅɪᴏ")
+        await query.answer(" 𝐜𝐨𝐝𝐞 𝐩𝐫𝐨 s𝐭𝐮𝐝𝐢𝐨")
         return await show_code_pro_menu(original, query.message, is_callback=True)
-    await query.answer(f" ʀᴜɴɴɪɴɢ ᴄᴏᴅᴇ {action.upper()}...")
+    await query.answer(f" 𝐫𝐮𝐧𝐧𝐢𝐧𝐠 𝐜𝐨𝐝𝐞 {action.upper()}...")
     await _execute_code_pro_action(client, original, query.message, action=action, is_callback=True)
 
 
@@ -1158,7 +1159,7 @@ async def _execute_code_pro_action(client: Client, media_msg: Message, target_ms
 
         if action == "check":
             clean_temp_files(work_dir)
-            badge = " ᴠᴀʟɪᴅ sʏɴᴛᴀx & sᴛʀᴜᴄᴛᴜʀᴇ" if cinfo.get("syntax_ok") else " sʏɴᴛᴀx / sᴛʀᴜᴄᴛᴜʀᴇ ᴇʀʀᴏʀ"
+            badge = " 𝐯𝐚𝐥𝐢𝐝 s𝐲𝐧𝐭𝐚x & s𝐭𝐫𝐮𝐜𝐭𝐮𝐫𝐞" if cinfo.get("syntax_ok") else " s𝐲𝐧𝐭𝐚x / s𝐭𝐫𝐮𝐜𝐭𝐮𝐫𝐞 𝐞𝐫𝐫𝐨𝐫"
             txt = (
                 f" **{to_smallcaps('code syntax & structure report')}**  \n\n"
                 f"•  **{to_smallcaps('file')}** : `{raw_name}` (`{humanbytes(orig_sz)}`)\n"
@@ -1207,12 +1208,13 @@ async def _execute_code_pro_action(client: Client, media_msg: Message, target_ms
             f"•  **{to_smallcaps('validation')}** : `{cinfo.get('syntax_detail', 'Verified')}`"
             f"{format_watermark()}"
         )
-        sent = await execute_with_floodwait(
-            client.send_document,
+        sent = await safe_send_document(
+                            client,
             chat_id=target_msg.chat.id,
             document=out_path,
             file_name=out_name,
             caption=cap,
+            force_document=True,
         )
         if sent:
             try:

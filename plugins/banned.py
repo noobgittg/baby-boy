@@ -44,12 +44,12 @@ async def ban_reply(bot: Client, message: Message):
     if not message.from_user:
         return
     ban = await db.get_ban_status(message.from_user.id)
-    reason = ban.get("ban_reason", "ɴᴏ ʀᴇᴀsᴏɴ")
-    logger.warning(" ʙʟᴏᴄᴋᴇᴅ ʙᴀɴɴᴇᴅ ᴜsᴇʀ › ᴜsᴇʀ=%s ʀᴇᴀsᴏɴ=%s", message.from_user.id, reason)
+    reason = ban.get("ban_reason", "𝐧𝐨 𝐫𝐞𝐚s𝐨𝐧")
+    logger.warning(" 𝐛𝐥𝐨𝐜𝐤𝐞𝐝 𝐛𝐚𝐧𝐧𝐞𝐝 𝐮s𝐞𝐫 › 𝐮s𝐞𝐫=%s 𝐫𝐞𝐚s𝐨𝐧=%s", message.from_user.id, reason)
     await message.reply(
-        f" <b>sᴏʀʀʏ, ʏᴏᴜ ᴀʀᴇ ʙᴀɴɴᴇᴅ ғʀᴏᴍ ᴜsɪɴɢ ᴍᴇ!</b>\n"
-        f" <b>ʀᴇᴀsᴏɴ:</b> <code>{reason}</code>\n"
-        f"🆘 <b>sᴜᴘᴘᴏʀᴛ:</b> @{SUPPORT_CHAT}",
+        f" <b>s𝐨𝐫𝐫𝐲, 𝐲𝐨𝐮 𝐚𝐫𝐞 𝐛𝐚𝐧𝐧𝐞𝐝 𝐟𝐫𝐨𝐦 𝐮s𝐢𝐧𝐠 𝐦𝐞!</b>\n"
+        f" <b>𝐫𝐞𝐚s𝐨𝐧:</b> <code>{reason}</code>\n"
+        f"🆘 <b>s𝐮𝐩𝐩𝐨𝐫𝐭:</b> @{SUPPORT_CHAT}",
         parse_mode=enums.ParseMode.HTML,
     )
     message.stop_propagation()
@@ -59,12 +59,12 @@ async def ban_reply(bot: Client, message: Message):
 async def maintenance_reply(bot: Client, message: Message):
     if not message.from_user:
         return
-    logger.info(" ᴍᴀɪɴᴛᴇɴᴀɴᴄᴇ ᴍᴏᴅᴇ ʙʟᴏᴄᴋᴇᴅ ᴘᴍ › ᴜsᴇʀ=%s", message.from_user.id)
+    logger.info(" 𝐦𝐚𝐢𝐧𝐭𝐞𝐧𝐚𝐧𝐜𝐞 𝐦𝐨𝐝𝐞 𝐛𝐥𝐨𝐜𝐤𝐞𝐝 𝐩𝐦 › 𝐮s𝐞𝐫=%s", message.from_user.id)
     await message.reply(
-        " <b>ʙᴏᴛ ɪs ᴄᴜʀʀᴇɴᴛʟʏ ᴜɴᴅᴇʀ ᴍᴀɪɴᴛᴇɴᴀɴᴄᴇ!</b> \n\n"
-        "<i>ᴏᴜʀ ᴀᴅᴍɪɴs ᴀʀᴇ ᴘᴇʀғᴏʀᴍɪɴɢ sʏsᴛᴇᴍ ᴜᴘɢʀᴀᴅᴇs. ᴘʟᴇᴀsᴇ ᴛʀʏ ᴀɢᴀɪɴ sʜᴏʀᴛʟʏ.</i>",
+        " <b>𝐛𝐨𝐭 𝐢s 𝐜𝐮𝐫𝐫𝐞𝐧𝐭𝐥𝐲 𝐮𝐧𝐝𝐞𝐫 𝐦𝐚𝐢𝐧𝐭𝐞𝐧𝐚𝐧𝐜𝐞!</b> \n\n"
+        "<i>𝐨𝐮𝐫 𝐚𝐝𝐦𝐢𝐧s 𝐚𝐫𝐞 𝐩𝐞𝐫𝐟𝐨𝐫𝐦𝐢𝐧𝐠 s𝐲s𝐭𝐞𝐦 𝐮𝐩𝐠𝐫𝐚𝐝𝐞s. 𝐩𝐥𝐞𝐚s𝐞 𝐭𝐫𝐲 𝐚𝐠𝐚𝐢𝐧 s𝐡𝐨𝐫𝐭𝐥𝐲.</i>",
         reply_markup=InlineKeyboardMarkup([
-            [InlineKeyboardButton("🆘 sᴜᴘᴘᴏʀᴛ ᴄʜᴀᴛ", url=f"https://t.me/{SUPPORT_CHAT}")]
+            [InlineKeyboardButton("🆘 s𝐮𝐩𝐩𝐨𝐫𝐭 𝐜𝐡𝐚𝐭", url=f"https://t.me/{SUPPORT_CHAT}")]
         ]),
         parse_mode=enums.ParseMode.HTML,
     )
@@ -73,17 +73,17 @@ async def maintenance_reply(bot: Client, message: Message):
 
 @Client.on_message(filters.group & disabled_group & filters.incoming, group=-2)
 async def grp_bd(bot: Client, message: Message):
-    buttons = [[InlineKeyboardButton("🆘 sᴜᴘᴘᴏʀᴛ", url=f"https://t.me/{SUPPORT_CHAT}")]]
+    buttons = [[InlineKeyboardButton("🆘 s𝐮𝐩𝐩𝐨𝐫𝐭", url=f"https://t.me/{SUPPORT_CHAT}")]]
     reply_markup = InlineKeyboardMarkup(buttons)
     vazha = await db.get_chat(message.chat.id)
-    reason = vazha.get("reason", "ɴᴏ ʀᴇᴀsᴏɴ") if isinstance(vazha, dict) else "ɴᴏ ʀᴇᴀsᴏɴ"
-    logger.warning(" ᴅɪsᴀʙʟᴇᴅ ɢʀᴏᴜᴘ ᴛʀɪɢɢᴇʀᴇᴅ › ᴄʜᴀᴛ=%s ʀᴇᴀsᴏɴ=%s", message.chat.id, reason)
+    reason = vazha.get("reason", "𝐧𝐨 𝐫𝐞𝐚s𝐨𝐧") if isinstance(vazha, dict) else "𝐧𝐨 𝐫𝐞𝐚s𝐨𝐧"
+    logger.warning(" 𝐝𝐢s𝐚𝐛𝐥𝐞𝐝 𝐠𝐫𝐨𝐮𝐩 𝐭𝐫𝐢𝐠𝐠𝐞𝐫𝐞𝐝 › 𝐜𝐡𝐚𝐭=%s 𝐫𝐞𝐚s𝐨𝐧=%s", message.chat.id, reason)
     k = await message.reply(
         text=(
-            f" <b>ᴄʜᴀᴛ ɴᴏᴛ ᴀʟʟᴏᴡᴇᴅ</b> \n\n"
-            f"ᴍʏ ᴀᴅᴍɪɴs ʜᴀᴠᴇ ʀᴇsᴛʀɪᴄᴛᴇᴅ ᴍᴇ ғʀᴏᴍ ᴡᴏʀᴋɪɴɢ ʜᴇʀᴇ! "
-            f"ᴄᴏɴᴛᴀᴄᴛ sᴜᴘᴘᴏʀᴛ ғᴏʀ ᴍᴏʀᴇ ᴅᴇᴛᴀɪʟs.\n"
-            f" <b>ʀᴇᴀsᴏɴ:</b> <code>{reason}</code>"
+            f" <b>𝐜𝐡𝐚𝐭 𝐧𝐨𝐭 𝐚𝐥𝐥𝐨𝐰𝐞𝐝</b> \n\n"
+            f"𝐦𝐲 𝐚𝐝𝐦𝐢𝐧s 𝐡𝐚𝐯𝐞 𝐫𝐞s𝐭𝐫𝐢𝐜𝐭𝐞𝐝 𝐦𝐞 𝐟𝐫𝐨𝐦 𝐰𝐨𝐫𝐤𝐢𝐧𝐠 𝐡𝐞𝐫𝐞! "
+            f"𝐜𝐨𝐧𝐭𝐚𝐜𝐭 s𝐮𝐩𝐩𝐨𝐫𝐭 𝐟𝐨𝐫 𝐦𝐨𝐫𝐞 𝐝𝐞𝐭𝐚𝐢𝐥s.\n"
+            f" <b>𝐫𝐞𝐚s𝐨𝐧:</b> <code>{reason}</code>"
         ),
         reply_markup=reply_markup,
         parse_mode=enums.ParseMode.HTML,

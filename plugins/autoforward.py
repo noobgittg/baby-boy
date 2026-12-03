@@ -55,7 +55,7 @@ async def _resolve_chat_and_check_admin(
         cid: Union[int, str] = int(raw_chat) if str(raw_chat).lstrip("-").isdigit() else str(raw_chat)
         chat_obj = await client.get_chat(cid)
     except Exception as e:
-        return False, None, f"ᴄᴀɴɴᴏᴛ ᴀᴄᴄᴇss ᴄʜᴀᴛ <code>{html.escape(str(raw_chat))}</code> ({html.escape(str(e))})"
+        return False, None, f"𝐜𝐚𝐧𝐧𝐨𝐭 𝐚𝐜𝐜𝐞ss 𝐜𝐡𝐚𝐭 <code>{html.escape(str(raw_chat))}</code> ({html.escape(str(e))})"
 
     authorized = await is_chat_or_global_admin(
         client,
@@ -64,7 +64,7 @@ async def _resolve_chat_and_check_admin(
         sender_chat_id=sender_chat_id,
     )
     if not authorized:
-        return False, chat_obj, f"ʏᴏᴜ ᴍᴜsᴛ ʙᴇ ᴀᴅᴍɪɴ/ᴏᴡɴᴇʀ ᴏғ <code>{html.escape(str(chat_obj.title or chat_obj.id))}</code> (ᴏʀ ʙᴏᴛ ᴀᴅᴍɪɴ)"
+        return False, chat_obj, f"𝐲𝐨𝐮 𝐦𝐮s𝐭 𝐛𝐞 𝐚𝐝𝐦𝐢𝐧/𝐨𝐰𝐧𝐞𝐫 𝐨𝐟 <code>{html.escape(str(chat_obj.title or chat_obj.id))}</code> (𝐨𝐫 𝐛𝐨𝐭 𝐚𝐝𝐦𝐢𝐧)"
     return True, chat_obj, ""
 
 
@@ -106,7 +106,7 @@ async def build_autoforward_panel(user_id: int) -> Tuple[str, InlineKeyboardMark
         rules = await db.get_all_autoforward_rules()
 
     global_on = temp.BOT_CONFIG.get("auto_forward_global", True)
-    g_badge = " ᴀᴄᴛɪᴠᴇ" if global_on else " ᴘᴀᴜsᴇᴅ"
+    g_badge = " 𝐚𝐜𝐭𝐢𝐯𝐞" if global_on else " 𝐩𝐚𝐮s𝐞𝐝"
 
     text = (
         f" <b>{to_smallcaps('pro auto-forward & batch clone center')}</b>  \n"
@@ -121,13 +121,13 @@ async def build_autoforward_panel(user_id: int) -> Tuple[str, InlineKeyboardMark
         for idx, r in enumerate(rules[:10], 1):
             rid = r["rule_id"]
             st = "" if r.get("enabled", True) else ""
-            mode = " ᴄᴏᴘʏ" if r.get("copy_mode", True) else "⏩ ғᴡᴅ"
+            mode = " 𝐜𝐨𝐩𝐲" if r.get("copy_mode", True) else "⏩ 𝐟𝐰𝐝"
             cnt = r.get("forwarded_count", 0)
             s_title = html.escape(str(r.get("source_title", r.get("source_chat_id")))[:22])
             t_title = html.escape(str(r.get("target_title", r.get("target_chat_id")))[:22])
             text += (
                 f"  <code>{idx}.</code> {st} <b>{s_title}</b>  <b>{t_title}</b> "
-                f"[<code>{mode}</code> │ <code>{cnt} ᴘᴏsᴛs</code>]\n"
+                f"[<code>{mode}</code> │ <code>{cnt} 𝐩𝐨s𝐭s</code>]\n"
             )
             buttons.append([
                 InlineKeyboardButton(
@@ -169,7 +169,7 @@ async def build_autoforward_panel(user_id: int) -> Tuple[str, InlineKeyboardMark
 async def autoforward_panel_cmd(client: Client, message: Message):
     """Open the interactive Auto-Forward & Batch Clone control center."""
     uid = message.from_user.id if message.from_user else 0
-    logger.info(" /autoforward ɪɴᴠᴏᴋᴇᴅ › ᴜsᴇʀ=%s ᴄʜᴀᴛ=%s", uid, message.chat.id)
+    logger.info(" /autoforward 𝐢𝐧𝐯𝐨𝐤𝐞𝐝 › 𝐮s𝐞𝐫=%s 𝐜𝐡𝐚𝐭=%s", uid, message.chat.id)
     text, markup = await build_autoforward_panel(uid)
     await message.reply_text(text, reply_markup=markup, parse_mode=enums.ParseMode.HTML, disable_web_page_preview=True)
 
@@ -217,7 +217,7 @@ async def add_autoforward_cmd(client: Client, message: Message):
         copy_mode=copy_mode,
     )
     rid = rule["rule_id"]
-    logger.info(" ᴀᴜᴛᴏ-ғᴏʀᴡᴀʀᴅ ʀᴜʟᴇ ᴄʀᴇᴀᴛᴇᴅ › ɪᴅ=%s ᴜsᴇʀ=%s", rid, uid)
+    logger.info(" 𝐚𝐮𝐭𝐨-𝐟𝐨𝐫𝐰𝐚𝐫𝐝 𝐫𝐮𝐥𝐞 𝐜𝐫𝐞𝐚𝐭𝐞𝐝 › 𝐢𝐝=%s 𝐮s𝐞𝐫=%s", rid, uid)
 
     btn = InlineKeyboardMarkup([
         [
@@ -235,7 +235,7 @@ async def add_autoforward_cmd(client: Client, message: Message):
         f"•  <b>{to_smallcaps('source')}:</b> {html.escape(src_chat.title or str(src_chat.id))} (<code>{src_chat.id}</code>)\n"
         f"•  <b>{to_smallcaps('target')}:</b> {html.escape(dst_chat.title or str(dst_chat.id))} (<code>{dst_chat.id}</code>)\n"
         f"•  <b>{to_smallcaps('rule id')}:</b> <code>{rid}</code>\n"
-        f"•  <b>{to_smallcaps('mode')}:</b> <code>{'ᴄᴏᴘʏ (ɴᴏ ғᴏʀᴡᴀʀᴅ ᴛᴀɢ)' if copy_mode else 'ғᴏʀᴡᴀʀᴅ (ᴡɪᴛʜ ᴛᴀɢ)'}</code>",
+        f"•  <b>{to_smallcaps('mode')}:</b> <code>{'𝐜𝐨𝐩𝐲 (𝐧𝐨 𝐟𝐨𝐫𝐰𝐚𝐫𝐝 𝐭𝐚𝐠)' if copy_mode else '𝐟𝐨𝐫𝐰𝐚𝐫𝐝 (𝐰𝐢𝐭𝐡 𝐭𝐚𝐠)'}</code>",
         reply_markup=btn,
         parse_mode=enums.ParseMode.HTML,
     )
@@ -342,7 +342,7 @@ async def clone_single_post_cmd(client: Client, message: Message):
         if not src_msg or src_msg.empty:
             return await message.reply_text(f" <b>{to_smallcaps('source message not found or inaccessible!')}</b>", parse_mode=enums.ParseMode.HTML)
         copied = await src_msg.copy(chat_id=target_chat_id)
-        logger.info(" /clonepost sᴜᴄᴄᴇss › %s/%s  %s (ʙʏ %s)", src_chat_ref, msg_id, target_chat_id, uid)
+        logger.info(" /clonepost s𝐮𝐜𝐜𝐞ss › %s/%s  %s (𝐛𝐲 %s)", src_chat_ref, msg_id, target_chat_id, uid)
         await message.reply_text(
             f" <b>{to_smallcaps('post cloned successfully!')}</b> \n"
             f"•  <b>{to_smallcaps('target chat')}:</b> <code>{target_chat_id}</code>\n"
@@ -350,7 +350,7 @@ async def clone_single_post_cmd(client: Client, message: Message):
             parse_mode=enums.ParseMode.HTML,
         )
     except Exception as e:
-        logger.error(" /clonepost ғᴀɪʟᴇᴅ › %s", e)
+        logger.error(" /clonepost 𝐟𝐚𝐢𝐥𝐞𝐝 › %s", e)
         await message.reply_text(f" <b>{to_smallcaps('clone failed')}:</b> <code>{html.escape(str(e))}</code>", parse_mode=enums.ParseMode.HTML)
 
 
@@ -404,7 +404,7 @@ async def batch_clone_posts_cmd(client: Client, message: Message):
 
     sts = await message.reply_text(
         f" <b>{to_smallcaps('starting batch clone...')}</b>\n"
-        f"•  <b>{to_smallcaps('range')}:</b> <code>{start_id}  {end_id}</code> ({total_span} ᴍsɢs)",
+        f"•  <b>{to_smallcaps('range')}:</b> <code>{start_id}  {end_id}</code> ({total_span} 𝐦s𝐠s)",
         parse_mode=enums.ParseMode.HTML,
     )
 
@@ -430,7 +430,7 @@ async def batch_clone_posts_cmd(client: Client, message: Message):
         except FloodWait as fw:
             wait_s = int(getattr(fw, "value", 5)) + 2
             wait_s = min(max(wait_s, 1), 90)
-            logger.warning(" ʙᴀᴛᴄʜ ᴄʟᴏɴᴇ ғʟᴏᴏᴅᴡᴀɪᴛ › sleeping %ss (retrying msg %s)", wait_s, mid)
+            logger.warning(" 𝐛𝐚𝐭𝐜𝐡 𝐜𝐥𝐨𝐧𝐞 𝐟𝐥𝐨𝐨𝐝𝐰𝐚𝐢𝐭 › sleeping %ss (retrying msg %s)", wait_s, mid)
             await asyncio.sleep(wait_s)
             try:
                 msg_retry = await client.get_messages(src1, mid)
@@ -442,7 +442,7 @@ async def batch_clone_posts_cmd(client: Client, message: Message):
         except Exception:
             skipped_cnt += 1
 
-    logger.info(" /fbatch ᴄᴏᴍᴘʟᴇᴛᴇᴅ › ᴄᴏᴘɪᴇᴅ=%s sᴋɪᴘᴘᴇᴅ=%s ᴛᴀʀɢᴇᴛ=%s", copied_cnt, skipped_cnt, target_chat_id)
+    logger.info(" /fbatch 𝐜𝐨𝐦𝐩𝐥𝐞𝐭𝐞𝐝 › 𝐜𝐨𝐩𝐢𝐞𝐝=%s s𝐤𝐢𝐩𝐩𝐞𝐝=%s 𝐭𝐚𝐫𝐠𝐞𝐭=%s", copied_cnt, skipped_cnt, target_chat_id)
     await safe_edit_message(
         sts,
         f" <b>{to_smallcaps('batch clone completed!')}</b> \n"
@@ -460,13 +460,13 @@ async def autoforward_callback_router(client: Client, query: CallbackQuery):
     action = parts[1] if len(parts) > 1 else "home"
 
     if action == "home":
-        await query.answer(" ᴀᴜᴛᴏ-ғᴏʀᴡᴀʀᴅ ᴄᴇɴᴛᴇʀ")
+        await query.answer(" 𝐚𝐮𝐭𝐨-𝐟𝐨𝐫𝐰𝐚𝐫𝐝 𝐜𝐞𝐧𝐭𝐞𝐫")
         text, markup = await build_autoforward_panel(uid)
         await safe_edit_message(query.message, text, reply_markup=markup, parse_mode=enums.ParseMode.HTML)
         return
 
     if action == "help":
-        await query.answer(" ᴀᴜᴛᴏ-ғᴏʀᴡᴀʀᴅ ɢᴜɪᴅᴇ")
+        await query.answer(" 𝐚𝐮𝐭𝐨-𝐟𝐨𝐫𝐰𝐚𝐫𝐝 𝐠𝐮𝐢𝐝𝐞")
         help_txt = (
             f" <b>{to_smallcaps('pro auto-forward & batch clone guide')}</b>  \n"
             f"━━━━━━━━━━━━━━━━━━━━━━\n"
@@ -493,7 +493,7 @@ async def autoforward_callback_router(client: Client, query: CallbackQuery):
 
     if action == "clear":
         cnt = await db.clear_user_autoforwards(uid)
-        await query.answer(f" ᴄʟᴇᴀʀᴇᴅ {cnt} ʀᴏᴜᴛᴇs!", show_alert=True)
+        await query.answer(f" 𝐜𝐥𝐞𝐚𝐫𝐞𝐝 {cnt} 𝐫𝐨𝐮𝐭𝐞s!", show_alert=True)
         text, markup = await build_autoforward_panel(uid)
         await safe_edit_message(query.message, text, reply_markup=markup, parse_mode=enums.ParseMode.HTML)
         return
@@ -502,13 +502,13 @@ async def autoforward_callback_router(client: Client, query: CallbackQuery):
         rid = parts[2]
         rule = await db.get_autoforward_rule(rid)
         if not rule:
-            return await query.answer(" ʀᴏᴜᴛᴇ ɴᴏᴛ ғᴏᴜɴᴅ!", show_alert=True)
+            return await query.answer(" 𝐫𝐨𝐮𝐭𝐞 𝐧𝐨𝐭 𝐟𝐨𝐮𝐧𝐝!", show_alert=True)
         if rule.get("user_id") != uid and not is_admin_sync(uid):
-            return await query.answer(" ᴀᴄᴄᴇss ᴅᴇɴɪᴇᴅ!", show_alert=True)
+            return await query.answer(" 𝐚𝐜𝐜𝐞ss 𝐝𝐞𝐧𝐢𝐞𝐝!", show_alert=True)
 
         if action == "del":
             await db.remove_autoforward_rule(rid)
-            await query.answer(" ʀᴏᴜᴛᴇ ᴅᴇʟᴇᴛᴇᴅ!", show_alert=True)
+            await query.answer(" 𝐫𝐨𝐮𝐭𝐞 𝐝𝐞𝐥𝐞𝐭𝐞𝐝!", show_alert=True)
             text, markup = await build_autoforward_panel(uid)
             await safe_edit_message(query.message, text, reply_markup=markup, parse_mode=enums.ParseMode.HTML)
             return
@@ -522,11 +522,11 @@ async def autoforward_callback_router(client: Client, query: CallbackQuery):
         elif action == "strip":
             rule = await db.update_autoforward_rule(rid, {"strip_buttons": not rule.get("strip_buttons", False)})
 
-        await query.answer(" ᴜᴘᴅᴀᴛᴇᴅ!")
-        st = " ᴇɴᴀʙʟᴇᴅ" if rule.get("enabled", True) else " ᴘᴀᴜsᴇᴅ"
-        cm = " ᴄᴏᴘʏ (ɴᴏ ᴛᴀɢ)" if rule.get("copy_mode", True) else "⏩ ғᴏʀᴡᴀʀᴅ (ᴡɪᴛʜ ᴛᴀɢ)"
-        mo = " ᴍᴇᴅɪᴀ ᴏɴʟʏ" if rule.get("media_only", False) else " ᴀʟʟ ᴘᴏsᴛs"
-        sb = " sᴛʀɪᴘ ʙᴜᴛᴛᴏɴs" if rule.get("strip_buttons", False) else " ᴋᴇᴇᴘ ʙᴜᴛᴛᴏɴs"
+        await query.answer(" 𝐮𝐩𝐝𝐚𝐭𝐞𝐝!")
+        st = " 𝐞𝐧𝐚𝐛𝐥𝐞𝐝" if rule.get("enabled", True) else " 𝐩𝐚𝐮s𝐞𝐝"
+        cm = " 𝐜𝐨𝐩𝐲 (𝐧𝐨 𝐭𝐚𝐠)" if rule.get("copy_mode", True) else "⏩ 𝐟𝐨𝐫𝐰𝐚𝐫𝐝 (𝐰𝐢𝐭𝐡 𝐭𝐚𝐠)"
+        mo = " 𝐦𝐞𝐝𝐢𝐚 𝐨𝐧𝐥𝐲" if rule.get("media_only", False) else " 𝐚𝐥𝐥 𝐩𝐨s𝐭s"
+        sb = " s𝐭𝐫𝐢𝐩 𝐛𝐮𝐭𝐭𝐨𝐧s" if rule.get("strip_buttons", False) else " 𝐤𝐞𝐞𝐩 𝐛𝐮𝐭𝐭𝐨𝐧s"
 
         detail_txt = (
             f" <b>{to_smallcaps('auto-forward route inspector')}</b>  \n"
@@ -538,10 +538,10 @@ async def autoforward_callback_router(client: Client, query: CallbackQuery):
             f"•  <b>{to_smallcaps('delivery')}:</b> <code>{cm}</code>\n"
             f"•  <b>{to_smallcaps('filter')}:</b> <code>{mo}</code>\n"
             f"•  <b>{to_smallcaps('buttons')}:</b> <code>{sb}</code>\n"
-            f"•  <b>{to_smallcaps('forwarded')}:</b> <code>{rule.get('forwarded_count', 0)} ᴘᴏsᴛs</code>\n\n"
-            f"•  <b>{to_smallcaps('custom caption')}:</b> <code>{html.escape(rule.get('custom_caption') or 'ᴅᴇғᴀᴜʟᴛ')}</code>\n"
-            f"• ⬆ <b>{to_smallcaps('header')}:</b> <code>{html.escape(rule.get('header_text') or 'ɴᴏɴᴇ')}</code>\n"
-            f"• ⬇ <b>{to_smallcaps('footer')}:</b> <code>{html.escape(rule.get('footer_text') or 'ɴᴏɴᴇ')}</code>"
+            f"•  <b>{to_smallcaps('forwarded')}:</b> <code>{rule.get('forwarded_count', 0)} 𝐩𝐨s𝐭s</code>\n\n"
+            f"•  <b>{to_smallcaps('custom caption')}:</b> <code>{html.escape(rule.get('custom_caption') or '𝐝𝐞𝐟𝐚𝐮𝐥𝐭')}</code>\n"
+            f"• ⬆ <b>{to_smallcaps('header')}:</b> <code>{html.escape(rule.get('header_text') or '𝐧𝐨𝐧𝐞')}</code>\n"
+            f"• ⬇ <b>{to_smallcaps('footer')}:</b> <code>{html.escape(rule.get('footer_text') or '𝐧𝐨𝐧𝐞')}</code>"
             f"{format_watermark_html()}"
         )
         kb = InlineKeyboardMarkup([
@@ -632,11 +632,11 @@ async def live_autoforward_dispatcher(client: Client, message: Message):
 
             new_cnt = int(rule.get("forwarded_count", 0)) + 1
             await db.update_autoforward_rule(rid, {"forwarded_count": new_cnt})
-            logger.info(" ᴀᴜᴛᴏ-ғᴏʀᴡᴀʀᴅᴇᴅ ᴍsɢ %s › %s  %s (ᴄᴏᴜɴᴛ=%s)", message.id, message.chat.id, target_cid, new_cnt)
+            logger.info(" 𝐚𝐮𝐭𝐨-𝐟𝐨𝐫𝐰𝐚𝐫𝐝𝐞𝐝 𝐦s𝐠 %s › %s  %s (𝐜𝐨𝐮𝐧𝐭=%s)", message.id, message.chat.id, target_cid, new_cnt)
         except FloodWait as fw:
             wait_s = int(getattr(fw, "value", 3)) + 2
             wait_s = min(max(wait_s, 1), 60)
-            logger.warning(" ᴀᴜᴛᴏ-ғᴏʀᴡᴀʀᴅ ғʟᴏᴏᴅᴡᴀɪᴛ › sleeping %ss", wait_s)
+            logger.warning(" 𝐚𝐮𝐭𝐨-𝐟𝐨𝐫𝐰𝐚𝐫𝐝 𝐟𝐥𝐨𝐨𝐝𝐰𝐚𝐢𝐭 › sleeping %ss", wait_s)
             await asyncio.sleep(wait_s)
         except Exception as e:
-            logger.debug(" ᴀᴜᴛᴏ-ғᴏʀᴡᴀʀᴅ ᴇʀʀᴏʀ (%s) › %s", rid, e)
+            logger.debug(" 𝐚𝐮𝐭𝐨-𝐟𝐨𝐫𝐰𝐚𝐫𝐝 𝐞𝐫𝐫𝐨𝐫 (%s) › %s", rid, e)

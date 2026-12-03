@@ -152,7 +152,7 @@ class MMWProBot(Client):
                 )
                 if is_auth_err and not yielded_any and attempt < 3:
                     logger.warning(
-                        " [ᴍᴇᴅɪᴀ sᴇssɪᴏɴ ʀᴇᴄᴏᴠᴇʀʏ] %s on DC=%s (attempt %s/4) — resetting stale media session",
+                        " [𝐦𝐞𝐝𝐢𝐚 s𝐞ss𝐢𝐨𝐧 𝐫𝐞𝐜𝐨𝐯𝐞𝐫𝐲] %s on DC=%s (attempt %s/4) — resetting stale media session",
                         type(exc).__name__,
                         target_dc,
                         attempt + 1,
@@ -223,7 +223,7 @@ class MMWProBot(Client):
                     raise
                 if attempt >= 4:
                     logger.error(
-                        " [ᴘʀᴏ ғʟᴏᴏᴅᴡᴀɪᴛ sᴏʟᴠᴇʀ] %s exhausted retries after %ss wait",
+                        " [𝐩𝐫𝐨 𝐟𝐥𝐨𝐨𝐝𝐰𝐚𝐢𝐭 s𝐨𝐥𝐯𝐞𝐫] %s exhausted retries after %ss wait",
                         rpc_name,
                         wait_s,
                     )
@@ -275,14 +275,14 @@ class MMWProBot(Client):
         me = await self.get_me()
         temp.ME, temp.U_NAME, temp.B_NAME = me.id, me.username, me.first_name
         boot_ms = (time.perf_counter() - t0) * 1000.0
-        logger.info(f" {to_smallcaps('bot connected as')} @{me.username} (ɪᴅ={me.id}) ɪɴ {boot_ms:.0f}ᴍs")
+        logger.info(f" {to_smallcaps('bot connected as')} @{me.username} (𝐢𝐝={me.id}) 𝐢𝐧 {boot_ms:.0f}𝐦s")
         logger.info(f" {to_smallcaps('adaptive range stream & watermark engine')}: {Config.WATERMARK}")
         logger.info(f" {to_smallcaps('boot configuration summary')}:\n{LOG_STR}")
 
         try:
             from plugins.seruptime import resume_uptime_monitors
             resumed_cnt = await resume_uptime_monitors(self)
-            logger.info(f" {to_smallcaps('24/7 uptime monitor engine ready')} › ᴀᴄᴛɪᴠᴇ={resumed_cnt}")
+            logger.info(f" {to_smallcaps('24/7 uptime monitor engine ready')} › 𝐚𝐜𝐭𝐢𝐯𝐞={resumed_cnt}")
         except Exception as e:
             logger.warning(f" {to_smallcaps('uptime monitor resume notice')} › {e}")
 

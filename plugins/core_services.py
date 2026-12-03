@@ -1888,13 +1888,13 @@ async def resolve_thumbnail(
 
 DEFAULT_CAPTION = (
     " {filename}\n\n"
-    "•  sɪᴢᴇ : {filesize}\n"
-    "• ⏱ ᴅᴜʀᴀᴛɪᴏɴ : {duration}\n"
-    "•  ʟᴀɴɢᴜᴀɢᴇ : {language}\n"
-    "•  ᴀᴜᴅɪᴏ : {audio_track}\n"
-    "•  ᴛʏᴘᴇ : {ext}\n"
-    "• 🆔 ғɪʟᴇ ɪᴅ : {file_id}\n"
-    "•  ᴡᴀᴛᴇʀᴍᴀʀᴋ : {watermark}"
+    "•  s𝐢𝐳𝐞 : {filesize}\n"
+    "• ⏱ 𝐝𝐮𝐫𝐚𝐭𝐢𝐨𝐧 : {duration}\n"
+    "•  𝐥𝐚𝐧𝐠𝐮𝐚𝐠𝐞 : {language}\n"
+    "•  𝐚𝐮𝐝𝐢𝐨 : {audio_track}\n"
+    "•  𝐭𝐲𝐩𝐞 : {ext}\n"
+    "• 🆔 𝐟𝐢𝐥𝐞 𝐢𝐝 : {file_id}\n"
+    "•  𝐰𝐚𝐭𝐞𝐫𝐦𝐚𝐫𝐤 : {watermark}"
 )
 
 async def format_caption(
@@ -2359,36 +2359,28 @@ async def safe_http_get(session: Any, url: str, label: str = "keep-alive", retri
             if attempt < attempts - 1:
                 await asyncio.sleep(0.25 * (attempt + 1))
             else:
-                logger.warning(" %s ʜᴛᴛᴘ ɢᴇᴛ ғᴀɪʟᴇᴅ (%s) › %s", label, url, err)
+                logger.warning(" %s 𝐡𝐭𝐭𝐩 𝐠𝐞𝐭 𝐟𝐚𝐢𝐥𝐞𝐝 (%s) › %s", label, url, err)
     return False
 
 
-_KEEP_LIVE_ACTIVE = False
-_WEEKLY_RESTART_ACTIVE = False
-
-
-async def _urllib_keepalive_get(url: str, timeout: float = 10.0) -> bool:
-    import urllib.request
-    loop = asyncio.get_running_loop()
-
-    def _do_req():
-        req = urllib.request.Request(url, headers={"User-Agent": "MMW-KeepAlive/1.0"})
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
-            return int(getattr(resp, "status", 200)) < 500
-
-    return await loop.run_in_executor(None, _do_req)
+_KEEP_LIVE_RUNNING = False
+_WEEKLY_RESTART_RUNNING = False
 
 
 async def keep_live(interval: Optional[float] = None):
-    global _KEEP_LIVE_ACTIVE
-    if _KEEP_LIVE_ACTIVE:
+    global _KEEP_LIVE_RUNNING
+    if _KEEP_LIVE_RUNNING:
         return
     target_url = (os.environ.get("KEEPALIVE_URL") or KEEPALIVE_URL or getattr(Config, "BASE_URL", "")).strip()
     if not target_url:
         return
-    _KEEP_LIVE_ACTIVE = True
+    if not target_url.endswith("/health") and target_url == getattr(Config, "BASE_URL", "").strip():
+        target_url = f"{target_url.rstrip('/')}/health"
     eff_interval = max(30.0, float(interval if interval is not None else getattr(Config, "KEEPALIVE_INTERVAL", 120) or 120))
+    _KEEP_LIVE_RUNNING = True
     try:
+        from plugins.core_utils import log_action
+        log_action("keep_live_start", status="ok", detail=f"interval={int(eff_interval)}s")
         if aiohttp is not None:
             timeout = aiohttp.ClientTimeout(total=10, connect=5)
             connector = aiohttp.TCPConnector(limit=4, ttl_dns_cache=300)
@@ -2401,33 +2393,36 @@ async def keep_live(interval: Optional[float] = None):
                             label="keep-alive",
                             retries=2,
                         )
-                        from plugins.core_utils import log_action
                         log_action("keep_live", status="ok" if ok else "warn", detail=f"interval={int(eff_interval)}s")
                     except asyncio.CancelledError:
                         raise
-                    except Exception as err:
-                        logger.warning("op=keep_live | status=warn | err=%s", err)
+                    except Exception as e:
+                        log_action("keep_live", status="warn", detail=f"ping_error={type(e).__name__}")
                     await asyncio.sleep(eff_interval)
         else:
+            import urllib.request
+            def _sync_ping(url: str) -> bool:
+                req = urllib.request.Request(url, method="GET", headers={"User-Agent": "MMW-KeepAlive/1.0"})
+                with urllib.request.urlopen(req, timeout=8) as resp:
+                    return 200 <= int(getattr(resp, "status", 200)) < 400
             while True:
                 try:
-                    ok = await _urllib_keepalive_get(target_url, timeout=10.0)
-                    from plugins.core_utils import log_action
-                    log_action("keep_live", status="ok" if ok else "warn", detail=f"interval={int(eff_interval)}s fallback=urllib")
+                    ok = await asyncio.to_thread(_sync_ping, target_url)
+                    log_action("keep_live", status="ok" if ok else "warn", detail=f"interval={int(eff_interval)}s mode=urllib")
                 except asyncio.CancelledError:
                     raise
-                except Exception as err:
-                    logger.warning("op=keep_live | status=warn | err=%s", err)
+                except Exception as e:
+                    log_action("keep_live", status="warn", detail=f"ping_error={type(e).__name__}")
                 await asyncio.sleep(eff_interval)
     finally:
-        _KEEP_LIVE_ACTIVE = False
+        _KEEP_LIVE_RUNNING = False
 
 
 async def schedule_weekly_restart(bot, interval: int = 604800):
-    global _WEEKLY_RESTART_ACTIVE
-    if _WEEKLY_RESTART_ACTIVE:
+    global _WEEKLY_RESTART_RUNNING
+    if _WEEKLY_RESTART_RUNNING:
         return
-    _WEEKLY_RESTART_ACTIVE = True
+    _WEEKLY_RESTART_RUNNING = True
     try:
         await schedule_24h_restart(
             bot,
@@ -2435,8 +2430,7 @@ async def schedule_weekly_restart(bot, interval: int = 604800):
             reason="weekly_scheduled_restart",
         )
     finally:
-        _WEEKLY_RESTART_ACTIVE = False
-
+        _WEEKLY_RESTART_RUNNING = False
 
 import ast
 import zipfile

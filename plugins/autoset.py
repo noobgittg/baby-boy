@@ -31,11 +31,11 @@ async def build_autoset_view(
 ) -> Tuple[str, InlineKeyboardMarkup]:
     if chat_type in (enums.ChatType.GROUP, enums.ChatType.SUPERGROUP):
         cfg = await db.get_helpdesk_config(chat_id)
-        af = " ᴏɴ" if cfg.get("antiflood_enabled") else " ᴏғғ"
-        asp = " ᴏɴ" if cfg.get("antispam_enabled") else " ᴏғғ"
-        wel = " ᴏɴ" if cfg.get("welcome_enabled") else " ᴏғғ"
-        cls = " ᴏɴ" if cfg.get("clean_service") else " ᴏғғ"
-        nm = " ᴏɴ" if cfg.get("nightmode_enabled") else " ᴏғғ"
+        af = " 𝐨𝐧" if cfg.get("antiflood_enabled") else " 𝐨𝐟𝐟"
+        asp = " 𝐨𝐧" if cfg.get("antispam_enabled") else " 𝐨𝐟𝐟"
+        wel = " 𝐨𝐧" if cfg.get("welcome_enabled") else " 𝐨𝐟𝐟"
+        cls = " 𝐨𝐧" if cfg.get("clean_service") else " 𝐨𝐟𝐟"
+        nm = " 𝐨𝐧" if cfg.get("nightmode_enabled") else " 𝐨𝐟𝐟"
         text = (
             f" <b>{to_smallcaps('one-click group auto-set wizard')}</b>  \n"
             f"━━━━━━━━━━━━━━━━━━━━━━\n"
@@ -69,10 +69,10 @@ async def build_autoset_view(
 
     conn_cid = await db.get_user_connected_channel(user_id)
     u = await user_repo.get_or_create(user_id, "User")
-    auto_cap = " ᴏɴ" if u.get("auto_caption", True) else " ᴏғғ"
-    auto_ren = " ᴏɴ" if u.get("auto_rename", False) else " ᴏғғ"
-    auto_str = " ᴏɴ" if u.get("auto_stream", False) else " ᴏғғ"
-    auto_cmp = " ᴏɴ" if u.get("auto_compress", False) else " ᴏғғ"
+    auto_cap = " 𝐨𝐧" if u.get("auto_caption", True) else " 𝐨𝐟𝐟"
+    auto_ren = " 𝐨𝐧" if u.get("auto_rename", False) else " 𝐨𝐟𝐟"
+    auto_str = " 𝐨𝐧" if u.get("auto_stream", False) else " 𝐨𝐟𝐟"
+    auto_cmp = " 𝐨𝐧" if u.get("auto_compress", False) else " 𝐨𝐟𝐟"
 
     chnl_line = f"<code>{conn_cid}</code>" if conn_cid else f"<i>{to_smallcaps('none')} (<code>/connect &lt;id&gt;</code>)</i>"
     text = (
@@ -136,7 +136,7 @@ async def autoset_command_handler(client: Client, message: Message):
                 parse_mode=enums.ParseMode.HTML,
             )
 
-    logger.info(" /autoset ɪɴᴠᴏᴋᴇᴅ › ᴜsᴇʀ=%s ᴄʜᴀᴛ=%s ᴛʏᴘᴇ=%s", uid, message.chat.id, message.chat.type)
+    logger.info(" /autoset 𝐢𝐧𝐯𝐨𝐤𝐞𝐝 › 𝐮s𝐞𝐫=%s 𝐜𝐡𝐚𝐭=%s 𝐭𝐲𝐩𝐞=%s", uid, message.chat.id, message.chat.type)
     text, markup = await build_autoset_view(client, uid, message.chat.id, message.chat.type, message.chat.title or "")
     await message.reply_text(text, reply_markup=markup, parse_mode=enums.ParseMode.HTML, disable_web_page_preview=True)
 
@@ -148,7 +148,7 @@ async def autoset_callback_router(client: Client, query: CallbackQuery):
     action = parts[1] if len(parts) > 1 else "home"
 
     if action == "home":
-        await query.answer(" ᴀᴜᴛᴏ-sᴇᴛ ᴡɪᴢᴀʀᴅ")
+        await query.answer(" 𝐚𝐮𝐭𝐨-s𝐞𝐭 𝐰𝐢𝐳𝐚𝐫𝐝")
         text, markup = await build_autoset_view(client, uid, query.message.chat.id, query.message.chat.type, query.message.chat.title or "")
         await safe_edit_message(query.message, text, reply_markup=markup, parse_mode=enums.ParseMode.HTML)
         return
@@ -156,7 +156,7 @@ async def autoset_callback_router(client: Client, query: CallbackQuery):
     if action.startswith("grp_") and len(parts) > 2:
         cid = int(parts[2])
         if not await is_chat_or_global_admin(client, cid, user_id=uid):
-            return await query.answer(" ᴏɴʟʏ ɢʀᴏᴜᴘ ᴀᴅᴍɪɴs ᴏʀ ʙᴏᴛ ᴀᴅᴍɪɴs!", show_alert=True)
+            return await query.answer(" 𝐨𝐧𝐥𝐲 𝐠𝐫𝐨𝐮𝐩 𝐚𝐝𝐦𝐢𝐧s 𝐨𝐫 𝐛𝐨𝐭 𝐚𝐝𝐦𝐢𝐧s!", show_alert=True)
 
         cfg = await db.get_helpdesk_config(cid)
         if action == "grp_shield":
@@ -173,7 +173,7 @@ async def autoset_callback_router(client: Client, query: CallbackQuery):
                     "warn_action": "ban",
                 },
             )
-            await query.answer(" ᴘʀᴏ sᴇᴄᴜʀɪᴛʏ sʜɪᴇʟᴅ ᴀᴘᴘʟɪᴇᴅ!", show_alert=True)
+            await query.answer(" 𝐩𝐫𝐨 s𝐞𝐜𝐮𝐫𝐢𝐭𝐲 s𝐡𝐢𝐞𝐥𝐝 𝐚𝐩𝐩𝐥𝐢𝐞𝐝!", show_alert=True)
         elif action == "grp_clean":
             await db.update_helpdesk_config(
                 cid,
@@ -183,7 +183,7 @@ async def autoset_callback_router(client: Client, query: CallbackQuery):
                     "clean_commands": True,
                 },
             )
-            await query.answer(" ᴄʟᴇᴀɴ & ᴡᴇʟᴄᴏᴍᴇ ᴘʀᴇsᴇᴛ ᴀᴘᴘʟɪᴇᴅ!", show_alert=True)
+            await query.answer(" 𝐜𝐥𝐞𝐚𝐧 & 𝐰𝐞𝐥𝐜𝐨𝐦𝐞 𝐩𝐫𝐞s𝐞𝐭 𝐚𝐩𝐩𝐥𝐢𝐞𝐝!", show_alert=True)
         elif action == "grp_night":
             nm = not bool(cfg.get("nightmode_enabled", False))
             await db.update_helpdesk_config(
@@ -193,10 +193,10 @@ async def autoset_callback_router(client: Client, query: CallbackQuery):
                     "locks": {"media": nm, "stickers": nm, "gifs": nm, "links": nm},
                 },
             )
-            await query.answer(f" ɴɪɢʜᴛ ᴍᴏᴅᴇ: {'ᴏɴ' if nm else 'ᴏғғ'}", show_alert=True)
+            await query.answer(f" 𝐧𝐢𝐠𝐡𝐭 𝐦𝐨𝐝𝐞: {'𝐨𝐧' if nm else '𝐨𝐟𝐟'}", show_alert=True)
         elif action == "grp_reset":
             await db.update_helpdesk_config(cid, db.default_helpdesk_group_config(cid))
-            await query.answer(" ɢʀᴏᴜᴘ ᴅᴇғᴀᴜʟᴛs ʀᴇsᴛᴏʀᴇᴅ!", show_alert=True)
+            await query.answer(" 𝐠𝐫𝐨𝐮𝐩 𝐝𝐞𝐟𝐚𝐮𝐥𝐭s 𝐫𝐞s𝐭𝐨𝐫𝐞𝐝!", show_alert=True)
 
         text, markup = await build_autoset_view(client, uid, cid, enums.ChatType.SUPERGROUP, query.message.chat.title or "")
         await safe_edit_message(query.message, text, reply_markup=markup, parse_mode=enums.ParseMode.HTML)
@@ -205,7 +205,7 @@ async def autoset_callback_router(client: Client, query: CallbackQuery):
     if action == "chnl_pro" and len(parts) > 2:
         cid = int(parts[2])
         if not await is_chat_or_global_admin(client, cid, user_id=uid):
-            return await query.answer(" ᴏɴʟʏ ᴄʜᴀɴɴᴇʟ ᴀᴅᴍɪɴ/ᴏᴡɴᴇʀ ᴏʀ ʙᴏᴛ ᴀᴅᴍɪɴs!", show_alert=True)
+            return await query.answer(" 𝐨𝐧𝐥𝐲 𝐜𝐡𝐚𝐧𝐧𝐞𝐥 𝐚𝐝𝐦𝐢𝐧/𝐨𝐰𝐧𝐞𝐫 𝐨𝐫 𝐛𝐨𝐭 𝐚𝐝𝐦𝐢𝐧s!", show_alert=True)
         await db.update_channel_config(
             cid,
             {
@@ -218,7 +218,7 @@ async def autoset_callback_router(client: Client, query: CallbackQuery):
             },
         )
         await chat_repo.update_chat(cid, {"auto_caption": True, "auto_approve_joins": True})
-        await query.answer(" ᴄʜᴀɴɴᴇʟ ᴀᴜᴛᴏ-ᴄᴀᴘᴛɪᴏɴ + ᴀᴜᴛᴏ-sᴛʀᴇᴀᴍ + ʙʀᴀɴᴅɪɴɢ ᴀᴄᴛɪᴠᴀᴛᴇᴅ!", show_alert=True)
+        await query.answer(" 𝐜𝐡𝐚𝐧𝐧𝐞𝐥 𝐚𝐮𝐭𝐨-𝐜𝐚𝐩𝐭𝐢𝐨𝐧 + 𝐚𝐮𝐭𝐨-s𝐭𝐫𝐞𝐚𝐦 + 𝐛𝐫𝐚𝐧𝐝𝐢𝐧𝐠 𝐚𝐜𝐭𝐢𝐯𝐚𝐭𝐞𝐝!", show_alert=True)
         text, markup = await build_autoset_view(client, uid, query.message.chat.id, query.message.chat.type)
         await safe_edit_message(query.message, text, reply_markup=markup, parse_mode=enums.ParseMode.HTML)
         return
@@ -226,7 +226,7 @@ async def autoset_callback_router(client: Client, query: CallbackQuery):
     u = await user_repo.get_or_create(uid, query.from_user.first_name if query.from_user else "User")
     if action == "user_all_on":
         prefix = u.get("prefix") or f"[{Config.WATERMARK}]"
-        caption = u.get("custom_caption") or " <b>{filename}</b>\n <b>sɪᴢᴇ:</b> <code>{filesize}</code>\n⏱ <b>ᴅᴜʀᴀᴛɪᴏɴ:</b> <code>{duration}</code>"
+        caption = u.get("custom_caption") or " <b>{filename}</b>\n <b>s𝐢𝐳𝐞:</b> <code>{filesize}</code>\n⏱ <b>𝐝𝐮𝐫𝐚𝐭𝐢𝐨𝐧:</b> <code>{duration}</code>"
         await user_repo.update_user(
             uid,
             {
@@ -237,23 +237,23 @@ async def autoset_callback_router(client: Client, query: CallbackQuery):
                 "custom_caption": caption,
             },
         )
-        await query.answer(" ᴀʟʟ ᴀᴜᴛᴏ ғᴇᴀᴛᴜʀᴇs (ᴄᴀᴘᴛɪᴏɴ + ʀᴇɴᴀᴍᴇ + sᴛʀᴇᴀᴍ) ᴇɴᴀʙʟᴇᴅ!", show_alert=True)
+        await query.answer(" 𝐚𝐥𝐥 𝐚𝐮𝐭𝐨 𝐟𝐞𝐚𝐭𝐮𝐫𝐞s (𝐜𝐚𝐩𝐭𝐢𝐨𝐧 + 𝐫𝐞𝐧𝐚𝐦𝐞 + s𝐭𝐫𝐞𝐚𝐦) 𝐞𝐧𝐚𝐛𝐥𝐞𝐝!", show_alert=True)
     elif action == "t_cap":
         await user_repo.update_user(uid, {"auto_caption": not bool(u.get("auto_caption", True))})
-        await query.answer(" ᴀᴜᴛᴏ ᴄᴀᴘᴛɪᴏɴ ᴛᴏɢɢʟᴇᴅ!")
+        await query.answer(" 𝐚𝐮𝐭𝐨 𝐜𝐚𝐩𝐭𝐢𝐨𝐧 𝐭𝐨𝐠𝐠𝐥𝐞𝐝!")
     elif action == "t_ren":
         new_ren = not bool(u.get("auto_rename", False))
         updates = {"auto_rename": new_ren}
         if new_ren and not (u.get("prefix") or u.get("suffix")):
             updates["prefix"] = f"[{Config.WATERMARK}]"
         await user_repo.update_user(uid, updates)
-        await query.answer(" ᴀᴜᴛᴏ ʀᴇɴᴀᴍᴇ ᴛᴏɢɢʟᴇᴅ!")
+        await query.answer(" 𝐚𝐮𝐭𝐨 𝐫𝐞𝐧𝐚𝐦𝐞 𝐭𝐨𝐠𝐠𝐥𝐞𝐝!")
     elif action == "t_str":
         await user_repo.update_user(uid, {"auto_stream": not bool(u.get("auto_stream", False))})
-        await query.answer(" ᴀᴜᴛᴏ sᴛʀᴇᴀᴍ ᴛᴏɢɢʟᴇᴅ!")
+        await query.answer(" 𝐚𝐮𝐭𝐨 s𝐭𝐫𝐞𝐚𝐦 𝐭𝐨𝐠𝐠𝐥𝐞𝐝!")
     elif action == "t_cmp":
         await user_repo.update_user(uid, {"auto_compress": not bool(u.get("auto_compress", False))})
-        await query.answer(" ᴀᴜᴛᴏ ᴄᴏᴍᴘʀᴇss ᴛᴏɢɢʟᴇᴅ!")
+        await query.answer(" 𝐚𝐮𝐭𝐨 𝐜𝐨𝐦𝐩𝐫𝐞ss 𝐭𝐨𝐠𝐠𝐥𝐞𝐝!")
     elif action == "user_reset":
         await user_repo.update_user(
             uid,
@@ -267,7 +267,7 @@ async def autoset_callback_router(client: Client, query: CallbackQuery):
                 "custom_caption": None,
             },
         )
-        await query.answer(" ᴀᴜᴛᴏ sᴇᴛᴛɪɴɢs ʀᴇsᴇᴛ ᴛᴏ ᴅᴇғᴀᴜʟᴛ!", show_alert=True)
+        await query.answer(" 𝐚𝐮𝐭𝐨 s𝐞𝐭𝐭𝐢𝐧𝐠s 𝐫𝐞s𝐞𝐭 𝐭𝐨 𝐝𝐞𝐟𝐚𝐮𝐥𝐭!", show_alert=True)
 
     text, markup = await build_autoset_view(client, uid, query.message.chat.id, query.message.chat.type)
     await safe_edit_message(query.message, text, reply_markup=markup, parse_mode=enums.ParseMode.HTML)

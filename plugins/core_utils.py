@@ -31,11 +31,11 @@ SMALLCAPS_MAP = {
     'o': '𝐨', 'p': '𝐩', 'q': '𝐪', 'r': '𝐫', 's': '𝐬', 't': '𝐭', 'u': '𝐮',
     'v': '𝐯', 'w': '𝐰', 'x': '𝐱', 'y': '𝐲', 'z': '𝐳',
     '0': '𝟎', '1': '𝟏', '2': '𝟐', '3': '𝟑', '4': '𝟒',
-    '5': '𝟓', '6': '𝟔', '7': '𝟕', '8': '𝟖', '9': '𝟗',
+    '5': '𝟓', '6': '𝟔', '7': '𝟕', '8': '𝟖', '9': '𝟗'
 }
 
 ALPHA_SMALLCAPS_MAP = {k: v for k, v in SMALLCAPS_MAP.items() if k.isalpha()}
-_SMALLCAPS_SPLIT_RE = re.compile(r'(<[^>]+>|https?://\S+|@\w+|/[a-zA-Z0-9_]+|\{[a-zA-Z0-9_:.]*\}|`[^`]+`)')
+_SMALLCAPS_SPLIT_RE = re.compile(r'(<[^>]+>|https?://\S+|@\w+|/[a-zA-Z0-9_]+|\{[a-zA-Z0-9_:.]*\})')
 
 
 @functools.lru_cache(maxsize=8192)
@@ -52,7 +52,7 @@ def _cached_smallcaps(text: str, convert_digits: bool = False) -> str:
 
 
 def to_smallcaps(text: str, convert_digits: bool = False) -> str:
-    """Converts user-facing text into consistent bold serif Unicode styling while preserving URLs, HTML tags, code spans, @mentions, and /commands."""
+    """Converts text into clean smallcap stylish font while preserving URLs, HTML tags, @mentions, and /commands."""
     if not text:
         return ""
     s = str(text)
@@ -69,11 +69,13 @@ def to_smallcaps(text: str, convert_digits: bool = False) -> str:
     return "".join(out)
 
 
-to_bold_serif = to_smallcaps
 sc = to_smallcaps
 to_small_caps = to_smallcaps
 to_smallcap = to_smallcaps
 stylish = to_smallcaps
+to_bold_serif = to_smallcaps
+
+
 
 
 def format_watermark() -> str:
@@ -145,45 +147,36 @@ def log_action(
     status: str = "ok",
     detail: str = "",
     extra: Optional[Dict[str, Any]] = None,
-    task_id: str = "",
 ) -> Dict[str, Any]:
-    clean_action = str(action or "unknown").strip().lower()
-    clean_status = str(status or "ok").strip().lower()
-    clean_detail = redact_secrets(str(detail or ""))[:500]
-    clean_extra: Dict[str, Any] = {}
+    safe_detail = redact_secrets(str(detail or ""))[:400]
+    safe_extra: Dict[str, Any] = {}
     if isinstance(extra, dict):
-        for k, v in extra.items():
-            clean_extra[str(k)] = redact_secrets(str(v))[:200] if isinstance(v, str) else v
+        for k, v in list(extra.items())[:12]:
+            safe_extra[str(k)] = redact_secrets(str(v))[:200]
     entry = {
         "ts": float(time.time()),
-        "action": clean_action,
-        "task_id": str(task_id or ""),
+        "action": str(action or "unknown").strip().lower(),
         "user_id": int(user_id or 0),
         "chat_id": int(chat_id or 0),
-        "status": clean_status,
-        "detail": clean_detail,
-        "extra": clean_extra,
+        "status": str(status or "ok").strip().lower(),
+        "detail": safe_detail,
+        "extra": safe_extra,
     }
     ACTION_LOGS.append(entry)
     if len(ACTION_LOGS) > 2000:
         del ACTION_LOGS[: len(ACTION_LOGS) - 2000]
     try:
-        parts = [f"op={clean_action}", f"status={clean_status}"]
-        if task_id:
-            parts.append(f"task_id={task_id}")
-        if user_id:
-            parts.append(f"user_id={int(user_id)}")
-        if chat_id:
-            parts.append(f"chat_id={int(chat_id)}")
-        if clean_detail:
-            parts.append(f"detail={clean_detail}")
-        msg_line = " | ".join(parts)
-        if clean_status in ("error", "failed", "fail"):
-            logger.error(msg_line)
-        elif clean_status in ("warn", "warning", "retry", "floodwait"):
-            logger.warning(msg_line)
+        lg = logging.getLogger("MMW_PRO")
+        task_part = f" task_id={safe_extra.get('task_id')}" if safe_extra.get("task_id") else ""
+        msg = f"op={entry['action']} status={entry['status']} uid={entry['user_id']} cid={entry['chat_id']}{task_part}"
+        if safe_detail:
+            msg += f" detail={safe_detail}"
+        if entry["status"] in ("error", "failed", "fatal"):
+            lg.error(msg)
+        elif entry["status"] in ("warn", "warning", "retry", "floodwait"):
+            lg.warning(msg)
         else:
-            logger.info(msg_line)
+            lg.info(msg)
     except Exception:
         pass
     return entry
@@ -205,7 +198,7 @@ def get_action_logs_summary(limit: int = 50) -> Dict[str, Any]:
 class MemoryLogHandler(logging.Handler):
     def emit(self, record):
         try:
-            msg = redact_secrets(self.format(record))
+            msg = self.format(record)
             MEMORY_LOGS.append(msg)
             if len(MEMORY_LOGS) > 4000:
                 del MEMORY_LOGS[: len(MEMORY_LOGS) - 4000]
@@ -223,38 +216,52 @@ class MemoryLogHandler(logging.Handler):
             pass
 
 
+
+
 def setup_logger(name: str = "MMW_PRO") -> logging.Logger:
     logging.disable(logging.NOTSET)
-    level_name = str(os.environ.get("LOG_LEVEL", "INFO")).strip().upper()
-    level = getattr(logging, level_name, logging.INFO)
-
+    from logging.handlers import RotatingFileHandler
+    log_level_name = str(os.environ.get("LOG_LEVEL", "INFO")).strip().upper()
+    level = getattr(logging, log_level_name, logging.INFO)
     fmt = logging.Formatter(
-        fmt="%(asctime)s | %(levelname)-7s | %(name)s | %(funcName)s:%(lineno)d | %(message)s",
-        datefmt="%Y-%m-%dT%H:%M:%S",
+        fmt="%(asctime)s | %(levelname)-7s | %(name)s | %(message)s",
+        datefmt="%Y-%m-%d %H:%M:%S",
     )
-    secret_filter = RedactSecretsFilter()
+    redact_filter = RedactSecretsFilter()
 
     lg = logging.getLogger(name)
     lg.setLevel(level)
+    lg.handlers.clear()
     lg.propagate = False
-    if not any(getattr(h, "_mmw_managed", False) for h in lg.handlers):
-        lg.handlers.clear()
-        stream_h = logging.StreamHandler()
-        stream_h.setLevel(level)
-        stream_h.setFormatter(fmt)
-        stream_h.addFilter(secret_filter)
-        setattr(stream_h, "_mmw_managed", True)
 
-        mem_h = MemoryLogHandler()
-        mem_h.setLevel(level)
-        mem_h.setFormatter(fmt)
-        mem_h.addFilter(secret_filter)
-        setattr(mem_h, "_mmw_managed", True)
+    stream_h = logging.StreamHandler()
+    stream_h.setLevel(level)
+    stream_h.setFormatter(fmt)
+    stream_h.addFilter(redact_filter)
+    lg.addHandler(stream_h)
 
-        lg.addHandler(stream_h)
-        lg.addHandler(mem_h)
+    mem_h = MemoryLogHandler()
+    mem_h.setLevel(level)
+    mem_h.setFormatter(fmt)
+    mem_h.addFilter(redact_filter)
+    lg.addHandler(mem_h)
 
-    for noisy in ("pyrogram.session", "pyrogram.connection", "httpx", "httpcore"):
+    try:
+        file_h = RotatingFileHandler(
+            LOG_FILE_PATH,
+            maxBytes=2 * 1024 * 1024,
+            backupCount=1,
+            encoding="utf-8",
+            delay=True,
+        )
+        file_h.setLevel(level)
+        file_h.setFormatter(fmt)
+        file_h.addFilter(redact_filter)
+        lg.addHandler(file_h)
+    except Exception:
+        pass
+
+    for noisy in ("pyrogram", "pyrogram.session", "pyrogram.connection", "httpx", "httpcore", "urllib3", "uvicorn.access"):
         logging.getLogger(noisy).setLevel(logging.WARNING)
     return lg
 
@@ -863,25 +870,6 @@ class FastMemoryCache:
 cache = FastMemoryCache()
 
 
-def sanitize_send_document_kwargs(kwargs: Dict[str, Any]) -> Dict[str, Any]:
-    """Ensure Pyrogram send_document never receives mutually exclusive force_document and disable_content_type_detection."""
-    cleaned = dict(kwargs)
-    if cleaned.get("force_document") is True:
-        cleaned.pop("disable_content_type_detection", None)
-    elif "disable_content_type_detection" in cleaned and cleaned["disable_content_type_detection"] is not None:
-        cleaned.pop("force_document", None)
-    return cleaned
-
-
-async def safe_send_document(client: Any, chat_id: Any, document: Any, **kwargs: Any) -> Any:
-    """Safely upload a document via Pyrogram without mutually exclusive parameter conflicts."""
-    call_kwargs = sanitize_send_document_kwargs(kwargs)
-    call_kwargs.pop("force_document", None)
-    call_kwargs["chat_id"] = chat_id
-    call_kwargs["document"] = document
-    return await execute_with_floodwait(client.send_document, **call_kwargs)
-
-
 async def execute_with_floodwait(
     coro_func,
     *args,
@@ -893,18 +881,15 @@ async def execute_with_floodwait(
     Centralized FloodWait & RPC retry wrapper for critical Telegram operations
     (uploads, downloads, copies, forwards, and moderation actions).
     Respects exact FloodWait duration returned by Telegram, sleeps asynchronously,
-    applies bounded exponential backoff on retryable errors, and guards against
-    Pyrogram send_document mutually exclusive parameter conflicts.
+    and prevents infinite retry loops.
     """
     last_exc = None
     chat_id = int(kwargs.get("chat_id", 0) or 0)
     fn_label = getattr(coro_func, "__name__", str(coro_func))
-    call_kwargs = sanitize_send_document_kwargs(kwargs) if "send_document" in fn_label else dict(kwargs)
-
     for attempt in range(max(1, int(max_retries))):
         try:
             await rate_limit_manager.wait_for_write_slot(rpc_name=fn_label, chat_id=chat_id)
-            res = await coro_func(*args, **call_kwargs)
+            res = await coro_func(*args, **kwargs)
             rate_limit_manager.record_rpc_success()
             if not any(k in fn_label.lower() for k in ("download", "stream", "send_video", "send_document", "send_audio", "get_file")):
                 await asyncio.sleep(0.05)
@@ -914,12 +899,11 @@ async def execute_with_floodwait(
             await _set_write_cooldown(time.time() + min(wait_s, 60))
             if wait_s > max_wait_seconds or attempt >= max_retries - 1:
                 logger.warning(
-                    "op=floodwait_exceeded | fn=%s | chat_id=%s | wait=%ss | attempt=%s/%s",
-                    fn_label,
-                    chat_id,
+                    " 𝐟𝐥𝐨𝐨𝐝𝐰𝐚𝐢𝐭 (%ss) 𝐞x𝐜𝐞𝐞𝐝𝐞𝐝 𝐦𝐚x_𝐰𝐚𝐢𝐭/𝐫𝐞𝐭𝐫𝐢𝐞s (𝐚𝐭𝐭𝐞𝐦𝐩𝐭 %s/%s) 𝐟𝐨𝐫 %s",
                     wait_s,
                     attempt + 1,
                     max_retries,
+                    fn_label,
                 )
                 raise
             await pro_floodwait_sleep(wait_s, f"{fn_label}#{attempt+1}/{max_retries}", chat_id=chat_id)
@@ -929,40 +913,51 @@ async def execute_with_floodwait(
             return None
         except asyncio.CancelledError:
             raise
-        except ValueError as ve:
-            if "mutually exclusive" in str(ve).lower() and (
-                "force_document" in call_kwargs or "disable_content_type_detection" in call_kwargs
-            ):
-                call_kwargs.pop("force_document", None)
-                call_kwargs.pop("disable_content_type_detection", None)
-                logger.warning(
-                    "op=upload_param_sanitized | fn=%s | chat_id=%s | detail=removed mutually exclusive document params",
-                    fn_label,
-                    chat_id,
-                )
-                last_exc = ve
-                continue
-            raise
         except Exception as exc:
             last_exc = exc
             err_name = type(exc).__name__.lower()
             if any(k in err_name for k in ("timeout", "connection", "network", "brokenpipe", "oserror", "internal", "serviceunavailable", "badgateway", "slowmode")) and attempt < max_retries - 1:
-                backoff = min(8.0, 0.5 * (2 ** attempt))
-                logger.warning(
-                    "op=rpc_retry | fn=%s | chat_id=%s | err=%s | backoff=%.2fs | attempt=%s/%s",
-                    fn_label,
-                    chat_id,
-                    type(exc).__name__,
-                    backoff,
-                    attempt + 1,
-                    max_retries,
-                )
-                await asyncio.sleep(backoff)
+                await asyncio.sleep(min(4.0, 0.35 * (attempt + 1)))
                 continue
             raise
     if last_exc:
         raise last_exc
     return None
+
+
+def sanitize_send_document_kwargs(kwargs: Dict[str, Any]) -> Dict[str, Any]:
+    """Ensure Pyrogram mutually exclusive send_document flags are never passed together."""
+    clean = dict(kwargs or {})
+    force_doc = clean.get("force_document", None)
+    if force_doc:
+        clean.pop("disable_content_type_detection", None)
+    elif "disable_content_type_detection" in clean:
+        clean.pop("force_document", None)
+    elif "force_document" in clean and force_doc is None:
+        clean.pop("force_document", None)
+    return clean
+
+
+async def safe_send_document(client: Any, *args: Any, **kwargs: Any) -> Any:
+    """Upload a document safely via Pyrogram without mutually exclusive parameter conflicts."""
+    clean_kwargs = sanitize_send_document_kwargs(kwargs)
+    chat_id = int(clean_kwargs.get("chat_id", 0) or 0)
+    try:
+        return await execute_with_floodwait(client.send_document, *args, **clean_kwargs)
+    except ValueError as ve:
+        err_msg = str(ve).lower()
+        if "mutually exclusive" in err_msg or ("force_document" in err_msg and "disable_content_type_detection" in err_msg):
+            fallback_kwargs = dict(clean_kwargs)
+            fallback_kwargs.pop("disable_content_type_detection", None)
+            fallback_kwargs.pop("force_document", None)
+            log_action(
+                "safe_send_document_fallback",
+                chat_id=chat_id,
+                status="warn",
+                detail="Retried send_document after resolving mutually exclusive force_document/disable_content_type_detection flags",
+            )
+            return await execute_with_floodwait(client.send_document, *args, **fallback_kwargs)
+        raise
 
 
 async def safe_edit_text(message: Any, text: Any = "", **kwargs: Any) -> Any:
@@ -1085,7 +1080,7 @@ async def safe_edit_text(message: Any, text: Any = "", **kwargs: Any) -> Any:
             except asyncio.CancelledError:
                 raise
             except Exception as error:
-                logger.debug(f" ᴏᴘᴛɪᴏɴᴀʟ ᴛᴇʟᴇɢʀᴀᴍ sᴛᴀᴛᴜs ᴇᴅɪᴛ sᴋɪᴘᴘᴇᴅ: {error}")
+                logger.debug(f" 𝐨𝐩𝐭𝐢𝐨𝐧𝐚𝐥 𝐭𝐞𝐥𝐞𝐠𝐫𝐚𝐦 s𝐭𝐚𝐭𝐮s 𝐞𝐝𝐢𝐭 s𝐤𝐢𝐩𝐩𝐞𝐝: {error}")
                 return message
         return message
 
@@ -1124,7 +1119,7 @@ async def safe_reply_text(target: Any, text: Any = "", **kwargs: Any) -> Any:
         except asyncio.CancelledError:
             raise
         except Exception as error:
-            logger.debug(f" ᴛᴇʟᴇɢʀᴀᴍ ʀᴇᴘʟʏ ғᴀʟʟʙᴀᴄᴋ: {error}")
+            logger.debug(f" 𝐭𝐞𝐥𝐞𝐠𝐫𝐚𝐦 𝐫𝐞𝐩𝐥𝐲 𝐟𝐚𝐥𝐥𝐛𝐚𝐜𝐤: {error}")
             break
     client = getattr(target, "_client", None)
     chat = getattr(target, "chat", None)
@@ -1158,7 +1153,7 @@ async def safe_send_message(client: Any, **kwargs: Any) -> Any:
         except asyncio.CancelledError:
             raise
         except Exception as error:
-            logger.debug(f" ᴛᴇʟᴇɢʀᴀᴍ ᴍᴇssᴀɢᴇ sᴇɴᴅ sᴋɪᴘᴘᴇᴅ: {error}")
+            logger.debug(f" 𝐭𝐞𝐥𝐞𝐠𝐫𝐚𝐦 𝐦𝐞ss𝐚𝐠𝐞 s𝐞𝐧𝐝 s𝐤𝐢𝐩𝐩𝐞𝐝: {error}")
             return None
     return None
 
@@ -1179,12 +1174,12 @@ async def safe_forward_message(message: Any, chat_id: Any) -> Any:
             if wait_for <= 60 and attempt < 2:
                 await pro_floodwait_sleep(wait_for, "safe_forward_message", chat_id=target_cid)
                 continue
-            logger.warning(f" ᴛᴇʟᴇɢʀᴀᴍ ғᴏʀᴡᴀʀᴅ ᴄᴏᴏʟᴅᴏᴡᴡɴ ᴀᴄᴛɪᴠᴇ ғᴏʀ {wait_for}s; ɪɴᴅᴇxɪɴɢ ᴏʀɪɢɪɴᴀʟ ᴍsɢ")
+            logger.warning(f" 𝐭𝐞𝐥𝐞𝐠𝐫𝐚𝐦 𝐟𝐨𝐫𝐰𝐚𝐫𝐝 𝐜𝐨𝐨𝐥𝐝𝐨𝐰𝐰𝐧 𝐚𝐜𝐭𝐢𝐯𝐞 𝐟𝐨𝐫 {wait_for}s; 𝐢𝐧𝐝𝐞x𝐢𝐧𝐠 𝐨𝐫𝐢𝐠𝐢𝐧𝐚𝐥 𝐦s𝐠")
             return message
         except asyncio.CancelledError:
             raise
         except Exception as error:
-            logger.debug(f" ᴏᴘᴛɪᴏɴᴀʟ ᴛᴇʟᴇɢʀᴀᴍ ғᴏʀᴡᴀʀᴅ sᴋɪᴘᴘᴇᴅ: {error}")
+            logger.debug(f" 𝐨𝐩𝐭𝐢𝐨𝐧𝐚𝐥 𝐭𝐞𝐥𝐞𝐠𝐫𝐚𝐦 𝐟𝐨𝐫𝐰𝐚𝐫𝐝 s𝐤𝐢𝐩𝐩𝐞𝐝: {error}")
             return message
     return message
 
@@ -1204,12 +1199,12 @@ async def safe_delete_messages(client: Any, chat_id: Any, message_ids: Any) -> b
             if wait_for <= 60 and attempt < 2:
                 await pro_floodwait_sleep(wait_for, "safe_delete_messages", chat_id=target_cid)
                 continue
-            logger.warning(f" ᴛᴇʟᴇɢʀᴀᴍ ᴅᴇʟᴇᴛᴇ ᴄᴏᴏʟᴅᴏᴡɴ ᴀᴄᴛɪᴠᴇ ғᴏʀ {wait_for}s; ᴅᴇғᴇʀʀɪɴɢ ᴀᴜᴛᴏ-ᴅᴇʟᴇᴛᴇ ʙᴀᴛᴄʜ")
+            logger.warning(f" 𝐭𝐞𝐥𝐞𝐠𝐫𝐚𝐦 𝐝𝐞𝐥𝐞𝐭𝐞 𝐜𝐨𝐨𝐥𝐝𝐨𝐰𝐧 𝐚𝐜𝐭𝐢𝐯𝐞 𝐟𝐨𝐫 {wait_for}s; 𝐝𝐞𝐟𝐞𝐫𝐫𝐢𝐧𝐠 𝐚𝐮𝐭𝐨-𝐝𝐞𝐥𝐞𝐭𝐞 𝐛𝐚𝐭𝐜𝐡")
             return False
         except asyncio.CancelledError:
             raise
         except Exception as error:
-            logger.debug(f" ᴏᴘᴛɪᴏɴᴀʟ ᴛᴇʟᴇɢʀᴀᴍ ᴅᴇʟᴇᴛᴇ sᴋɪᴘᴘᴇᴅ: {error}")
+            logger.debug(f" 𝐨𝐩𝐭𝐢𝐨𝐧𝐚𝐥 𝐭𝐞𝐥𝐞𝐠𝐫𝐚𝐦 𝐝𝐞𝐥𝐞𝐭𝐞 s𝐤𝐢𝐩𝐩𝐞𝐝: {error}")
             return False
     return False
 
@@ -1516,7 +1511,7 @@ async def progress_for_pyrogram(
         eta_disp = time_formatter(seconds=eta_sec) if (eta_sec > 0 or is_done) else "Calculating..."
         eta_line = f"⏳ **{to_smallcaps('eta')}** : `{eta_disp}`\n"
     else:
-        progress = "[▰▰▰▰▰▱▱▱▱▱] `sᴛʀᴇᴀᴍɪɴɢ`\n"
+        progress = f"[▰▰▰▰▰▱▱▱▱▱] `{to_smallcaps('streaming')}`\n"
         done_line = f" **{to_smallcaps('transferred')}** : `{humanbytes(current)}`\n"
         eta_line = ""
 
@@ -1774,17 +1769,3 @@ def bounded_media_job(func):
     return wrapped
 
 
-
-
-_TASK_SEMAPHORES: Dict[int, asyncio.Semaphore] = {}
-
-
-def get_task_concurrency_semaphore() -> asyncio.Semaphore:
-    """Return a bounded asyncio.Semaphore tied to the active event loop for concurrent media tasks."""
-    loop = asyncio.get_running_loop()
-    lid = id(loop)
-    sem = _TASK_SEMAPHORES.get(lid)
-    if sem is None:
-        sem = asyncio.Semaphore(max(1, int(getattr(Config, "MAX_CONCURRENT_TASKS", 4) or 4)))
-        _TASK_SEMAPHORES[lid] = sem
-    return sem

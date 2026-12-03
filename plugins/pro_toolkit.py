@@ -1,0 +1,811 @@
+import asyncio
+import datetime
+import html as _html
+import os
+import platform
+import secrets
+import shutil
+import sys
+import time
+from typing import Any, Dict, List, Optional, Tuple
+
+from pyrogram import Client, filters
+from pyrogram.enums import ChatMemberStatus, ChatMembersFilter, ChatType
+from pyrogram.types import (
+    CallbackQuery,
+    ChatPermissions,
+    InlineKeyboardButton,
+    InlineKeyboardMarkup,
+    Message,
+)
+
+from config import Config
+from info import COMMAND_PREFIXES
+from plugins.core_db import file_repo, mongo, task_repo, user_repo
+from plugins.core_services import telegram_media_metadata
+from plugins.core_utils import (
+    FLOODWAIT_STATS,
+    cache,
+    execute_with_floodwait,
+    format_watermark,
+    humanbytes,
+    log_action,
+    logger,
+    safe_edit_text,
+    task_manager,
+    time_formatter,
+    to_smallcaps,
+)
+from plugins.media_types import extract_message_media
+
+try:
+    import psutil
+except Exception:
+    psutil = None
+
+_BOOT_MONO = time.monotonic()
+
+
+def _is_bot_admin(user_id: int) -> bool:
+    return bool(user_id and (int(user_id) in Config.ADMINS or int(user_id) == int(Config.OWNER_ID)))
+
+
+async def _is_chat_admin_or_owner(client: Client, chat_id: int, user_id: int) -> Tuple[bool, str]:
+    if _is_bot_admin(user_id):
+        return True, "bot_admin"
+    try:
+        member = await execute_with_floodwait(client.get_chat_member, chat_id=chat_id, user_id=user_id)
+        status = getattr(member, "status", None)
+        if status == ChatMemberStatus.OWNER:
+            return True, "owner"
+        if status == ChatMemberStatus.ADMINISTRATOR:
+            return True, "administrator"
+    except Exception:
+        pass
+    return False, "member"
+
+
+def _fmt_bool(val: Any) -> str:
+    return "✅" if bool(val) else "❌"
+
+
+def _build_external_player_buttons(fid: str, file_name: str = "media") -> List[List[InlineKeyboardButton]]:
+    base = Config.BASE_URL.rstrip("/")
+    watch_url = f"{base}/watch/{fid}"
+    dl_url = f"{base}/download/{fid}"
+    stream_url = f"{base}/stream/{fid}"
+    mx_url = f"intent:{stream_url}#Intent;package=com.mxtech.videoplayer.ad;S.title={file_name[:40]};end"
+    vlc_url = f"vlc://{stream_url}"
+    return [
+        [
+            InlineKeyboardButton(f"▶ {to_smallcaps('Watch Online')}", url=watch_url),
+            InlineKeyboardButton(f"⬇ {to_smallcaps('Direct Download')}", url=dl_url),
+        ],
+        [
+            InlineKeyboardButton(f"🎬 {to_smallcaps('Download Page')}", url=f"{base}/dl/{fid}"),
+            InlineKeyboardButton(f"⚡ {to_smallcaps('Stream URL')}", url=stream_url),
+        ],
+    ]
+
+
+@Client.on_message(filters.command(["minfo"], prefixes=COMMAND_PREFIXES) & filters.incoming)
+async def media_quick_info_cmd(client: Client, message: Message):
+    uid = message.from_user.id if message.from_user else 0
+    target = message.reply_to_message if message.reply_to_message else message
+    media, mtype = extract_message_media(target)
+    if not media:
+        await message.reply_text(
+            f"ℹ️ **{to_smallcaps('Reply to any video, audio, photo, or document with /minfo to inspect its metadata.')}**"
+            f"{format_watermark()}"
+        )
+        return
+
+    meta = telegram_media_metadata(media, target) or {}
+    fname = getattr(media, "file_name", None) or f"{mtype}_{target.id}"
+    fsize = int(getattr(media, "file_size", 0) or 0)
+    mime = getattr(media, "mime_type", None) or mtype
+    dur = int(getattr(media, "duration", 0) or meta.get("duration", 0) or 0)
+    width = int(getattr(media, "width", 0) or meta.get("width", 0) or 0)
+    height = int(getattr(media, "height", 0) or meta.get("height", 0) or 0)
+
+    lines = [
+        f"🔎 **{to_smallcaps('Media Inspector')}**\n",
+        f"• **{to_smallcaps('File Name')}** : `{fname}`",
+        f"• **{to_smallcaps('Media Type')}** : `{mtype}`",
+        f"• **{to_smallcaps('MIME Type')}** : `{mime}`",
+        f"• **{to_smallcaps('File Size')}** : `{humanbytes(fsize)}`",
+    ]
+    if width and height:
+        lines.append(f"• **{to_smallcaps('Resolution')}** : `{width}x{height}`")
+    if dur > 0:
+        lines.append(f"• **{to_smallcaps('Duration')}** : `{time_formatter(seconds=dur)}`")
+        if fsize > 0:
+            kbps = int((fsize * 8) / max(1, dur) / 1000)
+            lines.append(f"• **{to_smallcaps('Est. Bitrate')}** : `{kbps} kbps`")
+    lines.append(f"• **{to_smallcaps('Message ID')}** : `{target.id}`")
+
+    kb = InlineKeyboardMarkup([
+        [
+            InlineKeyboardButton(f"▶ {to_smallcaps('Stream Link')}", callback_data=f"stream_{target.id}"),
+            InlineKeyboardButton(f"✏ {to_smallcaps('Rename')}", callback_data=f"rename_{target.id}"),
+        ],
+        [
+            InlineKeyboardButton(f"🗜 {to_smallcaps('Compress')}", callback_data=f"compress_{target.id}"),
+            InlineKeyboardButton(f"🔗 {to_smallcaps('Quick Link')}", callback_data=f"ptk|qlink|{target.id}"),
+        ],
+    ])
+    log_action("minfo", user_id=uid, chat_id=message.chat.id, status="ok", detail=f"msg={target.id} type={mtype}")
+    await message.reply_text("\n".join(lines) + format_watermark(), reply_markup=kb)
+
+
+@Client.on_message(filters.command(["quicklink", "qlink"], prefixes=COMMAND_PREFIXES) & filters.incoming)
+async def quicklink_cmd(client: Client, message: Message):
+    uid = message.from_user.id if message.from_user else message.chat.id
+    target = message.reply_to_message if message.reply_to_message else message
+    media, mtype = extract_message_media(target)
+    if not media:
+        await message.reply_text(
+            f"🔗 **{to_smallcaps('Reply to any media or file with /quicklink to generate instant watch & download links.')}**"
+            f"{format_watermark()}"
+        )
+        return
+    fid = secrets.token_urlsafe(10)
+    fname = getattr(media, "file_name", None) or f"{mtype}_{target.id}"
+    fsize = int(getattr(media, "file_size", 0) or 0)
+    mime = getattr(media, "mime_type", None) or "application/octet-stream"
+    await file_repo.save_file(
+        file_id=fid,
+        chat_id=target.chat.id,
+        message_id=target.id,
+        file_name=fname,
+        file_size=fsize,
+        mime_type=mime,
+        user_id=uid,
+        metadata=telegram_media_metadata(media, target),
+        tg_file_id=getattr(media, "file_id", None),
+    )
+    base = Config.BASE_URL.rstrip("/")
+    text = (
+        f"⚡ **{to_smallcaps('Instant Stream & Download Links')}**\n\n"
+        f"• **{to_smallcaps('File')}** : `{fname}`\n"
+        f"• **{to_smallcaps('Size')}** : `{humanbytes(fsize)}`\n"
+        f"• **{to_smallcaps('Watch')}** : `{base}/watch/{fid}`\n"
+        f"• **{to_smallcaps('Download')}** : `{base}/download/{fid}`"
+        f"{format_watermark()}"
+    )
+    log_action("quicklink", user_id=uid, chat_id=message.chat.id, status="ok", detail=f"fid={fid}")
+    await message.reply_text(text, reply_markup=InlineKeyboardMarkup(_build_external_player_buttons(fid, fname)))
+
+
+async def _render_user_queue(uid: int) -> Tuple[str, InlineKeyboardMarkup]:
+    tasks: List[Dict[str, Any]] = []
+    try:
+        if hasattr(task_repo, "get_user_tasks"):
+            tasks = await task_repo.get_user_tasks(uid, limit=10)
+        elif hasattr(task_repo, "list_tasks"):
+            all_t = await task_repo.list_tasks(limit=50)
+            tasks = [t for t in all_t if int(t.get("user_id", 0) or 0) == int(uid)][:10]
+    except Exception:
+        tasks = []
+
+    active = [t for t in tasks if str(t.get("status", "")).lower() in ("queued", "running", "retrying", "interrupted")]
+    done = [t for t in tasks if str(t.get("status", "")).lower() == "completed"]
+    failed = [t for t in tasks if str(t.get("status", "")).lower() == "failed"]
+
+    lines = [
+        f"📋 **{to_smallcaps('Your Task Queue')}**\n",
+        f"• **{to_smallcaps('Active / Queued')}** : `{len(active)}`",
+        f"• **{to_smallcaps('Completed')}** : `{len(done)}`",
+        f"• **{to_smallcaps('Failed')}** : `{len(failed)}`",
+        f"• **{to_smallcaps('Engine Active Jobs')}** : `{task_manager.active_count}`\n",
+    ]
+    if not tasks:
+        lines.append(f"ℹ️ {to_smallcaps('No recent tasks found. Send a media file to compress, rename, or stream.')}")
+    else:
+        for t in tasks[:6]:
+            tid = str(t.get("task_id", "n/a"))[:12]
+            st = str(t.get("status", "unknown"))
+            stage = str(t.get("stage", "queued"))
+            pct = float(t.get("progress_pct", 0.0) or 0.0)
+            lines.append(f"• `{tid}` — `{st}` ({stage}, `{pct:.0f}%`)")
+
+    kb = InlineKeyboardMarkup([
+        [
+            InlineKeyboardButton(f"🔄 {to_smallcaps('Refresh Queue')}", callback_data=f"ptk|myq|{uid}"),
+            InlineKeyboardButton(f"⚙ {to_smallcaps('Settings')}", callback_data="nav_settings"),
+        ],
+    ])
+    return "\n".join(lines) + format_watermark(), kb
+
+
+@Client.on_message(filters.command(["myqueue"], prefixes=COMMAND_PREFIXES) & filters.incoming)
+async def myqueue_cmd(client: Client, message: Message):
+    if not message.from_user:
+        return
+    uid = message.from_user.id
+    text, kb = await _render_user_queue(uid)
+    log_action("myqueue", user_id=uid, chat_id=message.chat.id, status="ok")
+    await message.reply_text(text, reply_markup=kb)
+
+
+async def _render_syshealth() -> Tuple[str, InlineKeyboardMarkup]:
+    uptime_s = int(time.monotonic() - _BOOT_MONO)
+    disk = shutil.disk_usage(Config.DOWNLOAD_DIR if os.path.exists(Config.DOWNLOAD_DIR) else ".")
+    disk_free = humanbytes(disk.free)
+    disk_total = humanbytes(disk.total)
+
+    cpu_str = "N/A"
+    ram_str = "N/A"
+    if psutil is not None:
+        try:
+            cpu_str = f"{psutil.cpu_percent(interval=None):.1f}%"
+            vm = psutil.virtual_memory()
+            ram_str = f"{humanbytes(vm.used)} / {humanbytes(vm.total)} ({vm.percent:.0f}%)"
+        except Exception:
+            pass
+
+    c_stats = await cache.get_stats()
+    db_mode = "MongoDB" if getattr(mongo, "db", None) is not None else "In-Memory Fallback"
+
+    chunk_info = "N/A"
+    try:
+        from plugins.core_web import STREAM_CHUNK_CACHE
+        c_bytes = getattr(STREAM_CHUNK_CACHE, "_total_bytes", 0)
+        c_items = len(getattr(STREAM_CHUNK_CACHE, "_store", {}))
+        chunk_info = f"{c_items} items ({humanbytes(c_bytes)})"
+    except Exception:
+        pass
+
+    text = (
+        f"🩺 **{to_smallcaps('System & Bot Health Dashboard')}**\n\n"
+        f"• **{to_smallcaps('Python')}** : `{platform.python_version()}`\n"
+        f"• **{to_smallcaps('Uptime')}** : `{time_formatter(seconds=uptime_s)}`\n"
+        f"• **{to_smallcaps('CPU / RAM')}** : `{cpu_str}` | `{ram_str}`\n"
+        f"• **{to_smallcaps('Disk Free')}** : `{disk_free} / {disk_total}`\n"
+        f"• **{to_smallcaps('Database')}** : `{db_mode}`\n"
+        f"• **{to_smallcaps('Memory Cache')}** : `{c_stats.get('cached_keys', 0)}` keys (`{c_stats.get('hit_ratio_percent', 100)}%` hit)\n"
+        f"• **{to_smallcaps('Stream Cache')}** : `{chunk_info}`\n"
+        f"• **{to_smallcaps('Active Tasks')}** : `{task_manager.active_count}` / `{Config.MAX_CONCURRENT_TASKS}`\n"
+        f"• **{to_smallcaps('FloodWait Events')}** : `{FLOODWAIT_STATS.get('total_events', 0)}` (`{FLOODWAIT_STATS.get('total_slept_seconds', 0)}s`)"
+        f"{format_watermark()}"
+    )
+    kb = InlineKeyboardMarkup([
+        [
+            InlineKeyboardButton(f"🔄 {to_smallcaps('Refresh')}", callback_data="ptk|syshealth|refresh"),
+            InlineKeyboardButton(f"🧹 {to_smallcaps('Clear Cache')}", callback_data="ptk|syshealth|clearcache"),
+        ],
+        [
+            InlineKeyboardButton(f"💾 {to_smallcaps('Checkpoint Tasks')}", callback_data="ptk|syshealth|checkpoint"),
+            InlineKeyboardButton(f"📋 {to_smallcaps('All Tasks')}", callback_data="ptk|taskq|refresh"),
+        ],
+    ])
+    return text, kb
+
+
+@Client.on_message(filters.command(["syshealth", "bothealth"], prefixes=COMMAND_PREFIXES) & filters.incoming)
+async def syshealth_cmd(client: Client, message: Message):
+    uid = message.from_user.id if message.from_user else 0
+    if not _is_bot_admin(uid):
+        await message.reply_text(f"🔒 **{to_smallcaps('Admin access required.')}**")
+        return
+    text, kb = await _render_syshealth()
+    log_action("syshealth", user_id=uid, chat_id=message.chat.id, status="ok")
+    await message.reply_text(text, reply_markup=kb)
+
+
+async def _render_global_taskqueue() -> Tuple[str, InlineKeyboardMarkup]:
+    tasks: List[Dict[str, Any]] = []
+    try:
+        if hasattr(task_repo, "list_tasks"):
+            tasks = await task_repo.list_tasks(limit=25)
+    except Exception:
+        tasks = []
+    counts = {"queued": 0, "running": 0, "completed": 0, "failed": 0, "other": 0}
+    for t in tasks:
+        st = str(t.get("status", "other")).lower()
+        if st in counts:
+            counts[st] += 1
+        else:
+            counts["other"] += 1
+
+    lines = [
+        f"🗂 **{to_smallcaps('Admin Global Task Queue')}**\n",
+        f"• **{to_smallcaps('Running')}** : `{counts['running']}` | **{to_smallcaps('Queued')}** : `{counts['queued']}`",
+        f"• **{to_smallcaps('Completed')}** : `{counts['completed']}` | **{to_smallcaps('Failed')}** : `{counts['failed']}`\n",
+    ]
+    for t in tasks[:8]:
+        tid = str(t.get("task_id", "n/a"))[:12]
+        u = t.get("user_id", 0)
+        st = t.get("status", "unknown")
+        stg = t.get("stage", "queued")
+        pct = float(t.get("progress_pct", 0.0) or 0.0)
+        lines.append(f"• `{tid}` | U:`{u}` | `{st}/{stg}` (`{pct:.0f}%`)")
+    if not tasks:
+        lines.append(f"ℹ️ {to_smallcaps('No tasks currently recorded in the task journal.')}")
+
+    kb = InlineKeyboardMarkup([
+        [
+            InlineKeyboardButton(f"🔄 {to_smallcaps('Refresh')}", callback_data="ptk|taskq|refresh"),
+            InlineKeyboardButton(f"💾 {to_smallcaps('Checkpoint All')}", callback_data="ptk|syshealth|checkpoint"),
+        ],
+        [
+            InlineKeyboardButton(f"🩺 {to_smallcaps('System Health')}", callback_data="ptk|syshealth|refresh"),
+        ],
+    ])
+    return "\n".join(lines) + format_watermark(), kb
+
+
+@Client.on_message(filters.command(["taskqueue", "alltasks"], prefixes=COMMAND_PREFIXES) & filters.incoming)
+async def admin_taskqueue_cmd(client: Client, message: Message):
+    uid = message.from_user.id if message.from_user else 0
+    if not _is_bot_admin(uid):
+        await message.reply_text(f"🔒 **{to_smallcaps('Admin access required.')}**")
+        return
+    text, kb = await _render_global_taskqueue()
+    log_action("taskqueue", user_id=uid, chat_id=message.chat.id, status="ok")
+    await message.reply_text(text, reply_markup=kb)
+
+
+@Client.on_message(filters.command(["userlookup", "ulookup"], prefixes=COMMAND_PREFIXES) & filters.incoming)
+async def userlookup_cmd(client: Client, message: Message):
+    uid = message.from_user.id if message.from_user else 0
+    if not _is_bot_admin(uid):
+        await message.reply_text(f"🔒 **{to_smallcaps('Admin access required.')}**")
+        return
+
+    target_uid = 0
+    if message.reply_to_message and message.reply_to_message.from_user:
+        target_uid = message.reply_to_message.from_user.id
+    elif len(message.command) > 1:
+        raw = message.command[1].strip()
+        if raw.lstrip("-").isdigit():
+            target_uid = int(raw)
+        else:
+            try:
+                uobj = await execute_with_floodwait(client.get_users, raw)
+                target_uid = int(getattr(uobj, "id", 0) or 0)
+            except Exception:
+                target_uid = 0
+
+    if not target_uid:
+        await message.reply_text(f"ℹ️ **{to_smallcaps('Usage: /userlookup <user_id or @username> (or reply to a user).')}**")
+        return
+
+    udoc = await user_repo.get_user(target_uid) if hasattr(user_repo, "get_user") else None
+    if not udoc:
+        await message.reply_text(f"⚠️ **{to_smallcaps('User record not found in database for ID')}** `{target_uid}`.")
+        return
+
+    name = udoc.get("first_name") or udoc.get("name") or "Unknown"
+    uname = udoc.get("username") or "None"
+    banned = bool(udoc.get("is_banned", False) or udoc.get("banned", False))
+    autostream = bool(udoc.get("auto_stream", False))
+
+    text = (
+        f"👤 **{to_smallcaps('Admin User Lookup')}**\n\n"
+        f"• **{to_smallcaps('User ID')}** : `{target_uid}`\n"
+        f"• **{to_smallcaps('Name')}** : `{name}`\n"
+        f"• **{to_smallcaps('Username')}** : `@{uname}`\n"
+        f"• **{to_smallcaps('Banned')}** : {_fmt_bool(banned)}\n"
+        f"• **{to_smallcaps('Auto-Stream')}** : {_fmt_bool(autostream)}"
+        f"{format_watermark()}"
+    )
+    kb = InlineKeyboardMarkup([
+        [
+            InlineKeyboardButton(f"🛠 {to_smallcaps('Open User Panel')}", callback_data=f"upannel#{uid}#{target_uid}#home"),
+            InlineKeyboardButton(
+                f"🔓 {to_smallcaps('Unban')}" if banned else f"🚫 {to_smallcaps('Ban')}",
+                callback_data=f"ptk|toggleban|{target_uid}",
+            ),
+        ],
+    ])
+    log_action("userlookup", user_id=uid, chat_id=message.chat.id, status="ok", detail=f"target={target_uid}")
+    await message.reply_text(text, reply_markup=kb)
+
+
+async def _render_chataudit(client: Client, chat_id: int) -> Tuple[str, InlineKeyboardMarkup]:
+    chat = await execute_with_floodwait(client.get_chat, chat_id)
+    me = await execute_with_floodwait(client.get_chat_member, chat_id, "me")
+    priv = getattr(me, "privileges", None)
+    status = getattr(me, "status", None)
+    is_admin = status in (ChatMemberStatus.ADMINISTRATOR, ChatMemberStatus.OWNER)
+
+    checks = [
+        ("Delete Messages", getattr(priv, "can_delete_messages", False)),
+        ("Pin Messages", getattr(priv, "can_pin_messages", False)),
+        ("Invite Users", getattr(priv, "can_invite_users", False)),
+        ("Restrict Members", getattr(priv, "can_restrict_members", False)),
+        ("Promote Members", getattr(priv, "can_promote_members", False)),
+        ("Manage Chat", getattr(priv, "can_manage_chat", False)),
+        ("Post Messages", getattr(priv, "can_post_messages", False)),
+        ("Edit Messages", getattr(priv, "can_edit_messages", False)),
+    ]
+    missing = [label for label, ok in checks if not ok]
+    lines = [
+        f"🛡 **{to_smallcaps('Chat & Bot Permission Audit')}**\n",
+        f"• **{to_smallcaps('Chat')}** : `{getattr(chat, 'title', None) or chat_id}`",
+        f"• **{to_smallcaps('Chat ID')}** : `{chat_id}`",
+        f"• **{to_smallcaps('Type')}** : `{getattr(chat.type, 'value', str(chat.type))}`",
+        f"• **{to_smallcaps('Members')}** : `{getattr(chat, 'members_count', 'N/A')}`",
+        f"• **{to_smallcaps('Bot Admin')}** : {_fmt_bool(is_admin)}\n",
+    ]
+    for label, ok in checks:
+        lines.append(f"  {_fmt_bool(ok)} {to_smallcaps(label)}")
+    if missing:
+        lines.append(f"\n⚠️ {to_smallcaps('Missing')}: `{', '.join(missing[:4])}`")
+
+    kb = InlineKeyboardMarkup([
+        [
+            InlineKeyboardButton(f"🔄 {to_smallcaps('Re-Audit')}", callback_data=f"ptk|audit|{chat_id}"),
+            InlineKeyboardButton(f"🔒 {to_smallcaps('Lock Panel')}", callback_data=f"ptk|lockview|{chat_id}"),
+        ],
+    ])
+    return "\n".join(lines) + format_watermark(), kb
+
+
+@Client.on_message(filters.command(["chataudit", "botperms"], prefixes=COMMAND_PREFIXES) & filters.incoming)
+async def chataudit_cmd(client: Client, message: Message):
+    if message.chat.type == ChatType.PRIVATE:
+        await message.reply_text(f"ℹ️ **{to_smallcaps('Run /chataudit inside a group or channel to inspect bot permissions.')}**")
+        return
+    uid = message.from_user.id if message.from_user else 0
+    ok, _ = await _is_chat_admin_or_owner(client, message.chat.id, uid)
+    if not ok:
+        await message.reply_text(f"🔒 **{to_smallcaps('Only group/channel admins or owners can run /chataudit.')}**")
+        return
+    try:
+        text, kb = await _render_chataudit(client, message.chat.id)
+        log_action("chataudit", user_id=uid, chat_id=message.chat.id, status="ok")
+        await message.reply_text(text, reply_markup=kb)
+    except Exception as e:
+        await message.reply_text(f"⚠️ **{to_smallcaps('Audit failed')}** : `{e}`")
+
+
+def _extract_perms_dict(perms: Any) -> Dict[str, bool]:
+    return {
+        "msg": bool(getattr(perms, "can_send_messages", True)),
+        "media": bool(getattr(perms, "can_send_media_messages", True)),
+        "polls": bool(getattr(perms, "can_send_polls", True)),
+        "web": bool(getattr(perms, "can_add_web_page_previews", True)),
+        "invite": bool(getattr(perms, "can_invite_users", True)),
+        "pin": bool(getattr(perms, "can_pin_messages", False)),
+    }
+
+
+async def _render_chatlock_panel(client: Client, chat_id: int) -> Tuple[str, InlineKeyboardMarkup]:
+    chat = await execute_with_floodwait(client.get_chat, chat_id)
+    p = _extract_perms_dict(getattr(chat, "permissions", None))
+    text = (
+        f"🔒 **{to_smallcaps('Group Permission Lock Panel')}**\n\n"
+        f"• **{to_smallcaps('Chat')}** : `{getattr(chat, 'title', chat_id)}`\n"
+        f"• **{to_smallcaps('Send Messages')}** : {_fmt_bool(p['msg'])}\n"
+        f"• **{to_smallcaps('Send Media')}** : {_fmt_bool(p['media'])}\n"
+        f"• **{to_smallcaps('Send Polls')}** : {_fmt_bool(p['polls'])}\n"
+        f"• **{to_smallcaps('Web Previews')}** : {_fmt_bool(p['web'])}\n"
+        f"• **{to_smallcaps('Invite Users')}** : {_fmt_bool(p['invite'])}\n"
+        f"• **{to_smallcaps('Pin Messages')}** : {_fmt_bool(p['pin'])}"
+        f"{format_watermark()}"
+    )
+    kb = InlineKeyboardMarkup([
+        [
+            InlineKeyboardButton(f"{_fmt_bool(p['msg'])} {to_smallcaps('Messages')}", callback_data=f"ptk|lock|{chat_id}|msg"),
+            InlineKeyboardButton(f"{_fmt_bool(p['media'])} {to_smallcaps('Media')}", callback_data=f"ptk|lock|{chat_id}|media"),
+        ],
+        [
+            InlineKeyboardButton(f"{_fmt_bool(p['polls'])} {to_smallcaps('Polls')}", callback_data=f"ptk|lock|{chat_id}|polls"),
+            InlineKeyboardButton(f"{_fmt_bool(p['web'])} {to_smallcaps('Links')}", callback_data=f"ptk|lock|{chat_id}|web"),
+        ],
+        [
+            InlineKeyboardButton(f"{_fmt_bool(p['invite'])} {to_smallcaps('Invite')}", callback_data=f"ptk|lock|{chat_id}|invite"),
+            InlineKeyboardButton(f"{_fmt_bool(p['pin'])} {to_smallcaps('Pin')}", callback_data=f"ptk|lock|{chat_id}|pin"),
+        ],
+        [
+            InlineKeyboardButton(f"🔐 {to_smallcaps('Lock All')}", callback_data=f"ptk|lock|{chat_id}|lockall"),
+            InlineKeyboardButton(f"🔓 {to_smallcaps('Unlock All')}", callback_data=f"ptk|lock|{chat_id}|unlockall"),
+        ],
+    ])
+    return text, kb
+
+
+@Client.on_message(filters.command(["chatlock", "lockpanel"], prefixes=COMMAND_PREFIXES) & filters.incoming)
+async def chatlock_cmd(client: Client, message: Message):
+    if message.chat.type not in (ChatType.GROUP, ChatType.SUPERGROUP):
+        await message.reply_text(f"ℹ️ **{to_smallcaps('/chatlock works in groups and supergroups.')}**")
+        return
+    uid = message.from_user.id if message.from_user else 0
+    ok, _ = await _is_chat_admin_or_owner(client, message.chat.id, uid)
+    if not ok:
+        await message.reply_text(f"🔒 **{to_smallcaps('Only group admins or owners can manage chat locks.')}**")
+        return
+    try:
+        text, kb = await _render_chatlock_panel(client, message.chat.id)
+        log_action("chatlock", user_id=uid, chat_id=message.chat.id, status="ok")
+        await message.reply_text(text, reply_markup=kb)
+    except Exception as e:
+        await message.reply_text(f"⚠️ **{to_smallcaps('Could not load chat permissions')}** : `{e}`")
+
+
+@Client.on_message(filters.command(["adminslist", "stafflist"], prefixes=COMMAND_PREFIXES) & filters.incoming)
+async def adminslist_cmd(client: Client, message: Message):
+    if message.chat.type == ChatType.PRIVATE:
+        await message.reply_text(f"ℹ️ **{to_smallcaps('Use /adminslist inside a group or channel.')}**")
+        return
+    owners: List[str] = []
+    admins: List[str] = []
+    bots: List[str] = []
+    try:
+        async for member in client.get_chat_members(message.chat.id, filter=ChatMembersFilter.ADMINISTRATORS):
+            u = member.user
+            if not u:
+                continue
+            label = f"{u.first_name}" + (f" (@{u.username})" if u.username else f" (`{u.id}`)")
+            if member.custom_title:
+                label += f" — _{member.custom_title}_"
+            if member.status == ChatMemberStatus.OWNER:
+                owners.append(f"👑 {label}")
+            elif u.is_bot:
+                bots.append(f"🤖 {label}")
+            else:
+                admins.append(f"⭐ {label}")
+    except Exception as e:
+        await message.reply_text(f"⚠️ **{to_smallcaps('Unable to fetch chat administrators')}** : `{e}`")
+        return
+
+    lines = [
+        f"🛡 **{to_smallcaps('Chat Staff Roster')}** — `{message.chat.title or message.chat.id}`\n",
+        f"• **{to_smallcaps('Owner')}** : `{len(owners)}` | **{to_smallcaps('Admins')}** : `{len(admins)}` | **{to_smallcaps('Bots')}** : `{len(bots)}`\n",
+    ]
+    lines.extend(owners)
+    lines.extend(admins[:25])
+    if bots:
+        lines.append(f"\n**{to_smallcaps('Admin Bots')}**:")
+        lines.extend(bots[:10])
+    await message.reply_text("\n".join(lines) + format_watermark())
+
+
+@Client.on_message(filters.command(["newinvite"], prefixes=COMMAND_PREFIXES) & filters.incoming)
+async def newinvite_cmd(client: Client, message: Message):
+    if message.chat.type == ChatType.PRIVATE:
+        await message.reply_text(f"ℹ️ **{to_smallcaps('Use /newinvite in a group or channel.')}**")
+        return
+    uid = message.from_user.id if message.from_user else 0
+    ok, _ = await _is_chat_admin_or_owner(client, message.chat.id, uid)
+    if not ok:
+        await message.reply_text(f"🔒 **{to_smallcaps('Only chat admins or owners can generate invite links.')}**")
+        return
+    kb = InlineKeyboardMarkup([
+        [
+            InlineKeyboardButton(f"⏱ {to_smallcaps('1 Hour Link')}", callback_data=f"ptk|inv|{message.chat.id}|1h"),
+            InlineKeyboardButton(f"📅 {to_smallcaps('24 Hour Link')}", callback_data=f"ptk|inv|{message.chat.id}|24h"),
+        ],
+        [
+            InlineKeyboardButton(f"👥 {to_smallcaps('10 Uses Limit')}", callback_data=f"ptk|inv|{message.chat.id}|10u"),
+            InlineKeyboardButton(f"♾ {to_smallcaps('Unlimited')}", callback_data=f"ptk|inv|{message.chat.id}|inf"),
+        ],
+    ])
+    await message.reply_text(
+        f"🔗 **{to_smallcaps('Invite Link Generator')}**\n\n{to_smallcaps('Select an invite preset below:')}{format_watermark()}",
+        reply_markup=kb,
+    )
+
+
+@Client.on_message(filters.command(["announce"], prefixes=COMMAND_PREFIXES) & filters.incoming)
+async def announce_cmd(client: Client, message: Message):
+    if message.chat.type == ChatType.PRIVATE:
+        await message.reply_text(f"ℹ️ **{to_smallcaps('Use /announce <text> in a group or channel.')}**")
+        return
+    uid = message.from_user.id if message.from_user else 0
+    ok, _ = await _is_chat_admin_or_owner(client, message.chat.id, uid)
+    if not ok:
+        await message.reply_text(f"🔒 **{to_smallcaps('Only chat admins or owners can post announcements.')}**")
+        return
+    body = message.text.split(None, 1)[1].strip() if len(message.command) > 1 else ""
+    if not body and message.reply_to_message:
+        body = (message.reply_to_message.text or message.reply_to_message.caption or "").strip()
+    if not body:
+        await message.reply_text(f"ℹ️ **{to_smallcaps('Usage: /announce <message text>')}**")
+        return
+    ann_text = f"📢 **{to_smallcaps('Announcement')}**\n\n{body}{format_watermark()}"
+    sent = await execute_with_floodwait(
+        client.send_message,
+        chat_id=message.chat.id,
+        text=ann_text,
+        reply_markup=InlineKeyboardMarkup([
+            [
+                InlineKeyboardButton(f"📌 {to_smallcaps('Pin')}", callback_data=f"ptk|annpin|{message.chat.id}"),
+                InlineKeyboardButton(f"🗑 {to_smallcaps('Delete')}", callback_data=f"ptk|anndel|{message.chat.id}"),
+            ]
+        ]),
+    )
+    log_action("announce", user_id=uid, chat_id=message.chat.id, status="ok", detail=f"msg={getattr(sent, 'id', 0)}")
+
+
+@Client.on_callback_query(filters.regex(r"^ptk\|"))
+async def pro_toolkit_callbacks(client: Client, query: CallbackQuery):
+    uid = query.from_user.id if query.from_user else 0
+    parts = str(query.data or "").split("|")
+    action = parts[1] if len(parts) > 1 else ""
+
+    if action == "myq":
+        target_uid = int(parts[2]) if len(parts) > 2 and parts[2].isdigit() else uid
+        if target_uid != uid and not _is_bot_admin(uid):
+            await query.answer(to_smallcaps("Not your queue."), show_alert=True)
+            return
+        text, kb = await _render_user_queue(target_uid)
+        await safe_edit_text(query.message, text, reply_markup=kb)
+        await query.answer(to_smallcaps("Queue refreshed"))
+        return
+
+    if action == "qlink":
+        msg_id = int(parts[2]) if len(parts) > 2 and parts[2].isdigit() else 0
+        if not msg_id:
+            await query.answer(to_smallcaps("Invalid media reference"), show_alert=True)
+            return
+        try:
+            target = await execute_with_floodwait(client.get_messages, query.message.chat.id, msg_id)
+            media, mtype = extract_message_media(target)
+            if not media:
+                await query.answer(to_smallcaps("Media no longer accessible"), show_alert=True)
+                return
+            fid = secrets.token_urlsafe(10)
+            fname = getattr(media, "file_name", None) or f"{mtype}_{target.id}"
+            fsize = int(getattr(media, "file_size", 0) or 0)
+            mime = getattr(media, "mime_type", None) or "application/octet-stream"
+            await file_repo.save_file(
+                file_id=fid,
+                chat_id=target.chat.id,
+                message_id=target.id,
+                file_name=fname,
+                file_size=fsize,
+                mime_type=mime,
+                user_id=uid,
+                metadata=telegram_media_metadata(media, target),
+                tg_file_id=getattr(media, "file_id", None),
+            )
+            base = Config.BASE_URL.rstrip("/")
+            await safe_edit_text(
+                query.message,
+                f"⚡ **{to_smallcaps('Quick Links Ready')}**\n\n• `{fname}` (`{humanbytes(fsize)}`)\n• `{base}/watch/{fid}`{format_watermark()}",
+                reply_markup=InlineKeyboardMarkup(_build_external_player_buttons(fid, fname)),
+            )
+            await query.answer(to_smallcaps("Links generated"))
+        except Exception as e:
+            await query.answer(f"Error: {str(e)[:120]}", show_alert=True)
+        return
+
+    if action == "syshealth":
+        if not _is_bot_admin(uid):
+            await query.answer(to_smallcaps("Admin only"), show_alert=True)
+            return
+        sub = parts[2] if len(parts) > 2 else "refresh"
+        if sub == "clearcache":
+            await cache.clear()
+            await query.answer(to_smallcaps("Memory cache cleared"))
+        elif sub == "checkpoint":
+            try:
+                from plugins.compressor import checkpoint_active_tasks_before_shutdown
+                await checkpoint_active_tasks_before_shutdown("admin_manual_checkpoint")
+            except Exception:
+                pass
+            await query.answer(to_smallcaps("Active tasks checkpointed"))
+        else:
+            await query.answer(to_smallcaps("Refreshed"))
+        text, kb = await _render_syshealth()
+        await safe_edit_text(query.message, text, reply_markup=kb)
+        return
+
+    if action == "taskq":
+        if not _is_bot_admin(uid):
+            await query.answer(to_smallcaps("Admin only"), show_alert=True)
+            return
+        text, kb = await _render_global_taskqueue()
+        await safe_edit_text(query.message, text, reply_markup=kb)
+        await query.answer(to_smallcaps("Task queue refreshed"))
+        return
+
+    if action == "toggleban":
+        if not _is_bot_admin(uid):
+            await query.answer(to_smallcaps("Admin only"), show_alert=True)
+            return
+        target_uid = int(parts[2]) if len(parts) > 2 and parts[2].lstrip("-").isdigit() else 0
+        if not target_uid or _is_bot_admin(target_uid):
+            await query.answer(to_smallcaps("Cannot ban an admin"), show_alert=True)
+            return
+        udoc = await user_repo.get_user(target_uid) if hasattr(user_repo, "get_user") else {}
+        new_ban = not bool((udoc or {}).get("is_banned", False))
+        await user_repo.update_user(target_uid, {"is_banned": new_ban})
+        log_action("admin_toggle_ban", user_id=uid, status="ok", detail=f"target={target_uid} banned={new_ban}")
+        await query.answer(to_smallcaps("User banned" if new_ban else "User unbanned"), show_alert=True)
+        return
+
+    if action in ("audit", "lockview", "lock", "inv", "annpin", "anndel"):
+        chat_id = int(parts[2]) if len(parts) > 2 and parts[2].lstrip("-").isdigit() else query.message.chat.id
+        ok, _ = await _is_chat_admin_or_owner(client, chat_id, uid)
+        if not ok:
+            await query.answer(to_smallcaps("Chat admin or owner required"), show_alert=True)
+            return
+
+        if action == "audit":
+            text, kb = await _render_chataudit(client, chat_id)
+            await safe_edit_text(query.message, text, reply_markup=kb)
+            await query.answer(to_smallcaps("Audit refreshed"))
+            return
+
+        if action == "lockview":
+            text, kb = await _render_chatlock_panel(client, chat_id)
+            await safe_edit_text(query.message, text, reply_markup=kb)
+            await query.answer(to_smallcaps("Lock panel loaded"))
+            return
+
+        if action == "lock":
+            key = parts[3] if len(parts) > 3 else ""
+            try:
+                chat = await execute_with_floodwait(client.get_chat, chat_id)
+                p = _extract_perms_dict(getattr(chat, "permissions", None))
+                if key == "lockall":
+                    for k in p:
+                        p[k] = False
+                elif key == "unlockall":
+                    for k in p:
+                        p[k] = True
+                elif key in p:
+                    p[key] = not p[key]
+                new_perms = ChatPermissions(
+                    can_send_messages=p["msg"],
+                    can_send_media_messages=p["media"],
+                    can_send_polls=p["polls"],
+                    can_add_web_page_previews=p["web"],
+                    can_invite_users=p["invite"],
+                    can_pin_messages=p["pin"],
+                )
+                await execute_with_floodwait(client.set_chat_permissions, chat_id=chat_id, permissions=new_perms)
+                text, kb = await _render_chatlock_panel(client, chat_id)
+                await safe_edit_text(query.message, text, reply_markup=kb)
+                log_action("chatlock_update", user_id=uid, chat_id=chat_id, status="ok", detail=f"toggle={key}")
+                await query.answer(to_smallcaps("Permissions updated"))
+            except Exception as e:
+                await query.answer(f"Failed: {str(e)[:120]}", show_alert=True)
+            return
+
+        if action == "inv":
+            preset = parts[3] if len(parts) > 3 else "inf"
+            kwargs: Dict[str, Any] = {"chat_id": chat_id}
+            label = "Unlimited"
+            if preset == "1h":
+                kwargs["expire_date"] = datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(hours=1)
+                label = "1 Hour"
+            elif preset == "24h":
+                kwargs["expire_date"] = datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(hours=24)
+                label = "24 Hours"
+            elif preset == "10u":
+                kwargs["member_limit"] = 10
+                label = "10 Uses"
+            try:
+                inv = await execute_with_floodwait(client.create_chat_invite_link, **kwargs)
+                url = getattr(inv, "invite_link", "")
+                await safe_edit_text(
+                    query.message,
+                    f"🔗 **{to_smallcaps('Invite Link Created')}** (`{label}`)\n\n`{url}`{format_watermark()}",
+                    reply_markup=InlineKeyboardMarkup([[InlineKeyboardButton(f"🔗 {to_smallcaps('Open Link')}", url=url)]]),
+                )
+                log_action("newinvite_created", user_id=uid, chat_id=chat_id, status="ok", detail=f"preset={preset}")
+                await query.answer(to_smallcaps("Invite link created"))
+            except Exception as e:
+                await query.answer(f"Failed: {str(e)[:120]}", show_alert=True)
+            return
+
+        if action == "annpin":
+            try:
+                await execute_with_floodwait(client.pin_chat_message, chat_id=chat_id, message_id=query.message.id, disable_notification=False)
+                await query.answer(to_smallcaps("Announcement pinned"))
+            except Exception as e:
+                await query.answer(f"Pin failed: {str(e)[:120]}", show_alert=True)
+            return
+
+        if action == "anndel":
+            try:
+                await query.message.delete()
+                await query.answer(to_smallcaps("Deleted"))
+            except Exception as e:
+                await query.answer(f"Delete failed: {str(e)[:120]}", show_alert=True)
+            return

@@ -41,22 +41,38 @@ XMGR_CATEGORIES: Dict[str, Tuple[str, str, List[Tuple[str, str, bool]]]] = {
             ("cap_strip_source_links", "Strip External Links", False),
             ("cap_strip_mentions", "Strip @Mentions", False),
             ("cap_strip_hashtags", "Strip #Hashtags", False),
+            ("cap_strip_emojis", "Strip Decorative Emojis", False),
             ("cap_normalize_spaces", "Normalize Extra Spaces", True),
             ("cap_smallcaps_title", "Small-Caps Title Line", False),
             ("cap_bold_first_line", "Bold First Line", False),
             ("cap_blockquote_body", "Blockquote Caption Body", False),
+            ("cap_preserve_original", "Preserve Original Caption", True),
+            ("cap_language_badge", "Auto Language Tag", False),
         ],
     ),
     "media": (
         " Media Guard",
         "Allowed media types, link guards, size limits, and dedupe",
         [
+            ("med_allow_video", "Allow Videos", True),
+            ("med_allow_document", "Allow Documents", True),
+            ("med_allow_audio", "Allow Audio Files", True),
+            ("med_allow_photo", "Allow Photos", True),
+            ("med_allow_animation", "Allow GIF/Animations", True),
+            ("med_allow_voice", "Allow Voice Notes", True),
+            ("med_allow_sticker", "Allow Stickers", True),
+            ("med_allow_poll", "Allow Polls", True),
+            ("med_block_fwd_header", "Clean Forward Header", False),
             ("med_block_ext_urls", "Block External URLs", False),
             ("med_block_tg_invites", "Block TG Invite Links", False),
             ("med_block_bot_links", "Block Bot Referral Links", False),
             ("med_block_phones", "Mask Phone Numbers", False),
             ("med_block_emails", "Mask Email Addresses", False),
+            ("med_block_shorteners", "Block URL Shorteners", False),
+            ("med_max_size_2gb", "Enforce 2GB Size Cap", False),
+            ("med_min_size_10kb", "Skip Tiny <10KB Files", False),
             ("med_dedupe_file_id", "Skip Duplicate File ID", False),
+            ("med_dedupe_filename", "Skip Duplicate Filename", False),
             ("med_auto_clean_name", "Clean Underscores In Name", True),
         ],
     ),
@@ -67,7 +83,21 @@ XMGR_CATEGORIES: Dict[str, Tuple[str, str, List[Tuple[str, str, bool]]]] = {
             ("btn_auto_attach", "Auto Attach Buttons", False),
             ("btn_share_post", "Share Post Button", False),
             ("btn_join_channel", "Join Channel Button", False),
+            ("btn_backup_channel", "Backup Channel Button", False),
+            ("btn_request_group", "Request Group Button", False),
+            ("btn_stream_watch", "Watch Stream Button", False),
+            ("btn_direct_dl", "Direct Download Button", False),
+            ("btn_report_broken", "Report Issue Button", False),
+            ("btn_like_counter", "Like Counter Button", False),
+            ("btn_dislike_counter", "Dislike Counter Button", False),
+            ("btn_bookmark_post", "Bookmark Button", False),
+            ("btn_star_rating", "5-Star Rating Button", False),
+            ("btn_prev_next_nav", "Prev/Next Post Nav", False),
+            ("btn_mirror_link", "Mirror Link Button", False),
             ("btn_support_chat", "Support Group Button", False),
+            ("btn_rules_link", "Channel Rules Button", False),
+            ("btn_feedback_link", "Feedback Button", False),
+            ("btn_website_link", "Official Website Button", False),
             ("btn_updates_link", "Updates Feed Button", False),
             ("btn_two_col_layout", "2-Column Compact Grid", True),
         ],
@@ -77,12 +107,24 @@ XMGR_CATEGORIES: Dict[str, Tuple[str, str, List[Tuple[str, str, bool]]]] = {
         "Watermarks, signatures, series badges, and visual frames",
         [
             ("brd_watermark_line", "Append Watermark Line", False),
+            ("brd_channel_signature", "Append Channel Signature", False),
+            ("brd_custom_prefix", "Prefix File Caption", False),
+            ("brd_custom_suffix", "Suffix File Caption", False),
             ("brd_username_tag", "Append @Channel Tag", False),
+            ("brd_episode_badge", "Detect Episode Badge", False),
+            ("brd_season_badge", "Detect Season Badge", False),
             ("brd_quality_badge", "Detect Quality Badge", False),
             ("brd_audio_badge", "Detect Audio Badge", False),
             ("brd_sub_badge", "Detect Subtitle Badge", False),
+            ("brd_year_badge", "Detect Release Year", False),
+            ("brd_genre_badge", "Append Category Tag", False),
+            ("brd_verified_mark", "Verified Channel Mark", False),
+            ("brd_copyright_line", "Copyright Footer Line", False),
+            ("brd_disclaimer_line", "DMCA Disclaimer Line", False),
+            ("brd_promo_banner", "Promo Banner Footer", False),
             ("brd_divider_line", "Clean Visual Divider", False),
             ("brd_frame_header", "Framed Header Style", False),
+            ("brd_compact_card", "Compact Metadata Card", False),
             ("brd_clean_filename", "Pretty Title From File", False),
         ],
     ),
@@ -93,8 +135,23 @@ XMGR_CATEGORIES: Dict[str, Tuple[str, str, List[Tuple[str, str, bool]]]] = {
             ("aut_pin_latest", "Auto Pin New Post", False),
             ("aut_unpin_previous", "Unpin Previous Before Pin", False),
             ("aut_silent_night", "Silent Mode At Night", False),
+            ("aut_protect_content", "Protect Forward/Save", False),
             ("aut_disable_preview", "Disable Web Preview", True),
+            ("aut_delete_expired", "Auto Delete Expired", False),
+            ("aut_log_new_posts", "Log Posts To Log Channel", False),
+            ("aut_clean_service", "Clean Service Messages", False),
+            ("aut_archive_index", "Record In Post Index", True),
+            ("aut_retry_edit", "Auto Retry FloodWait Edit", True),
+            ("aut_rate_pace", "Smart Post Rate Pacing", True),
+            ("aut_album_caption", "Sync Album Caption", False),
+            ("aut_backup_meta", "Backup Post Metadata", True),
+            ("aut_mirror_text", "Mirror Caption To Index", False),
+            ("aut_daily_digest", "Track Daily Digest Count", True),
+            ("aut_weekly_recap", "Track Weekly Recap Count", True),
+            ("aut_auto_tag_ext", "Auto Tag File Extension", False),
             ("aut_strip_empty_lines", "Collapse Blank Lines", True),
+            ("aut_safe_html_mode", "Force Safe HTML Parse", True),
+            ("aut_async_pipeline", "Async Non-Blocking Mode", True),
         ],
     ),
     "filters": (
@@ -102,9 +159,16 @@ XMGR_CATEGORIES: Dict[str, Tuple[str, str, List[Tuple[str, str, bool]]]] = {
         "Word blacklists, regex sanitizers, and UTM/invisible cleaners",
         [
             ("flt_word_blacklist", "Word Blacklist Guard", False),
+            ("flt_regex_filter", "Regex Pattern Cleaner", False),
             ("flt_word_replace", "Custom Word Replacer", False),
+            ("flt_domain_whitelist", "Whitelist Domains Only", False),
+            ("flt_domain_blacklist", "Block Blacklist Domains", False),
             ("flt_spam_repeat", "Collapse Repeated Chars", False),
             ("flt_caps_normalizer", "Normalize ALL CAPS Text", False),
+            ("flt_profanity_mask", "Mask Profanity Words", False),
+            ("flt_ad_blocker", "Remove Ad Promo Lines", False),
+            ("flt_promo_lines", "Strip Join-Channel Spam", False),
+            ("flt_dup_text_guard", "Skip Duplicate Text Post", False),
             ("flt_empty_cap_fix", "Fill Empty Media Caption", False),
             ("flt_trim_1024", "Trim Caption <= 1024 Chars", True),
             ("flt_rtl_cleaner", "Strip RTL Override Chars", True),
@@ -120,8 +184,26 @@ XMGR_CATEGORIES: Dict[str, Tuple[str, str, List[Tuple[str, str, bool]]]] = {
         " Channel Security",
         "Admin checks, flood throttling, audit logs, and safety locks",
         [
+            ("sec_admin_only", "Admin-Only Panel Access", True),
+            ("sec_owner_lock", "Lock Critical Settings", False),
+            ("sec_anti_raid", "Anti-Raid Burst Guard", False),
+            ("sec_flood_throttle", "Flood Edit Throttler", True),
+            ("sec_audit_edits", "Audit Log Panel Changes", True),
+            ("sec_audit_deletes", "Audit Log Deletions", True),
+            ("sec_protect_pins", "Protect Pinned Posts", True),
+            ("sec_protect_media", "Protect Media Posts", False),
+            ("sec_temp_invite", "Expiring Invite Links", False),
+            ("sec_join_request", "Join Request Approval", False),
+            ("sec_verify_rights", "Verify Bot Admin Rights", True),
+            ("sec_safe_broadcast", "Safe Broadcast Pacing", True),
             ("sec_dry_run_mode", "Dry-Run Preview Mode", False),
+            ("sec_confirm_purge", "Confirm Bulk Actions", True),
+            ("sec_backup_before_rst", "Snapshot Before Reset", True),
             ("sec_emergency_pause", "Emergency Pause Pipeline", False),
+            ("sec_maint_notice", "Maintenance Mode Banner", False),
+            ("sec_block_anon_edit", "Require Verified Admin", True),
+            ("sec_strict_channel", "Strict Channel-Only Mode", True),
+            ("sec_redact_secrets", "Redact Sensitive Tokens", True),
         ],
     ),
     "indexing": (
@@ -136,9 +218,18 @@ XMGR_CATEGORIES: Dict[str, Tuple[str, str, List[Tuple[str, str, bool]]]] = {
             ("idx_post_counter", "Track Total Post Count", True),
             ("idx_media_bytes", "Track Total Media Bytes", True),
             ("idx_daily_counter", "Track Daily Post Count", True),
+            ("idx_weekly_counter", "Track Weekly Post Count", True),
             ("idx_top_extensions", "Track Top Extensions", True),
+            ("idx_search_catalog", "Enable Catalog Search", True),
+            ("idx_export_summary", "Allow JSON Export", True),
             ("idx_first_post_id", "Record First Post ID", True),
             ("idx_latest_post_id", "Record Latest Post ID", True),
+            ("idx_missing_audit", "Track Deleted Gaps", False),
+            ("idx_broken_scan", "Flag Empty Media Links", False),
+            ("idx_tag_counter", "Track Top Hashtags", True),
+            ("idx_series_tracker", "Track Series Episodes", False),
+            ("idx_dup_scanner", "Track Duplicate Hashes", False),
+            ("idx_sitemap_post", "Generate Index Summary", True),
         ],
     ),
     "engagement": (
@@ -149,6 +240,21 @@ XMGR_CATEGORIES: Dict[str, Tuple[str, str, List[Tuple[str, str, bool]]]] = {
             ("eng_react_fire", "Auto Reaction Fire", False),
             ("eng_react_heart", "Auto Reaction Heart", False),
             ("eng_react_star", "Auto Reaction Star", False),
+            ("eng_welcome_card", "Welcome Card Template", False),
+            ("eng_rules_card", "Rules Card Template", False),
+            ("eng_faq_card", "FAQ Card Template", False),
+            ("eng_poll_helper", "Poll Post Helper", True),
+            ("eng_quiz_helper", "Quiz Post Helper", True),
+            ("eng_countdown_card", "Countdown Post Card", False),
+            ("eng_giveaway_card", "Giveaway Post Card", False),
+            ("eng_announce_tpl", "Announcement Template", False),
+            ("eng_release_tpl", "Release Note Template", False),
+            ("eng_movie_tpl", "Movie Card Template", False),
+            ("eng_series_tpl", "Series Card Template", False),
+            ("eng_music_tpl", "Music Card Template", False),
+            ("eng_software_tpl", "Software Card Template", False),
+            ("eng_course_tpl", "Course Card Template", False),
+            ("eng_news_tpl", "News Card Template", False),
             ("eng_feedback_prompt", "Append Feedback Prompt", False),
         ],
     ),
@@ -156,10 +262,52 @@ XMGR_CATEGORIES: Dict[str, Tuple[str, str, List[Tuple[str, str, bool]]]] = {
         "⏱ Timing & Expiry",
         "Quiet hours, slot tags, burst spacing, and auto-expiry rules",
         [
+            ("sch_quiet_hours", "Night Quiet Hours (23-06)", False),
+            ("sch_morning_tag", "Morning Slot Tag", False),
+            ("sch_afternoon_tag", "Afternoon Slot Tag", False),
+            ("sch_evening_tag", "Evening Slot Tag", False),
+            ("sch_night_tag", "Night Slot Tag", False),
+            ("sch_weekend_mode", "Weekend Digest Tag", False),
             ("sch_pace_1s", "Burst Spacing 1s", False),
             ("sch_pace_3s", "Burst Spacing 3s", False),
             ("sch_pace_5s", "Burst Spacing 5s", False),
+            ("sch_expire_1h", "Auto-Expire Posts 1h", False),
+            ("sch_expire_6h", "Auto-Expire Posts 6h", False),
+            ("sch_expire_12h", "Auto-Expire Posts 12h", False),
+            ("sch_expire_24h", "Auto-Expire Posts 24h", False),
+            ("sch_expire_7d", "Auto-Expire Posts 7d", False),
+            ("sch_pin_1h", "Auto-Unpin After 1h", False),
+            ("sch_pin_24h", "Auto-Unpin After 24h", False),
+            ("sch_cooldown_guard", "Post Cooldown Guard", False),
+            ("sch_peak_boost", "Peak Hour Highlight", False),
             ("sch_offpeak_silent", "Off-Peak Silent Mode", False),
+            ("sch_queue_telemetry", "Track Post Timestamps", True),
+        ],
+    ),
+    "tools": (
+        " Channel Tools",
+        "Live channel utilities, presets, health checks, and exports",
+        [
+            ("tls_live_stats", "Live Channel Stats Card", True),
+            ("tls_temp_invite", "1-Click Invite Generator", True),
+            ("tls_revoke_invite", "Invite Revoke Helper", True),
+            ("tls_pin_helper", "Quick Pin Helper", True),
+            ("tls_unpin_all", "Unpin All Safety Tool", True),
+            ("tls_clean_clone", "Clean Post Cloner", True),
+            ("tls_caption_editor", "Live Caption Editor", True),
+            ("tls_btn_injector", "Inline Button Injector", True),
+            ("tls_btn_stripper", "Strip Post Buttons", True),
+            ("tls_preview_toggle", "Web Preview Switcher", True),
+            ("tls_json_export", "Export Config JSON", True),
+            ("tls_preset_movie", "Movie Channel Preset", True),
+            ("tls_preset_files", "Files Hub Preset", True),
+            ("tls_preset_news", "News Feed Preset", True),
+            ("tls_preset_minimal", "Minimal Clean Preset", True),
+            ("tls_health_check", "Channel Health Audit", True),
+            ("tls_member_count", "Live Member Counter", True),
+            ("tls_admin_audit", "Admin Rights Audit", True),
+            ("tls_reset_defaults", "Reset All 220 Features", True),
+            ("tls_feature_finder", "Feature Directory View", True),
         ],
     ),
 }
@@ -290,7 +438,7 @@ def _count_enabled(cfg: Dict[str, Any], cat_key: Optional[str] = None) -> Tuple[
 def _render_home_panel(channel_id: int, title: str, cfg: Dict[str, Any]) -> Tuple[str, InlineKeyboardMarkup]:
     on_cnt, total_cnt = _count_enabled(cfg)
     stats = cfg.get("stats") or {}
-    paused = "⏸ ᴘᴀᴜsᴇᴅ" if cfg["features"].get("sec_emergency_pause") else " ᴀᴄᴛɪᴠᴇ"
+    paused = "⏸ 𝐩𝐚𝐮s𝐞𝐝" if cfg["features"].get("sec_emergency_pause") else " 𝐚𝐜𝐭𝐢𝐯𝐞"
     text = (
         f" <b>{to_smallcaps('channel extra manager pro')}</b>  \n\n"
         f"•  <b>{to_smallcaps('channel')}</b> : <code>{html.escape(title)}</code> (<code>{channel_id}</code>)\n"
@@ -368,7 +516,7 @@ def _render_category_panel(
     nav_row = []
     if page > 0:
         nav_row.append(
-            InlineKeyboardButton("⬅ ᴘʀᴇᴠ", callback_data=f"xmgr{XMGR_SEP}cat{XMGR_SEP}{channel_id}{XMGR_SEP}{cat_key}:{page - 1}")
+            InlineKeyboardButton("⬅ 𝐩𝐫𝐞𝐯", callback_data=f"xmgr{XMGR_SEP}cat{XMGR_SEP}{channel_id}{XMGR_SEP}{cat_key}:{page - 1}")
         )
     nav_row.append(
         InlineKeyboardButton(f" {to_smallcaps('all on')}", callback_data=f"xmgr{XMGR_SEP}caton{XMGR_SEP}{channel_id}{XMGR_SEP}{cat_key}:{page}")
@@ -378,7 +526,7 @@ def _render_category_panel(
     )
     if page + 1 < total_pages:
         nav_row.append(
-            InlineKeyboardButton("ɴᴇxᴛ ", callback_data=f"xmgr{XMGR_SEP}cat{XMGR_SEP}{channel_id}{XMGR_SEP}{cat_key}:{page + 1}")
+            InlineKeyboardButton("𝐧𝐞x𝐭 ", callback_data=f"xmgr{XMGR_SEP}cat{XMGR_SEP}{channel_id}{XMGR_SEP}{cat_key}:{page + 1}")
         )
     rows.append(nav_row)
     rows.append([
@@ -734,12 +882,12 @@ async def extramanager_callback(client: Client, query: CallbackQuery):
 
     uid = query.from_user.id if query.from_user else 0
     if not await _is_channel_admin(client, cid, uid):
-        return await query.answer(" ᴄʜᴀɴɴᴇʟ ᴀᴅᴍɪɴs ᴏɴʟʏ", show_alert=True)
+        return await query.answer(" 𝐜𝐡𝐚𝐧𝐧𝐞𝐥 𝐚𝐝𝐦𝐢𝐧s 𝐨𝐧𝐥𝐲", show_alert=True)
 
     from plugins.core_utils import log_action
     log_action("extramanager_cb", user_id=query.from_user.id if query.from_user else 0, chat_id=cid, detail=f"action={action}")
     if action == "close":
-        await query.answer(" ᴄʟᴏsᴇᴅ")
+        await query.answer(" 𝐜𝐥𝐨s𝐞𝐝")
         try:
             await query.message.delete()
         except Exception:
@@ -756,7 +904,7 @@ async def extramanager_callback(client: Client, query: CallbackQuery):
         pass
 
     if action == "home":
-        await query.answer(" ᴄʜᴀɴɴᴇʟ ᴇxᴛʀᴀ ᴍᴀɴᴀɢᴇʀ")
+        await query.answer(" 𝐜𝐡𝐚𝐧𝐧𝐞𝐥 𝐞x𝐭𝐫𝐚 𝐦𝐚𝐧𝐚𝐠𝐞𝐫")
         text, markup = _render_home_panel(cid, title, cfg)
         return await safe_edit_message(query.message, text, reply_markup=markup, parse_mode=enums.ParseMode.HTML)
 
@@ -788,7 +936,7 @@ async def extramanager_callback(client: Client, query: CallbackQuery):
         for fkey, _, _ in XMGR_CATEGORIES[cat_key][2]:
             cfg["features"][fkey] = new_val
         await save_channel_xmgr_config(cid, cfg)
-        await query.answer(f" {to_smallcaps(cat_key)}: {'ᴏɴ' if new_val else 'ᴏғғ'}")
+        await query.answer(f" {to_smallcaps(cat_key)}: {'𝐨𝐧' if new_val else '𝐨𝐟𝐟'}")
         text, markup = _render_category_panel(cid, cat_key, int(page_s or 0), cfg)
         return await safe_edit_message(query.message, text, reply_markup=markup, parse_mode=enums.ParseMode.HTML)
 
@@ -809,12 +957,12 @@ async def extramanager_callback(client: Client, query: CallbackQuery):
             if fk in cfg["features"]:
                 cfg["features"][fk] = True
         await save_channel_xmgr_config(cid, cfg)
-        await query.answer(f" {to_smallcaps(arg)} ᴘʀᴇsᴇᴛ ᴀᴘᴘʟɪᴇᴅ")
+        await query.answer(f" {to_smallcaps(arg)} 𝐩𝐫𝐞s𝐞𝐭 𝐚𝐩𝐩𝐥𝐢𝐞𝐝")
         text, markup = _render_home_panel(cid, title, cfg)
         return await safe_edit_message(query.message, text, reply_markup=markup, parse_mode=enums.ParseMode.HTML)
 
     if action == "stats":
-        await query.answer(" ᴄʜᴀɴɴᴇʟ sᴛᴀᴛs")
+        await query.answer(" 𝐜𝐡𝐚𝐧𝐧𝐞𝐥 s𝐭𝐚𝐭s")
         st = cfg["stats"]
         on_cnt, tot_cnt = _count_enabled(cfg)
         top_ext = ", ".join(f".{k}({v})" for k, v in sorted((st.get("extensions") or {}).items(), key=lambda x: -x[1])[:6]) or "None"
@@ -836,7 +984,7 @@ async def extramanager_callback(client: Client, query: CallbackQuery):
         return await safe_edit_message(query.message, text, reply_markup=markup, parse_mode=enums.ParseMode.HTML)
 
     if action == "health":
-        await query.answer(" ʜᴇᴀʟᴛʜ ᴀᴜᴅɪᴛ")
+        await query.answer(" 𝐡𝐞𝐚𝐥𝐭𝐡 𝐚𝐮𝐝𝐢𝐭")
         on_cnt, tot_cnt = _count_enabled(cfg)
         paused = bool(cfg["features"].get("sec_emergency_pause"))
         text = (
@@ -856,6 +1004,6 @@ async def extramanager_callback(client: Client, query: CallbackQuery):
     if action == "reset":
         fresh = get_default_xmgr_config()
         await save_channel_xmgr_config(cid, fresh)
-        await query.answer(" 220 ғᴇᴀᴛᴜʀᴇs ʀᴇsᴇᴛ")
+        await query.answer(" 220 𝐟𝐞𝐚𝐭𝐮𝐫𝐞s 𝐫𝐞s𝐞𝐭")
         text, markup = _render_home_panel(cid, title, fresh)
         return await safe_edit_message(query.message, text, reply_markup=markup, parse_mode=enums.ParseMode.HTML)

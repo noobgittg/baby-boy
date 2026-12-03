@@ -11,7 +11,7 @@ from plugins.start import build_home_buttons, build_home_text
 
 
 async def render_help_menu(target_msg: Message, user, is_admin: bool, is_edit: bool = True):
-    mention = user.mention if user else "ғʀɪᴇɴᴅ"
+    mention = user.mention if user else "𝐟𝐫𝐢𝐞𝐧𝐝"
     help_text = (
         f" <b>{to_smallcaps('mmw ultra max v8.0 — smart help center')}</b>  \n\n"
         f"<blockquote> <b>{to_smallcaps('hello')} {mention}</b> !\n"
@@ -95,20 +95,20 @@ async def render_settings_menu(target_msg: Message, user, is_edit: bool = True):
     uid = user.id if user else 0
     fname = user.first_name if user else "User"
     uname = user.username if user else None
-    mention = user.mention if user else "ғʀɪᴇɴᴅ"
+    mention = user.mention if user else "𝐟𝐫𝐢𝐞𝐧𝐝"
 
     u = await user_repo.get_or_create(uid, fname, uname)
-    has_thumb = "" if u.get("thumb_id") else " ᴛʜᴀᴍ_ᴜʀʟ"
-    has_caption = "" if (u.get("custom_caption") or u.get("captions_list")) else " ᴀᴜᴛᴏ"
+    has_thumb = "" if u.get("thumb_id") else " 𝐭𝐡𝐚𝐦_𝐮𝐫𝐥"
+    has_caption = "" if (u.get("custom_caption") or u.get("captions_list")) else " 𝐚𝐮𝐭𝐨"
     timer = u.get("auto_delete_time", 0)
     timer_str = f"{timer}s" if timer > 0 else to_smallcaps("disabled")
     prefix_str = html.escape(str(u.get("prefix") or to_smallcaps("none")))
     suffix_str = html.escape(str(u.get("suffix") or to_smallcaps("none")))
-    auto_ren = " ᴏɴ" if u.get("auto_rename") else " ᴏғғ"
-    auto_comp = " ᴏɴ" if u.get("auto_compress") else " ᴏғғ"
-    auto_str = " ᴏɴ" if u.get("auto_stream", False) else " ᴏғғ"
-    auto_cap = " ᴏɴ" if u.get("auto_caption", True) else " ᴏғғ"
-    up_mode = " ᴠɪᴅᴇᴏ" if u.get("upload_mode", "video") == "video" else " ᴅᴏᴄ"
+    auto_ren = " 𝐨𝐧" if u.get("auto_rename") else " 𝐨𝐟𝐟"
+    auto_comp = " 𝐨𝐧" if u.get("auto_compress") else " 𝐨𝐟𝐟"
+    auto_str = " 𝐨𝐧" if u.get("auto_stream", False) else " 𝐨𝐟𝐟"
+    auto_cap = " 𝐨𝐧" if u.get("auto_caption", True) else " 𝐨𝐟𝐟"
+    up_mode = " 𝐯𝐢𝐝𝐞𝐨" if u.get("upload_mode", "video") == "video" else " 𝐝𝐨𝐜"
 
     settings_text = (
         f" <b>{to_smallcaps('ultra smart settings & auto dashboard')}</b>  \n\n"
@@ -186,7 +186,7 @@ async def navigation_callbacks(client: Client, query: CallbackQuery):
     is_adm = is_admin_sync(uid)
 
     if data == "close_data":
-        await query.answer(" ᴄʟᴏsᴇᴅ")
+        await query.answer(" 𝐜𝐥𝐨s𝐞𝐝")
         try:
             await query.message.delete()
         except Exception:
@@ -194,8 +194,8 @@ async def navigation_callbacks(client: Client, query: CallbackQuery):
         return
 
     if data in ("nav_home", "start"):
-        await query.answer(" ʜᴏᴍᴇ")
-        mention = user.mention if user else "ғʀɪᴇɴᴅ"
+        await query.answer(" 𝐡𝐨𝐦𝐞")
+        mention = user.mention if user else "𝐟𝐫𝐢𝐞𝐧𝐝"
         await safe_edit_message(
             query.message,
             text=build_home_text(mention),
@@ -205,12 +205,12 @@ async def navigation_callbacks(client: Client, query: CallbackQuery):
         return
 
     if data in ("nav_help", "rules"):
-        await query.answer(" ʜᴇʟᴘ ᴄᴇɴᴛᴇʀ")
+        await query.answer(" 𝐡𝐞𝐥𝐩 𝐜𝐞𝐧𝐭𝐞𝐫")
         await render_help_menu(query.message, user, is_adm, is_edit=True)
         return
 
     if data in ("nav_about", "about"):
-        await query.answer("ℹ ᴀʙᴏᴜᴛ ʙᴏᴛ")
+        await query.answer("ℹ 𝐚𝐛𝐨𝐮𝐭 𝐛𝐨𝐭")
         buttons = [
             [
                 InlineKeyboardButton(f" {to_smallcaps('task recovery')}", callback_data="task_rec#report"),
@@ -237,7 +237,7 @@ async def navigation_callbacks(client: Client, query: CallbackQuery):
         return
 
     if data == "nav_status":
-        await query.answer(" sʏsᴛᴇᴍ sᴛᴀᴛᴜs")
+        await query.answer(" s𝐲s𝐭𝐞𝐦 s𝐭𝐚𝐭𝐮s")
         users_count = await db.total_users_count()
         chats_count = await db.total_chat_count()
         chnl_count = await db.total_channels_count()
@@ -278,7 +278,7 @@ async def navigation_callbacks(client: Client, query: CallbackQuery):
         return
 
     if data == "nav_settings":
-        await query.answer(" sᴇᴛᴛɪɴɢs")
+        await query.answer(" s𝐞𝐭𝐭𝐢𝐧𝐠s")
         await render_settings_menu(query.message, user, is_edit=True)
 
 

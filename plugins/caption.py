@@ -14,7 +14,7 @@ async def toggle_autocaption_cmd(client: Client, message: Message):
     else:
         enabled = not bool(user.get("auto_caption", True))
     await user_repo.update_user(message.from_user.id, {"auto_caption": enabled})
-    state = " ᴇɴᴀʙʟᴇᴅ" if enabled else " ᴅɪsᴀʙʟᴇᴅ"
+    state = " 𝐞𝐧𝐚𝐛𝐥𝐞𝐝" if enabled else " 𝐝𝐢s𝐚𝐛𝐥𝐞𝐝"
     tbtn = f" {to_smallcaps('disable auto-caption')}" if enabled else f" {to_smallcaps('enable auto-caption')}"
     await safe_reply_text(message,
         f" **{to_smallcaps('auto-caption mode')}** \n\n"
@@ -36,7 +36,7 @@ async def caption_toggle_callback(client: Client, query: CallbackQuery):
     u = await user_repo.get_or_create(query.from_user.id, query.from_user.first_name, query.from_user.username)
     enabled = not bool(u.get("auto_caption", True))
     await user_repo.update_user(query.from_user.id, {"auto_caption": enabled})
-    state = " ᴇɴᴀʙʟᴇᴅ" if enabled else " ᴅɪsᴀʙʟᴇᴅ"
+    state = " 𝐞𝐧𝐚𝐛𝐥𝐞𝐝" if enabled else " 𝐝𝐢s𝐚𝐛𝐥𝐞𝐝"
     tbtn = f" {to_smallcaps('disable auto-caption')}" if enabled else f" {to_smallcaps('enable auto-caption')}"
     await query.answer(to_smallcaps(f"auto-caption {'enabled' if enabled else 'disabled'}!"))
     await safe_edit_text(

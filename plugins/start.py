@@ -89,7 +89,7 @@ async def command_start_family(client: Client, message: Message):
     user = message.from_user
     uid = user.id if user else 0
     cmd = message.command[0].lower() if message.command else "start"
-    logger.info(" /%s ɪɴᴠᴏᴋᴇᴅ › ᴜsᴇʀ=%s ᴄʜᴀᴛ=%s ᴛʏᴘᴇ=%s", cmd, uid, message.chat.id, message.chat.type)
+    logger.info(" /%s 𝐢𝐧𝐯𝐨𝐤𝐞𝐝 › 𝐮s𝐞𝐫=%s 𝐜𝐡𝐚𝐭=%s 𝐭𝐲𝐩𝐞=%s", cmd, uid, message.chat.id, message.chat.type)
 
     if uid and await user_repo.is_banned(uid):
         return await safe_reply_text(
@@ -109,7 +109,7 @@ async def command_start_family(client: Client, message: Message):
                 pass
             if LOG_CHANNEL and temp.BOT_CONFIG.get("log_new_groups", True):
                 try:
-                    adder = user.mention if user else "ᴜɴᴋɴᴏᴡɴ"
+                    adder = user.mention if user else "𝐮𝐧𝐤𝐧𝐨𝐰𝐧"
                     await client.send_message(
                         LOG_CHANNEL,
                         script.LOG_TEXT_G.format(message.chat.title, message.chat.id, total, adder),
@@ -124,24 +124,24 @@ async def command_start_family(client: Client, message: Message):
 
         buttons = [
             [
-                InlineKeyboardButton(" ᴛᴀsᴋ ʀᴇᴄᴏᴠᴇʀʏ", callback_data="task_rec#report"),
-                InlineKeyboardButton(" ᴀᴜᴛᴏ-sᴇᴛ ᴡɪᴢᴀʀᴅ", callback_data="autoset|home"),
+                InlineKeyboardButton(" 𝐭𝐚s𝐤 𝐫𝐞𝐜𝐨𝐯𝐞𝐫𝐲", callback_data="task_rec#report"),
+                InlineKeyboardButton(" 𝐚𝐮𝐭𝐨-s𝐞𝐭 𝐰𝐢𝐳𝐚𝐫𝐝", callback_data="autoset|home"),
             ],
             [
-                InlineKeyboardButton(" ɢʀᴏᴜᴘ ʜᴇʟᴘᴅᴇsᴋ", callback_data="hdesk|home"),
-                InlineKeyboardButton(" ᴄʜᴀɴɴᴇʟ ʜᴇʟᴘᴇʀ", callback_data="chdesk|home"),
+                InlineKeyboardButton(" 𝐠𝐫𝐨𝐮𝐩 𝐡𝐞𝐥𝐩𝐝𝐞s𝐤", callback_data="hdesk|home"),
+                InlineKeyboardButton(" 𝐜𝐡𝐚𝐧𝐧𝐞𝐥 𝐡𝐞𝐥𝐩𝐞𝐫", callback_data="chdesk|home"),
             ],
             [
-                InlineKeyboardButton(" ɢʀᴏᴜᴘ sᴇᴛᴛɪɴɢs", callback_data="hdesk|settings"),
-                InlineKeyboardButton(" ʜᴇʟᴘ & ɢᴜɪᴅᴇ", callback_data="nav_help"),
+                InlineKeyboardButton(" 𝐠𝐫𝐨𝐮𝐩 s𝐞𝐭𝐭𝐢𝐧𝐠s", callback_data="hdesk|settings"),
+                InlineKeyboardButton(" 𝐡𝐞𝐥𝐩 & 𝐠𝐮𝐢𝐝𝐞", callback_data="nav_help"),
             ],
             [
-                InlineKeyboardButton(" ᴄʟᴏsᴇ", callback_data="close_data"),
+                InlineKeyboardButton(" 𝐜𝐥𝐨s𝐞", callback_data="close_data"),
             ],
         ]
         if is_admin_sync(uid):
-            buttons.insert(2, [InlineKeyboardButton(" ᴍᴀsᴛᴇʀ ᴀᴅᴍɪɴ ᴘᴀɴᴇʟ", callback_data="adm_panel#home")])
-        mention = user.mention if user else (message.chat.title or "ғʀɪᴇɴᴅ")
+            buttons.insert(2, [InlineKeyboardButton(" 𝐦𝐚s𝐭𝐞𝐫 𝐚𝐝𝐦𝐢𝐧 𝐩𝐚𝐧𝐞𝐥", callback_data="adm_panel#home")])
+        mention = user.mention if user else (message.chat.title or "𝐟𝐫𝐢𝐞𝐧𝐝")
         return await safe_reply_text(
             message,
             script.START_TXT.format(mention, temp.U_NAME or "MMWProBot", temp.B_NAME or "MMW Ultra Max"),
@@ -217,7 +217,7 @@ async def command_start_family(client: Client, message: Message):
             return await safe_reply_text(
                 message,
                 script.ABOUT_TXT,
-                reply_markup=InlineKeyboardMarkup([[InlineKeyboardButton(" ʙᴀᴄᴋ ᴛᴏ ʜᴏᴍᴇ", callback_data="nav_home")]]),
+                reply_markup=InlineKeyboardMarkup([[InlineKeyboardButton(" 𝐛𝐚𝐜𝐤 𝐭𝐨 𝐡𝐨𝐦𝐞", callback_data="nav_home")]]),
                 parse_mode=enums.ParseMode.HTML,
                 disable_web_page_preview=True,
             )
@@ -260,7 +260,7 @@ async def command_start_family(client: Client, message: Message):
     is_adm = is_admin_sync(uid)
 
     if cmd == "start":
-        mention = user.mention if user else "ғʀɪᴇɴᴅ"
+        mention = user.mention if user else "𝐟𝐫𝐢𝐞𝐧𝐝"
         await safe_reply_text(
             message,
             text=build_home_text(mention),
@@ -325,13 +325,13 @@ async def send_msg_to_user(bot: Client, message: Message):
     if not message.reply_to_message:
         return await safe_reply_text(
             message,
-            "<b> ʀᴇᴘʟʏ ᴛᴏ ᴀ ᴍᴇssᴀɢᴇ ᴡɪᴛʜ <code>/send &lt;user_id&gt;</code>!</b>",
+            "<b> 𝐫𝐞𝐩𝐥𝐲 𝐭𝐨 𝐚 𝐦𝐞ss𝐚𝐠𝐞 𝐰𝐢𝐭𝐡 <code>/send &lt;user_id&gt;</code>!</b>",
             parse_mode=enums.ParseMode.HTML,
         )
     if len(message.command) < 2:
         return await safe_reply_text(
             message,
-            "<b> ᴘʟᴇᴀsᴇ ᴘʀᴏᴠɪᴅᴇ ᴀ ᴛᴀʀɢᴇᴛ ᴜsᴇʀ ɪᴅ: <code>/send 123456789</code></b>",
+            "<b> 𝐩𝐥𝐞𝐚s𝐞 𝐩𝐫𝐨𝐯𝐢𝐝𝐞 𝐚 𝐭𝐚𝐫𝐠𝐞𝐭 𝐮s𝐞𝐫 𝐢𝐝: <code>/send 123456789</code></b>",
             parse_mode=enums.ParseMode.HTML,
         )
     target_uid = message.command[1].strip()
@@ -339,12 +339,12 @@ async def send_msg_to_user(bot: Client, message: Message):
         uid = int(target_uid)
         user = await bot.get_users(uid)
         await execute_with_floodwait(message.reply_to_message.copy, chat_id=user.id)
-        logger.info(" /send ᴅᴇʟɪᴠᴇʀᴇᴅ › ᴀᴅᴍɪɴ=%s ᴛᴀʀɢᴇᴛ=%s", message.from_user.id, user.id)
+        logger.info(" /send 𝐝𝐞𝐥𝐢𝐯𝐞𝐫𝐞𝐝 › 𝐚𝐝𝐦𝐢𝐧=%s 𝐭𝐚𝐫𝐠𝐞𝐭=%s", message.from_user.id, user.id)
         await safe_reply_text(
             message,
-            f" <b>ᴍᴇssᴀɢᴇ sᴇɴᴛ ᴛᴏ {user.mention} (<code>{user.id}</code>)!</b>",
+            f" <b>𝐦𝐞ss𝐚𝐠𝐞 s𝐞𝐧𝐭 𝐭𝐨 {user.mention} (<code>{user.id}</code>)!</b>",
             parse_mode=enums.ParseMode.HTML,
         )
     except Exception as e:
-        logger.error(" /send ғᴀɪʟᴇᴅ › ᴛᴀʀɢᴇᴛ=%s ᴇʀʀ=%s", target_uid, e)
-        await safe_reply_text(message, f" <b>ᴇʀʀᴏʀ:</b> <code>{html.escape(str(e))}</code>", parse_mode=enums.ParseMode.HTML)
+        logger.error(" /send 𝐟𝐚𝐢𝐥𝐞𝐝 › 𝐭𝐚𝐫𝐠𝐞𝐭=%s 𝐞𝐫𝐫=%s", target_uid, e)
+        await safe_reply_text(message, f" <b>𝐞𝐫𝐫𝐨𝐫:</b> <code>{html.escape(str(e))}</code>", parse_mode=enums.ParseMode.HTML)

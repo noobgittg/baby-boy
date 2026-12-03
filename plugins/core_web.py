@@ -352,6 +352,23 @@ async def _cache_remove(key: str) -> None:
         await cache.set(key, None, ttl=1)
 
 
+_SAFE_FILE_ID_RE = re.compile(r"^[A-Za-z0-9_.-]{1,128}$")
+
+
+def _validate_file_id(file_id: str) -> str:
+    fid = str(file_id or "").strip()
+    if (
+        not fid
+        or ".." in fid
+        or "/" in fid
+        or "\\" in fid
+        or "\x00" in fid
+        or not _SAFE_FILE_ID_RE.match(fid)
+    ):
+        raise HTTPException(status_code=400, detail="Invalid file identifier.")
+    return fid
+
+
 async def get_cached_file_doc(file_id: str, force_refresh: bool = False) -> Optional[Dict[str, Any]]:
     cache_key = f"file_doc_{file_id}"
     if not force_refresh:
@@ -1623,6 +1640,7 @@ async def api_ping():
 @api_router.get("/info/{file_id}")
 @api_router.head("/info/{file_id}")
 async def api_file_info(file_id: str, fresh: int = 0):
+    file_id = _validate_file_id(file_id)
     payload = await get_cached_api_info(file_id, force_refresh=bool(fresh))
     if not payload:
         raise HTTPException(status_code=404, detail="File not found")
@@ -1638,11 +1656,8 @@ async def api_user_files(user_id: int, skip: int = 0, limit: int = 20):
 
 @api_router.get("/logs/summary")
 async def api_logs_summary():
-    try:
-        from utils import get_log_analytics
-        base = dict(get_log_analytics() or {})
-    except Exception:
-        base = {}
+    from utils import get_log_analytics
+    base = dict(get_log_analytics() or {})
     base["action_logs"] = get_action_logs_summary(limit=50)
     base["chunk_cache"] = _BOUNDED_CHUNK_CACHE.stats()
     return base
@@ -1650,13 +1665,8 @@ async def api_logs_summary():
 
 @api_router.get("/tasks/report")
 async def api_tasks_report():
-    try:
-        from plugins.compressor import generate_task_execution_report
-        return await generate_task_execution_report()
-    except Exception:
-        from plugins.core_db import task_repo
-        tasks = await task_repo.get_all_tasks(limit=200)
-        return {"total": len(tasks), "tasks": tasks[:50]}
+    from plugins.compressor import generate_task_execution_report
+    return await generate_task_execution_report()
 
 
 @api_router.get("/ratelimit")
@@ -1742,8 +1752,16 @@ async def api_audio_track_stream(request: Request, file_id: str, audio_idx: int,
     source = fpath if (fpath and os.path.exists(fpath)) else f"http://127.0.0.1:{Config.PORT}/stream/{file_id}"
     meta_view = await get_cached_metadata_view(file_doc)
     a_tracks = meta_view.get("audio_tracks") or []
+    if not a_tracks:
+        try:
+            from plugins.core_services import probe_stream_url_mediainfo
+            probed = await probe_stream_url_mediainfo(source)
+            if probed and probed.get("audio_streams"):
+                a_tracks = probed["audio_streams"]
+        except Exception:
+            pass
     idx = int(audio_idx)
-    if idx < 0 or idx >= len(a_tracks):
+    if idx < 0 or (a_tracks and idx >= len(a_tracks)):
         raise HTTPException(status_code=416, detail="Audio track index is not available")
     try:
         seek_sec = max(0.0, float(t or 0.0))
@@ -1759,7 +1777,7 @@ async def api_audio_track_stream(request: Request, file_id: str, audio_idx: int,
         cmd.extend(["-ss", f"{seek_sec:.3f}"])
     trk_channels = int(a_tracks[idx].get("channels", 0)) if (0 <= idx < len(a_tracks)) else 0
     if trk_channels >= 6:
-        downmix_af = "aresample=async=1:first_pts=0,pan=stereo|FL=0.5*FC+0.707*FL+0.707*BL+0.5*LFE|FR=0.5*FC+0.707*FR+0.707*BR+0.5*LFE"
+        downmix_af = "aresample=async=1:first_pts=0:ochl=stereo"
     else:
         downmix_af = "aresample=async=1:first_pts=0"
     cmd.extend([
@@ -1814,6 +1832,7 @@ async def api_audio_track_stream(request: Request, file_id: str, audio_idx: int,
 
 @api_router.get("/subtitles/{file_id}/{sub_idx}.vtt")
 async def api_subtitle_vtt(file_id: str, sub_idx: int):
+    file_id = _validate_file_id(file_id)
     cache_key = f"sub_vtt_{file_id}_{sub_idx}"
     cached_vtt = await cache.get(cache_key)
     vtt_headers = {
@@ -1822,16 +1841,16 @@ async def api_subtitle_vtt(file_id: str, sub_idx: int):
         "X-Subtitle-Status": "ok",
     }
     if cached_vtt is not None:
-        return Response(content=cached_vtt, media_type="text/vtt; charset=utf-8", headers=vtt_headers)
+        return Response(content=cached_vtt, media_type="text/vtt", headers=vtt_headers)
     file_doc = await get_cached_file_doc(file_id)
     if not file_doc:
         raise HTTPException(status_code=404, detail="Subtitle source not found")
     meta = await get_cached_metadata_view(file_doc)
-    subs = meta.get("subtitle_tracks") or []
+    subs = meta.get("subtitle_tracks") or meta.get("subtitle_streams") or []
     if 0 <= sub_idx < len(subs) and subs[sub_idx].get("is_text_subtitle") is False:
         return Response(
             content="WEBVTT\n\n",
-            media_type="text/vtt; charset=utf-8",
+            media_type="text/vtt",
             headers={**vtt_headers, "X-Subtitle-Status": "bitmap_unsupported"},
         )
     fpath = file_doc.get("file_path")
@@ -1841,12 +1860,12 @@ async def api_subtitle_vtt(file_id: str, sub_idx: int):
         vtt = await extract_webvtt_subtitle(source, sub_index=sub_idx, timeout=20.0)
     if vtt and len(vtt.strip()) > 10:
         await cache.set(cache_key, vtt, ttl=600)
-        return Response(content=vtt, media_type="text/vtt; charset=utf-8", headers=vtt_headers)
+        return Response(content=vtt, media_type="text/vtt", headers=vtt_headers)
     empty_vtt = "WEBVTT\n\n"
     await cache.set(cache_key, empty_vtt, ttl=5, transient=True)
     return Response(
         content=empty_vtt,
-        media_type="text/vtt; charset=utf-8",
+        media_type="text/vtt",
         headers={**vtt_headers, "X-Subtitle-Status": "empty"},
     )
 
@@ -1935,36 +1954,43 @@ def create_app(bot_instance=None) -> FastAPI:
 
     fastapi_app.add_middleware(PureASGICacheHeadersMiddleware)
 
-    @fastapi_app.middleware("http")
-    async def mmw_http_access_logger(request: Request, call_next):
-        t0 = time.monotonic()
-        try:
-            response = await call_next(request)
-            elapsed_ms = (time.monotonic() - t0) * 1000.0
-            path = request.url.path
-            if response.status_code >= 400 or path not in ("/health", "/api/health", "/api/ping"):
-                logger.info(
-                    "op=http_request | method=%s | path=%s | status=%s | elapsed_ms=%.1f",
-                    request.method,
-                    path,
-                    response.status_code,
-                    elapsed_ms,
-                )
-            return response
-        except Exception as exc:
-            elapsed_ms = (time.monotonic() - t0) * 1000.0
-            logger.error(
-                "op=http_error | method=%s | path=%s | elapsed_ms=%.1f | err=%s",
-                request.method,
-                request.url.path,
-                elapsed_ms,
-                exc,
-            )
-            raise
-
     fastapi_app.include_router(pages_router)
     fastapi_app.include_router(stream_router)
     fastapi_app.include_router(api_router)
+
+    class MMWHTTPAccessLoggerMiddleware:
+        def __init__(self, app):
+            self.app = app
+
+        async def __call__(self, scope, receive, send):
+            if scope["type"] != "http":
+                return await self.app(scope, receive, send)
+            t0 = time.monotonic()
+            method = scope.get("method", "GET")
+            path = scope.get("path", "/")
+            status_code = 500
+
+            async def _send_wrapper(message):
+                nonlocal status_code
+                if message["type"] == "http.response.start":
+                    status_code = int(message.get("status", 200))
+                await send(message)
+
+            try:
+                await self.app(scope, receive, _send_wrapper)
+            except Exception as exc:
+                logger.error("HTTP %s %s failed: %s", method, path, exc)
+                raise
+            finally:
+                elapsed_ms = (time.monotonic() - t0) * 1000.0
+                if status_code >= 500:
+                    logger.error("HTTP %s %s -> %d (%.1fms)", method, path, status_code, elapsed_ms)
+                elif status_code >= 400:
+                    logger.warning("HTTP %s %s -> %d (%.1fms)", method, path, status_code, elapsed_ms)
+                elif path not in ("/health", "/api/health", "/api/ping"):
+                    logger.info("HTTP %s %s -> %d (%.1fms)", method, path, status_code, elapsed_ms)
+
+    fastapi_app.add_middleware(MMWHTTPAccessLoggerMiddleware)
 
     return fastapi_app
 

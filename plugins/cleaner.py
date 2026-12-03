@@ -47,7 +47,7 @@ async def manual_group_clean(client: Client, message: Message):
         except Exception:
             pass
 
-    logger.info(" /clean ᴇxᴇᴄᴜᴛᴇᴅ › ᴄʜᴀᴛ=%s ᴄᴏᴜɴᴛ=%s", message.chat.id, len(msg_ids))
+    logger.info(" /clean 𝐞x𝐞𝐜𝐮𝐭𝐞𝐝 › 𝐜𝐡𝐚𝐭=%s 𝐜𝐨𝐮𝐧𝐭=%s", message.chat.id, len(msg_ids))
     await status.edit_text(
         f" **{to_smallcaps('group cleaner')}** \n\n"
         f" **{to_smallcaps(f'cleaned {len(msg_ids)} messages successfully!')}**"

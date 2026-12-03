@@ -32,8 +32,7 @@ from plugins.core_utils import (
     safe_forward_message,
     bounded_media_job,
     execute_with_floodwait,
-    get_task_concurrency_semaphore,
-    log_action,
+    safe_send_document,
     pro_floodwait_sleep,
     _flood_wait_seconds,
     task_manager,
@@ -82,7 +81,7 @@ _IN_FLIGHT_IDEMPOTENCY: Dict[str, str] = {}
 async def ffmpeg_status_cmd(client: Client, message: Message):
     """Display active FFmpeg & FFprobe binary status, version, codecs, and task recovery engine state."""
     st = await get_ffmpeg_status()
-    badge = " ʀᴇᴀᴅʏ" if st.get("ok") else " ɴᴏᴛ ғᴏᴜɴᴅ"
+    badge = " 𝐫𝐞𝐚𝐝𝐲" if st.get("ok") else " 𝐧𝐨𝐭 𝐟𝐨𝐮𝐧𝐝"
     rep = task_manager.get_recovery_report()
     await safe_reply_text(
         message,
@@ -188,7 +187,7 @@ async def task_recovery_callback(client: Client, query: CallbackQuery):
         spawn_mega_task(_bg_recover_cb(), name=f"recover-cb-{act}-{query.id}")
         return
 
-    await query.answer(" ᴛᴀsᴋ ᴇxᴇᴄᴜᴛɪᴏɴ ʀᴇᴘᴏʀᴛ")
+    await query.answer(" 𝐭𝐚s𝐤 𝐞x𝐞𝐜𝐮𝐭𝐢𝐨𝐧 𝐫𝐞𝐩𝐨𝐫𝐭")
     report = await generate_task_execution_report()
     await safe_edit_text(
         query.message,
@@ -206,7 +205,7 @@ async def toggle_autocompress_cmd(client: Client, message: Message):
         arg = message.command[1].strip().lower()
         new_state = arg in ("on", "true", "1", "yes", "enable")
     await user_repo.update_user(user_id, {"auto_compress": new_state})
-    state_txt = " ᴇɴᴀʙʟᴇᴅ" if new_state else " ᴅɪsᴀʙʟᴇᴅ"
+    state_txt = " 𝐞𝐧𝐚𝐛𝐥𝐞𝐝" if new_state else " 𝐝𝐢s𝐚𝐛𝐥𝐞𝐝"
     await safe_reply_text(
         message,
         f" **{to_smallcaps('auto-compressor mode (ffmpeg)')}** \n\n"
@@ -410,7 +409,7 @@ async def compress_menu_callback(client: Client, query: CallbackQuery):
     original_msg = await client.get_messages(query.message.chat.id, msg_id)
     if not original_msg or not original_msg.media:
         return await query.answer(to_smallcaps("media not found!"), show_alert=True)
-    await query.answer(" ғғᴍᴘᴇɢ ᴄᴏᴍᴘʀssᴏʀ")
+    await query.answer(" 𝐟𝐟𝐦𝐩𝐞𝐠 𝐜𝐨𝐦𝐩𝐫ss𝐨𝐫")
     await show_compression_menu(original_msg, query.message, is_callback=True)
 
 
@@ -432,55 +431,55 @@ async def show_compression_menu(media_msg: Message, target_msg: Message, is_call
     if is_code:
         code_lang = detect_code_language(raw_file_name, mime_t).upper()
         btn.append([
-            InlineKeyboardButton(f" ᴍɪɴɪғʏ & ᴏᴘᴛɪᴍɪᴢᴇ {code_lang} ᴄᴏᴅᴇ", callback_data=f"do_comp_{msg_id}_0_0_codeopt"),
+            InlineKeyboardButton(f" 𝐦𝐢𝐧𝐢𝐟𝐲 & 𝐨𝐩𝐭𝐢𝐦𝐢𝐳𝐞 {code_lang} 𝐜𝐨𝐝𝐞", callback_data=f"do_comp_{msg_id}_0_0_codeopt"),
         ])
         btn.append([
-            InlineKeyboardButton(" ᴄᴏᴍᴘʀᴇss ᴛᴏ .ᴢɪᴘ ᴀʀᴄʜɪᴠᴇ (ʟ9)", callback_data=f"do_comp_{msg_id}_0_0_zip"),
-            InlineKeyboardButton(" ᴄᴏᴅᴇ ᴘʀᴏ sᴛᴜᴅɪᴏ", callback_data=f"codepro_menu_{msg_id}"),
+            InlineKeyboardButton(" 𝐜𝐨𝐦𝐩𝐫𝐞ss 𝐭𝐨 .𝐳𝐢𝐩 𝐚𝐫𝐜𝐡𝐢𝐯𝐞 (𝐥9)", callback_data=f"do_comp_{msg_id}_0_0_zip"),
+            InlineKeyboardButton(" 𝐜𝐨𝐝𝐞 𝐩𝐫𝐨 s𝐭𝐮𝐝𝐢𝐨", callback_data=f"codepro_menu_{msg_id}"),
         ])
     elif not is_vid_or_aud:
         btn.append([
-            InlineKeyboardButton(" ᴄᴏᴍᴘʀᴇss ғɪʟᴇ ᴛᴏ .ᴢɪᴘ (ғᴀsᴛ ʟ9)", callback_data=f"do_comp_{msg_id}_0_0_zip"),
+            InlineKeyboardButton(" 𝐜𝐨𝐦𝐩𝐫𝐞ss 𝐟𝐢𝐥𝐞 𝐭𝐨 .𝐳𝐢𝐩 (𝐟𝐚s𝐭 𝐥9)", callback_data=f"do_comp_{msg_id}_0_0_zip"),
         ])
 
     btn.append([
-        InlineKeyboardButton(" ᴄᴜsᴛᴏᴍ ᴄᴏᴍᴘʀᴇss (sɪᴢᴇ & ǫᴜᴀʟɪᴛʏ  5-10ᴍ)", callback_data=f"custcomp_open_{msg_id}"),
+        InlineKeyboardButton(" 𝐜𝐮s𝐭𝐨𝐦 𝐜𝐨𝐦𝐩𝐫𝐞ss (s𝐢𝐳𝐞 & 𝐪𝐮𝐚𝐥𝐢𝐭𝐲  5-10𝐦)", callback_data=f"custcomp_open_{msg_id}"),
     ])
     if is_oversized:
         btn.append([
-            InlineKeyboardButton(" ᴀᴜᴛᴏ-ғɪᴛ < 2ɢʙ (1.85 ɢʙ ғғᴍᴘᴇɢ)", callback_data=f"do_comptarget_{msg_id}_1850"),
+            InlineKeyboardButton(" 𝐚𝐮𝐭𝐨-𝐟𝐢𝐭 < 2𝐠𝐛 (1.85 𝐠𝐛 𝐟𝐟𝐦𝐩𝐞𝐠)", callback_data=f"do_comptarget_{msg_id}_1850"),
         ])
 
     btn.extend([
         [
-            InlineKeyboardButton(" 5-ᴍɪɴ ᴛᴜʀʙᴏ ᴄᴏᴍᴘʀᴇss (ғᴀsᴛᴇsᴛ)", callback_data=f"do_comp_{msg_id}_480_30_hyper"),
+            InlineKeyboardButton(" 5-𝐦𝐢𝐧 𝐭𝐮𝐫𝐛𝐨 𝐜𝐨𝐦𝐩𝐫𝐞ss (𝐟𝐚s𝐭𝐞s𝐭)", callback_data=f"do_comp_{msg_id}_480_30_hyper"),
         ],
         [
-            InlineKeyboardButton(" ғᴀsᴛ (720ᴘ ʜᴅ)", callback_data=f"do_comp_{msg_id}_720_28_superfast"),
-            InlineKeyboardButton(" 480ᴘ sᴅ (ᴜʟᴛʀᴀ ғᴀsᴛ)", callback_data=f"do_comp_{msg_id}_480_30_ultrafast")
+            InlineKeyboardButton(" 𝐟𝐚s𝐭 (720𝐩 𝐡𝐝)", callback_data=f"do_comp_{msg_id}_720_28_superfast"),
+            InlineKeyboardButton(" 480𝐩 s𝐝 (𝐮𝐥𝐭𝐫𝐚 𝐟𝐚s𝐭)", callback_data=f"do_comp_{msg_id}_480_30_ultrafast")
         ],
         [
-            InlineKeyboardButton(" sᴍᴀʟʟ sɪᴢᴇ (360ᴘ)", callback_data=f"do_comp_{msg_id}_360_32_hyper"),
-            InlineKeyboardButton(" 1080ᴘ (ғᴜʟʟ ʜᴅ)", callback_data=f"do_comp_{msg_id}_1080_24_veryfast")
+            InlineKeyboardButton(" s𝐦𝐚𝐥𝐥 s𝐢𝐳𝐞 (360𝐩)", callback_data=f"do_comp_{msg_id}_360_32_hyper"),
+            InlineKeyboardButton(" 1080𝐩 (𝐟𝐮𝐥𝐥 𝐡𝐝)", callback_data=f"do_comp_{msg_id}_1080_24_veryfast")
         ],
         [
-            InlineKeyboardButton(" ʙᴀʟᴀɴᴄᴇᴅ (ᴄʀғ 24)", callback_data=f"do_comp_{msg_id}_0_24_fast"),
-            InlineKeyboardButton(" ʜɪɢʜ ǫᴜᴀʟɪᴛʏ (ᴄʀғ 20)", callback_data=f"do_comp_{msg_id}_0_20_fast")
+            InlineKeyboardButton(" 𝐛𝐚𝐥𝐚𝐧𝐜𝐞𝐝 (𝐜𝐫𝐟 24)", callback_data=f"do_comp_{msg_id}_0_24_fast"),
+            InlineKeyboardButton(" 𝐡𝐢𝐠𝐡 𝐪𝐮𝐚𝐥𝐢𝐭𝐲 (𝐜𝐫𝐟 20)", callback_data=f"do_comp_{msg_id}_0_20_fast")
         ],
         [
-            InlineKeyboardButton(" ʜ.265 ʜᴇᴠᴄ (720ᴘ)", callback_data=f"do_comp_{msg_id}_720_28_hevc"),
-            InlineKeyboardButton(" ғᴀsᴛ ʀᴇᴍᴜx (ᴍᴘ4)", callback_data=f"do_comp_{msg_id}_0_0_remux")
+            InlineKeyboardButton(" 𝐡.265 𝐡𝐞𝐯𝐜 (720𝐩)", callback_data=f"do_comp_{msg_id}_720_28_hevc"),
+            InlineKeyboardButton(" 𝐟𝐚s𝐭 𝐫𝐞𝐦𝐮x (𝐦𝐩4)", callback_data=f"do_comp_{msg_id}_0_0_remux")
         ],
         [
-            InlineKeyboardButton(" ᴛᴀʀɢᴇᴛ: 700 ᴍʙ", callback_data=f"do_comptarget_{msg_id}_700"),
-            InlineKeyboardButton(" ᴛᴀʀɢᴇᴛ: 350 ᴍʙ", callback_data=f"do_comptarget_{msg_id}_350")
+            InlineKeyboardButton(" 𝐭𝐚𝐫𝐠𝐞𝐭: 700 𝐦𝐛", callback_data=f"do_comptarget_{msg_id}_700"),
+            InlineKeyboardButton(" 𝐭𝐚𝐫𝐠𝐞𝐭: 350 𝐦𝐛", callback_data=f"do_comptarget_{msg_id}_350")
         ]
     ])
 
     t_mb = custom_target_mb or await cache.get(f"comp_target_{target_msg.chat.id}_{msg_id}")
     if t_mb and int(t_mb) not in (1850, 700, 350):
         btn.append([
-            InlineKeyboardButton(f" ᴄᴜsᴛᴏᴍ ᴛᴀʀɢᴇᴛ: {int(t_mb)} ᴍʙ", callback_data=f"do_comptarget_{msg_id}_{int(t_mb)}")
+            InlineKeyboardButton(f" 𝐜𝐮s𝐭𝐨𝐦 𝐭𝐚𝐫𝐠𝐞𝐭: {int(t_mb)} 𝐦𝐛", callback_data=f"do_comptarget_{msg_id}_{int(t_mb)}")
         ])
 
     btn.append([
@@ -567,57 +566,57 @@ async def show_custom_compress_menu(
     btn = [
         [
             InlineKeyboardButton(
-                f" sᴛᴀʀᴛ ᴄᴜsᴛᴏᴍ ᴄᴏᴍᴘʀᴇss ({int(target_mb) if target_mb >= 5 else target_mb}ᴍʙ • {res_label} • {speed_short})",
+                f" s𝐭𝐚𝐫𝐭 𝐜𝐮s𝐭𝐨𝐦 𝐜𝐨𝐦𝐩𝐫𝐞ss ({int(target_mb) if target_mb >= 5 else target_mb}𝐦𝐛 • {res_label} • {speed_short})",
                 callback_data=f"custcomp_run_{msg_id}",
             )
         ],
         [
             InlineKeyboardButton(
-                " ᴛʏᴘᴇ ᴄᴜsᴛᴏᴍ sɪᴢᴇ / ǫᴜᴀʟɪᴛʏ (ᴇ.ɢ. 450MB 480p)",
+                " 𝐭𝐲𝐩𝐞 𝐜𝐮s𝐭𝐨𝐦 s𝐢𝐳𝐞 / 𝐪𝐮𝐚𝐥𝐢𝐭𝐲 (𝐞.𝐠. 450MB 480p)",
                 callback_data=f"custcomp_ask_{msg_id}",
             )
         ],
         [
-            InlineKeyboardButton(f"{_chk(int(target_mb)==150)}150ᴍʙ", callback_data=f"custcomp_sz_{msg_id}_150"),
-            InlineKeyboardButton(f"{_chk(int(target_mb)==250)}250ᴍʙ", callback_data=f"custcomp_sz_{msg_id}_250"),
-            InlineKeyboardButton(f"{_chk(int(target_mb)==400)}400ᴍʙ", callback_data=f"custcomp_sz_{msg_id}_400"),
-            InlineKeyboardButton(f"{_chk(int(target_mb)==500)}500ᴍʙ", callback_data=f"custcomp_sz_{msg_id}_500"),
+            InlineKeyboardButton(f"{_chk(int(target_mb)==150)}150𝐦𝐛", callback_data=f"custcomp_sz_{msg_id}_150"),
+            InlineKeyboardButton(f"{_chk(int(target_mb)==250)}250𝐦𝐛", callback_data=f"custcomp_sz_{msg_id}_250"),
+            InlineKeyboardButton(f"{_chk(int(target_mb)==400)}400𝐦𝐛", callback_data=f"custcomp_sz_{msg_id}_400"),
+            InlineKeyboardButton(f"{_chk(int(target_mb)==500)}500𝐦𝐛", callback_data=f"custcomp_sz_{msg_id}_500"),
         ],
         [
-            InlineKeyboardButton(f"{_chk(int(target_mb)==700)}700ᴍʙ", callback_data=f"custcomp_sz_{msg_id}_700"),
-            InlineKeyboardButton(f"{_chk(int(target_mb)==1000)}1.0ɢʙ", callback_data=f"custcomp_sz_{msg_id}_1000"),
-            InlineKeyboardButton(f"{_chk(int(target_mb)==1400)}1.4ɢʙ", callback_data=f"custcomp_sz_{msg_id}_1400"),
-            InlineKeyboardButton(f"{_chk(int(target_mb)==1850)}1.85ɢʙ", callback_data=f"custcomp_sz_{msg_id}_1850"),
+            InlineKeyboardButton(f"{_chk(int(target_mb)==700)}700𝐦𝐛", callback_data=f"custcomp_sz_{msg_id}_700"),
+            InlineKeyboardButton(f"{_chk(int(target_mb)==1000)}1.0𝐠𝐛", callback_data=f"custcomp_sz_{msg_id}_1000"),
+            InlineKeyboardButton(f"{_chk(int(target_mb)==1400)}1.4𝐠𝐛", callback_data=f"custcomp_sz_{msg_id}_1400"),
+            InlineKeyboardButton(f"{_chk(int(target_mb)==1850)}1.85𝐠𝐛", callback_data=f"custcomp_sz_{msg_id}_1850"),
         ],
         [
-            InlineKeyboardButton(" 25% sɪᴢᴇ", callback_data=f"custcomp_pct_{msg_id}_25"),
-            InlineKeyboardButton(" 40% sɪᴢᴇ", callback_data=f"custcomp_pct_{msg_id}_40"),
-            InlineKeyboardButton(" 50% sɪᴢᴇ", callback_data=f"custcomp_pct_{msg_id}_50"),
-            InlineKeyboardButton(" 70% sɪᴢᴇ", callback_data=f"custcomp_pct_{msg_id}_70"),
+            InlineKeyboardButton(" 25% s𝐢𝐳𝐞", callback_data=f"custcomp_pct_{msg_id}_25"),
+            InlineKeyboardButton(" 40% s𝐢𝐳𝐞", callback_data=f"custcomp_pct_{msg_id}_40"),
+            InlineKeyboardButton(" 50% s𝐢𝐳𝐞", callback_data=f"custcomp_pct_{msg_id}_50"),
+            InlineKeyboardButton(" 70% s𝐢𝐳𝐞", callback_data=f"custcomp_pct_{msg_id}_70"),
         ],
         [
-            InlineKeyboardButton(f"{_chk(scale_h==0)}ᴀᴜᴛᴏ", callback_data=f"custcomp_res_{msg_id}_0"),
-            InlineKeyboardButton(f"{_chk(scale_h==360)}360ᴘ", callback_data=f"custcomp_res_{msg_id}_360"),
-            InlineKeyboardButton(f"{_chk(scale_h==480)}480ᴘ", callback_data=f"custcomp_res_{msg_id}_480"),
-            InlineKeyboardButton(f"{_chk(scale_h==540)}540ᴘ", callback_data=f"custcomp_res_{msg_id}_540"),
-            InlineKeyboardButton(f"{_chk(scale_h==720)}720ᴘ", callback_data=f"custcomp_res_{msg_id}_720"),
-            InlineKeyboardButton(f"{_chk(scale_h==1080)}1080ᴘ", callback_data=f"custcomp_res_{msg_id}_1080"),
+            InlineKeyboardButton(f"{_chk(scale_h==0)}𝐚𝐮𝐭𝐨", callback_data=f"custcomp_res_{msg_id}_0"),
+            InlineKeyboardButton(f"{_chk(scale_h==360)}360𝐩", callback_data=f"custcomp_res_{msg_id}_360"),
+            InlineKeyboardButton(f"{_chk(scale_h==480)}480𝐩", callback_data=f"custcomp_res_{msg_id}_480"),
+            InlineKeyboardButton(f"{_chk(scale_h==540)}540𝐩", callback_data=f"custcomp_res_{msg_id}_540"),
+            InlineKeyboardButton(f"{_chk(scale_h==720)}720𝐩", callback_data=f"custcomp_res_{msg_id}_720"),
+            InlineKeyboardButton(f"{_chk(scale_h==1080)}1080𝐩", callback_data=f"custcomp_res_{msg_id}_1080"),
         ],
         [
-            InlineKeyboardButton(f"{_chk(speed=='hyper')} 5-10ᴍ ʜʏᴘᴇʀ", callback_data=f"custcomp_spd_{msg_id}_hyper"),
-            InlineKeyboardButton(f"{_chk(speed=='turbo')} 10-15ᴍ ғᴀsᴛ", callback_data=f"custcomp_spd_{msg_id}_turbo"),
-            InlineKeyboardButton(f"{_chk(speed=='superfast')} 15-20ᴍ ʜᴅ", callback_data=f"custcomp_spd_{msg_id}_superfast"),
+            InlineKeyboardButton(f"{_chk(speed=='hyper')} 5-10𝐦 𝐡𝐲𝐩𝐞𝐫", callback_data=f"custcomp_spd_{msg_id}_hyper"),
+            InlineKeyboardButton(f"{_chk(speed=='turbo')} 10-15𝐦 𝐟𝐚s𝐭", callback_data=f"custcomp_spd_{msg_id}_turbo"),
+            InlineKeyboardButton(f"{_chk(speed=='superfast')} 15-20𝐦 𝐡𝐝", callback_data=f"custcomp_spd_{msg_id}_superfast"),
         ],
         [
-            InlineKeyboardButton(f"{_chk(audio_br=='auto')} ᴀᴜᴛᴏ", callback_data=f"custcomp_aud_{msg_id}_auto"),
-            InlineKeyboardButton(f"{_chk(audio_br=='64k')}64ᴋ", callback_data=f"custcomp_aud_{msg_id}_64k"),
-            InlineKeyboardButton(f"{_chk(audio_br=='96k')}96ᴋ", callback_data=f"custcomp_aud_{msg_id}_96k"),
-            InlineKeyboardButton(f"{_chk(audio_br=='128k')}128ᴋ", callback_data=f"custcomp_aud_{msg_id}_128k"),
-            InlineKeyboardButton(f"{_chk(audio_br=='copy')}ᴄᴏᴘʏ", callback_data=f"custcomp_aud_{msg_id}_copy"),
+            InlineKeyboardButton(f"{_chk(audio_br=='auto')} 𝐚𝐮𝐭𝐨", callback_data=f"custcomp_aud_{msg_id}_auto"),
+            InlineKeyboardButton(f"{_chk(audio_br=='64k')}64𝐤", callback_data=f"custcomp_aud_{msg_id}_64k"),
+            InlineKeyboardButton(f"{_chk(audio_br=='96k')}96𝐤", callback_data=f"custcomp_aud_{msg_id}_96k"),
+            InlineKeyboardButton(f"{_chk(audio_br=='128k')}128𝐤", callback_data=f"custcomp_aud_{msg_id}_128k"),
+            InlineKeyboardButton(f"{_chk(audio_br=='copy')}𝐜𝐨𝐩𝐲", callback_data=f"custcomp_aud_{msg_id}_copy"),
         ],
         [
-            InlineKeyboardButton(" 1-ᴛᴀᴘ: 350ᴍʙ • 360ᴘ (5ᴍ)", callback_data=f"custcomp_quick_{msg_id}_350_360_hyper"),
-            InlineKeyboardButton(" 1-ᴛᴀᴘ: 500ᴍʙ • 480ᴘ (7ᴍ)", callback_data=f"custcomp_quick_{msg_id}_500_480_hyper"),
+            InlineKeyboardButton(" 1-𝐭𝐚𝐩: 350𝐦𝐛 • 360𝐩 (5𝐦)", callback_data=f"custcomp_quick_{msg_id}_350_360_hyper"),
+            InlineKeyboardButton(" 1-𝐭𝐚𝐩: 500𝐦𝐛 • 480𝐩 (7𝐦)", callback_data=f"custcomp_quick_{msg_id}_500_480_hyper"),
         ],
         [
             InlineKeyboardButton(f" {to_smallcaps('back to presets')}", callback_data=f"compress_menu_{msg_id}"),
@@ -665,13 +664,13 @@ async def custom_compress_callback_handler(client: Client, query: CallbackQuery)
     cfg = await _get_or_init_custom_comp_cfg(user_id, msg_id, orig_size_bytes, dur_val)
 
     if action == "open":
-        await query.answer(" ᴄᴜsᴛᴏᴍ ᴜʟᴛʀᴀ-ғᴀsᴛ ᴄᴏᴍᴘʀᴇssᴏʀ")
+        await query.answer(" 𝐜𝐮s𝐭𝐨𝐦 𝐮𝐥𝐭𝐫𝐚-𝐟𝐚s𝐭 𝐜𝐨𝐦𝐩𝐫𝐞ss𝐨𝐫")
         return await show_custom_compress_menu(original_msg, query.message, user_id, is_callback=True)
 
     if action == "sz" and arg1:
         cfg["target_mb"] = max(1.0, min(1900.0, float(arg1)))
         await cache.set(f"custcomp_cfg_{user_id}_{msg_id}", cfg, ttl=1800)
-        await query.answer(f" ᴛᴀʀɢᴇᴛ sɪᴢᴇ: {int(cfg['target_mb'])} ᴍʙ")
+        await query.answer(f" 𝐭𝐚𝐫𝐠𝐞𝐭 s𝐢𝐳𝐞: {int(cfg['target_mb'])} 𝐦𝐛")
         return await show_custom_compress_menu(original_msg, query.message, user_id, is_callback=True)
 
     if action == "pct" and arg1:
@@ -679,7 +678,7 @@ async def custom_compress_callback_handler(client: Client, query: CallbackQuery)
         orig_mb = (orig_size_bytes / (1024 * 1024)) if orig_size_bytes > 0 else 1000.0
         cfg["target_mb"] = round(max(1.0, min(1900.0, orig_mb * (pct / 100.0))), 1)
         await cache.set(f"custcomp_cfg_{user_id}_{msg_id}", cfg, ttl=1800)
-        await query.answer(f" {int(pct)}% sɪᴢᴇ  {cfg['target_mb']} ᴍʙ")
+        await query.answer(f" {int(pct)}% s𝐢𝐳𝐞  {cfg['target_mb']} 𝐦𝐛")
         return await show_custom_compress_menu(original_msg, query.message, user_id, is_callback=True)
 
     if action == "res" and arg1 is not None:
@@ -687,23 +686,23 @@ async def custom_compress_callback_handler(client: Client, query: CallbackQuery)
         cfg["scale_h"] = res_v
         cfg["has_custom_res"] = bool(res_v > 0)
         await cache.set(f"custcomp_cfg_{user_id}_{msg_id}", cfg, ttl=1800)
-        await query.answer(f" ǫᴜᴀʟɪᴛʏ: {res_v}p" if res_v > 0 else " ǫᴜᴀʟɪᴛʏ: ᴀᴜᴛᴏ sᴍᴀʀᴛ")
+        await query.answer(f" 𝐪𝐮𝐚𝐥𝐢𝐭𝐲: {res_v}p" if res_v > 0 else " 𝐪𝐮𝐚𝐥𝐢𝐭𝐲: 𝐚𝐮𝐭𝐨 s𝐦𝐚𝐫𝐭")
         return await show_custom_compress_menu(original_msg, query.message, user_id, is_callback=True)
 
     if action == "spd" and arg1:
         cfg["speed"] = str(arg1).lower()
         await cache.set(f"custcomp_cfg_{user_id}_{msg_id}", cfg, ttl=1800)
-        await query.answer(f" sᴘᴇᴇᴅ ᴍᴏᴅᴇ: {arg1.upper()}")
+        await query.answer(f" s𝐩𝐞𝐞𝐝 𝐦𝐨𝐝𝐞: {arg1.upper()}")
         return await show_custom_compress_menu(original_msg, query.message, user_id, is_callback=True)
 
     if action == "aud" and arg1:
         cfg["audio_br"] = str(arg1).lower()
         await cache.set(f"custcomp_cfg_{user_id}_{msg_id}", cfg, ttl=1800)
-        await query.answer(f" ᴀᴜᴅɪᴏ: {arg1.upper()}")
+        await query.answer(f" 𝐚𝐮𝐝𝐢𝐨: {arg1.upper()}")
         return await show_custom_compress_menu(original_msg, query.message, user_id, is_callback=True)
 
     if action == "ask":
-        await query.answer(" ᴛʏᴘᴇ ᴄᴜsᴛᴏᴍ sɪᴢᴇ & ǫᴜᴀʟɪᴛʏ")
+        await query.answer(" 𝐭𝐲𝐩𝐞 𝐜𝐮s𝐭𝐨𝐦 s𝐢𝐳𝐞 & 𝐪𝐮𝐚𝐥𝐢𝐭𝐲")
         raw_file_name = getattr(media, "file_name", None) or "video.mp4"
         await cache.set(
             f"waiting_custom_comp_{user_id}",
@@ -742,7 +741,7 @@ async def custom_compress_callback_handler(client: Client, query: CallbackQuery)
         audio_br = str(cfg.get("audio_br") or "auto")
         respect_res = bool(cfg.get("has_custom_res") and scale_h > 0)
 
-    await query.answer(f" sᴛᴀʀᴛɪɴɢ {int(target_mb)}ᴍʙ ᴜʟᴛʀᴀ-ғᴀsᴛ ᴄᴏᴍᴘʀᴇssɪᴏɴ...")
+    await query.answer(f" s𝐭𝐚𝐫𝐭𝐢𝐧𝐠 {int(target_mb)}𝐦𝐛 𝐮𝐥𝐭𝐫𝐚-𝐟𝐚s𝐭 𝐜𝐨𝐦𝐩𝐫𝐞ss𝐢𝐨𝐧...")
     cancel_kb = InlineKeyboardMarkup([[InlineKeyboardButton(f" {to_smallcaps('cancel compression')}", callback_data="cancel_op")]])
     status = await safe_edit_text(
         query.message,
@@ -853,7 +852,7 @@ async def execute_compression(client: Client, query: CallbackQuery):
     if not original_msg or not original_msg.media:
         return await query.answer(to_smallcaps("original media not found!"), show_alert=True)
 
-    await query.answer(" sᴛᴀʀᴛɪɴɢ ғғᴍᴘᴇɢ ᴄᴏᴍᴘʀᴇssɪᴏɴ...")
+    await query.answer(" s𝐭𝐚𝐫𝐭𝐢𝐧𝐠 𝐟𝐟𝐦𝐩𝐞𝐠 𝐜𝐨𝐦𝐩𝐫𝐞ss𝐢𝐨𝐧...")
     cancel_kb = InlineKeyboardMarkup([[InlineKeyboardButton(f" {to_smallcaps('cancel compression')}", callback_data="cancel_op")]])
     status = await safe_edit_text(query.message, f"⏳ **{to_smallcaps('initializing ffmpeg compression workflow...')}**", reply_markup=cancel_kb)
     await perform_compression_job(
@@ -1029,24 +1028,18 @@ async def perform_compression_job(
             },
         )
 
-    init_stage = existing_task_doc.get("stage", "queued") if existing_task_doc else "queued"
-    if not existing_task_doc:
-        await task_repo.update_task(task_id, {"status": "queued", "stage": "queued"})
     await task_manager.register_task(
         task_id=task_id,
         user_id=user_id,
         task_type="compress",
         work_dir=download_dir,
         asyncio_task=asyncio.current_task(),
-        stage=init_stage,
+        stage=existing_task_doc.get("stage", "initialized") if existing_task_doc else "initialized",
         params=params,
     )
-    log_action("compress_task_queued", user_id=user_id, chat_id=chat_id, task_id=task_id, detail=f"file={clean_name} preset={preset} stage={init_stage}")
-    _comp_sem = get_task_concurrency_semaphore()
-    await _comp_sem.acquire()
 
     max_retries = int((existing_task_doc or {}).get("max_retries", Config.TASK_MAX_RETRIES) or 4)
-    start_dl = time.monotonic()
+    start_dl = time.time()
 
     try:
         saved_stage = str((existing_task_doc or {}).get("stage") or "").lower()
@@ -1307,9 +1300,8 @@ async def perform_compression_job(
                 if fit_ok and os.path.exists(refit_path):
                     os.replace(refit_path, output_path)
 
-            await task_repo.update_task(task_id, {"status": "running", "stage": "validating", "progress_pct": 80.0})
-            task_manager.update_stage(task_id, "validating", "running")
-            log_action("compress_validated", user_id=user_id, chat_id=chat_id, task_id=task_id, detail=f"out={out_name} size={comp_size}")
+            await task_repo.update_task(task_id, {"status": "running", "stage": "encoded", "progress_pct": 80.0})
+            task_manager.update_stage(task_id, "encoded", "running")
         else:
             logger.info(f" Task {task_id} reusing validated encoded output file '{output_path}' for immediate upload.")
 
@@ -1379,13 +1371,14 @@ async def perform_compression_job(
         for up_attempt in range(max_retries):
             try:
                 if is_doc_or_code_mode:
-                    sent_msg = await execute_with_floodwait(
-                        client.send_document,
+                    sent_msg = await safe_send_document(
+                            client,
                         chat_id=target_chat_id,
                         document=output_path,
                         file_name=out_name,
                         caption=final_caption,
                         thumb=cur_thumb,
+                        force_document=True,
                         progress=progress_for_pyrogram,
                         progress_args=(" uploading compressed file", status, upload_start)
                     )
@@ -1424,14 +1417,15 @@ async def perform_compression_job(
                         await pro_floodwait_sleep(wait_s, f"compress_upload#{up_attempt+1}", chat_id=target_chat_id)
                         continue
                     except Exception:
-                        sent_msg = await execute_with_floodwait(
-                            client.send_document,
+                        sent_msg = await safe_send_document(
+                            client,
                             chat_id=target_chat_id,
                             document=output_path,
                             file_name=out_name,
                             caption=final_caption,
                             thumb=None,
-                                progress=progress_for_pyrogram,
+                            force_document=True,
+                            progress=progress_for_pyrogram,
                             progress_args=(" uploading compressed file", status, upload_start)
                         )
                 if sent_msg is not None:
@@ -1458,7 +1452,7 @@ async def perform_compression_job(
             return await task_repo.get_task(task_id)
 
         logger.info(
-            " ғғᴍᴘᴇɢ ᴄᴏᴍᴘʀᴇssɪᴏɴ ᴄᴏᴍᴘʟᴇᴛᴇ › ᴛᴀsᴋ=%s ᴜsᴇʀ=%s ғɪʟᴇ='%s' ᴏʀɪɢ=%s ᴄᴏᴍᴘ=%s (-%s%%) ᴇʟᴀᴘsᴇᴅ=%.1fs",
+            " 𝐟𝐟𝐦𝐩𝐞𝐠 𝐜𝐨𝐦𝐩𝐫𝐞ss𝐢𝐨𝐧 𝐜𝐨𝐦𝐩𝐥𝐞𝐭𝐞 › 𝐭𝐚s𝐤=%s 𝐮s𝐞𝐫=%s 𝐟𝐢𝐥𝐞='%s' 𝐨𝐫𝐢𝐠=%s 𝐜𝐨𝐦𝐩=%s (-%s%%) 𝐞𝐥𝐚𝐩s𝐞𝐝=%.1fs",
             task_id,
             user_id,
             out_name,
@@ -1551,10 +1545,6 @@ async def perform_compression_job(
             await task_repo.update_task(task_id, {"status": "interrupted"})
         raise
     finally:
-        try:
-            _comp_sem.release()
-        except Exception:
-            pass
         _IN_FLIGHT_IDEMPOTENCY.pop(idempotency_key, None)
         t_obj = task_manager.get_task(task_id)
         preserve_ws = bool(t_obj and not t_obj.is_cancelled and t_obj.status != "completed")
@@ -1611,7 +1601,7 @@ async def _recover_single_task(bot: Any, task_doc: Dict[str, Any]) -> str:
         return "skipped"
 
     logger.info(
-        " [ᴛᴀsᴋ ʀᴇᴄᴏᴠᴇʀʏ] Resuming task_id=%s type=%s stage=%s retries=%s/%s",
+        " [𝐭𝐚s𝐤 𝐫𝐞𝐜𝐨𝐯𝐞𝐫𝐲] Resuming task_id=%s type=%s stage=%s retries=%s/%s",
         task_id,
         task_type,
         task_doc.get("stage", "initialized"),
@@ -1743,7 +1733,7 @@ async def recover_and_complete_pending_tasks(
             return await generate_task_execution_report()
 
         logger.info(
-            " [ᴛᴀsᴋ ʀᴇᴄᴏᴠᴇʀʏ ᴇɴɢɪɴᴇ] Detected %s incomplete/interrupted task(s) on %s — resuming automatically...",
+            " [𝐭𝐚s𝐤 𝐫𝐞𝐜𝐨𝐯𝐞𝐫𝐲 𝐞𝐧𝐠𝐢𝐧𝐞] Detected %s incomplete/interrupted task(s) on %s — resuming automatically...",
             len(recoverable),
             trigger_source,
         )
@@ -1835,9 +1825,9 @@ def format_task_execution_report_text(report: Dict[str, Any]) -> str:
     errs = report.get("remaining_errors") or []
     err_str = "\n".join(f"  • `{e}`" for e in errs[:5]) if errs else "  • `None (0 errors)`"
     confirm = (
-        " **ᴇᴠᴇʀʏ ᴛᴀsᴋ ᴡᴀs sᴜᴄᴄᴇssғᴜʟʟʏ ᴄᴏᴍᴘʟᴇᴛᴇᴅ!**"
+        " **𝐞𝐯𝐞𝐫𝐲 𝐭𝐚s𝐤 𝐰𝐚s s𝐮𝐜𝐜𝐞ss𝐟𝐮𝐥𝐥𝐲 𝐜𝐨𝐦𝐩𝐥𝐞𝐭𝐞𝐝!**"
         if report.get("all_tasks_completed")
-        else f"⏳ **ᴀᴄᴛɪᴠᴇ / ᴘᴇɴᴅɪɴɢ ᴛᴀsᴋs: `{report.get('in_progress_tasks', 0)}`**"
+        else f"⏳ **𝐚𝐜𝐭𝐢𝐯𝐞 / 𝐩𝐞𝐧𝐝𝐢𝐧𝐠 𝐭𝐚s𝐤s: `{report.get('in_progress_tasks', 0)}`**"
     )
     return (
         f" **{to_smallcaps('persistent task recovery & execution report')}**  \n\n"
@@ -1865,7 +1855,7 @@ async def run_task_recovery_watchdog(bot: Any, interval: int = None):
     try:
         report = await recover_and_complete_pending_tasks(bot, trigger_source="startup_recovery")
         logger.info(
-            " [sᴛᴀʀᴛᴜᴘ ʀᴇᴄᴏᴠᴇʀʏ ʀᴇᴘᴏʀᴛ] detected=%s completed=%s recovered=%s failed=%s skipped=%s status=%s",
+            " [s𝐭𝐚𝐫𝐭𝐮𝐩 𝐫𝐞𝐜𝐨𝐯𝐞𝐫𝐲 𝐫𝐞𝐩𝐨𝐫𝐭] detected=%s completed=%s recovered=%s failed=%s skipped=%s status=%s",
             report["total_tasks_detected"],
             report["completed_tasks"],
             report["recovered_tasks"],
@@ -1914,14 +1904,14 @@ async def _delete_single_task_safely(task_id: str) -> Tuple[bool, str]:
     work_dir = doc.get("work_dir")
     await task_repo.delete_task(task_id)
     _safe_cleanup_task_workdir(work_dir)
-    logger.info(" ᴛᴀsᴋ ᴅᴇʟᴇᴛᴇᴅ › ᴛᴀsᴋ_ɪᴅ=%s ᴜsᴇʀ=%s", task_id, doc.get("user_id"))
+    logger.info(" 𝐭𝐚s𝐤 𝐝𝐞𝐥𝐞𝐭𝐞𝐝 › 𝐭𝐚s𝐤_𝐢𝐝=%s 𝐮s𝐞𝐫=%s", task_id, doc.get("user_id"))
     return True, f"Task {task_id} deleted and temporary workspace cleaned."
 
 
 async def _render_tasks_list_view(user_id: int) -> Tuple[str, InlineKeyboardMarkup]:
     is_admin = user_id in Config.ADMINS
     tasks = await (task_repo.get_all_tasks(limit=12) if is_admin else task_repo.get_user_tasks(user_id, limit=12))
-    scope_lbl = "ɢʟᴏʙᴀʟ ᴀᴅᴍɪɴ ᴠɪᴇᴡ" if is_admin else "ʏᴏᴜʀ ᴘᴇʀsᴏɴᴀʟ ᴛᴀsᴋs"
+    scope_lbl = "𝐠𝐥𝐨𝐛𝐚𝐥 𝐚𝐝𝐦𝐢𝐧 𝐯𝐢𝐞𝐰" if is_admin else "𝐲𝐨𝐮𝐫 𝐩𝐞𝐫s𝐨𝐧𝐚𝐥 𝐭𝐚s𝐤s"
     if not tasks:
         text = (
             f" **{to_smallcaps('persistent task manager')}** (`{scope_lbl}`)  \n\n"
@@ -2024,7 +2014,7 @@ async def clear_tasks_command(client: Client, message: Message):
             await task_manager.cancel_task(str(tid))
         _safe_cleanup_task_workdir(d.get("work_dir"))
 
-    logger.info(" /clear_tasks › ᴜsᴇʀ=%s ᴍᴏᴅᴇ=%s ʀᴇᴍᴏᴠᴇᴅ=%s", uid, arg, len(deleted_docs))
+    logger.info(" /clear_tasks › 𝐮s𝐞𝐫=%s 𝐦𝐨𝐝𝐞=%s 𝐫𝐞𝐦𝐨𝐯𝐞𝐝=%s", uid, arg, len(deleted_docs))
     await safe_reply_text(
         message,
         f" **{to_smallcaps('task cleanup completed')}**  \n\n"

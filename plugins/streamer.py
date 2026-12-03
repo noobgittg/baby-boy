@@ -87,8 +87,8 @@ async def toggle_autostream_cmd(client: Client, message: Message):
         new_state = arg in ("on", "true", "1", "yes", "enable")
     await user_repo.update_user(uid, {"auto_stream": new_state})
     await set_cached_user_autostream(uid, new_state)
-    badge = " ᴇɴᴀʙʟᴇᴅ" if new_state else " ᴅɪsᴀʙʟᴇᴅ"
-    logger.info(" /autostream ᴛᴏɢɢʟᴇᴅ › ᴜsᴇʀ=%s sᴛᴀᴛᴇ=%s", uid, new_state)
+    badge = " 𝐞𝐧𝐚𝐛𝐥𝐞𝐝" if new_state else " 𝐝𝐢s𝐚𝐛𝐥𝐞𝐝"
+    logger.info(" /autostream 𝐭𝐨𝐠𝐠𝐥𝐞𝐝 › 𝐮s𝐞𝐫=%s s𝐭𝐚𝐭𝐞=%s", uid, new_state)
     await message.reply_text(
         f" **{to_smallcaps('auto-stream & 4 players mode')}**  \n\n"
         f"•  **{to_smallcaps('status')}** : `{badge}`\n"
@@ -113,7 +113,7 @@ async def autostream_toggle_callback(client: Client, query: CallbackQuery):
     new_state = not bool(u.get("auto_stream", False))
     await user_repo.update_user(uid, {"auto_stream": new_state})
     await set_cached_user_autostream(uid, new_state)
-    badge = " ᴇɴᴀʙʟᴇᴅ" if new_state else " ᴅɪsᴀʙʟᴇᴅ"
+    badge = " 𝐞𝐧𝐚𝐛𝐥𝐞𝐝" if new_state else " 𝐝𝐢s𝐚𝐛𝐥𝐞𝐝"
     tbtn = f" {to_smallcaps('disable auto-stream')}" if new_state else f" {to_smallcaps('enable auto-stream')}"
     await query.answer(to_smallcaps(f"auto-stream {'enabled' if new_state else 'disabled'}!"))
     await safe_edit_text(
@@ -145,7 +145,7 @@ async def stream_command_entry(client: Client, message: Message):
             f"•  **{to_smallcaps('usage')}** : {to_smallcaps('reply to any media with')} `/stream` {to_smallcaps('or')} `/filestream`"
             f"{format_watermark()}"
         )
-    logger.info(" /stream ɪɴᴠᴏᴋᴇᴅ › ᴜsᴇʀ=%s ᴄʜᴀᴛ=%s ᴍsɢ=%s", user_id, message.chat.id, media_msg.id)
+    logger.info(" /stream 𝐢𝐧𝐯𝐨𝐤𝐞𝐝 › 𝐮s𝐞𝐫=%s 𝐜𝐡𝐚𝐭=%s 𝐦s𝐠=%s", user_id, message.chat.id, media_msg.id)
     await generate_stream_response(client, media_msg, message, is_callback=False)
 
 
@@ -168,7 +168,7 @@ async def generate_stream_response(client: Client, media_msg: Message, target_re
     bin_chan = Config.BIN_CHANNEL if Config.BIN_CHANNEL != 0 else media_msg.chat.id
     log_msg = await safe_forward_message(media_msg, bin_chan) if bin_chan != media_msg.chat.id else media_msg
     if log_msg is None:
-        logger.warning(" sᴛʀᴇᴀᴍ ᴀʀᴄʜɪᴠᴇ ғᴏʀᴡᴀʀᴅ ғᴀɪʟᴇᴅ; ᴜsɪɴɢ ᴏʀɪɢɪɴᴀʟ ᴍᴇᴅɪᴀ ᴍᴇssᴀɢᴇ")
+        logger.warning(" s𝐭𝐫𝐞𝐚𝐦 𝐚𝐫𝐜𝐡𝐢𝐯𝐞 𝐟𝐨𝐫𝐰𝐚𝐫𝐝 𝐟𝐚𝐢𝐥𝐞𝐝; 𝐮s𝐢𝐧𝐠 𝐨𝐫𝐢𝐠𝐢𝐧𝐚𝐥 𝐦𝐞𝐝𝐢𝐚 𝐦𝐞ss𝐚𝐠𝐞")
         log_msg = media_msg
 
     media, raw_name, file_size, raw_mime, duration_val = extract_message_media(media_msg)
@@ -213,7 +213,7 @@ async def generate_stream_response(client: Client, media_msg: Message, target_re
     download_url = f"{Config.BASE_URL}/download/{file_id}"
     dl_hub_url = f"{Config.BASE_URL}/dl/{file_id}"
     code_url = f"{Config.BASE_URL}/code/{file_id}" if is_code_file(file_name, mime_type) else ""
-    logger.info(" sᴛʀᴇᴀᴍ ʟɪɴᴋ ɢᴇɴᴇʀᴀᴛᴇᴅ (ᴀɴʏ sɪᴢᴇ) › ғɪʟᴇ_ɪᴅ=%s ɴᴀᴍᴇ=%s sɪᴢᴇ=%s", file_id, file_name, file_size)
+    logger.info(" s𝐭𝐫𝐞𝐚𝐦 𝐥𝐢𝐧𝐤 𝐠𝐞𝐧𝐞𝐫𝐚𝐭𝐞𝐝 (𝐚𝐧𝐲 s𝐢𝐳𝐞) › 𝐟𝐢𝐥𝐞_𝐢𝐝=%s 𝐧𝐚𝐦𝐞=%s s𝐢𝐳𝐞=%s", file_id, file_name, file_size)
 
     text = (
         f" **{to_smallcaps('zero-buffer file stream link')}** \n\n"
@@ -314,7 +314,7 @@ async def revoke_stream_by_id(message: Message, file_id: str) -> bool:
 
     await file_repo.revoke_file(file_id)
     await invalidate_stream_bot_cache(file_id)
-    logger.info(" sᴛʀᴇᴀᴍ ʟɪɴᴋ ʀᴇᴠᴏᴋᴇᴅ › ғɪʟᴇ_ɪᴅ=%s ʙʏ=%s", file_id, user_id)
+    logger.info(" s𝐭𝐫𝐞𝐚𝐦 𝐥𝐢𝐧𝐤 𝐫𝐞𝐯𝐨𝐤𝐞𝐝 › 𝐟𝐢𝐥𝐞_𝐢𝐝=%s 𝐛𝐲=%s", file_id, user_id)
     await message.reply_text(
         f" **{to_smallcaps('stream link revoked')}** \n\n"
         f"•  **{to_smallcaps('file name')}** : `{file_doc.get('file_name', 'Media')}`\n"
