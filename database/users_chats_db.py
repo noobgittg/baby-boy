@@ -46,7 +46,7 @@ class Database:
                 else None
             )
         except Exception as e:
-            logger.warning(" ᴍᴏɴɢᴏ ᴄʟɪᴇɴᴛ ɪɴɪᴛ ᴡᴀʀɴɪɴɢ › %s", e)
+            logger.warning(" 𝐦𝐨𝐧𝐠𝐨 𝐜𝐥𝐢𝐞𝐧𝐭 𝐢𝐧𝐢𝐭 𝐰𝐚𝐫𝐧𝐢𝐧𝐠 › %s", e)
             self._client = None
 
         self.db = self._client[database_name] if self._client is not None else None
@@ -111,7 +111,7 @@ class Database:
 
     async def ensure_indexes(self):
         if self.db is None or self._client is None:
-            logger.warning(" ᴍᴏɴɢᴏᴅʙ ᴜʀɪ ɴᴏᴛ ᴄᴏɴғɪɢᴜʀᴇᴅ › ʀᴜɴɴɪɴɢ ɪɴ ʟ1 ᴍᴇᴍᴏʀʏ-ᴏɴʟʏ ᴍᴏᴅᴇ")
+            logger.warning(" 𝐦𝐨𝐧𝐠𝐨𝐝𝐛 𝐮𝐫𝐢 𝐧𝐨𝐭 𝐜𝐨𝐧𝐟𝐢𝐠𝐮𝐫𝐞𝐝 › 𝐫𝐮𝐧𝐧𝐢𝐧𝐠 𝐢𝐧 𝐥1 𝐦𝐞𝐦𝐨𝐫𝐲-𝐨𝐧𝐥𝐲 𝐦𝐨𝐝𝐞")
             self._disable_mongo_collections()
             return
         try:
@@ -130,23 +130,23 @@ class Database:
             await self.autofwd_col.create_index("rule_id", unique=True, background=True)
             await self.autofwd_col.create_index("source_chat_id", background=True)
             elapsed = (time.perf_counter() - t0) * 1000.0
-            logger.info(" ᴍᴏɴɢᴏᴅʙ ɪɴᴅᴇxᴇs ᴠᴇʀɪғɪᴇᴅ (11 ᴄᴏʟʟᴇᴄᴛɪᴏɴs) ɪɴ %.1f ᴍs", elapsed)
+            logger.info(" 𝐦𝐨𝐧𝐠𝐨𝐝𝐛 𝐢𝐧𝐝𝐞x𝐞s 𝐯𝐞𝐫𝐢𝐟𝐢𝐞𝐝 (11 𝐜𝐨𝐥𝐥𝐞𝐜𝐭𝐢𝐨𝐧s) 𝐢𝐧 %.1f 𝐦s", elapsed)
         except Exception as e:
-            logger.warning(" ᴍᴏɴɢᴏᴅʙ ᴜɴʀᴇᴀᴄʜᴀʙʟᴇ (%s) › sᴡɪᴛᴄʜɪɴɢ ᴅʙ ᴛᴏ 0ᴍs ʟ1 ᴍᴇᴍᴏʀʏ-ᴏɴʟʏ ᴍᴏᴅᴇ", e)
+            logger.warning(" 𝐦𝐨𝐧𝐠𝐨𝐝𝐛 𝐮𝐧𝐫𝐞𝐚𝐜𝐡𝐚𝐛𝐥𝐞 (%s) › s𝐰𝐢𝐭𝐜𝐡𝐢𝐧𝐠 𝐝𝐛 𝐭𝐨 0𝐦s 𝐥1 𝐦𝐞𝐦𝐨𝐫𝐲-𝐨𝐧𝐥𝐲 𝐦𝐨𝐝𝐞", e)
             self._disable_mongo_collections()
 
     def default_helpdesk_group_config(self, chat_id: int) -> Dict[str, Any]:
         return {
             "chat_id": int(chat_id),
             "welcome_enabled": bool(MELCOW_NEW_USERS),
-            "welcome_text": " ʜᴇʏ {mention}, ᴡᴇʟᴄᴏᴍᴇ ᴛᴏ <b>{chat_title}</b>! ",
+            "welcome_text": " 𝐡𝐞𝐲 {mention}, 𝐰𝐞𝐥𝐜𝐨𝐦𝐞 𝐭𝐨 <b>{chat_title}</b>! ",
             "goodbye_enabled": False,
-            "goodbye_text": " ɢᴏᴏᴅʙʏᴇ {mention}, ᴡᴇ ᴡɪʟʟ ᴍɪss ʏᴏᴜ! ",
+            "goodbye_text": " 𝐠𝐨𝐨𝐝𝐛𝐲𝐞 {mention}, 𝐰𝐞 𝐰𝐢𝐥𝐥 𝐦𝐢ss 𝐲𝐨𝐮! ",
             "rules_text": (
-                " <b>ɢʀᴏᴜᴘ ʀᴜʟᴇs:</b>\n"
-                "1.  ʙᴇ ʀᴇsᴘᴇᴄᴛғᴜʟ ᴛᴏ ᴀʟʟ ᴍᴇᴍʙᴇʀs.\n"
-                "2.  ɴᴏ sᴘᴀᴍ, ғʟᴏᴏᴅɪɴɢ, ᴏʀ ᴜɴᴀᴜᴛʜᴏʀɪᴢᴇᴅ ᴘʀᴏᴍᴏᴛɪᴏɴs.\n"
-                "3.  ғᴏʟʟᴏᴡ ᴀᴅᴍɪɴ ɪɴsᴛʀᴜᴄᴛɪᴏɴs."
+                " <b>𝐠𝐫𝐨𝐮𝐩 𝐫𝐮𝐥𝐞s:</b>\n"
+                "1.  𝐛𝐞 𝐫𝐞s𝐩𝐞𝐜𝐭𝐟𝐮𝐥 𝐭𝐨 𝐚𝐥𝐥 𝐦𝐞𝐦𝐛𝐞𝐫s.\n"
+                "2.  𝐧𝐨 s𝐩𝐚𝐦, 𝐟𝐥𝐨𝐨𝐝𝐢𝐧𝐠, 𝐨𝐫 𝐮𝐧𝐚𝐮𝐭𝐡𝐨𝐫𝐢𝐳𝐞𝐝 𝐩𝐫𝐨𝐦𝐨𝐭𝐢𝐨𝐧s.\n"
+                "3.  𝐟𝐨𝐥𝐥𝐨𝐰 𝐚𝐝𝐦𝐢𝐧 𝐢𝐧s𝐭𝐫𝐮𝐜𝐭𝐢𝐨𝐧s."
             ),
             "log_channel": int(LOG_CHANNEL) if LOG_CHANNEL else 0,
             "warn_limit": 3,
@@ -304,8 +304,8 @@ class Database:
                     upsert=True,
                 )
             except Exception as e:
-                logger.debug(" ᴀᴅᴅ_ᴜsᴇʀ ғᴀʟʟʙᴀᴄᴋ › %s", e)
-        logger.info(" ᴅʙ ᴜsᴇʀ ʀᴇɢɪsᴛᴇʀᴇᴅ › ɪᴅ=%s ɴᴀᴍᴇ=%s", uid, name)
+                logger.debug(" 𝐚𝐝𝐝_𝐮s𝐞𝐫 𝐟𝐚𝐥𝐥𝐛𝐚𝐜𝐤 › %s", e)
+        logger.info(" 𝐝𝐛 𝐮s𝐞𝐫 𝐫𝐞𝐠𝐢s𝐭𝐞𝐫𝐞𝐝 › 𝐢𝐝=%s 𝐧𝐚𝐦𝐞=%s", uid, name)
 
     async def is_user_exist(self, id: int) -> bool:
         uid = int(id)
@@ -357,9 +357,9 @@ class Database:
             await user_repo.unban_user(uid)
         except Exception:
             pass
-        logger.info(" ᴅʙ ᴜsᴇʀ ᴜɴʙᴀɴɴᴇᴅ › ɪᴅ=%s", uid)
+        logger.info(" 𝐝𝐛 𝐮s𝐞𝐫 𝐮𝐧𝐛𝐚𝐧𝐧𝐞𝐝 › 𝐢𝐝=%s", uid)
 
-    async def ban_user(self, user_id: int, ban_reason: str = "ɴᴏ ʀᴇᴀsᴏɴ"):
+    async def ban_user(self, user_id: int, ban_reason: str = "𝐧𝐨 𝐫𝐞𝐚s𝐨𝐧"):
         uid = int(user_id)
         ban_status = {"is_banned": True, "ban_reason": ban_reason}
         user_doc = self._mem_users.setdefault(uid, self.new_user(uid, "User"))
@@ -379,7 +379,7 @@ class Database:
             await user_repo.ban_user(uid, ban_reason=ban_reason)
         except Exception:
             pass
-        logger.info(" ᴅʙ ᴜsᴇʀ ʙᴀɴɴᴇᴅ › ɪᴅ=%s ʀᴇᴀsᴏɴ=%s", uid, ban_reason)
+        logger.info(" 𝐝𝐛 𝐮s𝐞𝐫 𝐛𝐚𝐧𝐧𝐞𝐝 › 𝐢𝐝=%s 𝐫𝐞𝐚s𝐨𝐧=%s", uid, ban_reason)
 
     async def get_ban_status(self, id: int) -> Dict[str, Any]:
         uid = int(id)
@@ -429,7 +429,7 @@ class Database:
             await user_repo.delete_user(uid)
         except Exception:
             pass
-        logger.info(" ᴅʙ ᴜsᴇʀ ᴅᴇʟᴇᴛᴇᴅ › ɪᴅ=%s", uid)
+        logger.info(" 𝐝𝐛 𝐮s𝐞𝐫 𝐝𝐞𝐥𝐞𝐭𝐞𝐝 › 𝐢𝐝=%s", uid)
 
     async def get_banned(self) -> Tuple[List[int], List[int]]:
         b_users = {
@@ -451,7 +451,7 @@ class Database:
                     if "id" in user:
                         b_users.add(int(user["id"]))
             except Exception as e:
-                logger.debug(" ɢᴇᴛ_ʙᴀɴɴᴇᴅ ᴡᴀʀɴɪɴɢ › %s", e)
+                logger.debug(" 𝐠𝐞𝐭_𝐛𝐚𝐧𝐧𝐞𝐝 𝐰𝐚𝐫𝐧𝐢𝐧𝐠 › %s", e)
         return sorted(b_users), sorted(b_chats)
 
     async def add_chat(self, chat: int, title: str):
@@ -468,7 +468,7 @@ class Database:
             await chat_repo.get_or_create_chat(cid, title or "Group", "group")
         except Exception:
             pass
-        logger.info(" ᴅʙ ɢʀᴏᴜᴘ ʀᴇɢɪsᴛᴇʀᴇᴅ › ɪᴅ=%s ᴛɪᴛʟᴇ=%s", cid, title)
+        logger.info(" 𝐝𝐛 𝐠𝐫𝐨𝐮𝐩 𝐫𝐞𝐠𝐢s𝐭𝐞𝐫𝐞𝐝 › 𝐢𝐝=%s 𝐭𝐢𝐭𝐥𝐞=%s", cid, title)
 
     async def get_chat(self, chat: int):
         cid = int(chat)
@@ -494,7 +494,7 @@ class Database:
                 await self.grp.update_one({"id": cid}, {"$set": {"chat_status": chat_status}}, upsert=True)
             except Exception:
                 pass
-        logger.info(" ᴅʙ ɢʀᴏᴜᴘ ʀᴇ-ᴇɴᴀʙʟᴇᴅ › ɪᴅ=%s", cid)
+        logger.info(" 𝐝𝐛 𝐠𝐫𝐨𝐮𝐩 𝐫𝐞-𝐞𝐧𝐚𝐛𝐥𝐞𝐝 › 𝐢𝐝=%s", cid)
 
     async def update_settings(self, id: int, settings: Dict[str, Any]):
         cid = int(id)
@@ -527,7 +527,7 @@ class Database:
                 pass
         return dict(default)
 
-    async def disable_chat(self, chat: int, reason: str = "ɴᴏ ʀᴇᴀsᴏɴ"):
+    async def disable_chat(self, chat: int, reason: str = "𝐧𝐨 𝐫𝐞𝐚s𝐨𝐧"):
         cid = int(chat)
         chat_status = {"is_disabled": True, "reason": reason}
         doc = self._mem_groups.setdefault(cid, self.new_group(cid, "Group"))
@@ -537,7 +537,7 @@ class Database:
                 await self.grp.update_one({"id": cid}, {"$set": {"chat_status": chat_status}}, upsert=True)
             except Exception:
                 pass
-        logger.info(" ᴅʙ ɢʀᴏᴜᴘ ᴅɪsᴀʙʟᴇᴅ › ɪᴅ=%s ʀᴇᴀsᴏɴ=%s", cid, reason)
+        logger.info(" 𝐝𝐛 𝐠𝐫𝐨𝐮𝐩 𝐝𝐢s𝐚𝐛𝐥𝐞𝐝 › 𝐢𝐝=%s 𝐫𝐞𝐚s𝐨𝐧=%s", cid, reason)
 
     async def total_chat_count(self) -> int:
         mem_cnt = len(self._mem_groups)
@@ -582,7 +582,7 @@ class Database:
                     self._mem_chnl_cfg[cid] = merged
                     return dict(merged)
             except Exception as e:
-                logger.debug(" ɢᴇᴛ_ᴄʜᴀɴɴᴇʟ_ᴄᴏɴғɪɢ ᴇʀʀᴏʀ › %s", e)
+                logger.debug(" 𝐠𝐞𝐭_𝐜𝐡𝐚𝐧𝐧𝐞𝐥_𝐜𝐨𝐧𝐟𝐢𝐠 𝐞𝐫𝐫𝐨𝐫 › %s", e)
         self._mem_chnl_cfg[cid] = dict(default)
         return dict(default)
 
@@ -599,8 +599,8 @@ class Database:
                 payload = {k: v for k, v in current.items() if k != "_id"}
                 await self.chnl.update_one({"chat_id": cid}, {"$set": payload}, upsert=True)
             except Exception as e:
-                logger.debug(" ᴜᴘᴅᴀᴛᴇ_ᴄʜᴀɴɴᴇʟ_ᴄᴏɴғɪɢ ᴇʀʀᴏʀ › %s", e)
-        logger.info(" ᴄʜᴀɴɴᴇʟ ᴄᴏɴғɪɢ ᴜᴘᴅᴀᴛᴇᴅ › ᴄʜᴀᴛ=%s ᴋᴇʏs=%s", cid, list(updates.keys()))
+                logger.debug(" 𝐮𝐩𝐝𝐚𝐭𝐞_𝐜𝐡𝐚𝐧𝐧𝐞𝐥_𝐜𝐨𝐧𝐟𝐢𝐠 𝐞𝐫𝐫𝐨𝐫 › %s", e)
+        logger.info(" 𝐜𝐡𝐚𝐧𝐧𝐞𝐥 𝐜𝐨𝐧𝐟𝐢𝐠 𝐮𝐩𝐝𝐚𝐭𝐞𝐝 › 𝐜𝐡𝐚𝐭=%s 𝐤𝐞𝐲s=%s", cid, list(updates.keys()))
         return dict(current)
 
     async def connect_user_channel(self, user_id: int, chat_id: int, title: str = "Channel") -> Dict[str, Any]:
@@ -620,7 +620,7 @@ class Database:
                 )
             except Exception:
                 pass
-        logger.info(" ᴜsᴇʀ ᴄᴏɴɴᴇᴄᴛᴇᴅ ᴛᴏ ᴄʜᴀɴɴᴇʟ › ᴜsᴇʀ=%s ᴄʜᴀɴɴᴇʟ=%s (%s)", uid, cid, title)
+        logger.info(" 𝐮s𝐞𝐫 𝐜𝐨𝐧𝐧𝐞𝐜𝐭𝐞𝐝 𝐭𝐨 𝐜𝐡𝐚𝐧𝐧𝐞𝐥 › 𝐮s𝐞𝐫=%s 𝐜𝐡𝐚𝐧𝐧𝐞𝐥=%s (%s)", uid, cid, title)
         return cfg
 
     async def get_user_connected_channel(self, user_id: int) -> Optional[int]:
@@ -646,7 +646,7 @@ class Database:
                 await self.col.update_one({"id": uid}, {"$unset": {"connected_channel": ""}})
             except Exception:
                 pass
-        logger.info(" ᴜsᴇʀ ᴅɪsᴄᴏɴɴᴇᴄᴛᴇʟ ᴄʜᴀɴɴᴇʟ › ᴜsᴇʀ=%s", uid)
+        logger.info(" 𝐮s𝐞𝐫 𝐝𝐢s𝐜𝐨𝐧𝐧𝐞𝐜𝐭𝐞𝐥 𝐜𝐡𝐚𝐧𝐧𝐞𝐥 › 𝐮s𝐞𝐫=%s", uid)
         return True
 
     async def get_user_channels(self, user_id: int) -> List[Dict[str, Any]]:
@@ -721,8 +721,8 @@ class Database:
             try:
                 await self.autofwd_col.update_one({"rule_id": rule_id}, {"$set": doc}, upsert=True)
             except Exception as e:
-                logger.debug(" ᴀᴅᴅ_ᴀᴜᴛᴏғᴏʀᴡᴀʀᴅ_ʀᴜʟᴇ ᴡᴀʀɴ › %s", e)
-        logger.info(" ᴀᴜᴛᴏ-ғᴏʀᴡᴀʀᴅ ʀᴜʟᴇ sᴀᴠᴇᴅ › %s  %s (ʙʏ %s)", source_chat_id, target_chat_id, user_id)
+                logger.debug(" 𝐚𝐝𝐝_𝐚𝐮𝐭𝐨𝐟𝐨𝐫𝐰𝐚𝐫𝐝_𝐫𝐮𝐥𝐞 𝐰𝐚𝐫𝐧 › %s", e)
+        logger.info(" 𝐚𝐮𝐭𝐨-𝐟𝐨𝐫𝐰𝐚𝐫𝐝 𝐫𝐮𝐥𝐞 s𝐚𝐯𝐞𝐝 › %s  %s (𝐛𝐲 %s)", source_chat_id, target_chat_id, user_id)
         return dict(doc)
 
     async def get_autoforward_rule(self, rule_id: str) -> Optional[Dict[str, Any]]:
@@ -762,7 +762,7 @@ class Database:
                 existed = existed or bool(res.deleted_count)
             except Exception:
                 pass
-        logger.info(" ᴀᴜᴛᴏ-ғᴏʀᴡᴀʀᴅ ʀᴜʟᴇ ʀᴇᴍᴏᴠᴇᴅ › %s", rule_id)
+        logger.info(" 𝐚𝐮𝐭𝐨-𝐟𝐨𝐫𝐰𝐚𝐫𝐝 𝐫𝐮𝐥𝐞 𝐫𝐞𝐦𝐨𝐯𝐞𝐝 › %s", rule_id)
         return existed
 
     async def get_user_autoforward_rules(self, user_id: int) -> List[Dict[str, Any]]:
@@ -854,7 +854,7 @@ class Database:
                     self._mem_hd_grp[cid] = merged
                     return dict(merged)
             except Exception as e:
-                logger.debug(" ɢᴇᴛ_ʜᴇʟᴘᴅᴇsᴋ_ᴄᴏɴғɪɢ ᴇʀʀᴏʀ › %s", e)
+                logger.debug(" 𝐠𝐞𝐭_𝐡𝐞𝐥𝐩𝐝𝐞s𝐤_𝐜𝐨𝐧𝐟𝐢𝐠 𝐞𝐫𝐫𝐨𝐫 › %s", e)
         self._mem_hd_grp[cid] = dict(default)
         return dict(default)
 
@@ -879,8 +879,8 @@ class Database:
                     upsert=True,
                 )
             except Exception as e:
-                logger.debug(" ᴜᴘᴅᴀᴛᴇ_ʜᴇʟᴘᴅᴇsᴋ_ᴄᴏɴғɪɢ ᴇʀʀᴏʀ › %s", e)
-        logger.info(" ʜᴇʟᴘᴅᴇsᴋ ᴄᴏɴғɪɢ ᴜᴘᴅᴀᴛᴇᴅ › ᴄʜᴀᴛ=%s ᴋᴇʏs=%s", cid, list(updates.keys()))
+                logger.debug(" 𝐮𝐩𝐝𝐚𝐭𝐞_𝐡𝐞𝐥𝐩𝐝𝐞s𝐤_𝐜𝐨𝐧𝐟𝐢𝐠 𝐞𝐫𝐫𝐨𝐫 › %s", e)
+        logger.info(" 𝐡𝐞𝐥𝐩𝐝𝐞s𝐤 𝐜𝐨𝐧𝐟𝐢𝐠 𝐮𝐩𝐝𝐚𝐭𝐞𝐝 › 𝐜𝐡𝐚𝐭=%s 𝐤𝐞𝐲s=%s", cid, list(updates.keys()))
         return dict(current)
 
     async def set_group_lock(self, chat_id: int, lock_type: str, locked: bool) -> Dict[str, Any]:
@@ -891,7 +891,7 @@ class Database:
                 locks[lk] = bool(locked)
         else:
             locks[lock_type] = bool(locked)
-        logger.info(" ɢʀᴏᴜᴘ ʟᴏᴄᴋ ᴜᴘᴅᴀᴛᴇᴅ › ᴄʜᴀᴛ=%s ᴛʏᴘᴇ=%s ʟᴏᴄᴋᴇᴅ=%s", chat_id, lock_type, locked)
+        logger.info(" 𝐠𝐫𝐨𝐮𝐩 𝐥𝐨𝐜𝐤 𝐮𝐩𝐝𝐚𝐭𝐞𝐝 › 𝐜𝐡𝐚𝐭=%s 𝐭𝐲𝐩𝐞=%s 𝐥𝐨𝐜𝐤𝐞𝐝=%s", chat_id, lock_type, locked)
         return await self.update_helpdesk_config(chat_id, {"locks": locks})
 
     async def add_approved_user(self, chat_id: int, user_id: int) -> bool:
@@ -901,7 +901,7 @@ class Database:
         if uid not in approved:
             approved.append(uid)
             await self.update_helpdesk_config(chat_id, {"approved_users": approved})
-            logger.info(" ᴜsᴇʀ ᴀᴘᴘʀᴏᴠᴇᴅ › ᴄʜᴀᴛ=%s ᴜsᴇʀ=%s", chat_id, uid)
+            logger.info(" 𝐮s𝐞𝐫 𝐚𝐩𝐩𝐫𝐨𝐯𝐞𝐝 › 𝐜𝐡𝐚𝐭=%s 𝐮s𝐞𝐫=%s", chat_id, uid)
             return True
         return False
 
@@ -912,7 +912,7 @@ class Database:
         if uid in approved:
             approved.remove(uid)
             await self.update_helpdesk_config(chat_id, {"approved_users": approved})
-            logger.info(" ᴜsᴇʀ ᴜɴᴀᴘᴘʀᴏᴠᴇᴅ › ᴄʜᴀᴛ=%s ᴜsᴇʀ=%s", chat_id, uid)
+            logger.info(" 𝐮s𝐞𝐫 𝐮𝐧𝐚𝐩𝐩𝐫𝐨𝐯𝐞𝐝 › 𝐜𝐡𝐚𝐭=%s 𝐮s𝐞𝐫=%s", chat_id, uid)
             return True
         return False
 
@@ -930,7 +930,7 @@ class Database:
     ) -> Tuple[int, List[Dict[str, Any]]]:
         cid, uid = int(chat_id), int(user_id)
         entry = {
-            "reason": str(reason or "ɴᴏ ʀᴇᴀsᴏɴ"),
+            "reason": str(reason or "𝐧𝐨 𝐫𝐞𝐚s𝐨𝐧"),
             "admin_id": int(admin_id),
             "timestamp": time.time(),
         }
@@ -954,8 +954,8 @@ class Database:
                     upsert=True,
                 )
             except Exception as e:
-                logger.debug(" ᴀᴅᴅ_ᴡᴀʀɴɪɴɢ ᴇʀʀᴏʀ › %s", e)
-        logger.info(" ᴡᴀʀɴɪɴɢ ᴀᴅᴅᴇᴅ › ᴄʜᴀᴛ=%s ᴜsᴇʀ=%s ᴄᴏᴜɴᴛ=%s", cid, uid, count)
+                logger.debug(" 𝐚𝐝𝐝_𝐰𝐚𝐫𝐧𝐢𝐧𝐠 𝐞𝐫𝐫𝐨𝐫 › %s", e)
+        logger.info(" 𝐰𝐚𝐫𝐧𝐢𝐧𝐠 𝐚𝐝𝐝𝐞𝐝 › 𝐜𝐡𝐚𝐭=%s 𝐮s𝐞𝐫=%s 𝐜𝐨𝐮𝐧𝐭=%s", cid, uid, count)
         return count, reasons
 
     async def get_warnings(self, chat_id: int, user_id: int) -> Dict[str, Any]:
@@ -971,7 +971,7 @@ class Database:
                     self._mem_hd_warns[(cid, uid)] = clean
                     return dict(clean)
             except Exception as e:
-                logger.debug(" ɢᴇᴛ_ᴡᴀʀɴɪɴɢs ᴇʀʀᴏʀ › %s", e)
+                logger.debug(" 𝐠𝐞𝐭_𝐰𝐚𝐫𝐧𝐢𝐧𝐠s 𝐞𝐫𝐫𝐨𝐫 › %s", e)
         return default
 
     async def remove_one_warning(self, chat_id: int, user_id: int) -> Tuple[int, List[Dict[str, Any]]]:
@@ -1047,7 +1047,7 @@ class Database:
             try:
                 await self.hd_logs.insert_one(dict(entry))
             except Exception as e:
-                logger.debug(" ʀᴇᴄᴏʀᴅ_ᴍᴏᴅ_ʟᴏɢ ᴇʀʀᴏʀ › %s", e)
+                logger.debug(" 𝐫𝐞𝐜𝐨𝐫𝐝_𝐦𝐨𝐝_𝐥𝐨𝐠 𝐞𝐫𝐫𝐨𝐫 › %s", e)
 
     async def get_mod_logs(self, chat_id: int, limit: int = 10) -> List[Dict[str, Any]]:
         cid = int(chat_id)
@@ -1087,8 +1087,8 @@ class Database:
                     upsert=True,
                 )
             except Exception as e:
-                logger.debug(" sᴀᴠᴇ_ɴᴏᴛᴇ ᴇʀʀᴏʀ › %s", e)
-        logger.info(" ɴᴏᴛᴇ sᴀᴠᴇᴅ › ᴄʜᴀᴛ=%s ɴᴀᴍᴇ=%s", cid, key)
+                logger.debug(" s𝐚𝐯𝐞_𝐧𝐨𝐭𝐞 𝐞𝐫𝐫𝐨𝐫 › %s", e)
+        logger.info(" 𝐧𝐨𝐭𝐞 s𝐚𝐯𝐞𝐝 › 𝐜𝐡𝐚𝐭=%s 𝐧𝐚𝐦𝐞=%s", cid, key)
 
     async def get_note(self, chat_id: int, name: str) -> Optional[Dict[str, Any]]:
         cid = int(chat_id)
@@ -1103,7 +1103,7 @@ class Database:
                     self._mem_notes[(cid, key)] = clean
                     return dict(clean)
             except Exception as e:
-                logger.debug(" ɢᴇᴛ_ɴᴏᴛᴇ ᴇʀʀᴏʀ › %s", e)
+                logger.debug(" 𝐠𝐞𝐭_𝐧𝐨𝐭𝐞 𝐞𝐫𝐫𝐨𝐫 › %s", e)
         return None
 
     async def get_all_notes(self, chat_id: int) -> List[str]:
@@ -1171,8 +1171,8 @@ class Database:
                     upsert=True,
                 )
             except Exception as e:
-                logger.debug(" sᴀᴠᴇ_ғɪʟᴛᴇʀ ᴇʀʀᴏʀ › %s", e)
-        logger.info(" ғɪʟᴛᴇʀ sᴀᴠᴇᴅ › ᴄʜᴀᴛ=%s ᴛʀɪɢɢᴇʀ=%s", cid, key)
+                logger.debug(" s𝐚𝐯𝐞_𝐟𝐢𝐥𝐭𝐞𝐫 𝐞𝐫𝐫𝐨𝐫 › %s", e)
+        logger.info(" 𝐟𝐢𝐥𝐭𝐞𝐫 s𝐚𝐯𝐞𝐝 › 𝐜𝐡𝐚𝐭=%s 𝐭𝐫𝐢𝐠𝐠𝐞𝐫=%s", cid, key)
 
     async def get_all_filters(self, chat_id: int) -> Dict[str, Dict[str, Any]]:
         cid = int(chat_id)
@@ -1270,7 +1270,7 @@ class Database:
         payload = {
             "user_id": uid,
             "is_afk": True,
-            "reason": str(reason or "ʙᴜsʏ / ᴀᴡᴀʏ ғʀᴏᴍ ᴋᴇʏʙᴏᴀʀᴅ"),
+            "reason": str(reason or "𝐛𝐮s𝐲 / 𝐚𝐰𝐚𝐲 𝐟𝐫𝐨𝐦 𝐤𝐞𝐲𝐛𝐨𝐚𝐫𝐝"),
             "since": time.time(),
         }
         self._mem_afk[uid] = dict(payload)
@@ -1283,7 +1283,7 @@ class Database:
                 )
             except Exception:
                 pass
-        logger.info(" ᴜsᴇʀ sᴇᴛ ᴀғᴋ › ᴜsᴇʀ=%s ʀᴇᴀsᴏɴ=%s", uid, payload["reason"])
+        logger.info(" 𝐮s𝐞𝐫 s𝐞𝐭 𝐚𝐟𝐤 › 𝐮s𝐞𝐫=%s 𝐫𝐞𝐚s𝐨𝐧=%s", uid, payload["reason"])
         return payload
 
     async def get_afk(self, user_id: int) -> Optional[Dict[str, Any]]:
@@ -1312,7 +1312,7 @@ class Database:
             except Exception:
                 pass
         if prev:
-            logger.info(" ᴜsᴇʀ ᴄʟᴇᴀʀᴇᴅ ᴀғᴋ › ᴜsᴇʀ=%s", uid)
+            logger.info(" 𝐮s𝐞𝐫 𝐜𝐥𝐞𝐚𝐫𝐞𝐝 𝐚𝐟𝐤 › 𝐮s𝐞𝐫=%s", uid)
         return prev
 
     async def get_bot_config(self) -> Dict[str, Any]:
@@ -1327,7 +1327,7 @@ class Database:
                     self._mem_config = merged
                     return dict(merged)
             except Exception as e:
-                logger.debug(" ɢᴇᴛ_ʙᴏᴛ_ᴄᴏɴғɪɢ ᴡᴀʀɴɪɴɢ › %s", e)
+                logger.debug(" 𝐠𝐞𝐭_𝐛𝐨𝐭_𝐜𝐨𝐧𝐟𝐢𝐠 𝐰𝐚𝐫𝐧𝐢𝐧𝐠 › %s", e)
         return dict(self._mem_config)
 
     async def update_bot_config(self, updates: Dict[str, Any]) -> Dict[str, Any]:
@@ -1341,8 +1341,8 @@ class Database:
                     upsert=True,
                 )
             except Exception as e:
-                logger.debug(" ᴜᴘᴅᴀᴛᴇ_ʙᴏᴛ_ᴄᴏɴғɪɢ ᴡᴀʀɴɪɴɢ › %s", e)
-        logger.info(" ɢʟᴏʙᴀʟ ʙᴏᴛ ᴄᴏɴғɪɢ ᴜᴘᴅᴀᴛᴇᴅ › %s", updates)
+                logger.debug(" 𝐮𝐩𝐝𝐚𝐭𝐞_𝐛𝐨𝐭_𝐜𝐨𝐧𝐟𝐢𝐠 𝐰𝐚𝐫𝐧𝐢𝐧𝐠 › %s", e)
+        logger.info(" 𝐠𝐥𝐨𝐛𝐚𝐥 𝐛𝐨𝐭 𝐜𝐨𝐧𝐟𝐢𝐠 𝐮𝐩𝐝𝐚𝐭𝐞𝐝 › %s", updates)
         return dict(self._mem_config)
 
     async def get_db_storage_stats(self) -> Tuple[float, float, float]:
@@ -1356,7 +1356,7 @@ class Database:
             free_mb = max(0.0, 512.0 - used_mb)
             return round(used_mb, 2), round(free_mb, 2), round(ping_ms, 1)
         except Exception as e:
-            logger.debug(" ɢᴇᴛ_ᴅʙ_sᴛᴏʀᴀɢᴇ_sᴛᴀᴛs ᴡᴀʀɴɪɴɢ › %s", e)
+            logger.debug(" 𝐠𝐞𝐭_𝐝𝐛_s𝐭𝐨𝐫𝐚𝐠𝐞_s𝐭𝐚𝐭s 𝐰𝐚𝐫𝐧𝐢𝐧𝐠 › %s", e)
             return 0.0, 512.0, 0.0
 
 
