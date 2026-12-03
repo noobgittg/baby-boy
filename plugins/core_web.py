@@ -8,7 +8,6 @@ import mimetypes
 from collections import defaultdict, OrderedDict
 from urllib.parse import quote
 from typing import Optional, Dict, Any, AsyncGenerator, List
-
 import uvicorn
 from fastapi import FastAPI, APIRouter, Request, HTTPException, Header
 from fastapi.middleware.cors import CORSMiddleware
@@ -25,7 +24,6 @@ from config import Config
 from plugins.core_utils import logger, cache, humanbytes, time_formatter, log_action, get_action_logs_summary
 from plugins.core_db import user_repo, chat_repo, file_repo, FileRepository
 from plugins.media_types import media_kind, normalize_mime, browser_media_supported, is_code_file, detect_code_language
-
 
 CHUNK_SIZE = 1024 * 1024
 FIRST_FRAME_SLICE = 512 * 1024
@@ -146,9 +144,6 @@ async def _auto_cache_cleaner_loop():
             break
         except Exception:
             await asyncio.sleep(AUTO_CACHE_CLEAR_INTERVAL)
-
-
-STREAM_CHUNK_CACHE = _BOUNDED_CHUNK_CACHE
 
 
 def start_auto_cache_cleaner() -> Optional[asyncio.Task]:
@@ -493,6 +488,7 @@ _BOUNDED_CHUNK_CACHE = BoundedChunkCache(
     max_items=int(getattr(Config, "STREAM_CACHE_MAX_ITEMS", 32) or 32),
     max_bytes=int(getattr(Config, "STREAM_CACHE_MAX_BYTES", 24 * 1024 * 1024) or (24 * 1024 * 1024)),
 )
+STREAM_CHUNK_CACHE = _BOUNDED_CHUNK_CACHE
 
 
 async def get_cached_chunk(file_id: str, chunk_idx: int) -> Optional[bytes]:
