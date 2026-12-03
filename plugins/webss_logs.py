@@ -58,6 +58,15 @@ async def paste_to_pasty(content: str, extension: str = "txt") -> Tuple[bool, Op
     url = "https://pasty.lus.pm/api/v1/pastes"
     payload = {"content": content}
     try:
+        if aiohttp is None:
+            def _sync_paste():
+                r = requests.post(url, json=payload, headers=HEADERS, timeout=10)
+                return r.status_code, (r.json() if r.status_code == 200 else {})
+            st, data = await asyncio.to_thread(_sync_paste)
+            if st != 200 or not data.get('id'):
+                return False, None, None
+            pid = data['id']
+            return True, f'https://pasty.lus.pm/{pid}.{extension}', f'https://pasty.lus.pm/{pid}/raw'
         async with aiohttp.ClientSession(headers=HEADERS) as session:
             async with session.post(url, json=payload, timeout=10) as resp:
                 if resp.status != 200:

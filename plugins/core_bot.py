@@ -1,6 +1,7 @@
 import time
 import asyncio
 import functools
+import traceback
 from typing import Union
 from pyrogram import Client, ContinuePropagation, StopPropagation, utils as pyroutils
 from pyrogram.errors import FloodWait, MessageNotModified
@@ -16,6 +17,7 @@ from plugins.core_utils import (
     pro_floodwait_sleep,
     record_floodwait_event,
     rate_limit_manager,
+    record_bug_event,
 )
 
 pyroutils.MIN_CHAT_ID = -999999999999
@@ -50,6 +52,17 @@ def _wrap_handler_with_auto_cache(callback):
                 scope_ctx["__skip_sweep__"] = True
                 raise
             except StopPropagation:
+                raise
+            except Exception as handler_exc:
+                h_name = getattr(callback, "__name__", "handler")
+                record_bug_event(
+                    f"handler:{h_name}",
+                    handler_exc,
+                    context=f"chat={getattr(getattr(update, 'chat', None), 'id', 0) or getattr(getattr(getattr(update, 'message', None), 'chat', None), 'id', 0)}",
+                    level="ERROR",
+                    tb_text=traceback.format_exc(),
+                )
+                logger.exception("Handler %s failed: %s", h_name, handler_exc)
                 raise
             finally:
                 if not propagated:

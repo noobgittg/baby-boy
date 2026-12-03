@@ -148,6 +148,9 @@ async def _auto_cache_cleaner_loop():
             await asyncio.sleep(AUTO_CACHE_CLEAR_INTERVAL)
 
 
+STREAM_CHUNK_CACHE = _BOUNDED_CHUNK_CACHE
+
+
 def start_auto_cache_cleaner() -> Optional[asyncio.Task]:
     global _CACHE_CLEANER_TASK
     try:

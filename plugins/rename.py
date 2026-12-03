@@ -28,6 +28,7 @@ from plugins.core_utils import (
     logger,
     safe_edit_text,
     safe_reply_text,
+    spawn_mega_task,
     safe_send_message,
     safe_forward_message,
     bounded_media_job,

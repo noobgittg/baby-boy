@@ -87,8 +87,25 @@ def format_watermark_html() -> str:
     return f"\n\n <b>{to_smallcaps('join')} : <a href='{Config.WATERMARK_URL}'>{_html.escape(str(Config.WATERMARK))}</a></b>"
 
 
+import logging.config
+import sys
+import threading
+import traceback
+
 LOG_FILE_PATH = "TelegramBot.txt"
+ERROR_LOG_FILE_PATH = "errors_bugs.log"
+LOGGING_CONF_PATH = "logging.conf"
 MEMORY_LOGS: List[str] = []
+_LOGGING_CONF_LOADED = False
+_BUG_DIGEST_LOCK = threading.Lock()
+_BUG_STATS: Dict[str, Any] = {
+    "total_captured": 0,
+    "unique_signatures": 0,
+    "last_flush_ts": 0.0,
+    "flushed_digests": 0,
+}
+_BUG_DEDUP: Dict[str, Dict[str, Any]] = {}
+_BUG_PENDING_KEYS: List[str] = []
 
 _SECRET_PATTERNS = [
     re.compile(r"mongodb(?:\+srv)?://[^\s\"'<>]+", re.IGNORECASE),
@@ -195,6 +212,161 @@ def get_action_logs_summary(limit: int = 50) -> Dict[str, Any]:
     }
 
 
+def record_bug_event(
+    source: str,
+    err: Any,
+    context: str = "",
+    level: str = "ERROR",
+    tb_text: str = "",
+) -> None:
+    try:
+        err_type = type(err).__name__ if isinstance(err, BaseException) else str(level or "ISSUE")
+        err_msg = redact_secrets(str(err or ""))[:320]
+        safe_ctx = redact_secrets(str(context or ""))[:180]
+        safe_src = str(source or "unknown")[:80]
+        sig = f"{level}|{safe_src}|{err_type}|{err_msg[:120]}"
+        now = time.time()
+        with _BUG_DIGEST_LOCK:
+            _BUG_STATS["total_captured"] += 1
+            entry = _BUG_DEDUP.get(sig)
+            if entry is None:
+                if len(_BUG_DEDUP) >= 500:
+                    oldest_key = min(_BUG_DEDUP.keys(), key=lambda k: _BUG_DEDUP[k].get("last_ts", 0.0))
+                    _BUG_DEDUP.pop(oldest_key, None)
+                _BUG_DEDUP[sig] = {
+                    "signature": sig,
+                    "level": str(level).upper(),
+                    "source": safe_src,
+                    "error_type": err_type,
+                    "message": err_msg,
+                    "context": safe_ctx,
+                    "traceback": redact_secrets(tb_text)[:900] if tb_text else "",
+                    "count": 1,
+                    "first_ts": now,
+                    "last_ts": now,
+                }
+                _BUG_PENDING_KEYS.append(sig)
+                if len(_BUG_PENDING_KEYS) > 250:
+                    del _BUG_PENDING_KEYS[: len(_BUG_PENDING_KEYS) - 250]
+            else:
+                entry["count"] = int(entry.get("count", 1)) + 1
+                entry["last_ts"] = now
+                if safe_ctx:
+                    entry["context"] = safe_ctx
+                if tb_text and not entry.get("traceback"):
+                    entry["traceback"] = redact_secrets(tb_text)[:900]
+                if sig not in _BUG_PENDING_KEYS:
+                    _BUG_PENDING_KEYS.append(sig)
+            _BUG_STATS["unique_signatures"] = len(_BUG_DEDUP)
+    except Exception:
+        pass
+
+
+def get_bug_report_summary(limit: int = 25) -> Dict[str, Any]:
+    with _BUG_DIGEST_LOCK:
+        items = sorted(_BUG_DEDUP.values(), key=lambda x: x.get("last_ts", 0.0), reverse=True)
+        err_file_kb = round(os.path.getsize(ERROR_LOG_FILE_PATH) / 1024.0, 2) if os.path.isfile(ERROR_LOG_FILE_PATH) else 0.0
+        return {
+            "stats": dict(_BUG_STATS),
+            "pending_digest": len(_BUG_PENDING_KEYS),
+            "error_file_kb": err_file_kb,
+            "items": [dict(it) for it in items[:max(1, min(100, int(limit or 25)))]],
+        }
+
+
+def clear_bug_reports() -> int:
+    with _BUG_DIGEST_LOCK:
+        cleared = len(_BUG_DEDUP)
+        _BUG_DEDUP.clear()
+        _BUG_PENDING_KEYS.clear()
+        EXTENDED_ISSUE_LOGS.clear()
+        _BUG_STATS["total_captured"] = 0
+        _BUG_STATS["unique_signatures"] = 0
+    try:
+        with open(ERROR_LOG_FILE_PATH, "w", encoding="utf-8") as fh:
+            fh.write("")
+    except OSError:
+        pass
+    return cleared
+
+
+async def flush_bug_reports_to_log_channel(bot: Any, force: bool = False) -> bool:
+    log_cid = int(getattr(Config, "LOG_CHANNEL", 0) or 0)
+    if not bot or not log_cid:
+        return False
+    now = time.time()
+    with _BUG_DIGEST_LOCK:
+        if not _BUG_PENDING_KEYS:
+            return False
+        if not force and (now - float(_BUG_STATS.get("last_flush_ts", 0.0))) < 120.0:
+            return False
+        keys_to_send = list(_BUG_PENDING_KEYS[:10])
+        _BUG_PENDING_KEYS[:] = _BUG_PENDING_KEYS[10:]
+        entries = [dict(_BUG_DEDUP[k]) for k in keys_to_send if k in _BUG_DEDUP]
+        if not entries:
+            return False
+        _BUG_STATS["last_flush_ts"] = now
+        _BUG_STATS["flushed_digests"] += 1
+
+    import html as _html
+    lines = [
+        f"🐞 <b>{to_smallcaps('expanded error & bug digest')}</b>",
+        f"⏱ <code>{time.strftime('%Y-%m-%d %H:%M:%S')}</code> │ 📦 <code>{len(entries)}</code> {to_smallcaps('issues')}",
+        "",
+    ]
+    for idx, it in enumerate(entries, 1):
+        lines.append(
+            f"{idx}. <b>[{_html.escape(it.get('level', 'ERR'))}]</b> "
+            f"<code>{_html.escape(it.get('source', 'core'))}</code> ×<code>{it.get('count', 1)}</code>\n"
+            f"   <code>{_html.escape(it.get('error_type', 'Err'))}: {_html.escape(it.get('message', '')[:160])}</code>"
+        )
+    msg_text = "\n".join(lines)[:3900]
+    try:
+        from pyrogram import enums as _enums
+        await rate_limit_manager.wait_for_write_slot(rpc_name="SendMessage", chat_id=log_cid, is_optional_progress=True)
+        await execute_with_floodwait(
+            bot.send_message,
+            chat_id=log_cid,
+            text=msg_text,
+            parse_mode=_enums.ParseMode.HTML,
+            disable_web_page_preview=True,
+        )
+        return True
+    except Exception:
+        return False
+
+
+def install_global_exception_hooks(loop: Optional[asyncio.AbstractEventLoop] = None) -> None:
+    def _sys_hook(exc_type, exc_value, exc_tb):
+        if issubclass(exc_type, KeyboardInterrupt):
+            sys.__excepthook__(exc_type, exc_value, exc_tb)
+            return
+        tb_str = "".join(traceback.format_exception(exc_type, exc_value, exc_tb))
+        record_bug_event("sys.excepthook", exc_value, level="CRITICAL", tb_text=tb_str)
+        logging.getLogger("MMW_PRO").critical("Uncaught exception: %s", redact_secrets(str(exc_value)), exc_info=(exc_type, exc_value, exc_tb))
+
+    sys.excepthook = _sys_hook
+
+    if hasattr(threading, "excepthook"):
+        def _thread_hook(args):
+            tb_str = "".join(traceback.format_exception(args.exc_type, args.exc_value, args.exc_traceback))
+            tname = getattr(args.thread, "name", "thread")
+            record_bug_event(f"thread:{tname}", args.exc_value, level="ERROR", tb_text=tb_str)
+            logging.getLogger("MMW_PRO").error("Thread %s exception: %s", tname, redact_secrets(str(args.exc_value)))
+
+        threading.excepthook = _thread_hook
+
+    if loop is not None:
+        def _loop_handler(_loop, context):
+            exc = context.get("exception")
+            msg = context.get("message", "Asyncio loop exception")
+            tb_str = "".join(traceback.format_exception(type(exc), exc, exc.__traceback__)) if exc else ""
+            record_bug_event("asyncio.loop", exc or msg, context=msg, level="ERROR", tb_text=tb_str)
+            logging.getLogger("MMW_PRO").error("Asyncio loop error: %s | %s", redact_secrets(str(msg)), redact_secrets(str(exc or "")))
+
+        loop.set_exception_handler(_loop_handler)
+
+
 class MemoryLogHandler(logging.Handler):
     def emit(self, record):
         try:
@@ -212,6 +384,16 @@ class MemoryLogHandler(logging.Handler):
                 })
                 if len(EXTENDED_ISSUE_LOGS) > 2000:
                     del EXTENDED_ISSUE_LOGS[: len(EXTENDED_ISSUE_LOGS) - 2000]
+                tb_txt = ""
+                if record.exc_info:
+                    tb_txt = "".join(traceback.format_exception(*record.exc_info))
+                record_bug_event(
+                    f"{record.name}:{record.funcName}:{record.lineno}",
+                    record.exc_info[1] if record.exc_info and record.exc_info[1] else msg,
+                    context=f"{record.filename}:{record.lineno}",
+                    level=str(record.levelname),
+                    tb_text=tb_txt,
+                )
         except Exception:
             pass
 
@@ -219,6 +401,7 @@ class MemoryLogHandler(logging.Handler):
 
 
 def setup_logger(name: str = "MMW_PRO") -> logging.Logger:
+    global _LOGGING_CONF_LOADED
     logging.disable(logging.NOTSET)
     from logging.handlers import RotatingFileHandler
     log_level_name = str(os.environ.get("LOG_LEVEL", "INFO")).strip().upper()
@@ -229,37 +412,58 @@ def setup_logger(name: str = "MMW_PRO") -> logging.Logger:
     )
     redact_filter = RedactSecretsFilter()
 
+    if not _LOGGING_CONF_LOADED and os.path.isfile(LOGGING_CONF_PATH):
+        try:
+            logging.config.fileConfig(LOGGING_CONF_PATH, disable_existing_loggers=False)
+            _LOGGING_CONF_LOADED = True
+        except Exception:
+            _LOGGING_CONF_LOADED = False
+
     lg = logging.getLogger(name)
     lg.setLevel(level)
-    lg.handlers.clear()
-    lg.propagate = False
 
-    stream_h = logging.StreamHandler()
-    stream_h.setLevel(level)
-    stream_h.setFormatter(fmt)
-    stream_h.addFilter(redact_filter)
-    lg.addHandler(stream_h)
+    if _LOGGING_CONF_LOADED:
+        for target_lg in (logging.getLogger(), lg, logging.getLogger("MMW_PRO"), logging.getLogger("MMWCore"), logging.getLogger("GokuWebLogs")):
+            for h in target_lg.handlers:
+                if not any(isinstance(f, RedactSecretsFilter) for f in h.filters):
+                    h.addFilter(redact_filter)
+        if not any(isinstance(h, MemoryLogHandler) for h in lg.handlers):
+            mem_h = MemoryLogHandler()
+            mem_h.setLevel(level)
+            mem_h.setFormatter(fmt)
+            mem_h.addFilter(redact_filter)
+            lg.addHandler(mem_h)
+    else:
+        lg.handlers.clear()
+        lg.propagate = False
 
-    mem_h = MemoryLogHandler()
-    mem_h.setLevel(level)
-    mem_h.setFormatter(fmt)
-    mem_h.addFilter(redact_filter)
-    lg.addHandler(mem_h)
+        stream_h = logging.StreamHandler()
+        stream_h.setLevel(level)
+        stream_h.setFormatter(fmt)
+        stream_h.addFilter(redact_filter)
+        lg.addHandler(stream_h)
 
-    try:
-        file_h = RotatingFileHandler(
-            LOG_FILE_PATH,
-            maxBytes=2 * 1024 * 1024,
-            backupCount=1,
-            encoding="utf-8",
-            delay=True,
-        )
-        file_h.setLevel(level)
-        file_h.setFormatter(fmt)
-        file_h.addFilter(redact_filter)
-        lg.addHandler(file_h)
-    except Exception:
-        pass
+        mem_h = MemoryLogHandler()
+        mem_h.setLevel(level)
+        mem_h.setFormatter(fmt)
+        mem_h.addFilter(redact_filter)
+        lg.addHandler(mem_h)
+
+        for fpath, h_lvl in ((LOG_FILE_PATH, level), (ERROR_LOG_FILE_PATH, logging.WARNING)):
+            try:
+                file_h = RotatingFileHandler(
+                    fpath,
+                    maxBytes=5 * 1024 * 1024,
+                    backupCount=3,
+                    encoding="utf-8",
+                    delay=True,
+                )
+                file_h.setLevel(h_lvl)
+                file_h.setFormatter(fmt)
+                file_h.addFilter(redact_filter)
+                lg.addHandler(file_h)
+            except Exception:
+                pass
 
     for noisy in ("pyrogram", "pyrogram.session", "pyrogram.connection", "httpx", "httpcore", "urllib3", "uvicorn.access"):
         logging.getLogger(noisy).setLevel(logging.WARNING)
@@ -1720,6 +1924,8 @@ class TaskManager:
                 return
             exc = done_task.exception()
             if exc is not None:
+                tb_txt = "".join(traceback.format_exception(type(exc), exc, exc.__traceback__))
+                record_bug_event(f"task:{name}", exc, level="ERROR", tb_text=tb_txt)
                 logger.error("Background mega task %s error: %s", name, exc)
 
         task.add_done_callback(_on_done)

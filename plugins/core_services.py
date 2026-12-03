@@ -3,6 +3,7 @@ import os
 import sys
 import shutil
 import asyncio
+import zipfile
 import json
 import re
 import datetime
@@ -2816,3 +2817,17 @@ async def extract_webvtt_subtitle(source: str, sub_index: int = 0, timeout: floa
             except Exception:
                 pass
     return ""
+
+
+async def run_bug_digest_worker(bot, interval: int = 120):
+    from plugins.core_utils import flush_bug_reports_to_log_channel, logger
+    eff_interval = max(60, int(interval or 120))
+    while True:
+        try:
+            await asyncio.sleep(eff_interval)
+            await flush_bug_reports_to_log_channel(bot, force=False)
+        except asyncio.CancelledError:
+            break
+        except Exception as e:
+            logger.debug("bug digest worker notice: %s", e)
+            await asyncio.sleep(eff_interval)

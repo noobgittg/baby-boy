@@ -13,7 +13,7 @@ import time
 try:
     import psutil
 except ImportError:
-    from plugins.PING import psutil
+    psutil = None
 from pyrogram import Client, enums, filters
 from pyrogram.types import (
     CallbackQuery,
@@ -41,6 +41,7 @@ from plugins.core_db import user_repo, chat_repo, file_repo, mongo
 from plugins.core_services import RESTART_MARKER_FILE
 from plugins.core_utils import (
     MEMORY_LOGS,
+    safe_reply_text,
     cache,
     check_admin,
     format_watermark,
