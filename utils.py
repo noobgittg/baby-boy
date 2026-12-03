@@ -127,7 +127,7 @@ async def is_chat_or_global_admin(
         mem = await client.get_chat_member(int(chat_id), int(user_id))
         return mem.status in (enums.ChatMemberStatus.OWNER, enums.ChatMemberStatus.ADMINISTRATOR)
     except Exception as e:
-        logger.debug(" ᴀᴅᴍɪɴ ᴄʜᴇᴄᴋ ɴᴏᴛɪᴄᴇ › ᴄʜᴀᴛ=%s ᴜsᴇʀ=%s ᴇʀʀ=%s", chat_id, user_id, e)
+        logger.debug(" 𝐚𝐝𝐦𝐢𝐧 𝐜𝐡𝐞𝐜𝐤 𝐧𝐨𝐭𝐢𝐜𝐞 › 𝐜𝐡𝐚𝐭=%s 𝐮s𝐞𝐫=%s 𝐞𝐫𝐫=%s", chat_id, user_id, e)
         return False
 
 
@@ -221,7 +221,7 @@ async def safe_edit_message(
                 wait_s = _flood_wait_seconds(fw)
                 await pro_floodwait_sleep(min(wait_s, 90), f"safe_edit_message#{attempt+1}/5", chat_id=chat_id)
             except Exception as e:
-                logger.debug(" sᴀғᴇ_ᴇᴅɪᴛ ғᴀʟʟʙᴀᴄᴋ (ᴀᴛᴛᴇᴍᴘᴛ %s) › %s", attempt + 1, e)
+                logger.debug(" s𝐚𝐟𝐞_𝐞𝐝𝐢𝐭 𝐟𝐚𝐥𝐥𝐛𝐚𝐜𝐤 (𝐚𝐭𝐭𝐞𝐦𝐩𝐭 %s) › %s", attempt + 1, e)
                 if attempt == 0:
                     parse_mode = enums.ParseMode.DEFAULT
                     continue
@@ -282,7 +282,7 @@ def get_expanded_logs(
     """Read, filter, and redact expanded application logs with mode/search filtering."""
     lines = _read_all_log_lines()
     if not lines:
-        return "ɴᴏ ʟᴏɢ ᴇɴᴛʀɪᴇs ʏᴇᴛ."
+        return "𝐧𝐨 𝐥𝐨𝐠 𝐞𝐧𝐭𝐫𝐢𝐞s 𝐲𝐞𝐭."
 
     m = (mode or "all").lower().strip()
     if m in ("err", "error", "errors", "warn", "warning"):
@@ -293,7 +293,7 @@ def get_expanded_logs(
     elif m in ("flood", "floodwait"):
         lines = [
             ln for ln in lines
-            if any(k in ln.lower() for k in ("floodwait", "flood_wait", "ғʟᴏᴏᴅᴡᴀɪᴛ", "", "420", "cooldown"))
+            if any(k in ln.lower() for k in ("floodwait", "flood_wait", "𝐟𝐥𝐨𝐨𝐝𝐰𝐚𝐢𝐭", "", "420", "cooldown"))
         ]
     elif m in ("media", "ffmpeg", "stream", "rename", "compress"):
         lines = [
@@ -303,7 +303,7 @@ def get_expanded_logs(
     elif m in ("tasks", "recovery", "recover"):
         lines = [
             ln for ln in lines
-            if any(k in ln.lower() for k in ("recovery", "task", "ʀᴇᴄᴏᴠᴇʀ", "ᴄʜᴇᴄᴋᴘᴏɪɴᴛ", "", "", "ᴡᴀᴛᴄʜᴅᴏɢ"))
+            if any(k in ln.lower() for k in ("recovery", "task", "𝐫𝐞𝐜𝐨𝐯𝐞𝐫", "𝐜𝐡𝐞𝐜𝐤𝐩𝐨𝐢𝐧𝐭", "", "", "𝐰𝐚𝐭𝐜𝐡𝐝𝐨𝐠"))
         ]
 
     if search_query:
@@ -311,13 +311,13 @@ def get_expanded_logs(
         lines = [ln for ln in lines if q_low in ln.lower()]
 
     if not lines:
-        return f"ɴᴏ ʟᴏɢ ᴇɴᴛʀɪᴇs ᴍᴀᴛᴄʜɪɴɢ ғɪʟᴛᴇʀ '{mode}'."
+        return f"𝐧𝐨 𝐥𝐨𝐠 𝐞𝐧𝐭𝐫𝐢𝐞s 𝐦𝐚𝐭𝐜𝐡𝐢𝐧𝐠 𝐟𝐢𝐥𝐭𝐞𝐫 '{mode}'."
 
     tail = lines[-max(1, int(lines_count)) :]
     redacted = redact_secrets("\n".join(tail).strip())
     if len(redacted) > max_chars:
         redacted = "...\n" + redacted[-max_chars:]
-    return redacted or "ʟᴏɢ ғɪʟᴇ ɪs ᴄᴜʀʀᴇɴᴛʟʏ ᴇᴍᴘᴛʏ."
+    return redacted or "𝐥𝐨𝐠 𝐟𝐢𝐥𝐞 𝐢s 𝐜𝐮𝐫𝐫𝐞𝐧𝐭𝐥𝐲 𝐞𝐦𝐩𝐭𝐲."
 
 
 def get_log_analytics() -> Dict[str, Any]:
@@ -327,7 +327,7 @@ def get_log_analytics() -> Dict[str, Any]:
     info_cnt = sum(1 for ln in lines if "INFO" in ln)
     warn_cnt = sum(1 for ln in lines if "WARNING" in ln)
     err_cnt = sum(1 for ln in lines if "ERROR" in ln or "Traceback" in ln)
-    flood_cnt = sum(1 for ln in lines if "flood" in ln.lower() or "ғʟᴏᴏᴅᴡᴀɪᴛ" in ln.lower() or "" in ln)
+    flood_cnt = sum(1 for ln in lines if "flood" in ln.lower() or "𝐟𝐥𝐨𝐨𝐝𝐰𝐚𝐢𝐭" in ln.lower() or "" in ln)
     media_cnt = sum(1 for ln in lines if any(k in ln.lower() for k in ("ffmpeg", "rename", "compress", "stream")))
     file_kb = round(os.path.getsize(LOG_FILE_PATH) / 1024.0, 2) if os.path.isfile(LOG_FILE_PATH) else 0.0
     return {
@@ -483,7 +483,7 @@ async def auto_clean_expired_cache_job() -> None:
         except asyncio.CancelledError:
             raise
         except Exception as e:
-            logger.warning(" ᴄᴀᴄʜᴇ ᴄʟᴇᴀɴᴜᴘ ᴇʀʀᴏʀ › %s", e)
+            logger.warning(" 𝐜𝐚𝐜𝐡𝐞 𝐜𝐥𝐞𝐚𝐧𝐮𝐩 𝐞𝐫𝐫𝐨𝐫 › %s", e)
 
 
 def get_readable_time(seconds: Union[int, float]) -> str:
@@ -494,11 +494,11 @@ def get_readable_time(seconds: Union[int, float]) -> str:
 
     parts = []
     if days:
-        parts.append(f"{days}ᴅ")
+        parts.append(f"{days}𝐝")
     if hours:
-        parts.append(f"{hours}ʜ")
+        parts.append(f"{hours}𝐡")
     if minutes:
-        parts.append(f"{minutes}ᴍ")
+        parts.append(f"{minutes}𝐦")
     if secs or not parts:
         parts.append(f"{secs}s")
 
@@ -538,11 +538,11 @@ async def broadcast_messages(
                         except Exception:
                             pass
                         break
-            logger.debug(" ʙʀᴏᴀᴅᴄᴀsᴛ ᴅᴇʟɪᴠᴇʀᴇᴅ › ᴛᴀʀɢᴇᴛ=%s ᴘɪɴ=%s", target_id, pin)
+            logger.debug(" 𝐛𝐫𝐨𝐚𝐝𝐜𝐚s𝐭 𝐝𝐞𝐥𝐢𝐯𝐞𝐫𝐞𝐝 › 𝐭𝐚𝐫𝐠𝐞𝐭=%s 𝐩𝐢𝐧=%s", target_id, pin)
             return True, "Success"
         except FloodWait as e:
             wait_s = _flood_wait_seconds(e)
-            logger.warning(" ʙʀᴏᴀᴅᴄᴀsᴛ ғʟᴏᴏᴅᴡᴀɪᴛ › ᴛᴀʀɢᴇᴛ=%s ᴡᴀɪᴛ=%ss (attempt %s/4)", target_id, wait_s, retries + 1)
+            logger.warning(" 𝐛𝐫𝐨𝐚𝐝𝐜𝐚s𝐭 𝐟𝐥𝐨𝐨𝐝𝐰𝐚𝐢𝐭 › 𝐭𝐚𝐫𝐠𝐞𝐭=%s 𝐰𝐚𝐢𝐭=%ss (attempt %s/4)", target_id, wait_s, retries + 1)
             if wait_s > 180:
                 return False, "FloodLimit"
             await pro_floodwait_sleep(wait_s, "broadcast_messages", chat_id=target_id)
@@ -550,15 +550,15 @@ async def broadcast_messages(
         except InputUserDeactivated:
             if not is_chat:
                 await db.delete_user(target_id)
-                logger.info(" ʙʀᴏᴀᴅᴄᴀsᴛ ʀᴇᴍᴏᴠᴇᴅ ᴅᴇᴀᴄᴛɪᴠᴀᴛᴇᴅ ᴜsᴇʀ › %s", target_id)
+                logger.info(" 𝐛𝐫𝐨𝐚𝐝𝐜𝐚s𝐭 𝐫𝐞𝐦𝐨𝐯𝐞𝐝 𝐝𝐞𝐚𝐜𝐭𝐢𝐯𝐚𝐭𝐞𝐝 𝐮s𝐞𝐫 › %s", target_id)
             return False, "Deleted"
         except UserIsBlocked:
-            logger.debug(" ʙʀᴏᴀᴅᴄᴀsᴛ ʙʟᴏᴄᴋᴇᴅ ʙʏ ᴜsᴇʀ › %s", target_id)
+            logger.debug(" 𝐛𝐫𝐨𝐚𝐝𝐜𝐚s𝐭 𝐛𝐥𝐨𝐜𝐤𝐞𝐝 𝐛𝐲 𝐮s𝐞𝐫 › %s", target_id)
             return False, "Blocked"
         except PeerIdInvalid:
             if not is_chat:
                 await db.delete_user(target_id)
-            logger.debug(" ʙʀᴏᴀᴅᴄᴀsᴛ ɪɴᴠᴀʟɪᴅ ᴘᴇᴇʀ › %s", target_id)
+            logger.debug(" 𝐛𝐫𝐨𝐚𝐝𝐜𝐚s𝐭 𝐢𝐧𝐯𝐚𝐥𝐢𝐝 𝐩𝐞𝐞𝐫 › %s", target_id)
             return False, "Deleted" if not is_chat else "Error"
         except Exception as e:
             err_l = f"{type(e).__name__} {e}".lower()
@@ -567,7 +567,7 @@ async def broadcast_messages(
                 return False, "Deleted"
             if "blocked" in err_l:
                 return False, "Blocked"
-            logger.debug(" ʙʀᴏᴀᴅᴄᴀsᴛ ᴄᴏᴘʏ ғᴀɪʟᴇᴅ › ᴛᴀʀɢᴇᴛ=%s ᴇʀʀ=%s", target_id, e)
+            logger.debug(" 𝐛𝐫𝐨𝐚𝐝𝐜𝐚s𝐭 𝐜𝐨𝐩𝐲 𝐟𝐚𝐢𝐥𝐞𝐝 › 𝐭𝐚𝐫𝐠𝐞𝐭=%s 𝐞𝐫𝐫=%s", target_id, e)
             return False, "Error"
     return False, "Error"
 
@@ -636,24 +636,24 @@ def extract_user(message: Message) -> Tuple[Union[int, str, None], Optional[str]
 
 def last_online(from_user):
     if not from_user:
-        return "ɴ/ᴀ"
+        return "𝐧/𝐚"
     status_str = ""
     if from_user.is_bot:
-        status_str += " ʙᴏᴛ"
+        status_str += " 𝐛𝐨𝐭"
     elif from_user.status == enums.UserStatus.RECENTLY:
-        status_str += "ʀᴇᴄᴇɴᴛʟʏ"
+        status_str += "𝐫𝐞𝐜𝐞𝐧𝐭𝐥𝐲"
     elif from_user.status == enums.UserStatus.LAST_WEEK:
-        status_str += "ᴡɪᴛʜɪɴ ᴛʜᴇ ʟᴀsᴛ ᴡᴇᴇᴋ"
+        status_str += "𝐰𝐢𝐭𝐡𝐢𝐧 𝐭𝐡𝐞 𝐥𝐚s𝐭 𝐰𝐞𝐞𝐤"
     elif from_user.status == enums.UserStatus.LAST_MONTH:
-        status_str += "ᴡɪᴛʜɪɴ ᴛʜᴇ ʟᴀsᴛ ᴍᴏɴᴛʜ"
+        status_str += "𝐰𝐢𝐭𝐡𝐢𝐧 𝐭𝐡𝐞 𝐥𝐚s𝐭 𝐦𝐨𝐧𝐭𝐡"
     elif from_user.status == enums.UserStatus.LONG_AGO:
-        status_str += "ᴀ ʟᴏɴɢ ᴛɪᴍᴇ ᴀɢᴏ"
+        status_str += "𝐚 𝐥𝐨𝐧𝐠 𝐭𝐢𝐦𝐞 𝐚𝐠𝐨"
     elif from_user.status == enums.UserStatus.ONLINE:
-        status_str += " ᴄᴜʀʀᴇɴᴛʟʏ ᴏɴʟɪɴᴇ"
+        status_str += " 𝐜𝐮𝐫𝐫𝐞𝐧𝐭𝐥𝐲 𝐨𝐧𝐥𝐢𝐧𝐞"
     elif from_user.status == enums.UserStatus.OFFLINE and from_user.last_online_date:
         status_str += from_user.last_online_date.strftime("%a, %d %b %Y, %H:%M:%S")
     else:
-        status_str += "ᴀᴄᴛɪᴠᴇ"
+        status_str += "𝐚𝐜𝐭𝐢𝐯𝐞"
     return status_str
 
 
