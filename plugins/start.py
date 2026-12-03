@@ -14,49 +14,49 @@ def build_home_buttons(user_id: int = 0, hide_admin: bool = False) -> InlineKeyb
     is_adm = False if hide_admin else is_admin_sync(user_id)
     rows = [
         [
-            InlineKeyboardButton(f" {to_smallcaps('task recovery')}", callback_data="task_rec#report"),
-            InlineKeyboardButton(f" {to_smallcaps('auto-set wizard')}", callback_data="autoset|home"),
+            InlineKeyboardButton(f"📋 {to_smallcaps('task recovery')}", callback_data="task_rec#report"),
+            InlineKeyboardButton(f"⚙️ {to_smallcaps('auto-set wizard')}", callback_data="autoset|home"),
         ],
         [
-            InlineKeyboardButton(f" {to_smallcaps('group helpdesk')}", callback_data="hdesk|home"),
-            InlineKeyboardButton(f" {to_smallcaps('channel helper')}", callback_data="chdesk|home"),
+            InlineKeyboardButton(f"🆘 {to_smallcaps('group helpdesk')}", callback_data="hdesk|home"),
+            InlineKeyboardButton(f"📢 {to_smallcaps('channel helper')}", callback_data="chdesk|home"),
         ],
         [
-            InlineKeyboardButton(f" {to_smallcaps('auto-forward')}", callback_data="autofwd|home"),
-            InlineKeyboardButton(f" {to_smallcaps('my files vault')}", callback_data="pvt_vault#page_0"),
+            InlineKeyboardButton(f"🔁 {to_smallcaps('auto-forward')}", callback_data="autofwd|home"),
+            InlineKeyboardButton(f"🗂️ {to_smallcaps('my files vault')}", callback_data="pvt_vault#page_0"),
         ],
         [
-            InlineKeyboardButton(f" {to_smallcaps('presets & tasks')}", callback_data="pvt_dash#home"),
-            InlineKeyboardButton(f" {to_smallcaps('post & feature studio')}", callback_data="postedit|home"),
+            InlineKeyboardButton(f"🎛️ {to_smallcaps('presets & tasks')}", callback_data="pvt_dash#home"),
+            InlineKeyboardButton(f"🎨 {to_smallcaps('post & feature studio')}", callback_data="postedit|home"),
         ],
         [
-            InlineKeyboardButton(f" {to_smallcaps('help & media tools')}", callback_data="nav_help"),
-            InlineKeyboardButton(f" {to_smallcaps('settings & auto')}", callback_data="nav_settings"),
+            InlineKeyboardButton(f"❓ {to_smallcaps('help & media tools')}", callback_data="nav_help"),
+            InlineKeyboardButton(f"⚙️ {to_smallcaps('settings & auto')}", callback_data="nav_settings"),
         ],
         [
-            InlineKeyboardButton(f" {to_smallcaps('group editor')}", callback_data="gfeat|open"),
-            InlineKeyboardButton(f" {to_smallcaps('channel editor')}", callback_data="cfeat|open"),
+            InlineKeyboardButton(f"👥 {to_smallcaps('group editor')}", callback_data="gfeat|open"),
+            InlineKeyboardButton(f"📡 {to_smallcaps('channel editor')}", callback_data="cfeat|open"),
         ],
         [
-            InlineKeyboardButton(f" {to_smallcaps('notes & filters')}", callback_data="hdesk|notes_help"),
-            InlineKeyboardButton(f" {to_smallcaps('24/7 uptime')}", callback_data="up_list#0"),
+            InlineKeyboardButton(f"📝 {to_smallcaps('notes & filters')}", callback_data="hdesk|notes_help"),
+            InlineKeyboardButton(f"⏱️ {to_smallcaps('24/7 uptime')}", callback_data="up_list#0"),
         ],
         [
-            InlineKeyboardButton(f" {to_smallcaps('system status')}", callback_data="nav_status"),
-            InlineKeyboardButton(f"ℹ {to_smallcaps('about bot')}", callback_data="nav_about"),
+            InlineKeyboardButton(f"📊 {to_smallcaps('system status')}", callback_data="nav_status"),
+            InlineKeyboardButton(f"ℹ️ {to_smallcaps('about bot')}", callback_data="nav_about"),
         ],
         [
-            InlineKeyboardButton(f" {to_smallcaps('close')}", callback_data="close_data"),
+            InlineKeyboardButton(f"❌ {to_smallcaps('close')}", callback_data="close_data"),
         ],
     ]
     if is_adm:
         rows.insert(-1, [
-            InlineKeyboardButton(f" {to_smallcaps('master admin panel')}", callback_data="adm_panel#home"),
-            InlineKeyboardButton(f" {to_smallcaps('uptime admin')}", callback_data="upad_home"),
+            InlineKeyboardButton(f"👑 {to_smallcaps('master admin panel')}", callback_data="adm_panel#home"),
+            InlineKeyboardButton(f"🛡️ {to_smallcaps('uptime admin')}", callback_data="upad_home"),
         ])
     rows.append([
-        InlineKeyboardButton(f" {to_smallcaps('support group')}", url=GRP_LNK),
-        InlineKeyboardButton(f" {to_smallcaps('updates channel')}", url=Config.WATERMARK_URL),
+        InlineKeyboardButton(f"💬 {to_smallcaps('support group')}", url=GRP_LNK),
+        InlineKeyboardButton(f"📣 {to_smallcaps('updates channel')}", url=Config.WATERMARK_URL),
     ])
 
     return InlineKeyboardMarkup(rows)
@@ -64,16 +64,16 @@ def build_home_buttons(user_id: int = 0, hide_admin: bool = False) -> InlineKeyb
 
 def build_home_text(mention: str) -> str:
     return (
-        f" <b>{to_smallcaps('mmw ultra max v8.0 — all-in-one pro engine')}</b>  \n\n"
-        f"<blockquote> <b>{to_smallcaps('hello')} {mention}</b> !\n"
-        f" <b>{to_smallcaps('fastest mode active • unlimited concurrency • zero floodwait')}</b></blockquote>\n\n"
-        f" <b>{to_smallcaps('ultra media, recovery & automation suite')}</b> :\n"
-        f"•  <b>{to_smallcaps('fault-tolerant compressor')}</b> : {to_smallcaps('5-min turbo h.264/hevc + auto task recovery across restarts')} (<code>/compress</code>)\n"
-        f"• 🎬 <b>{to_smallcaps('http 206 8-player + movi stream')}</b> : <code>Movi • PLAYit • MX • VLC • nPlayer • KM • Pot • S Player</code> (<code>/stream</code>)\n"
-        f"•  <b>{to_smallcaps('ultra renamer & captions')}</b> : {to_smallcaps('templates, prefix/suffix, custom thumb & metadata')} (<code>/autorename</code>)\n"
-        f"•  <b>{to_smallcaps('persistent task recovery')}</b> : {to_smallcaps('auto-resumes pending tasks across restarts & rebuilds')} (<code>/taskreport</code>)\n"
-        f"•  <b>{to_smallcaps('group & channel studio')}</b> : <code>/helpdesk</code> • <code>/channelhelp</code> • <code>/autoset</code> • <code>/autoforward</code>\n\n"
-        f" <b>{to_smallcaps('quick action')}</b> : {to_smallcaps('send or forward any media file, or tap a button below!')}"
+        f"🚀 {to_smallcaps('mmw ultra max v8.0 — all-in-one pro engine')} 🚀\n\n"
+        f"<blockquote>👋 {to_smallcaps('hello')} {mention} !\n"
+        f"⚡ {to_smallcaps('fastest mode active • unlimited concurrency • zero floodwait')}</blockquote>\n\n"
+        f"🎯 {to_smallcaps('ultra media, recovery & automation suite')} :\n"
+        f"• 🗜️ {to_smallcaps('fault-tolerant compressor')} : {to_smallcaps('5-min turbo h.264/hevc + auto task recovery across restarts')} (<code>/compress</code>)\n"
+        f"• 🎬 {to_smallcaps('http 206 8-player + movi stream')} : <code>Movi • PLAYit • MX • VLC • nPlayer • KM • Pot • S Player</code> (<code>/stream</code>)\n"
+        f"• ✏️ {to_smallcaps('ultra renamer & captions')} : {to_smallcaps('templates, prefix/suffix, custom thumb & metadata')} (<code>/autorename</code>)\n"
+        f"• ♻️ {to_smallcaps('persistent task recovery')} : {to_smallcaps('auto-resumes pending tasks across restarts & rebuilds')} (<code>/taskreport</code>)\n"
+        f"• 🏢 {to_smallcaps('group & channel studio')} : <code>/helpdesk</code> • <code>/channelhelp</code> • <code>/autoset</code> • <code>/autoforward</code>\n\n"
+        f"👉 {to_smallcaps('quick action')} : {to_smallcaps('send or forward any media file, or tap a button below!')}"
         f"{format_watermark_html()}"
     )
 
@@ -94,8 +94,8 @@ async def command_start_family(client: Client, message: Message):
     if uid and await user_repo.is_banned(uid):
         return await safe_reply_text(
             message,
-            f" <b>{to_smallcaps('you are banned from using this bot.')}</b>\n\n"
-            f" <b>{to_smallcaps('reason')}</b> : <code>{to_smallcaps('violation of terms or admin restriction')}</code>"
+            f"🚫 {to_smallcaps('you are banned from using this bot.')}\n\n"
+            f"📄 {to_smallcaps('reason')} : <code>{to_smallcaps('violation of terms or admin restriction')}</code>"
             f"{format_watermark_html()}",
             parse_mode=enums.ParseMode.HTML,
         )
@@ -124,23 +124,23 @@ async def command_start_family(client: Client, message: Message):
 
         buttons = [
             [
-                InlineKeyboardButton(" 𝐭𝐚s𝐤 𝐫𝐞𝐜𝐨𝐯𝐞𝐫𝐲", callback_data="task_rec#report"),
-                InlineKeyboardButton(" 𝐚𝐮𝐭𝐨-s𝐞𝐭 𝐰𝐢𝐳𝐚𝐫𝐝", callback_data="autoset|home"),
+                InlineKeyboardButton(f"📋 {to_smallcaps('task recovery')}", callback_data="task_rec#report"),
+                InlineKeyboardButton(f"⚙️ {to_smallcaps('auto-set wizard')}", callback_data="autoset|home"),
             ],
             [
-                InlineKeyboardButton(" 𝐠𝐫𝐨𝐮𝐩 𝐡𝐞𝐥𝐩𝐝𝐞s𝐤", callback_data="hdesk|home"),
-                InlineKeyboardButton(" 𝐜𝐡𝐚𝐧𝐧𝐞𝐥 𝐡𝐞𝐥𝐩𝐞𝐫", callback_data="chdesk|home"),
+                InlineKeyboardButton(f"🆘 {to_smallcaps('group helpdesk')}", callback_data="hdesk|home"),
+                InlineKeyboardButton(f"📢 {to_smallcaps('channel helper')}", callback_data="chdesk|home"),
             ],
             [
-                InlineKeyboardButton(" 𝐠𝐫𝐨𝐮𝐩 s𝐞𝐭𝐭𝐢𝐧𝐠s", callback_data="hdesk|settings"),
-                InlineKeyboardButton(" 𝐡𝐞𝐥𝐩 & 𝐠𝐮𝐢𝐝𝐞", callback_data="nav_help"),
+                InlineKeyboardButton(f"⚙️ {to_smallcaps('group settings')}", callback_data="hdesk|settings"),
+                InlineKeyboardButton(f"❓ {to_smallcaps('help & guide')}", callback_data="nav_help"),
             ],
             [
-                InlineKeyboardButton(" 𝐜𝐥𝐨s𝐞", callback_data="close_data"),
+                InlineKeyboardButton(f"❌ {to_smallcaps('close')}", callback_data="close_data"),
             ],
         ]
         if is_admin_sync(uid):
-            buttons.insert(2, [InlineKeyboardButton(" 𝐦𝐚s𝐭𝐞𝐫 𝐚𝐝𝐦𝐢𝐧 𝐩𝐚𝐧𝐞𝐥", callback_data="adm_panel#home")])
+            buttons.insert(2, [InlineKeyboardButton(f"👑 {to_smallcaps('master admin panel')}", callback_data="adm_panel#home")])
         mention = user.mention if user else (message.chat.title or "𝐟𝐫𝐢𝐞𝐧𝐝")
         return await safe_reply_text(
             message,
@@ -175,15 +175,15 @@ async def command_start_family(client: Client, message: Message):
                 else f"https://t.me/{str(Config.FORCE_SUB_CHANNEL).replace('@', '')}"
             )
             btn = [
-                [InlineKeyboardButton(f" {to_smallcaps('join official channel')}", url=invite_link)],
-                [InlineKeyboardButton(f" {to_smallcaps('verify & continue')}", callback_data="nav_home")],
+                [InlineKeyboardButton(f"📣 {to_smallcaps('join official channel')}", url=invite_link)],
+                [InlineKeyboardButton(f"✅ {to_smallcaps('verify & continue')}", callback_data="nav_home")],
             ]
             return await safe_reply_text(
                 message,
-                f" <b>{to_smallcaps('access requires channel membership')}</b>\n\n"
-                f" <b>{to_smallcaps('hello')} {user.mention if user else 'friend'}</b> !\n"
-                f"{to_smallcaps('you must join our official updates channel to unlock all bot features.')}\n\n"
-                f" {to_smallcaps('click the button below to join, then click verify!')}"
+                f"🔒 {to_smallcaps('access requires channel membership')}\n\n"
+                f"👋 {to_smallcaps('hello')} {user.mention if user else 'friend'} !\n"
+                f"📢 {to_smallcaps('you must join our official updates channel to unlock all bot features.')}\n\n"
+                f"👉 {to_smallcaps('click the button below to join, then click verify!')}"
                 f"{format_watermark_html()}",
                 reply_markup=InlineKeyboardMarkup(btn),
                 parse_mode=enums.ParseMode.HTML,
@@ -217,7 +217,7 @@ async def command_start_family(client: Client, message: Message):
             return await safe_reply_text(
                 message,
                 script.ABOUT_TXT,
-                reply_markup=InlineKeyboardMarkup([[InlineKeyboardButton(" 𝐛𝐚𝐜𝐤 𝐭𝐨 𝐡𝐨𝐦𝐞", callback_data="nav_home")]]),
+                reply_markup=InlineKeyboardMarkup([[InlineKeyboardButton(f"🏠 {to_smallcaps('back to home')}", callback_data="nav_home")]]),
                 parse_mode=enums.ParseMode.HTML,
                 disable_web_page_preview=True,
             )
@@ -239,20 +239,20 @@ async def command_start_family(client: Client, message: Message):
                     return
                 return await safe_reply_text(
                     message,
-                    f" <b>{to_smallcaps('original media no longer exists in storage channel!')}</b>",
+                    f"⚠️ {to_smallcaps('original media no longer exists in storage channel!')}",
                     parse_mode=enums.ParseMode.HTML,
                 )
             except Exception as e:
                 logger.error(f"Error copying media file for start payload {file_id}: {e}")
                 return await safe_reply_text(
                     message,
-                    f" <b>{to_smallcaps('failed to send file')}</b> : <code>{html.escape(str(e))}</code>",
+                    f"❌ {to_smallcaps('failed to send file')} : <code>{html.escape(str(e))}</code>",
                     parse_mode=enums.ParseMode.HTML,
                 )
         else:
             return await safe_reply_text(
                 message,
-                f" <b>{to_smallcaps('file not found or stream link has been revoked!')}</b>"
+                f"🔎 {to_smallcaps('file not found or stream link has been revoked!')}"
                 f"{format_watermark_html()}",
                 parse_mode=enums.ParseMode.HTML,
             )
@@ -285,29 +285,29 @@ async def command_start_family(client: Client, message: Message):
         fwd_rules = len(await db.get_all_autoforward_rules())
         rep = task_manager.get_recovery_report()
         text = (
-            f" <b>{to_smallcaps('mmw ultra max v8.0 — live system telemetry')}</b>  \n\n"
-            f"•  <b>{to_smallcaps('engine')}</b> : <code>MMW Ultra Max v8.0 (Fastest Mode)</code>\n"
-            f"• ⚡ <b>{to_smallcaps('stream mode')}</b> : <code>turbo HTTP 206 byte-range (8 Players + Movi)</code>\n"
-            f"•  <b>{to_smallcaps('task recovery')}</b> : <code>Completed: {rep['completed_tasks']} • Recovered: {rep['recovered_tasks']}</code>\n"
-            f"•  <b>{to_smallcaps('registered users')}</b> : <code>{users_count}</code>\n"
-            f"•  <b>{to_smallcaps('active groups')}</b> : <code>{chats_count}</code>\n"
-            f"•  <b>{to_smallcaps('managed channels')}</b> : <code>{chnl_count}</code>\n"
-            f"•  <b>{to_smallcaps('indexed stream files')}</b> : <code>{files_count}</code>\n"
-            f"•  <b>{to_smallcaps('auto-forward routes')}</b> : <code>{fwd_rules}</code>\n"
-            f"•  <b>{to_smallcaps('server health')}</b> : <code>Operational &amp; Zero-FloodWait</code>"
+            f"📊 {to_smallcaps('mmw ultra max v8.0 — live system telemetry')} 📊\n\n"
+            f"• ⚙️ {to_smallcaps('engine')} : <code>MMW Ultra Max v8.0 (Fastest Mode)</code>\n"
+            f"• ⚡ {to_smallcaps('stream mode')} : <code>turbo HTTP 206 byte-range (8 Players + Movi)</code>\n"
+            f"• ♻️ {to_smallcaps('task recovery')} : <code>Completed: {rep['completed_tasks']} • Recovered: {rep['recovered_tasks']}</code>\n"
+            f"• 👥 {to_smallcaps('registered users')} : <code>{users_count}</code>\n"
+            f"• 💬 {to_smallcaps('active groups')} : <code>{chats_count}</code>\n"
+            f"• 📡 {to_smallcaps('managed channels')} : <code>{chnl_count}</code>\n"
+            f"• 🗂️ {to_smallcaps('indexed stream files')} : <code>{files_count}</code>\n"
+            f"• 🔁 {to_smallcaps('auto-forward routes')} : <code>{fwd_rules}</code>\n"
+            f"• ✅ {to_smallcaps('server health')} : <code>Operational &amp; Zero-FloodWait</code>"
             f"{format_watermark_html()}"
         )
         buttons = [
             [
-                InlineKeyboardButton(f" {to_smallcaps('task recovery')}", callback_data="task_rec#report"),
-                InlineKeyboardButton(f" {to_smallcaps('auto-set wizard')}", callback_data="autoset|home"),
+                InlineKeyboardButton(f"📋 {to_smallcaps('task recovery')}", callback_data="task_rec#report"),
+                InlineKeyboardButton(f"⚙️ {to_smallcaps('auto-set wizard')}", callback_data="autoset|home"),
             ],
             [
-                InlineKeyboardButton(f" {to_smallcaps('refresh')}", callback_data="nav_status"),
-                InlineKeyboardButton(f" {to_smallcaps('back to home')}", callback_data="nav_home"),
+                InlineKeyboardButton(f"🔄 {to_smallcaps('refresh')}", callback_data="nav_status"),
+                InlineKeyboardButton(f"🏠 {to_smallcaps('back to home')}", callback_data="nav_home"),
             ],
             [
-                InlineKeyboardButton(f" {to_smallcaps('close')}", callback_data="close_data"),
+                InlineKeyboardButton(f"❌ {to_smallcaps('close')}", callback_data="close_data"),
             ],
         ]
         await safe_reply_text(
@@ -325,13 +325,13 @@ async def send_msg_to_user(bot: Client, message: Message):
     if not message.reply_to_message:
         return await safe_reply_text(
             message,
-            "<b> 𝐫𝐞𝐩𝐥𝐲 𝐭𝐨 𝐚 𝐦𝐞ss𝐚𝐠𝐞 𝐰𝐢𝐭𝐡 <code>/send &lt;user_id&gt;</code>!</b>",
+            f"⚠️ {to_smallcaps('reply to a message with')} <code>/send &lt;user_id&gt;</code> !",
             parse_mode=enums.ParseMode.HTML,
         )
     if len(message.command) < 2:
         return await safe_reply_text(
             message,
-            "<b> 𝐩𝐥𝐞𝐚s𝐞 𝐩𝐫𝐨𝐯𝐢𝐝𝐞 𝐚 𝐭𝐚𝐫𝐠𝐞𝐭 𝐮s𝐞𝐫 𝐢𝐝: <code>/send 123456789</code></b>",
+            f"👉 {to_smallcaps('please provide a target user id')} : <code>/send 123456789</code>",
             parse_mode=enums.ParseMode.HTML,
         )
     target_uid = message.command[1].strip()
@@ -342,9 +342,9 @@ async def send_msg_to_user(bot: Client, message: Message):
         logger.info(" /send 𝐝𝐞𝐥𝐢𝐯𝐞𝐫𝐞𝐝 › 𝐚𝐝𝐦𝐢𝐧=%s 𝐭𝐚𝐫𝐠𝐞𝐭=%s", message.from_user.id, user.id)
         await safe_reply_text(
             message,
-            f" <b>𝐦𝐞ss𝐚𝐠𝐞 s𝐞𝐧𝐭 𝐭𝐨 {user.mention} (<code>{user.id}</code>)!</b>",
+            f"✅ {to_smallcaps('message sent to')} {user.mention} (<code>{user.id}</code>) !",
             parse_mode=enums.ParseMode.HTML,
         )
     except Exception as e:
         logger.error(" /send 𝐟𝐚𝐢𝐥𝐞𝐝 › 𝐭𝐚𝐫𝐠𝐞𝐭=%s 𝐞𝐫𝐫=%s", target_uid, e)
-        await safe_reply_text(message, f" <b>𝐞𝐫𝐫𝐨𝐫:</b> <code>{html.escape(str(e))}</code>", parse_mode=enums.ParseMode.HTML)
+        await safe_reply_text(message, f"❌ {to_smallcaps('error')}: <code>{html.escape(str(e))}</code>", parse_mode=enums.ParseMode.HTML)
