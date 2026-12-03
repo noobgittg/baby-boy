@@ -69,7 +69,7 @@ def build_home_text(mention: str) -> str:
         f" <b>{to_smallcaps('fastest mode active • unlimited concurrency • zero floodwait')}</b></blockquote>\n\n"
         f" <b>{to_smallcaps('ultra media, recovery & automation suite')}</b> :\n"
         f"•  <b>{to_smallcaps('fault-tolerant compressor')}</b> : {to_smallcaps('5-min turbo h.264/hevc + auto task recovery across restarts')} (<code>/compress</code>)\n"
-        f"•  <b>{to_smallcaps('http 206 4-player stream')}</b> : <code>PLAYit • MX Player • VLC • S Player</code> (<code>/stream</code>)\n"
+        f"• 🎬 <b>{to_smallcaps('http 206 8-player + movi stream')}</b> : <code>Movi • PLAYit • MX • VLC • nPlayer • KM • Pot • S Player</code> (<code>/stream</code>)\n"
         f"•  <b>{to_smallcaps('ultra renamer & captions')}</b> : {to_smallcaps('templates, prefix/suffix, custom thumb & metadata')} (<code>/autorename</code>)\n"
         f"•  <b>{to_smallcaps('persistent task recovery')}</b> : {to_smallcaps('auto-resumes pending tasks across restarts & rebuilds')} (<code>/taskreport</code>)\n"
         f"•  <b>{to_smallcaps('group & channel studio')}</b> : <code>/helpdesk</code> • <code>/channelhelp</code> • <code>/autoset</code> • <code>/autoforward</code>\n\n"
@@ -287,7 +287,7 @@ async def command_start_family(client: Client, message: Message):
         text = (
             f" <b>{to_smallcaps('mmw ultra max v8.0 — live system telemetry')}</b>  \n\n"
             f"•  <b>{to_smallcaps('engine')}</b> : <code>MMW Ultra Max v8.0 (Fastest Mode)</code>\n"
-            f"•  <b>{to_smallcaps('stream mode')}</b> : <code>turbo HTTP 206 byte-range (4 Players)</code>\n"
+            f"• ⚡ <b>{to_smallcaps('stream mode')}</b> : <code>turbo HTTP 206 byte-range (8 Players + Movi)</code>\n"
             f"•  <b>{to_smallcaps('task recovery')}</b> : <code>Completed: {rep['completed_tasks']} • Recovered: {rep['recovered_tasks']}</code>\n"
             f"•  <b>{to_smallcaps('registered users')}</b> : <code>{users_count}</code>\n"
             f"•  <b>{to_smallcaps('active groups')}</b> : <code>{chats_count}</code>\n"

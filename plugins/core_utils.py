@@ -422,16 +422,28 @@ def setup_logger(name: str = "MMW_PRO") -> logging.Logger:
     lg.setLevel(level)
 
     if _LOGGING_CONF_LOADED:
-        for target_lg in (logging.getLogger(), lg, logging.getLogger("MMW_PRO"), logging.getLogger("MMWCore"), logging.getLogger("GokuWebLogs")):
+        all_target_loggers = (
+            logging.getLogger(),
+            lg,
+            logging.getLogger("MMW_PRO"),
+            logging.getLogger("MMWCore"),
+            logging.getLogger("MMW_BUGS"),
+            logging.getLogger("GokuWebLogs"),
+            logging.getLogger("asyncio"),
+            logging.getLogger("uvicorn.error"),
+            logging.getLogger("fastapi"),
+            logging.getLogger("pyrogram"),
+        )
+        for target_lg in all_target_loggers:
             for h in target_lg.handlers:
                 if not any(isinstance(f, RedactSecretsFilter) for f in h.filters):
                     h.addFilter(redact_filter)
-        if not any(isinstance(h, MemoryLogHandler) for h in lg.handlers):
-            mem_h = MemoryLogHandler()
-            mem_h.setLevel(level)
-            mem_h.setFormatter(fmt)
-            mem_h.addFilter(redact_filter)
-            lg.addHandler(mem_h)
+            if not any(isinstance(h, MemoryLogHandler) for h in target_lg.handlers):
+                mem_h = MemoryLogHandler()
+                mem_h.setLevel(logging.WARNING if target_lg is not lg else level)
+                mem_h.setFormatter(fmt)
+                mem_h.addFilter(redact_filter)
+                target_lg.addHandler(mem_h)
     else:
         lg.handlers.clear()
         lg.propagate = False

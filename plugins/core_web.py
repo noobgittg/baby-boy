@@ -214,15 +214,31 @@ def _js_safe_str(value: str) -> str:
     return f'"{escaped}"'
 
 
-FOUR_EXTERNAL_PLAYERS = [
-    {"id": "playit", "name": "PLAYit", "badge": "Turbo Range"},
+EIGHT_EXTERNAL_PLAYERS = [
+    {"id": "playit", "name": "PLAYit", "badge": "Video-Audio Sync"},
     {"id": "mxplayer", "name": "MX Player", "badge": "HW+ Decoder"},
-    {"id": "vlc", "name": "VLC Player", "badge": "All Codecs"},
+    {"id": "vlc", "name": "VLC Player", "badge": "4K / DTS / All"},
+    {"id": "nplayer", "name": "nPlayer", "badge": "iOS / Android"},
+    {"id": "kmplayer", "name": "KMPlayer", "badge": "4K / HEVC"},
+    {"id": "potplayer", "name": "PotPlayer", "badge": "Windows / PC"},
     {"id": "splayer", "name": "S Player", "badge": "Ultra Smooth"},
+    {"id": "mpv", "name": "MPV / Infuse", "badge": "Desktop / Apple"},
 ]
+FOUR_EXTERNAL_PLAYERS = EIGHT_EXTERNAL_PLAYERS
 
 
-def build_4_external_player_links(stream_url: str, file_name: str = "video.mp4") -> Dict[str, str]:
+def _resolve_public_base_url(request: Request) -> str:
+    raw = str(request.base_url).rstrip("/")
+    fwd_proto = str(request.headers.get("x-forwarded-proto") or "").split(",")[0].strip().lower()
+    if fwd_proto == "https" and raw.startswith("http://"):
+        return "https://" + raw[7:]
+    if str(getattr(Config, "BASE_URL", "")).startswith("https://") and raw.startswith("http://"):
+        if "127.0.0.1" not in raw and "localhost" not in raw:
+            return "https://" + raw[7:]
+    return raw
+
+
+def build_8_external_player_links(stream_url: str, file_name: str = "video.mp4") -> Dict[str, str]:
     clean_url_no_scheme = stream_url.replace("https://", "").replace("http://", "")
     scheme = "https" if stream_url.startswith("https://") else "http"
     safe_title = quote(file_name or "video.mp4")
@@ -235,9 +251,19 @@ def build_4_external_player_links(stream_url: str, file_name: str = "video.mp4")
         "mxplayer_pro": f"intent:{stream_url}#Intent;package=com.mxtech.videoplayer.pro;type=video/*;S.title={safe_title};b.decode_mode=2;end",
         "vlc": f"vlc://{stream_url}",
         "vlc_intent": f"intent://{clean_url_no_scheme}#Intent;scheme={scheme};package=org.videolan.vlc;type=video/*;S.title={safe_title};end",
+        "nplayer": f"nplayer-{stream_url}",
+        "nplayer_intent": f"intent:{stream_url}#Intent;package=com.newin.nplayer.pro;type=video/*;S.title={safe_title};end",
+        "kmplayer": f"kmplayer://{stream_url}",
+        "kmplayer_intent": f"intent:{stream_url}#Intent;package=com.kmplayer;type=video/*;S.title={safe_title};end",
+        "potplayer": f"potplayer://{stream_url}",
         "splayer": f"intent:{stream_url}#Intent;package=com.young.simple.player;type=video/*;S.title={safe_title};end",
         "splayer_alt": f"intent:{stream_url}#Intent;package=com.splayer.video;type=video/*;S.title={safe_title};end",
+        "mpv": f"mpv://{stream_url}",
+        "infuse": f"infuse://x-callback-url/play?url={encoded_stream_url}",
     }
+
+
+build_4_external_player_links = build_8_external_player_links
 
 
 def _safe_metadata_int(value: Any) -> int:
@@ -824,6 +850,11 @@ async def iter_12mbps_file_stream(
                 raise
             except Exception as inner_err:
                 err_txt = f"{type(inner_err).__name__} {inner_err}".upper()
+                if "FLOOD" in err_txt:
+                    from plugins.core_utils import _flood_wait_seconds, pro_floodwait_sleep
+                    wait_s = min(30, _flood_wait_seconds(inner_err))
+                    await pro_floodwait_sleep(wait_s, f"stream_media({file_id})")
+                    continue
                 if not retried_refresh:
                     retried_refresh = True
                     if "AUTH_BYTES_INVALID" in err_txt or "AUTHBYTESINVALID" in err_txt or "AUTH_KEY_UNREGISTERED" in err_txt:
@@ -1028,7 +1059,7 @@ async def code_preview_page(request: Request, file_id: str):
     file_name = file_doc.get("file_name") or "code.py"
     file_size = _safe_metadata_int(file_doc.get("file_size", 0))
     lang = detect_code_language(file_name, file_doc.get("mime_type"))
-    base_url = str(request.base_url).rstrip("/")
+    base_url = _resolve_public_base_url(request)
     stream_url = f"{base_url}/stream/{file_id}"
     download_url = f"{base_url}/download/{file_id}"
     watch_url = f"{base_url}/watch/{file_id}"
@@ -1379,7 +1410,7 @@ async def watch_page(request: Request, file_id: str):
                 await _bg_probe_update(file_id, file_path, dict(raw_meta))
             asyncio.create_task(_delayed_probe())
 
-    base_url = str(request.base_url).rstrip("/")
+    base_url = _resolve_public_base_url(request)
     stream_url = f"{base_url}/stream/{file_id}"
     download_url = f"{base_url}/download/{file_id}"
     dl_page_url = f"{base_url}/dl/{file_id}"
@@ -1419,7 +1450,7 @@ async def download_page(request: Request, file_id: str):
     file_size_bytes = _safe_metadata_int(file_doc.get("file_size", 0))
     file_size = humanbytes(file_size_bytes)
     mime_type = metadata.get("mime_type") or _guess_mime_from_name(file_name, file_doc.get("mime_type"))
-    base_url = str(request.base_url).rstrip("/")
+    base_url = _resolve_public_base_url(request)
     stream_url = f"{base_url}/stream/{file_id}"
     download_url = f"{base_url}/download/{file_id}"
     watch_url = f"{base_url}/watch/{file_id}"
@@ -2014,6 +2045,8 @@ class WebSupport:
             backlog=2048,
             server_header=False,
             date_header=False,
+            proxy_headers=True,
+            forwarded_allow_ips="*",
         )
         self.server = uvicorn.Server(config)
         return self.server

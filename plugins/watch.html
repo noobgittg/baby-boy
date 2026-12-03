@@ -1,118 +1,138 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="color-scheme" content="light dark">
-    <title>{{ file_name | default("Watch Media") }} — MMW Sonic Ultra Stream</title>
+    <title>{{ file_name | default("Watch Media") }} — MMW Movi Liquid Stream</title>
     <style>
-        *, *::before, *::after { animation: none !important; transition: none !important; }
-
         :root {
-            --bg: #ffffff;
-            --surface: #ffffff;
-            --surface-2: #f8fafc;
-            --border: rgba(14, 165, 233, 0.28);
-            --border-soft: rgba(15, 23, 42, 0.1);
+            --bg: radial-gradient(circle at 12% 10%, #e0f2fe 0%, #f8fafc 42%, #eef2ff 100%);
+            --glass: rgba(255, 255, 255, 0.68);
+            --glass-strong: rgba(255, 255, 255, 0.86);
+            --glass-soft: rgba(255, 255, 255, 0.48);
+            --border: rgba(255, 255, 255, 0.78);
+            --border-accent: rgba(14, 165, 233, 0.34);
+            --shadow: 0 18px 42px -14px rgba(15, 23, 42, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.85);
             --accent: #0284c7;
             --accent-2: #4f46e5;
             --emerald: #059669;
             --danger: #dc2626;
             --text: #0f172a;
             --muted: #475569;
-            --header-bg: rgba(255, 255, 255, 0.98);
+            --pill-bg: rgba(241, 245, 249, 0.78);
+            --pill-hover: rgba(224, 242, 254, 0.92);
         }
         [data-theme="dark"] {
-            --bg: #0f172a;
-            --surface: #1e293b;
-            --surface-2: #0b1220;
-            --border: rgba(56, 189, 248, 0.32);
-            --border-soft: rgba(148, 163, 184, 0.22);
+            --bg: radial-gradient(circle at 14% 8%, #0f172a 0%, #05070c 52%, #000000 100%);
+            --glass: rgba(15, 23, 42, 0.66);
+            --glass-strong: rgba(10, 14, 24, 0.88);
+            --glass-soft: rgba(2, 6, 23, 0.56);
+            --border: rgba(255, 255, 255, 0.14);
+            --border-accent: rgba(56, 189, 248, 0.36);
+            --shadow: 0 22px 48px -14px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.12);
             --accent: #38bdf8;
             --accent-2: #818cf8;
             --emerald: #10b981;
             --danger: #f87171;
             --text: #f8fafc;
             --muted: #94a3b8;
-            --header-bg: rgba(15, 23, 42, 0.96);
+            --pill-bg: rgba(15, 23, 42, 0.74);
+            --pill-hover: rgba(30, 41, 59, 0.94);
         }
-        .theme-toggle-btn {
-            padding: 7px 12px;
-            border-radius: 10px;
-            border: 1px solid var(--border);
-            background: var(--surface-2);
-            color: var(--text);
-            font-size: 0.78rem;
-            font-weight: 700;
-            cursor: pointer;
-            white-space: nowrap;
-        }
-        .theme-toggle-btn:hover { border-color: var(--accent); color: var(--accent); }
         * { box-sizing: border-box; margin: 0; padding: 0; }
         body {
-            background-color: var(--bg);
+            background: var(--bg);
+            background-attachment: fixed;
             color: var(--text);
             font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
             min-height: 100vh;
             display: flex;
             flex-direction: column;
             line-height: 1.45;
+            transition: background 0.25s ease, color 0.25s ease;
         }
-        .smallcap-ui { font-variant: small-caps; letter-spacing: 0.015em; }
+        .smallcap-ui { font-variant: small-caps; letter-spacing: 0.02em; }
         .smallcap-ui code, .smallcap-ui input, .smallcap-ui button, .smallcap-ui select, .smallcap-ui pre { font-variant: normal; }
         .hidden { display: none !important; }
         .select-none { user-select: none; -webkit-user-select: none; }
         .touch-locked video, .touch-locked audio { pointer-events: none; }
 
+        .liquid-glass {
+            background: var(--glass);
+            backdrop-filter: blur(22px) saturate(165%);
+            -webkit-backdrop-filter: blur(22px) saturate(165%);
+            border: 1px solid var(--border);
+            box-shadow: var(--shadow);
+        }
+
         .topbar {
             width: 100%;
             position: sticky;
             top: 0;
-            z-index: 50;
-            background: var(--header-bg);
-            border-bottom: 1px solid var(--border);
+            z-index: 60;
+            background: var(--glass-strong);
+            backdrop-filter: blur(24px) saturate(180%);
+            -webkit-backdrop-filter: blur(24px) saturate(180%);
+            border-bottom: 1px solid var(--border-accent);
             padding: 12px 16px;
             display: flex;
             align-items: center;
             justify-content: space-between;
             gap: 12px;
-            box-shadow: 0 2px 12px rgba(15, 23, 42, 0.05);
         }
         .brand-wrap { display: flex; align-items: center; gap: 12px; min-width: 0; flex: 1; }
         .brand-logo {
-            width: 38px; height: 38px; border-radius: 12px;
+            width: 40px; height: 40px; border-radius: 14px;
             background: linear-gradient(135deg, #0ea5e9, #4f46e5);
             color: #ffffff; display: flex; align-items: center; justify-content: center;
-            text-decoration: none; font-weight: 800; font-size: 1.1rem; flex-shrink: 0;
+            text-decoration: none; font-weight: 800; font-size: 1.15rem; flex-shrink: 0;
+            box-shadow: 0 8px 20px -6px rgba(14, 165, 233, 0.55);
         }
         .title-wrap { min-width: 0; }
         .file-title { font-size: 0.96rem; font-weight: 800; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         .file-sub { font-size: 0.75rem; color: var(--emerald); font-weight: 700; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
         .topbar-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
 
+        .theme-toggle-btn {
+            padding: 8px 13px;
+            border-radius: 12px;
+            border: 1px solid var(--border-accent);
+            background: var(--pill-bg);
+            color: var(--text);
+            font-size: 0.78rem;
+            font-weight: 800;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: transform 0.15s ease, border-color 0.15s ease;
+        }
+        .theme-toggle-btn:hover { border-color: var(--accent); color: var(--accent); transform: translateY(-1px); }
+
         .main-container {
-            width: 100%; max-width: 1080px; margin: 0 auto; padding: 18px 14px 36px;
+            width: 100%; max-width: 1120px; margin: 0 auto; padding: 18px 14px 40px;
             display: flex; flex-direction: column; gap: 18px;
         }
         .main-container.theatre-active { max-width: 100%; padding-left: 20px; padding-right: 20px; }
 
         .player-box {
-            position: relative; width: 100%; background: #ffffff;
-            border: 1px solid var(--border); border-radius: 20px; overflow: hidden;
-            box-shadow: 0 12px 32px -12px rgba(15, 23, 42, 0.14);
+            position: relative; width: 100%;
+            border-radius: 24px; overflow: hidden;
+            border: 1px solid var(--border-accent);
+            box-shadow: var(--shadow);
+            background: #000000;
         }
-        .player-box.is-video { aspect-ratio: 16 / 9; background: #f8fafc; }
-        .player-box.is-audio { min-height: 120px; display: flex; align-items: center; padding: 24px 16px; background: #ffffff; }
-        .player-box.is-doc { background: #ffffff; min-height: 220px; }
+        .player-box.is-video { aspect-ratio: 16 / 9; }
+        .player-box.is-audio { min-height: 128px; display: flex; align-items: center; padding: 24px 16px; background: var(--glass); }
+        .player-box.is-doc { background: var(--glass); min-height: 220px; }
         .player-box video { width: 100%; height: 100%; display: block; object-fit: contain; background: #000000; }
         .player-box audio { width: 100%; }
-        .player-box img.preview-image { width: 100%; max-height: 75vh; object-fit: contain; display: block; background: #ffffff; }
+        .player-box img.preview-image { width: 100%; max-height: 75vh; object-fit: contain; display: block; background: var(--glass-soft); }
         .player-box iframe.preview-frame { width: 100%; height: 70vh; border: none; display: block; background: #ffffff; }
-        .text-preview-wrap { padding: 16px; background: #ffffff; }
+        .text-preview-wrap { padding: 16px; background: var(--glass); }
         .text-preview-pre {
-            background: #f8fafc; border: 1px solid var(--border); border-radius: 12px; padding: 14px;
+            background: var(--glass-soft); border: 1px solid var(--border-accent); border-radius: 14px; padding: 14px;
             max-height: 55vh; overflow: auto; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-            font-size: 0.84rem; line-height: 1.5; color: #0f172a; white-space: pre-wrap; word-break: break-word;
+            font-size: 0.84rem; line-height: 1.5; color: var(--text); white-space: pre-wrap; word-break: break-word;
         }
         .subtitle-overlay {
             position: absolute; left: 6%; right: 6%; bottom: 64px;
@@ -122,103 +142,134 @@
             text-shadow: 0 2px 6px rgba(0, 0, 0, 0.95), 0 0 2px rgba(0, 0, 0, 0.95);
         }
         .subtitle-overlay span {
-            display: inline-block; background: rgba(15, 23, 42, 0.72);
-            padding: 4px 12px; border-radius: 8px; white-space: pre-wrap;
+            display: inline-block; background: rgba(2, 6, 23, 0.76);
+            backdrop-filter: blur(8px);
+            padding: 5px 14px; border-radius: 10px; white-space: pre-wrap;
         }
         .player-status-toast {
             position: absolute; left: 14px; right: 14px; bottom: 58px;
-            background: rgba(255, 255, 255, 0.98); color: var(--text); border: 1px solid var(--border);
-            border-radius: 12px; padding: 8px 14px; font-size: 0.8rem; font-weight: 700;
-            pointer-events: none; z-index: 20; box-shadow: 0 8px 24px rgba(15, 23, 42, 0.14);
+            background: var(--glass-strong); color: var(--text); border: 1px solid var(--border-accent);
+            backdrop-filter: blur(16px);
+            border-radius: 14px; padding: 9px 14px; font-size: 0.8rem; font-weight: 700;
+            pointer-events: none; z-index: 20; box-shadow: 0 10px 26px rgba(15, 23, 42, 0.2);
         }
         .unmute-overlay-btn {
             position: absolute; top: 14px; right: 14px; z-index: 25;
-            background: #ffffff; color: var(--text); border: 1px solid var(--border);
-            border-radius: 999px; padding: 7px 14px; font-size: 0.78rem; font-weight: 800;
-            cursor: pointer; box-shadow: 0 6px 18px rgba(15, 23, 42, 0.18);
+            background: var(--glass-strong); color: var(--text); border: 1px solid var(--border-accent);
+            backdrop-filter: blur(14px);
+            border-radius: 999px; padding: 8px 15px; font-size: 0.78rem; font-weight: 800;
+            cursor: pointer; box-shadow: 0 8px 20px rgba(15, 23, 42, 0.22);
         }
         .fallback-box {
-            min-height: 220px; display: flex; flex-direction: column; align-items: center;
+            min-height: 230px; display: flex; flex-direction: column; align-items: center;
             justify-content: center; gap: 14px; padding: 28px 18px; text-align: center;
-            color: var(--text); background: #ffffff;
+            color: var(--text); background: var(--glass);
         }
 
         .ultra-card {
-            background: var(--surface); border: 1px solid var(--border); border-radius: 20px;
-            padding: 18px; box-shadow: 0 8px 26px -10px rgba(15, 23, 42, 0.08);
+            border-radius: 24px;
+            padding: 20px;
         }
         .card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
-        .card-title { font-size: 1rem; font-weight: 800; display: flex; align-items: center; gap: 8px; color: var(--text); }
+        .card-title { font-size: 1.02rem; font-weight: 800; display: flex; align-items: center; gap: 8px; color: var(--text); }
         .card-sub { font-size: 0.78rem; color: var(--muted); font-weight: 600; }
 
         .btn {
             display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-            padding: 9px 14px; border-radius: 12px; font-size: 0.8rem; font-weight: 700;
-            text-decoration: none; cursor: pointer; border: 1px solid var(--border);
-            background: var(--surface-2); color: var(--text);
+            padding: 9px 14px; border-radius: 13px; font-size: 0.8rem; font-weight: 700;
+            text-decoration: none; cursor: pointer; border: 1px solid var(--border-accent);
+            background: var(--pill-bg); color: var(--text);
+            transition: transform 0.15s ease, background 0.15s ease, border-color 0.15s ease;
         }
-        .btn:hover { border-color: var(--accent); background: #e0f2fe; }
+        .btn:hover { border-color: var(--accent); background: var(--pill-hover); transform: translateY(-1px); }
         .btn-primary { background: linear-gradient(135deg, #0ea5e9, #4f46e5); color: #ffffff; border-color: transparent; font-weight: 800; }
         .btn-primary:hover { background: linear-gradient(135deg, #0284c7, #4338ca); color: #ffffff; }
         .btn-emerald { background: linear-gradient(135deg, #059669, #10b981); color: #ffffff; border-color: transparent; font-weight: 800; }
         .btn-emerald:hover { background: linear-gradient(135deg, #047857, #059669); color: #ffffff; }
-        .btn-danger { background: rgba(220, 38, 38, 0.1); color: var(--danger); border-color: rgba(220, 38, 38, 0.35); }
-        .btn-pill { padding: 7px 11px; font-size: 0.76rem; border-radius: 10px; }
-        .btn-pill.active { background: #e0f2fe; border-color: var(--accent); color: var(--accent); }
+        .btn-danger { background: rgba(220, 38, 38, 0.12); color: var(--danger); border-color: rgba(220, 38, 38, 0.35); }
+        .btn-pill { padding: 7px 11px; font-size: 0.76rem; border-radius: 11px; }
+        .btn-pill.active { background: var(--pill-hover); border-color: var(--accent); color: var(--accent); }
 
         .controls-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
         .track-select {
-            background: var(--surface-2); color: var(--text); border: 1px solid var(--border);
-            border-radius: 10px; padding: 7px 10px; font-size: 0.76rem; font-weight: 700; outline: none; cursor: pointer;
+            background: var(--pill-bg); color: var(--text); border: 1px solid var(--border-accent);
+            border-radius: 11px; padding: 7px 10px; font-size: 0.76rem; font-weight: 700; outline: none; cursor: pointer;
         }
         .slider-box {
-            display: inline-flex; align-items: center; gap: 8px; background: var(--surface-2);
-            border: 1px solid var(--border); border-radius: 10px; padding: 5px 10px;
+            display: inline-flex; align-items: center; gap: 8px; background: var(--pill-bg);
+            border: 1px solid var(--border-accent); border-radius: 11px; padding: 5px 10px;
             font-size: 0.74rem; font-weight: 700; color: var(--text);
         }
-        .slider-box input[type="range"] { width: 96px; accent-color: var(--accent); cursor: pointer; }
+        .slider-box input[type="range"] { width: 92px; accent-color: var(--accent); cursor: pointer; }
 
-        .meta-pills { display: grid; grid-template-columns: repeat(auto-fit, minmax(155px, 1fr)); gap: 10px; margin-top: 12px; }
-        .meta-item { background: var(--surface-2); border: 1px solid var(--border-soft); border-radius: 12px; padding: 10px 12px; font-size: 0.78rem; }
-        .meta-item .k { color: var(--muted); font-weight: 700; display: block; font-size: 0.7rem; }
-        .meta-item .v { color: var(--accent); font-weight: 800; word-break: break-word; }
+        .movi-feature-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 10px;
+            margin-top: 10px;
+        }
+        .movi-pill-card {
+            background: var(--glass-soft);
+            border: 1px solid var(--border-accent);
+            border-radius: 16px;
+            padding: 12px 14px;
+            font-size: 0.78rem;
+        }
+        .movi-pill-card .title { font-weight: 800; color: var(--accent); margin-bottom: 4px; display: flex; align-items: center; gap: 6px; }
+        .movi-pill-card ul { list-style: none; display: flex; flex-direction: column; gap: 3px; color: var(--text); font-weight: 600; }
 
-        .panel-box {
-            margin-top: 12px; padding: 12px 14px; border-radius: 14px; background: var(--surface-2);
-            border: 1px solid var(--border); font-size: 0.82rem; color: var(--text);
-            white-space: pre-wrap; word-break: break-word;
+        .tip-banner {
+            margin-top: 12px;
+            padding: 11px 14px;
+            border-radius: 14px;
+            background: rgba(14, 165, 233, 0.12);
+            border: 1px solid var(--border-accent);
+            font-size: 0.78rem;
+            font-weight: 700;
+            color: var(--text);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 8px;
         }
 
-        .stream-progress-box { margin-top: 14px; padding: 12px 14px; border-radius: 14px; background: var(--surface-2); border: 1px solid var(--border); font-size: 0.78rem; }
+        .stream-progress-box { margin-top: 14px; padding: 12px 14px; border-radius: 16px; background: var(--glass-soft); border: 1px solid var(--border-accent); font-size: 0.78rem; }
         .progress-top { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
-        .stream-progress-track { width: 100%; height: 8px; background: rgba(15, 23, 42, 0.1); border-radius: 999px; overflow: hidden; margin-top: 8px; }
-        .stream-progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #0ea5e9, #10b981); }
+        .stream-progress-track { width: 100%; height: 8px; background: rgba(148, 163, 184, 0.22); border-radius: 999px; overflow: hidden; margin-top: 8px; }
+        .stream-progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #0ea5e9, #10b981); transition: width 0.2s ease; }
 
         .players-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
         .player-card {
             display: flex; align-items: center; justify-content: space-between; gap: 10px;
-            padding: 12px 14px; border-radius: 14px; text-decoration: none; color: var(--text);
-            border: 1px solid var(--border); background: var(--surface-2);
+            padding: 12px 14px; border-radius: 16px; text-decoration: none; color: var(--text);
+            border: 1px solid var(--border-accent); background: var(--glass-soft);
+            transition: transform 0.15s ease, border-color 0.15s ease, background 0.15s ease;
         }
-        .player-card:hover { border-color: var(--accent); background: #e0f2fe; }
+        .player-card:hover { border-color: var(--accent); background: var(--pill-hover); transform: translateY(-2px); }
         .player-card-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
-        .player-icon { width: 38px; height: 38px; border-radius: 11px; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 0.85rem; flex-shrink: 0; }
-        .icon-playit { background: #f59e0b; color: #ffffff; }
-        .icon-mx { background: #2563eb; color: #ffffff; }
-        .icon-vlc { background: #ea580c; color: #ffffff; }
-        .icon-sp { background: #9333ea; color: #ffffff; }
-        .player-name { font-weight: 800; font-size: 0.86rem; }
+        .player-icon { width: 38px; height: 38px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 0.78rem; flex-shrink: 0; color: #ffffff; }
+        .icon-playit { background: linear-gradient(135deg, #f59e0b, #d97706); }
+        .icon-mx { background: linear-gradient(135deg, #2563eb, #1d4ed8); }
+        .icon-vlc { background: linear-gradient(135deg, #ea580c, #c2410c); }
+        .icon-np { background: linear-gradient(135deg, #0d9488, #0f766e); }
+        .icon-km { background: linear-gradient(135deg, #e11d48, #be123c); }
+        .icon-pot { background: linear-gradient(135deg, #4f46e5, #3730a3); }
+        .icon-sp { background: linear-gradient(135deg, #9333ea, #7e22ce); }
+        .icon-mpv { background: linear-gradient(135deg, #0284c7, #0369a1); }
+        .player-name { font-weight: 800; font-size: 0.85rem; }
         .player-tag { font-size: 0.7rem; color: var(--muted); font-weight: 700; }
 
-        .footer-actions { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border-soft); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
-        .badge-pill { padding: 5px 12px; border-radius: 999px; font-size: 0.72rem; font-weight: 800; background: rgba(5, 150, 105, 0.12); color: var(--emerald); border: 1px solid rgba(5, 150, 105, 0.3); }
+        .footer-actions { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border-accent); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+        .badge-pill { padding: 5px 12px; border-radius: 999px; font-size: 0.72rem; font-weight: 800; background: rgba(5, 150, 105, 0.14); color: var(--emerald); border: 1px solid rgba(5, 150, 105, 0.32); }
 
-        @media (max-width: 900px) { .players-grid { grid-template-columns: repeat(2, 1fr); } }
+        @media (max-width: 960px) { .players-grid { grid-template-columns: repeat(2, 1fr); } }
         @media (max-width: 560px) {
             .players-grid { grid-template-columns: 1fr; }
             .hide-sm { display: none; }
             .topbar { padding: 10px 12px; }
-            .ultra-card { padding: 14px; }
+            .ultra-card { padding: 14px; border-radius: 18px; }
+            .player-box { border-radius: 18px; }
         }
     </style>
 </head>
@@ -226,11 +277,11 @@
 
     <header class="topbar">
         <div class="brand-wrap">
-            <a href="/" class="brand-logo" title="Back to Dashboard"></a>
+            <a href="/" class="brand-logo" title="Back to Dashboard">🎬</a>
             <div class="title-wrap">
                 <h1 class="file-title" title="{{ file_name }}">{{ file_name | default("Streaming Media") }}</h1>
                 <div class="file-sub">
-                    <span> ᴍᴍᴡ sᴏɴɪᴄ ʜᴛᴛᴘ 206 ᴢᴇʀᴏ-ʙᴜғғᴇʀ sᴛʀᴇᴀᴍ</span>
+                    <span>⚡ ᴍᴏᴠɪ ʟɪǫᴜɪᴅ sᴛʀᴇᴀᴍ</span>
                     <span>•</span>
                     <span>{{ metadata.media_kind | default('file') | upper }}</span>
                     <span>•</span>
@@ -239,14 +290,14 @@
             </div>
         </div>
         <div class="topbar-actions">
-                <button type="button" id="themeToggleBtn" class="theme-toggle-btn" onclick="toggleSiteTheme()"> ᴅᴀʀᴋ</button>
+            <button type="button" id="themeToggleBtn" class="theme-toggle-btn" onclick="toggleSiteTheme()">🌙 ʙʟᴀᴄᴋ</button>
             <button type="button" onclick="streamSaveToDisk()" class="btn btn-emerald">
-                <span></span>
-                <span class="hide-sm">Stream to Disk</span>
+                <span>💾</span>
+                <span class="hide-sm">sᴛʀᴇᴀᴍ ᴛᴏ ᴅɪsᴋ</span>
             </button>
             <a href="{{ download_url }}" class="btn btn-primary">
                 <span>⬇</span>
-                <span class="hide-sm">Fast Download</span>
+                <span class="hide-sm">ғᴀsᴛ ᴅᴏᴡɴʟᴏᴀᴅ</span>
             </a>
         </div>
     </header>
@@ -257,18 +308,18 @@
             <audio id="mediaPlayer" autoplay playsinline crossorigin="anonymous" preload="auto" controls>
                 <source src="{{ stream_url }}" type="{{ metadata.mime_type | default(mime_type | default('audio/mpeg')) }}">
             </audio>
-            <button type="button" id="unmuteAutoplayBtn" onclick="unmuteAutoplay()" class="unmute-overlay-btn hidden"> ᴛᴀᴘ ᴛᴏ ᴜɴᴍᴜᴛᴇ</button>
+            <button type="button" id="unmuteAutoplayBtn" onclick="unmuteAutoplay()" class="unmute-overlay-btn hidden">🔊 ᴛᴀᴘ ᴛᴏ ᴜɴᴍᴜᴛᴇ</button>
             {% elif metadata.media_kind == 'video' and metadata.browser_supported %}
             <video id="mediaPlayer" autoplay playsinline crossorigin="anonymous" preload="auto" fetchpriority="high" controls>
                 <source src="{{ stream_url }}" type="{{ metadata.mime_type | default(mime_type | default('video/mp4')) }}">
                 {% for track in metadata.subtitle_tracks %}{% if track.url %}<track kind="subtitles" src="{{ track.url }}" srclang="{{ track.lang_code | default('und') }}" label="{{ track.language | default('Undetermined') }}">{% endif %}{% endfor %}
             </video>
-            <button type="button" id="unmuteAutoplayBtn" onclick="unmuteAutoplay()" class="unmute-overlay-btn hidden"> ᴛᴀᴘ ᴛᴏ ᴜɴᴍᴜᴛᴇ</button>
+            <button type="button" id="unmuteAutoplayBtn" onclick="unmuteAutoplay()" class="unmute-overlay-btn hidden">🔊 ᴛᴀᴘ ᴛᴏ ᴜɴᴍᴜᴛᴇ</button>
             {% elif metadata.media_kind == 'image' or (metadata.mime_type and metadata.mime_type.startswith('image/')) %}
             <img id="imagePreview" src="{{ stream_url }}" alt="{{ file_name | default('Image Preview') }}" class="preview-image" loading="eager">
-            <div class="controls-row" style="padding: 10px 14px; margin-top: 0; background: #ffffff; border-top: 1px solid var(--border-soft);">
-                <button type="button" onclick="zoomImage(0.25)" class="btn btn-pill"> +</button>
-                <button type="button" onclick="zoomImage(-0.25)" class="btn btn-pill"> -</button>
+            <div class="controls-row" style="padding: 10px 14px; margin-top: 0; background: var(--glass); border-top: 1px solid var(--border-accent);">
+                <button type="button" onclick="zoomImage(0.25)" class="btn btn-pill">🔍 +</button>
+                <button type="button" onclick="zoomImage(-0.25)" class="btn btn-pill">🔍 -</button>
                 <button type="button" onclick="rotateImage()" class="btn btn-pill">⟳ ʀᴏᴛᴀᴛᴇ</button>
                 <button type="button" onclick="resetImage()" class="btn btn-pill">↺ ʀᴇsᴇᴛ</button>
             </div>
@@ -277,23 +328,23 @@
             {% elif metadata.media_kind == 'code' or (metadata.mime_type and (metadata.mime_type.startswith('text/') or metadata.mime_type in ['application/json', 'application/xml', 'application/javascript'])) %}
             <div class="text-preview-wrap">
                 <div class="controls-row" style="margin-top: 0; margin-bottom: 10px; justify-content: space-between;">
-                    <span style="font-weight: 800; font-size: 0.84rem; color: var(--accent);"> ʟɪᴠᴇ ᴅᴏᴄᴜᴍᴇɴᴛ / ᴄᴏᴅᴇ ᴘʀᴇᴠɪᴇᴡ ({{ metadata.mime_type }})</span>
+                    <span style="font-weight: 800; font-size: 0.84rem; color: var(--accent);">💻 ʟɪᴠᴇ ᴅᴏᴄᴜᴍᴇɴᴛ / ᴄᴏᴅᴇ ᴘʀᴇᴠɪᴇᴡ ({{ metadata.mime_type }})</span>
                     <div style="display: flex; gap: 8px;">
-                        <button type="button" onclick="copyTextPreview()" class="btn btn-pill"> ᴄᴏᴘʏ ᴛᴇxᴛ</button>
-                        <a href="/code/{{ file_id }}" class="btn btn-pill btn-primary"> ᴏᴘᴇɴ ғᴜʟʟ ᴄᴏᴅᴇ sᴛᴜᴅɪᴏ</a>
+                        <button type="button" onclick="copyTextPreview()" class="btn btn-pill">📋 ᴄᴏᴘʏ ᴛᴇxᴛ</button>
+                        <a href="/code/{{ file_id }}" class="btn btn-pill btn-primary">🚀 ᴏᴘᴇɴ ғᴜʟʟ ᴄᴏᴅᴇ sᴛᴜᴅɪᴏ</a>
                     </div>
                 </div>
                 <pre id="inlineTextPreview" class="text-preview-pre">Loading preview...</pre>
             </div>
             {% else %}
             <div id="fallbackBox" class="fallback-box">
-                <span style="font-size: 2.6rem;">{% if metadata.media_kind == 'video' %}{% elif metadata.media_kind == 'audio' %}{% else %}{% endif %}</span>
-                <p style="font-weight: 700;">{% if metadata.media_kind == 'video' %}ᴛʜɪs ᴠɪᴅᴇᴏ ({{ metadata.mime_type }}) ɪs ᴏᴘᴛɪᴍɪᴢᴇᴅ ғᴏʀ ᴇxᴛᴇʀɴᴀʟ ʜᴡ+ ᴘʟᴀʏᴇʀs (ᴘʟᴀʏɪᴛ / ᴍx / ᴠʟᴄ / s ᴘʟᴀʏᴇʀ){% else %}{{ metadata.media_kind | default('document') | upper }} ғɪʟᴇ ({{ metadata.mime_type }}) ʀᴇᴀᴅʏ ғᴏʀ ᴢᴇʀᴏ-ʙᴜғғᴇʀ ᴅᴏᴡɴʟᴏᴀᴅ{% endif %}</p>
+                <span style="font-size: 2.6rem;">{% if metadata.media_kind == 'video' %}🎬{% elif metadata.media_kind == 'audio' %}🎵{% else %}📁{% endif %}</span>
+                <p style="font-weight: 700;">{% if metadata.media_kind == 'video' %}ᴛʜɪs ᴠɪᴅᴇᴏ ({{ metadata.mime_type }}) ɪs ᴏᴘᴛɪᴍɪᴢᴇᴅ ғᴏʀ ᴍᴏᴠɪ ᴘʟᴀʏᴇʀ &amp; 8 ᴇxᴛᴇʀɴᴀʟ ʜᴡ+ ᴘʟᴀʏᴇʀs{% else %}{{ metadata.media_kind | default('document') | upper }} ғɪʟᴇ ({{ metadata.mime_type }}) ʀᴇᴀᴅʏ ғᴏʀ ᴢᴇʀᴏ-ʙᴜғғᴇʀ ᴅᴏᴡɴʟᴏᴀᴅ{% endif %}</p>
                 <div class="controls-row" style="justify-content: center;">
                     {% if metadata.media_kind in ['video', 'audio'] %}
-                    <button type="button" onclick="forceBrowserPlay()" class="btn btn-pill">▶ ᴛʀʏ ʙʀᴏᴡsᴇʀ ᴘʟᴀʏ</button>
+                    <button type="button" onclick="forceBrowserPlay()" class="btn btn-pill">▶ ᴛʀʏ ᴍᴏᴠɪ ʙʀᴏᴡsᴇʀ ᴘʟᴀʏ</button>
                     {% endif %}
-                    <button type="button" onclick="streamSaveToDisk()" class="btn btn-emerald"> sᴛʀᴇᴀᴍ sᴀᴠᴇ ᴛᴏ ᴅɪsᴋ</button>
+                    <button type="button" onclick="streamSaveToDisk()" class="btn btn-emerald">💾 sᴛʀᴇᴀᴍ sᴀᴠᴇ ᴛᴏ ᴅɪsᴋ</button>
                     <a href="{{ download_url }}" class="btn btn-primary">⬇ ғᴀsᴛ ᴅᴏᴡɴʟᴏᴀᴅ</a>
                 </div>
             </div>
@@ -302,56 +353,74 @@
             <div id="playerStatus" class="player-status-toast hidden" role="status" aria-live="polite"></div>
         </div>
 
-        <section class="ultra-card">
+        <section class="ultra-card liquid-glass">
             <div class="card-head">
-                <h2 class="card-title"> <span>sᴏɴɪᴄ ᴜʟᴛʀᴀ ᴘʟᴀʏᴇʀ & ᴍᴇᴅɪᴀ ᴍᴇᴛᴀᴅᴀᴛᴀ</span></h2>
-                <span class="card-sub">{{ metadata.media_kind | default('document') }} · {{ metadata.mime_type | default(mime_type) }}{% if metadata.width and metadata.height %} · {{ metadata.width }}×{{ metadata.height }}{% endif %}</span>
+                <h2 class="card-title">🎬 <span>ɴᴇᴡ ᴘʟᴀʏᴇʀ (ᴍᴏᴠɪ ᴘʟᴀʏᴇʀ) &amp; sʏɴᴄ ᴄᴏɴᴛʀᴏʟs</span></h2>
+                <span class="card-sub">{{ metadata.media_kind | default('document') }} · {{ metadata.mime_type | default(mime_type) }}{% if metadata.width and metadata.height %} · {{ metadata.width }}×{{ metadata.height }}{% endif %} · <span id="metaDuration">{% if metadata.duration and metadata.duration > 0 %}{{ metadata.duration }}s{% else %}Auto{% endif %}</span></span>
             </div>
 
-            <div class="meta-pills">
-                <div class="meta-item">
-                    <span class="k"> ʟᴀɴɢᴜᴀɢᴇ</span>
-                    <span class="v" id="metaLanguage">{{ metadata.language | default('Undetermined') }}</span>
+            <div class="movi-feature-grid">
+                <div class="movi-pill-card">
+                    <div class="title">🎬 ᴍᴏᴠɪ ᴘʟᴀʏᴇʀ</div>
+                    <ul>
+                        <li>• sᴡɪᴛᴄʜ ᴀᴜᴅɪᴏ ᴛʀᴀᴄᴋs (ᴍᴜʟᴛɪ-ʟᴀɴɢᴜᴀɢᴇ ᴍᴋᴠ)</li>
+                        <li>• sᴜʙᴛɪᴛʟᴇs ᴏɴ/ᴏғғ, ᴡɪᴛʜ ᴅᴇʟᴀʏ ᴀᴅᴊᴜsᴛ</li>
+                        <li>• ᴘʟᴀʏs ᴍᴏʀᴇ ғᴏʀᴍᴀᴛs (ᴍᴋᴠ, ʜᴇᴠᴄ, ᴀᴄ3)</li>
+                        <li>• ʀᴇsᴜᴍᴇs ᴡʜᴇʀᴇ ʏᴏᴜ ʟᴇғᴛ ᴏғғ</li>
+                    </ul>
                 </div>
-                <div class="meta-item">
-                    <span class="k"> ᴀᴜᴅɪᴏ ᴛʀᴀᴄᴋ</span>
-                    <span class="v" id="metaAudioTrack">{{ metadata.audio_track | default('Undetermined') }}</span>
+                <div class="movi-pill-card">
+                    <div class="title">✨ ɴᴇᴡ ʟɪǫᴜɪᴅ-ɢʟᴀss &amp; ⚡️ sᴛᴀʙʟᴇ</div>
+                    <ul>
+                        <li>• ғᴇᴡᴇʀ ᴄʀᴀsʜᴇs ᴡɪᴛʜ ᴍᴀɴʏ ᴜsᴇʀs ᴀᴛ ᴏɴᴄᴇ</li>
+                        <li>• sᴍᴏᴏᴛʜᴇʀ sᴛʀᴇᴀᴍɪɴɢ, ɴᴏ ᴍᴏʀᴇ sᴛᴀʟʟs ᴜɴᴅᴇʀ ʟᴏᴀᴅ</li>
+                        <li>• ᴘʟᴀʏɪᴛ-sᴛʏʟᴇ ᴠɪᴅᴇᴏ–ᴀᴜᴅɪᴏ sʏɴᴄ ʟᴏᴄᴋ</li>
+                        <li>• ᴡʜɪᴛᴇ &amp; ʙʟᴀᴄᴋ ɢʟᴀss ᴛʜᴇᴍᴇ + ᴀʟʟ ᴅᴇᴠɪᴄᴇs</li>
+                    </ul>
                 </div>
-                <div class="meta-item">
-                    <span class="k">⏱ ᴅᴜʀᴀᴛɪᴏɴ</span>
-                    <span class="v" id="metaDuration">{% if metadata.duration and metadata.duration > 0 %}{{ metadata.duration }}s{% else %}Undetermined{% endif %}</span>
-                </div>
-                <div class="meta-item">
-                    <span class="k"> sᴜʙᴛɪᴛʟᴇs</span>
-                    <span class="v" id="metaSubsCount">{{ metadata.subtitle_tracks | length }} ᴛʀᴀᴄᴋ(s)</span>
-                </div>
-                <div class="meta-item">
-                    <span class="k"> ᴍɪᴍᴇ / ʀᴇsᴏʟᴜᴛɪᴏɴ</span>
-                    <span class="v" id="metaMimeType">{{ metadata.mime_type | default(mime_type) }}{% if metadata.width and metadata.height %} ({{ metadata.width }}×{{ metadata.height }}){% endif %}</span>
-                </div>
+            </div>
+
+            <div class="tip-banner">
+                <span>📱 ᴛɪᴘ: ᴄʜʀᴏᴍᴇ / ᴇᴅɢᴇ / sᴀғᴀʀɪ 16.4+ ʀᴇᴄᴏᴍᴍᴇɴᴅᴇᴅ. ғᴏʀ 4ᴋ ᴏʀ ᴅᴛs ᴀᴜᴅɪᴏ, ᴜsᴇ "ᴏᴘᴇɴ ɪɴ ᴠʟᴄ".</span>
+                <span id="resumeBadge" class="badge-pill hidden">⏱ ʀᴇsᴜᴍᴇᴅ</span>
             </div>
 
             <div class="controls-row">
-                <button type="button" class="btn btn-pill {% if metadata.caption %}active{% endif %}" onclick="toggleMetadata('captionPanel')" id="btnCaptionToggle"> ᴄᴀᴘᴛɪᴏɴ</button>
-                <button type="button" class="btn btn-pill" onclick="toggleMetadata('audioPanel')" id="btnAudioToggle"> ᴀᴜᴅɪᴏ ᴛʀᴀᴄᴋs</button>
-                <button type="button" class="btn btn-pill" onclick="toggleMetadata('languagePanel')" id="btnLangToggle"> ʟᴀɴɢᴜᴀɢᴇ & sᴜʙs</button>
-                <select id="audioTrackSelect" class="track-select" onchange="switchAudioTrack(this.value)" title="Select Audio Track">
-                    <option value=""> ᴀᴜᴅɪᴏ: {{ metadata.audio_track | default('Undetermined') }}</option>
+                <select id="audioTrackSelect" class="track-select" onchange="switchAudioTrack(this.value)" title="Switch Audio Track (Multi-language MKV)">
+                    <option value="">🎧 ᴀᴜᴅɪᴏ: {{ metadata.audio_track | default('Track #1') }}</option>
                     {% for track in metadata.audio_tracks %}
-                    <option value="{{ loop.index0 }}"> {{ track.language | default('Undetermined') }} ({{ track.codec | default('Undetermined') }}{% if track.channels %} {{ track.channels }}ch{% endif %})</option>
+                    <option value="{{ loop.index0 }}">🎧 #{{ loop.index }} {{ track.language | default('Undetermined') }} ({{ track.codec | default('Audio') }}{% if track.channels %} {{ track.channels }}ch{% endif %})</option>
                     {% endfor %}
                 </select>
-                <select id="subtitleSelect" class="track-select" onchange="switchSubtitleTrack(this.value)" title="Select Subtitle Track">
-                    <option value="-1"> sᴜʙᴛɪᴛʟᴇs: ᴏғғ</option>
+
+                <select id="subtitleSelect" class="track-select" onchange="switchSubtitleTrack(this.value)" title="Subtitles On/Off">
+                    <option value="-1">💬 sᴜʙᴛɪᴛʟᴇs: ᴏғғ</option>
                     {% for track in metadata.subtitle_tracks %}
-                    <option value="{{ loop.index0 }}"> {{ track.language | default('Undetermined') }}</option>
+                    <option value="{{ loop.index0 }}">💬 #{{ loop.index }} {{ track.language | default('Undetermined') }}</option>
                     {% endfor %}
                 </select>
+
                 {% if metadata.media_kind in ['audio', 'video'] %}
                 <label class="btn btn-pill" title="Load Local .srt or .vtt Subtitle">
-                     ʟᴏᴀᴅ sᴜʙ (.srt/.vtt)
+                    📂 ʟᴏᴀᴅ sᴜʙ (.srt/.vtt)
                     <input type="file" id="localSubInput" accept=".vtt,.srt" class="hidden" onchange="loadLocalSubtitle(this)">
                 </label>
+
+                <div class="slider-box" title="Subtitle Delay Adjust">
+                    <span>💬 sᴜʙ ᴅᴇʟᴀʏ</span>
+                    <button type="button" class="btn btn-pill" style="padding:3px 7px;" onclick="adjustSubDelay(-0.5)">-0.5s</button>
+                    <input type="range" id="subDelaySlider" min="-5" max="5" step="0.1" value="0" oninput="setSubDelay(this.value)">
+                    <button type="button" class="btn btn-pill" style="padding:3px 7px;" onclick="adjustSubDelay(0.5)">+0.5s</button>
+                    <span id="subDelayVal">0.0s</span>
+                </div>
+
+                <div class="slider-box" title="PLAYit-Style Video-Audio Sync Offset">
+                    <span>🔄 ᴀ/ᴠ sʏɴᴄ</span>
+                    <button type="button" class="btn btn-pill" style="padding:3px 7px;" onclick="adjustAvSync(-100)">-100ms</button>
+                    <input type="range" id="avSyncSlider" min="-1000" max="1000" step="50" value="0" oninput="setAvSyncMs(this.value)">
+                    <button type="button" class="btn btn-pill" style="padding:3px 7px;" onclick="adjustAvSync(100)">+100ms</button>
+                    <span id="avSyncVal">0ms</span>
+                </div>
                 {% endif %}
             </div>
 
@@ -363,40 +432,40 @@
                 <button type="button" class="btn btn-pill" onclick="seekBy(30)">⏭ +30s</button>
                 <button type="button" class="btn btn-pill" onclick="stepFrame(-1)">◀ -1ғ</button>
                 <button type="button" class="btn btn-pill" onclick="stepFrame(1)">▶ +1ғ</button>
-                <button type="button" class="btn btn-pill" onclick="cycleSpeed()" id="speedBtn"> 1.0x</button>
-                <button type="button" class="btn btn-pill" onclick="cycleAudioBoost()" id="boostBtn"> 100%</button>
-                <button type="button" class="btn btn-pill" onclick="toggleMute()" id="muteBtn"> ᴍᴜᴛᴇ</button>
+                <button type="button" class="btn btn-pill" onclick="cycleSpeed()" id="speedBtn">⚡ 1.0x</button>
+                <button type="button" class="btn btn-pill" onclick="cycleAudioBoost()" id="boostBtn">🔊 100%</button>
+                <button type="button" class="btn btn-pill" onclick="toggleMute()" id="muteBtn">🔇 ᴍᴜᴛᴇ</button>
                 <select id="eqSelect" class="track-select" onchange="applyEqualizer(this.value)" title="Audio Equalizer">
-                    <option value="normal"> ᴇǫ: ɴᴏʀᴍᴀʟ</option>
-                    <option value="bass"> ᴇǫ: ʙᴀss ʙᴏᴏsᴛ</option>
-                    <option value="voice"> ᴇǫ: ᴠᴏɪᴄᴇ / ᴅɪᴀʟᴏɢᴜᴇ</option>
-                    <option value="treble"> ᴇǫ: ᴄʟᴇᴀʀ ᴛʀᴇʙʟᴇ</option>
+                    <option value="normal">🎚 ᴇǫ: ɴᴏʀᴍᴀʟ</option>
+                    <option value="bass">🎚 ᴇǫ: ʙᴀss ʙᴏᴏsᴛ</option>
+                    <option value="voice">🎚 ᴇǫ: ᴠᴏɪᴄᴇ / ᴅɪᴀʟᴏɢᴜᴇ</option>
+                    <option value="treble">🎚 ᴇǫ: ᴄʟᴇᴀʀ ᴛʀᴇʙʟᴇ</option>
                 </select>
-                <button type="button" class="btn btn-pill" onclick="toggleSubtitlesQuick()" id="ccBtn"> ᴄᴄ</button>
-                <button type="button" class="btn btn-pill" onclick="toggleLoop()" id="loopBtn"> ʟᴏᴏᴘ</button>
+                <button type="button" class="btn btn-pill" onclick="toggleSubtitlesQuick()" id="ccBtn">💬 ᴄᴄ</button>
+                <button type="button" class="btn btn-pill" onclick="toggleLoop()" id="loopBtn">🔁 ʟᴏᴏᴘ</button>
                 <button type="button" class="btn btn-pill" onclick="setABPoint()" id="abBtn">⤴ ᴀ–ʙ</button>
-                <button type="button" class="btn btn-pill" onclick="toggleTheatre()" id="theatreBtn"> ᴛʜᴇᴀᴛʀᴇ</button>
-                <button type="button" class="btn btn-pill" onclick="toggleFullscreen()" id="fsBtn"> ғᴜʟʟsᴄʀᴇᴇɴ</button>
+                <button type="button" class="btn btn-pill" onclick="toggleTheatre()" id="theatreBtn">🖥 ᴛʜᴇᴀᴛʀᴇ</button>
+                <button type="button" class="btn btn-pill" onclick="toggleFullscreen()" id="fsBtn">⛶ ғᴜʟʟsᴄʀᴇᴇɴ</button>
                 <button type="button" class="btn btn-pill" onclick="toggleFit()" id="fitBtn">▣ ғɪᴛ</button>
                 <button type="button" class="btn btn-pill" onclick="rotateVideo()" id="rotateBtn">⟳ 0°</button>
                 <button type="button" class="btn btn-pill" onclick="toggleMirror()" id="mirrorBtn">↔ ᴍɪʀʀᴏʀ</button>
-                <button type="button" class="btn btn-pill" onclick="captureFrame()" id="frameBtn"> ғʀᴀᴍᴇ</button>
-                <button type="button" class="btn btn-pill" onclick="togglePiP()" id="pipBtn"> ᴘɪᴘ</button>
+                <button type="button" class="btn btn-pill" onclick="captureFrame()" id="frameBtn">📸 ғʀᴀᴍᴇ</button>
+                <button type="button" class="btn btn-pill" onclick="togglePiP()" id="pipBtn">📺 ᴘɪᴘ</button>
                 <button type="button" class="btn btn-pill" onclick="toggleSleepTimer()" id="sleepBtn">⏱ sʟᴇᴇᴘ</button>
-                <button type="button" class="btn btn-pill" onclick="toggleWakeLock()" id="wakeBtn"> ᴡᴀᴋᴇ</button>
-                <button type="button" class="btn btn-pill" onclick="toggleScreenLock()" id="lockBtn">⌧ ʟᴏᴄᴋ</button>
+                <button type="button" class="btn btn-pill" onclick="toggleWakeLock()" id="wakeBtn">💡 ᴡᴀᴋᴇ</button>
+                <button type="button" class="btn btn-pill" onclick="toggleScreenLock()" id="lockBtn">🔒 ʟᴏᴄᴋ</button>
                 <button type="button" class="btn btn-pill" onclick="retryMedia()" id="retryBtn">↻ ʀᴇᴛʀʏ</button>
-                <span id="networkState" class="card-sub" style="padding: 4px 8px;"> ᴏɴʟɪɴᴇ</span>
+                <span id="networkState" class="card-sub" style="padding: 4px 8px;">🟢 ᴏɴʟɪɴᴇ</span>
             </div>
 
             <div class="controls-row">
                 <div class="slider-box">
-                    <span> ʙᴏᴏsᴛ (500% ᴍᴀx)</span>
+                    <span>🔊 ʙᴏᴏsᴛ (500% ᴍᴀx)</span>
                     <input type="range" id="boostSlider" min="100" max="500" step="25" value="100" oninput="setAudioBoostPercent(this.value)">
                     <span id="boostSliderVal">100%</span>
                 </div>
                 <div class="slider-box">
-                    <span> ʙʀɪɢʜᴛɴᴇss</span>
+                    <span>☀ ʙʀɪɢʜᴛɴᴇss</span>
                     <input type="range" id="brightnessSlider" min="50" max="150" step="5" value="100" oninput="setBrightness(this.value)">
                     <span id="brightnessVal">100%</span>
                 </div>
@@ -405,35 +474,25 @@
 
             <div class="stream-progress-box">
                 <div class="progress-top">
-                    <span id="watchStreamStatus" style="font-weight: 800; color: var(--accent);"> sᴛʀᴇᴀᴍ sᴛᴀᴛᴜs: ɪᴅʟᴇ (sᴏɴɪᴄ ʜᴛᴛᴘ 206 ʀᴇᴀᴅʏ)</span>
+                    <span id="watchStreamStatus" style="font-weight: 800; color: var(--accent);">⚡ sᴛʀᴇᴀᴍ sᴛᴀᴛᴜs: ɪᴅʟᴇ (ʀᴇɴᴅᴇʀ ʜᴛᴛᴘ 206 ʀᴇᴀᴅʏ)</span>
                     <div style="display: flex; align-items: center; gap: 8px;">
                         <span id="watchStreamStats" style="font-family: ui-monospace, monospace; color: var(--muted);">0% • 0 B/s</span>
-                        <button type="button" id="cancelWatchStreamBtn" onclick="cancelWatchStream()" class="btn btn-pill btn-danger hidden"> ᴄᴀɴᴄᴇʟ</button>
+                        <button type="button" id="cancelWatchStreamBtn" onclick="cancelWatchStream()" class="btn btn-pill btn-danger hidden">✖ ᴄᴀɴᴄᴇʟ</button>
                     </div>
                 </div>
                 <div class="stream-progress-track">
                     <div id="watchStreamBar" class="stream-progress-fill"></div>
                 </div>
             </div>
-
-            <div id="captionPanel" class="panel-box {% if not metadata.caption %}hidden{% endif %}"><strong> ᴄᴀᴘᴛɪᴏɴ:</strong>
-<span id="captionText">{{ metadata.caption if metadata.caption else 'Undetermined (No caption attached)' }}</span></div>
-            <div id="audioPanel" class="panel-box hidden"><strong> ᴀᴜᴅɪᴏ ᴛʀᴀᴄᴋs (<span id="audioPanelSummary">{{ metadata.audio_track | default('Undetermined') }}</span>):</strong>
-<span id="audioPanelList">{% if metadata.audio_tracks %}{% for track in metadata.audio_tracks %}• Track {{ loop.index }}: {{ track.language | default('Undetermined') }} · {{ track.codec | default('Undetermined') }}{% if track.channels %} · {{ track.channels }}ch{% endif %} ({{ track.channel_layout | default('Undetermined') }})
-{% endfor %}{% else %}• Undetermined{% endif %}</span></div>
-            <div id="languagePanel" class="panel-box hidden"><strong> ʟᴀɴɢᴜᴀɢᴇ:</strong> <span id="langPanelValue">{{ metadata.language | default('Undetermined') }}</span>
-<strong> sᴜʙᴛɪᴛʟᴇs:</strong>
-<span id="subPanelList">{% if metadata.subtitle_tracks %}{% for track in metadata.subtitle_tracks %}• Subtitle {{ loop.index }}: {{ track.language | default('Undetermined') }} ({{ track.codec | default('Undetermined') }})
-{% endfor %}{% else %}• Undetermined (No embedded subtitle tracks){% endif %}</span></div>
         </section>
 
-        <section class="ultra-card">
+        <section class="ultra-card liquid-glass">
             <div class="card-head">
                 <div>
-                    <h2 class="card-title"> <span>ᴘʟᴀʏ ɪɴ 4 ᴇxᴛᴇʀɴᴀʟ ᴘʟᴀʏᴇʀs ᴏɴʟʏ</span></h2>
-                    <p class="card-sub"> ᴅɪʀᴇᴄᴛ ʜᴛᴛᴘ 206 ʀᴀɴɢᴇ sᴛʀᴇᴀᴍɪɴɢ — ᴍᴋᴠ / ᴍᴘ4 / ʜᴇᴠᴄ / ᴅᴜᴀʟ ᴀᴜᴅɪᴏ</p>
+                    <h2 class="card-title">🚀 <span>ᴏᴘᴇɴ ɪɴ 8 ᴇxᴛᴇʀɴᴀʟ ᴘʟᴀʏᴇʀs (ғᴀsᴛ ʜᴛᴛᴘ 206)</span></h2>
+                    <p class="card-sub">🎬 ᴍᴋᴠ / ʜᴇᴠᴄ / ᴀᴄ3 / ᴅᴛs / 4ᴋ / ᴍᴜʟᴛɪ-ᴀᴜᴅɪᴏ — ᴍᴏʙɪʟᴇ, ᴛᴀʙʟᴇᴛ &amp; ᴅᴇsᴋᴛᴏᴘ</p>
                 </div>
-                <span class="badge-pill"> ᴜʟᴛʀᴀ ʀᴀɴɢᴇ ʀᴇᴀᴅʏ</span>
+                <span class="badge-pill">⚡ 8 ᴘʟᴀʏᴇʀs ʀᴇᴀᴅʏ</span>
             </div>
 
             <div class="players-grid">
@@ -442,7 +501,7 @@
                         <span class="player-icon icon-playit">▶</span>
                         <div>
                             <div class="player-name">1. PLAYit</div>
-                            <div class="player-tag"> ʀᴀɴɢᴇ ᴘʟᴀʏᴇʀ</div>
+                            <div class="player-tag">🔄 ᴀ/ᴠ sʏɴᴄ &amp; ʀᴀɴɢᴇ</div>
                         </div>
                     </div>
                     <span>↗</span>
@@ -453,7 +512,7 @@
                         <span class="player-icon icon-mx">MX</span>
                         <div>
                             <div class="player-name">2. MX Player</div>
-                            <div class="player-tag"> ʜᴡ+ ᴅᴇᴄᴏᴅᴇʀ</div>
+                            <div class="player-tag">⚡ ʜᴡ+ ᴅᴇᴄᴏᴅᴇʀ</div>
                         </div>
                     </div>
                     <span>↗</span>
@@ -464,7 +523,40 @@
                         <span class="player-icon icon-vlc">VLC</span>
                         <div>
                             <div class="player-name">3. VLC Player</div>
-                            <div class="player-tag"> ᴀʟʟ ᴀᴜᴅɪᴏ / sᴜʙs</div>
+                            <div class="player-tag">🎧 4ᴋ / ᴅᴛs / ᴀʟʟ</div>
+                        </div>
+                    </div>
+                    <span>↗</span>
+                </a>
+
+                <a href="{{ player_links.nplayer if player_links else '#' }}" onclick="return openExternalPlayer(event, 'nplayer')" class="player-card">
+                    <div class="player-card-left">
+                        <span class="player-icon icon-np">NP</span>
+                        <div>
+                            <div class="player-name">4. nPlayer</div>
+                            <div class="player-tag">📱 ɪᴏs / ᴀɴᴅʀᴏɪᴅ</div>
+                        </div>
+                    </div>
+                    <span>↗</span>
+                </a>
+
+                <a href="{{ player_links.kmplayer if player_links else '#' }}" onclick="return openExternalPlayer(event, 'kmplayer')" class="player-card">
+                    <div class="player-card-left">
+                        <span class="player-icon icon-km">KM</span>
+                        <div>
+                            <div class="player-name">5. KMPlayer</div>
+                            <div class="player-tag">🎬 4ᴋ / ʜᴇᴠᴄ</div>
+                        </div>
+                    </div>
+                    <span>↗</span>
+                </a>
+
+                <a href="{{ player_links.potplayer if player_links else '#' }}" onclick="return openExternalPlayer(event, 'potplayer')" class="player-card">
+                    <div class="player-card-left">
+                        <span class="player-icon icon-pot">POT</span>
+                        <div>
+                            <div class="player-name">6. PotPlayer</div>
+                            <div class="player-tag">💻 ᴡɪɴᴅᴏᴡs / ᴘᴄ</div>
                         </div>
                     </div>
                     <span>↗</span>
@@ -474,8 +566,19 @@
                     <div class="player-card-left">
                         <span class="player-icon icon-sp">SP</span>
                         <div>
-                            <div class="player-name">4. S Player</div>
-                            <div class="player-tag"> ᴜʟᴛʀᴀ sᴍᴏᴏᴛʜ</div>
+                            <div class="player-name">7. S Player</div>
+                            <div class="player-tag">✨ ᴜʟᴛʀᴀ sᴍᴏᴏᴛʜ</div>
+                        </div>
+                    </div>
+                    <span>↗</span>
+                </a>
+
+                <a href="{{ player_links.mpv if player_links else '#' }}" onclick="return openExternalPlayer(event, 'mpv')" class="player-card">
+                    <div class="player-card-left">
+                        <span class="player-icon icon-mpv">MPV</span>
+                        <div>
+                            <div class="player-name">8. MPV / Infuse</div>
+                            <div class="player-tag">🍏 ᴍᴀᴄ / ʟɪɴᴜx / ɪᴏs</div>
                         </div>
                     </div>
                     <span>↗</span>
@@ -484,13 +587,13 @@
 
             <div class="footer-actions">
                 <div class="controls-row" style="margin-top: 0;">
-                    <button type="button" onclick="streamSaveToDisk()" class="btn btn-emerald"> sᴛʀᴇᴀᴍ sᴀᴠᴇ ᴛᴏ ᴅɪsᴋ</button>
+                    <button type="button" onclick="streamSaveToDisk()" class="btn btn-emerald">💾 sᴛʀᴇᴀᴍ sᴀᴠᴇ ᴛᴏ ᴅɪsᴋ</button>
                     <a href="{{ download_url }}" class="btn btn-primary">⬇ ᴅɪʀᴇᴄᴛ ʀᴀɴɢᴇ ᴅᴏᴡɴʟᴏᴀᴅ</a>
-                    <button type="button" onclick="copyStreamUrl()" class="btn"><span id="copyBtnText"> ᴄᴏᴘʏ sᴛʀᴇᴀᴍ ᴜʀʟ</span></button>
-                    <a href="{{ dl_page_url | default(download_url) }}" class="btn"> ᴅᴏᴡɴʟᴏᴀᴅ ʜᴜʙ</a>
+                    <button type="button" onclick="copyStreamUrl()" class="btn"><span id="copyBtnText">📋 ᴄᴏᴘʏ sᴛʀᴇᴀᴍ ᴜʀʟ</span></button>
+                    <a href="{{ dl_page_url | default(download_url) }}" class="btn">📦 ᴅᴏᴡɴʟᴏᴀᴅ ʜᴜʙ</a>
                 </div>
                 <a href="{{ watermark_url | default('https://t.me/mallumovieworldmain2') }}" target="_blank" style="color: var(--accent); font-size: 0.78rem; font-weight: 700; text-decoration: none;">
-                     {{ watermark | default('t.me/mallumovieworldmain2') }}
+                    🔗 {{ watermark | default('t.me/mallumovieworldmain2') }}
                 </a>
             </div>
         </section>
@@ -549,6 +652,8 @@
             let activeAudioTrackIdx = 0;
             let altAudioActive = false;
             let altAudioOffset = 0;
+            let avSyncOffsetSec = 0;
+            let subtitleDelaySec = 0;
             let serverAudioTracks = {{ (metadata.audio_tracks | default([])) | tojson }};
             let serverSubtitleTracks = {{ (metadata.subtitle_tracks | default([])) | tojson }};
             let activeSubtitleCues = [];
@@ -566,7 +671,7 @@
 
             function formatDuration(sec) {
                 const s = Math.max(0, Math.round(Number(sec) || 0));
-                if (s <= 0) return 'Undetermined';
+                if (s <= 0) return 'Auto';
                 const h = Math.floor(s / 3600);
                 const m = Math.floor((s % 3600) / 60);
                 const rem = s % 60;
@@ -698,7 +803,7 @@
                 const pre = document.getElementById('inlineTextPreview');
                 if (!pre) return;
                 await copyText(pre.textContent || '');
-                notify(' ᴛᴇxᴛ ᴄᴏᴘɪᴇᴅ');
+                notify('📋 ᴛᴇxᴛ ᴄᴏᴘɪᴇᴅ');
             };
 
             async function loadInlineTextPreview() {
@@ -731,7 +836,7 @@
                         media.muted = true;
                         await media.play();
                         if (unmuteBtn) unmuteBtn.classList.remove('hidden');
-                        notify(' ᴀᴜᴛᴏ-ᴘʟᴀʏ sᴛᴀʀᴛᴇᴅ ᴍᴜᴛᴇᴅ — ᴛᴀᴘ ᴜɴᴍᴜᴛᴇ');
+                        notify('🔇 ᴀᴜᴛᴏ-ᴘʟᴀʏ sᴛᴀʀᴛᴇᴅ ᴍᴜᴛᴇᴅ — ᴛᴀᴘ ᴜɴᴍᴜᴛᴇ');
                     } catch (_) {}
                 }
             }
@@ -747,9 +852,9 @@
                 const mBtn = document.getElementById('muteBtn');
                 if (mBtn) {
                     mBtn.classList.remove('active');
-                    mBtn.textContent = ' ᴍᴜᴛᴇ';
+                    mBtn.textContent = '🔇 ᴍᴜᴛᴇ';
                 }
-                notify(' ᴀᴜᴅɪᴏ ᴜɴᴍᴜᴛᴇᴅ');
+                notify('🔊 ᴀᴜᴅɪᴏ ᴜɴᴍᴜᴛᴇᴅ');
             };
 
             window.forceBrowserPlay = () => {
@@ -777,15 +882,6 @@
                 attemptAutoPlay();
             };
 
-            const panelButtonMap = { captionPanel: 'btnCaptionToggle', audioPanel: 'btnAudioToggle', languagePanel: 'btnLangToggle' };
-            window.toggleMetadata = (id) => {
-                const panel = document.getElementById(id);
-                if (!panel) return;
-                const isHidden = panel.classList.toggle('hidden');
-                const btn = panelButtonMap[id] ? document.getElementById(panelButtonMap[id]) : null;
-                if (btn) btn.classList.toggle('active', !isHidden);
-            };
-
             window.togglePlayPause = () => {
                 if (!media) return;
                 ensureAudioPipeline();
@@ -799,16 +895,16 @@
                 const btn = document.getElementById('muteBtn');
                 if (btn) {
                     btn.classList.toggle('active', media.muted);
-                    btn.textContent = media.muted ? ' ᴍᴜᴛᴇᴅ' : ' ᴍᴜᴛᴇ';
+                    btn.textContent = media.muted ? '🔇 ᴍᴜᴛᴇᴅ' : '🔊 ᴍᴜᴛᴇ';
                 }
                 if (!media.muted && unmuteBtn) unmuteBtn.classList.add('hidden');
-                notify(media.muted ? ' ᴍᴜᴛᴇᴅ' : ' ᴜɴᴍᴜᴛᴇᴅ');
+                notify(media.muted ? '🔇 ᴍᴜᴛᴇᴅ' : '🔊 ᴜɴᴍᴜᴛᴇᴅ');
             };
 
             window.seekBy = (delta) => {
                 if (!media) return;
                 media.currentTime = Math.max(0, (media.currentTime || 0) + delta);
-                notify(`⏩ Seek: ${formatDuration(media.currentTime)}`);
+                notify(`⏩ sᴇᴇᴋ: ${formatDuration(media.currentTime)}`);
             };
 
             window.stepFrame = (dir) => {
@@ -824,8 +920,8 @@
                 const sp = speeds[speedIdx];
                 media.playbackRate = sp;
                 const btn = document.getElementById('speedBtn');
-                if (btn) btn.textContent = ` ${sp}x`;
-                notify(` Speed: ${sp}x`);
+                if (btn) btn.textContent = `⚡ ${sp}x`;
+                notify(`⚡ sᴘᴇᴇᴅ: ${sp}x`);
             };
 
             window.setAudioBoostPercent = (percentVal) => {
@@ -845,12 +941,12 @@
                 const slider = document.getElementById('boostSlider');
                 const sliderVal = document.getElementById('boostSliderVal');
                 if (btn) {
-                    btn.textContent = ` ${pct}%`;
+                    btn.textContent = `🔊 ${pct}%`;
                     btn.classList.toggle('active', pct > 100);
                 }
                 if (slider) slider.value = String(pct);
                 if (sliderVal) sliderVal.textContent = `${pct}%`;
-                notify(` Audio Boost: ${pct}%${pct >= 500 ? ' (500% MAX)' : ''}`);
+                notify(`🔊 ᴀᴜᴅɪᴏ ʙᴏᴏsᴛ: ${pct}%${pct >= 500 ? ' (500% ᴍᴀx)' : ''}`);
             };
 
             window.cycleAudioBoost = () => {
@@ -865,7 +961,7 @@
                 else if (preset === 'voice') { eqLow.gain.value = -4; eqMid.gain.value = 7; eqHigh.gain.value = 3; }
                 else if (preset === 'treble') { eqLow.gain.value = -2; eqMid.gain.value = 2; eqHigh.gain.value = 8; }
                 else { eqLow.gain.value = 0; eqMid.gain.value = 0; eqHigh.gain.value = 0; }
-                notify(` EQ: ${preset.toUpperCase()}`);
+                notify(`🎚 ᴇǫ: ${preset.toUpperCase()}`);
             };
 
             window.setBrightness = (val) => {
@@ -874,6 +970,34 @@
                 media.style.filter = `brightness(${pct}%)`;
                 const el = document.getElementById('brightnessVal');
                 if (el) el.textContent = `${pct}%`;
+            };
+
+            window.setSubDelay = (val) => {
+                subtitleDelaySec = Math.max(-5, Math.min(5, Number(val) || 0));
+                const sl = document.getElementById('subDelaySlider');
+                const lbl = document.getElementById('subDelayVal');
+                if (sl) sl.value = String(subtitleDelaySec.toFixed(1));
+                if (lbl) lbl.textContent = `${subtitleDelaySec >= 0 ? '+' : ''}${subtitleDelaySec.toFixed(1)}s`;
+                renderSubtitleOverlay();
+            };
+            window.adjustSubDelay = (delta) => {
+                window.setSubDelay(subtitleDelaySec + delta);
+                notify(`💬 sᴜʙ ᴅᴇʟᴀʏ: ${subtitleDelaySec >= 0 ? '+' : ''}${subtitleDelaySec.toFixed(1)}s`);
+            };
+
+            window.setAvSyncMs = (msVal) => {
+                const ms = Math.max(-1000, Math.min(1000, Number(msVal) || 0));
+                avSyncOffsetSec = ms / 1000;
+                const sl = document.getElementById('avSyncSlider');
+                const lbl = document.getElementById('avSyncVal');
+                if (sl) sl.value = String(ms);
+                if (lbl) lbl.textContent = `${ms >= 0 ? '+' : ''}${ms}ms`;
+                if (altAudioActive) syncAltAudio(true);
+            };
+            window.adjustAvSync = (deltaMs) => {
+                const nextMs = Math.round(avSyncOffsetSec * 1000) + deltaMs;
+                window.setAvSyncMs(nextMs);
+                notify(`🔄 ᴀ/ᴠ sʏɴᴄ: ${nextMs >= 0 ? '+' : ''}${nextMs}ms`);
             };
 
             function parseVttTime(ts) {
@@ -906,7 +1030,7 @@
                     subtitleOverlay.innerHTML = '';
                     return;
                 }
-                const now = media.currentTime || 0;
+                const now = (media.currentTime || 0) - subtitleDelaySec;
                 const active = activeSubtitleCues.filter(c => now >= c.start && now <= c.end);
                 if (active.length === 0) {
                     subtitleOverlay.classList.add('hidden');
@@ -963,8 +1087,9 @@
                 if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
                 const tr = serverAudioTracks[activeAudioTrackIdx];
                 const baseUrl = (tr && tr.url) ? tr.url : `/api/audio/${encodeURIComponent(FILE_ID)}/${activeAudioTrackIdx}`;
+                const targetTime = Math.max(0, (media.currentTime || 0) + avSyncOffsetSec);
                 if (forceSeek) {
-                    altAudioOffset = Math.max(0, media.currentTime || 0);
+                    altAudioOffset = targetTime;
                     altAudio.src = withSeek(baseUrl, altAudioOffset);
                     altAudio.playbackRate = media.playbackRate || 1.0;
                     if (!media.paused) altAudio.play().catch(() => {});
@@ -976,10 +1101,10 @@
                 } else if (!media.paused && altAudio.paused) {
                     altAudio.play().catch(() => {});
                 } else if (!media.paused && !altAudio.paused && altAudio.readyState >= 2) {
-                    const expectedAltTime = Math.max(0, (media.currentTime || 0) - altAudioOffset);
+                    const expectedAltTime = Math.max(0, targetTime - altAudioOffset);
                     const drift = Math.abs((altAudio.currentTime || 0) - expectedAltTime);
-                    if (drift > 0.65) {
-                        altAudioOffset = Math.max(0, media.currentTime || 0);
+                    if (drift > 0.25) {
+                        altAudioOffset = targetTime;
                         altAudio.src = withSeek(baseUrl, altAudioOffset);
                         altAudio.play().catch(() => {});
                     }
@@ -991,7 +1116,7 @@
                 const idx = Number(val);
                 if (!Number.isFinite(idx) || idx < 0) return;
                 if (serverAudioTracks.length > 0 && idx >= serverAudioTracks.length) {
-                    notify(' Requested audio track is unavailable');
+                    notify('⚠️ ʀᴇǫᴜᴇsᴛᴇᴅ ᴀᴜᴅɪᴏ ᴛʀᴀᴄᴋ ᴜɴᴀᴠᴀɪʟᴀʙʟᴇ');
                     return;
                 }
                 ensureAudioPipeline();
@@ -1006,23 +1131,23 @@
                     }
                     activeAudioTrackIdx = idx;
                     const tr = serverAudioTracks[idx];
-                    notify(` Audio Track #${idx + 1}: ${tr ? (tr.language || 'Undetermined') : 'Undetermined'}`);
+                    notify(`🎧 ᴛʀᴀᴄᴋ #${idx + 1}: ${tr ? (tr.language || 'Audio') : 'Audio'}`);
                     return;
                 }
                 const tr = serverAudioTracks[idx];
                 const needsTranscode = Boolean(tr && (tr.needs_transcode || tr.browser_supported === false || Number(tr.channels || 0) > 2));
-                if (idx === 0 && !needsTranscode) {
+                if (idx === 0 && !needsTranscode && Math.abs(avSyncOffsetSec) < 0.01) {
                     stopAltAudio();
                     media.muted = false;
                     if (gainNode) gainNode.gain.value = currentGain;
-                    notify(` Audio Track #1: ${tr ? (tr.language || 'Undetermined') : 'Undetermined'}`);
+                    notify(`🎧 ᴛʀᴀᴄᴋ #1: ${tr ? (tr.language || 'Default') : 'Default'}`);
                     return;
                 }
                 const baseUrl = (tr && tr.url) ? tr.url : `/api/audio/${encodeURIComponent(FILE_ID)}/${idx}`;
                 const el = ensureAltAudioElement();
                 altAudioActive = true;
                 activeAudioTrackIdx = idx;
-                altAudioOffset = Math.max(0, media.currentTime || 0);
+                altAudioOffset = Math.max(0, (media.currentTime || 0) + avSyncOffsetSec);
                 media.muted = true;
                 el.muted = false;
                 el.volume = 1.0;
@@ -1033,12 +1158,12 @@
                         media.muted = false;
                         const sel = document.getElementById('audioTrackSelect');
                         if (sel) sel.value = '0';
-                        notify(' Alternate audio stream unavailable — reverted to Track #1');
+                        notify('⚠️ ᴀʟᴛᴇʀɴᴀᴛᴇ ᴀᴜᴅɪᴏ ᴜɴᴀᴠᴀɪʟᴀʙʟᴇ — ʀᴇᴠᴇʀᴛᴇᴅ');
                     }
                 };
                 el.src = withSeek(baseUrl, altAudioOffset);
                 el.playbackRate = media.playbackRate || 1.0;
-                notify(`⏳ Switching Audio: ${tr ? (tr.language || 'Undetermined') : 'Track #' + (idx + 1)}...`);
+                notify(`⏳ sᴡɪᴛᴄʜɪɴɢ ᴀᴜᴅɪᴏ: ${tr ? (tr.language || 'Track #' + (idx + 1)) : 'Track #' + (idx + 1)}...`);
                 const wasPlaying = !media.paused;
                 if (wasPlaying) {
                     try { media.pause(); } catch (_) {}
@@ -1048,12 +1173,12 @@
                         started = true;
                         el.play().catch(() => {});
                         media.play().catch(() => {});
-                        notify(` Audio Active: ${tr ? (tr.language || 'Undetermined') : 'Track #' + (idx + 1)}`);
+                        notify(`🎧 ᴀᴜᴅɪᴏ sʏɴᴄᴇᴅ: ${tr ? (tr.language || 'Track #' + (idx + 1)) : 'Track #' + (idx + 1)}`);
                     };
                     el.addEventListener('canplay', startLockstep, { once: true });
-                    setTimeout(startLockstep, 1800);
+                    setTimeout(startLockstep, 1600);
                 } else {
-                    notify(` Audio Ready: ${tr ? (tr.language || 'Undetermined') : 'Track #' + (idx + 1)}`);
+                    notify(`🎧 ᴀᴜᴅɪᴏ ʀᴇᴀᴅʏ: ${tr ? (tr.language || 'Track #' + (idx + 1)) : 'Track #' + (idx + 1)}`);
                 }
             };
 
@@ -1071,17 +1196,17 @@
                 if (activeSubtitleIdx < 0) {
                     renderSubtitleOverlay();
                     if (ccBtn) ccBtn.classList.remove('active');
-                    notify(' Subtitles OFF');
+                    notify('💬 sᴜʙᴛɪᴛʟᴇs ᴏғғ');
                     return;
                 }
                 if (ccBtn) ccBtn.classList.add('active');
                 const serverTrack = serverSubtitleTracks[activeSubtitleIdx];
                 if (serverTrack && serverTrack.url) {
-                    notify(`⏳ Loading Subtitle #${activeSubtitleIdx + 1}...`);
+                    notify(`⏳ ʟᴏᴀᴅɪɴɢ sᴜʙᴛɪᴛʟᴇ #${activeSubtitleIdx + 1}...`);
                     try {
                         let vttText = vttCache.get(serverTrack.url);
                         if (serverTrack.is_text_subtitle === false) {
-                            notify(' Image-based subtitle (PGS/VobSub) — use Playit/VLC or load local .srt/.vtt');
+                            notify('⚠️ ɪᴍᴀɢᴇ sᴜʙᴛɪᴛʟᴇ (ᴘɢs/ᴠᴏʙsᴜʙ) — ᴜsᴇ ᴠʟᴄ / ᴘʟᴀʏɪᴛ ᴏʀ ʟᴏᴀᴅ .sʀᴛ/.ᴠᴛᴛ');
                             if (ccBtn) ccBtn.classList.remove('active');
                             return;
                         }
@@ -1090,7 +1215,7 @@
                             if (r.ok) {
                                 const subStatus = r.headers.get('X-Subtitle-Status') || '';
                                 if (subStatus === 'bitmap_unsupported') {
-                                    notify(' Image-based subtitle (PGS/VobSub) — load local .srt/.vtt or open in Playit');
+                                    notify('⚠️ ɪᴍᴀɢᴇ sᴜʙᴛɪᴛʟᴇ (ᴘɢs/ᴠᴏʙsᴜʙ) — ʟᴏᴀᴅ .sʀᴛ/.ᴠᴛᴛ ᴏʀ ᴏᴘᴇɴ ɪɴ ᴠʟᴄ');
                                     if (ccBtn) ccBtn.classList.remove('active');
                                     return;
                                 }
@@ -1101,25 +1226,23 @@
                         activeSubtitleCues = parseWebVtt(vttText || '');
                         if (activeSubtitleCues.length > 0) {
                             renderSubtitleOverlay();
-                            notify(` Subtitle ON: ${serverTrack.language || 'Undetermined'}`);
+                            notify(`💬 sᴜʙᴛɪᴛʟᴇ ᴏɴ: ${serverTrack.language || 'Active'}`);
                             return;
                         }
                     } catch (_) {}
                 }
                 if (media.textTracks && media.textTracks[activeSubtitleIdx]) {
                     media.textTracks[activeSubtitleIdx].mode = 'showing';
-                    notify(` Subtitle ON (Track #${activeSubtitleIdx + 1})`);
+                    notify(`💬 sᴜʙᴛɪᴛʟᴇ ᴏɴ (ᴛʀᴀᴄᴋ #${activeSubtitleIdx + 1})`);
                 } else {
-                    notify(' Subtitle track empty or unavailable');
+                    notify('⚠️ sᴜʙᴛɪᴛʟᴇ ᴛʀᴀᴄᴋ ᴜɴᴀᴠᴀɪʟᴀʙʟᴇ');
                 }
             };
 
             window.toggleSubtitlesQuick = () => {
                 const sel = document.getElementById('subtitleSelect');
                 const total = Math.max(serverSubtitleTracks.length, (media && media.textTracks) ? media.textTracks.length : 0);
-                if (!media || total === 0) {
-                    return window.toggleMetadata('languagePanel');
-                }
+                if (!media || total === 0) return notify('💬 ɴᴏ ᴇᴍʙᴇᴅᴅᴇᴅ sᴜʙs — ʟᴏᴀᴅ .sʀᴛ/.ᴠᴛᴛ');
                 const nextIdx = (activeSubtitleIdx + 1 < total) ? activeSubtitleIdx + 1 : -1;
                 if (sel) sel.value = String(nextIdx);
                 window.switchSubtitleTrack(String(nextIdx));
@@ -1149,14 +1272,14 @@
                     if (sel) {
                         const opt = document.createElement('option');
                         opt.value = String(newIdx);
-                        opt.textContent = ' ' + file.name;
+                        opt.textContent = '💬 ' + file.name;
                         sel.appendChild(opt);
                         sel.value = String(newIdx);
                     }
                     window.switchSubtitleTrack(String(newIdx));
-                    notify(' Loaded subtitle: ' + file.name);
+                    notify('💬 ʟᴏᴀᴅᴇᴅ sᴜʙᴛɪᴛʟᴇ: ' + file.name);
                 } catch (_) {
-                    notify(' Could not load subtitle file');
+                    notify('⚠️ ᴄᴏᴜʟᴅ ɴᴏᴛ ʟᴏᴀᴅ sᴜʙᴛɪᴛʟᴇ');
                 }
             };
 
@@ -1166,7 +1289,7 @@
                 if (mc) {
                     const active = mc.classList.toggle('theatre-active');
                     if (btn) btn.classList.toggle('active', active);
-                    notify(active ? ' Theatre Mode ON' : ' Theatre Mode OFF');
+                    notify(active ? '🖥 ᴛʜᴇᴀᴛʀᴇ ᴍᴏᴅᴇ ᴏɴ' : '🖥 ᴛʜᴇᴀᴛʀᴇ ᴍᴏᴅᴇ ᴏғғ');
                 }
             };
 
@@ -1175,7 +1298,7 @@
                 try {
                     if (document.fullscreenElement) await document.exitFullscreen();
                     else await playerContainer.requestFullscreen();
-                } catch (_) { notify(' ғᴜʟʟsᴄʀᴇᴇɴ ɴᴏᴛ ᴀᴠᴀɪʟᴀʙʟᴇ'); }
+                } catch (_) { notify('⛶ ғᴜʟʟsᴄʀᴇᴇɴ ɴᴏᴛ ᴀᴠᴀɪʟᴀʙʟᴇ'); }
             };
 
             window.cancelWatchStream = () => { if (watchAbortController) watchAbortController.abort(); };
@@ -1199,7 +1322,7 @@
                             }
                         }
                     }
-                    if (watchStreamStatus) watchStreamStatus.textContent = ' sᴛʀᴇᴀᴍ sᴛᴀᴛᴜs: ᴄᴏɴɴᴇᴄᴛɪɴɢ sᴏɴɪᴄ ʜᴛᴛᴘ 206 sᴛʀᴇᴀᴍ…';
+                    if (watchStreamStatus) watchStreamStatus.textContent = '⚡ sᴛʀᴇᴀᴍ sᴛᴀᴛᴜs: ᴄᴏɴɴᴇᴄᴛɪɴɢ ʜᴛᴛᴘ 206 sᴛʀᴇᴀᴍ…';
                     const resp = await fetch(DOWNLOAD_URL || STREAM_URL, { signal: watchAbortController.signal });
                     if (!resp.ok && resp.status !== 206) throw new Error('HTTP ' + resp.status);
                     const total = Number(resp.headers.get('Content-Length')) || EXPECTED_BYTES;
@@ -1217,7 +1340,7 @@
                         const speed = received / elapsed;
                         if (watchStreamBar) watchStreamBar.style.width = pct.toFixed(1) + '%';
                         if (watchStreamStats) watchStreamStats.textContent = `${pct.toFixed(1)}% • ${formatBytes(received)} • ${formatBytes(speed)}/s`;
-                        if (watchStreamStatus) watchStreamStatus.textContent = ' sᴛʀᴇᴀᴍ sᴛᴀᴛᴜs: sᴛʀᴇᴀᴍɪɴɢ ᴄʜᴜɴᴋs ᴛᴏ ᴅɪsᴋ…';
+                        if (watchStreamStatus) watchStreamStatus.textContent = '💾 sᴛʀᴇᴀᴍ sᴛᴀᴛᴜs: sᴛʀᴇᴀᴍɪɴɢ ᴄʜᴜɴᴋs ᴛᴏ ᴅɪsᴋ…';
                     }
                     if (writable) {
                         await writable.close();
@@ -1233,28 +1356,22 @@
                         setTimeout(() => URL.revokeObjectURL(url), 10000);
                     }
                     if (watchStreamBar) watchStreamBar.style.width = '100%';
-                    if (watchStreamStatus) watchStreamStatus.textContent = ` sᴛʀᴇᴀᴍ sᴛᴀᴛᴜs: ᴄᴏᴍᴘʟᴇᴛᴇᴅ (${formatBytes(received)})`;
-                    notify(' sᴛʀᴇᴀᴍ sᴀᴠᴇᴅ ᴛᴏ ᴅɪsᴋ!');
+                    if (watchStreamStatus) watchStreamStatus.textContent = `✅ sᴛʀᴇᴀᴍ sᴛᴀᴛᴜs: ᴄᴏᴍᴘʟᴇᴛᴇᴅ (${formatBytes(received)})`;
+                    notify('✅ sᴛʀᴇᴀᴍ sᴀᴠᴇᴅ ᴛᴏ ᴅɪsᴋ!');
                 } catch (err) {
                     if (writable) { try { await writable.abort(); } catch (_) {} }
                     if (err && err.name === 'AbortError') {
-                        if (watchStreamStatus) watchStreamStatus.textContent = ' sᴛʀᴇᴀᴍ sᴛᴀᴛᴜs: ᴄᴀɴᴄᴇʟʟᴇᴅ';
-                        notify(' sᴛʀᴇᴀᴍ ᴄᴀɴᴄᴇʟʟᴇᴅ');
+                        if (watchStreamStatus) watchStreamStatus.textContent = '✖ sᴛʀᴇᴀᴍ sᴛᴀᴛᴜs: ᴄᴀɴᴄᴇʟʟᴇᴅ';
+                        notify('✖ sᴛʀᴇᴀᴍ ᴄᴀɴᴄᴇʟʟᴇᴅ');
                     } else {
-                        if (watchStreamStatus) watchStreamStatus.textContent = ' sᴛʀᴇᴀᴍ sᴛᴀᴛᴜs: ᴇʀʀᴏʀ';
-                        notify(' sᴛʀᴇᴀᴍ ᴇʀʀᴏʀ: ' + (err.message || err));
+                        if (watchStreamStatus) watchStreamStatus.textContent = '⚠️ sᴛʀᴇᴀᴍ sᴛᴀᴛᴜs: ᴇʀʀᴏʀ';
+                        notify('⚠️ sᴛʀᴇᴀᴍ ᴇʀʀᴏʀ: ' + (err.message || err));
                     }
                 } finally {
                     if (cancelWatchStreamBtn) cancelWatchStreamBtn.classList.add('hidden');
                     watchAbortController = null;
                 }
             };
-
-            const metadataHash = window.location.hash.replace('#', '');
-            if (['captionPanel', 'audioPanel', 'languagePanel'].includes(metadataHash)) {
-                const panel = document.getElementById(metadataHash);
-                if (panel && panel.classList.contains('hidden')) window.toggleMetadata(metadataHash);
-            }
 
             async function copyText(value) {
                 try {
@@ -1270,9 +1387,9 @@
                         input.remove();
                     }
                     const el = document.getElementById('copyBtnText');
-                    if (el) { el.textContent = ' ᴄᴏᴘɪᴇᴅ'; setTimeout(() => { el.textContent = ' ᴄᴏᴘʏ sᴛʀᴇᴀᴍ ᴜʀʟ'; }, 2500); }
-                    notify(' sᴛʀᴇᴀᴍ ᴜʀʟ ᴄᴏᴘɪᴇᴅ');
-                } catch (_) { notify('ᴄᴏᴘʏ ɴᴏᴛ ᴀᴠᴀɪʟᴀʙʟᴇ'); }
+                    if (el) { el.textContent = '✅ ᴄᴏᴘɪᴇᴅ'; setTimeout(() => { el.textContent = '📋 ᴄᴏᴘʏ sᴛʀᴇᴀᴍ ᴜʀʟ'; }, 2500); }
+                    notify('📋 sᴛʀᴇᴀᴍ ᴜʀʟ ᴄᴏᴘɪᴇᴅ');
+                } catch (_) { notify('⚠️ ᴄᴏᴘʏ ɴᴏᴛ ᴀᴠᴀɪʟᴀʙʟᴇ'); }
             }
             window.copyStreamUrl = (val) => copyText(val || STREAM_URL);
 
@@ -1290,10 +1407,25 @@
                     intent: {{ (player_links.vlc_intent if player_links else '') | tojson }},
                     scheme: {{ (player_links.vlc if player_links else ('vlc://' ~ stream_url)) | tojson }}
                 },
+                nplayer: {
+                    intent: {{ (player_links.nplayer_intent if player_links else '') | tojson }},
+                    scheme: {{ (player_links.nplayer if player_links else ('nplayer-' ~ stream_url)) | tojson }}
+                },
+                kmplayer: {
+                    intent: {{ (player_links.kmplayer_intent if player_links else '') | tojson }},
+                    scheme: {{ (player_links.kmplayer if player_links else ('kmplayer://' ~ stream_url)) | tojson }}
+                },
+                potplayer: {
+                    scheme: {{ (player_links.potplayer if player_links else ('potplayer://' ~ stream_url)) | tojson }}
+                },
                 splayer: {
                     intent: {{ (player_links.splayer if player_links else '') | tojson }},
                     fallback: {{ (player_links.splayer_alt if player_links else '') | tojson }},
                     scheme: {{ (player_links.splayer if player_links else '') | tojson }}
+                },
+                mpv: {
+                    scheme: {{ (player_links.mpv if player_links else ('mpv://' ~ stream_url)) | tojson }},
+                    fallback: {{ (player_links.infuse if player_links else '') | tojson }}
                 }
             };
 
@@ -1301,12 +1433,15 @@
                 const cfg = PLAYER_LINKS[key];
                 if (!cfg) return true;
                 const isAndroid = /Android/i.test(navigator.userAgent || '');
+                const isApple = /iPhone|iPad|iPod|Macintosh/i.test(navigator.userAgent || '');
                 if (event) event.preventDefault();
                 if (isAndroid && cfg.intent) {
                     window.location.href = cfg.intent;
                     if (cfg.fallback) {
                         setTimeout(() => { if (!document.hidden) window.location.href = cfg.fallback; }, 1100);
                     }
+                } else if (isApple && key === 'mpv' && cfg.fallback) {
+                    window.location.href = cfg.fallback;
                 } else if (cfg.scheme) {
                     window.location.href = cfg.scheme;
                 }
@@ -1320,7 +1455,15 @@
                     if (Number.isFinite(saved.volume)) media.volume = Math.max(0, Math.min(1, saved.volume));
                     if (Number.isFinite(saved.position) && saved.position > 2) {
                         media.addEventListener('loadedmetadata', () => {
-                            if (saved.position < media.duration) media.currentTime = saved.position;
+                            if (saved.position < media.duration) {
+                                media.currentTime = saved.position;
+                                const rb = document.getElementById('resumeBadge');
+                                if (rb) {
+                                    rb.textContent = `⏱ ʀᴇsᴜᴍᴇᴅ @ ${formatDuration(saved.position)}`;
+                                    rb.classList.remove('hidden');
+                                }
+                                notify(`⏱ ʀᴇsᴜᴍᴇᴅ ᴡʜᴇʀᴇ ʏᴏᴜ ʟᴇғᴛ ᴏғғ (${formatDuration(saved.position)})`);
+                            }
                         }, { once: true });
                     }
                 } catch (_) {}
@@ -1339,38 +1482,8 @@
             function applyMetadataPayload(data) {
                 if (!data || !data.metadata) return false;
                 const m = data.metadata;
-                const langEl = document.getElementById('metaLanguage');
-                const audEl = document.getElementById('metaAudioTrack');
                 const durEl = document.getElementById('metaDuration');
-                const subEl = document.getElementById('metaSubsCount');
-                const mimeEl = document.getElementById('metaMimeType');
-                const langPanelVal = document.getElementById('langPanelValue');
-                const audioPanelSum = document.getElementById('audioPanelSummary');
-                const audioPanelList = document.getElementById('audioPanelList');
-                const subPanelList = document.getElementById('subPanelList');
-                const captionTextEl = document.getElementById('captionText');
-
-                if (langEl && m.language) langEl.textContent = m.language;
-                if (langPanelVal && m.language) langPanelVal.textContent = m.language;
-                if (audEl && m.audio_track) audEl.textContent = m.audio_track;
-                if (audioPanelSum && m.audio_track) audioPanelSum.textContent = m.audio_track;
                 if (durEl && m.duration > 0) durEl.textContent = formatDuration(m.duration);
-                if (subEl && Array.isArray(m.subtitle_tracks)) subEl.textContent = m.subtitle_tracks.length + ' ᴛʀᴀᴄᴋ(s)';
-                if (mimeEl && m.mime_type) {
-                    mimeEl.textContent = (m.width && m.height) ? `${m.mime_type} (${m.width}×${m.height})` : m.mime_type;
-                }
-                if (captionTextEl && m.caption) captionTextEl.textContent = m.caption;
-
-                if (audioPanelList && Array.isArray(m.audio_tracks) && m.audio_tracks.length > 0) {
-                    audioPanelList.textContent = m.audio_tracks.map((tr, i) =>
-                        `• Track ${i + 1}: ${tr.language || 'Undetermined'} · ${tr.codec || 'Undetermined'}${tr.channels ? ' · ' + tr.channels + 'ch' : ''} (${tr.channel_layout || 'Undetermined'})`
-                    ).join('\n');
-                }
-                if (subPanelList && Array.isArray(m.subtitle_tracks) && m.subtitle_tracks.length > 0) {
-                    subPanelList.textContent = m.subtitle_tracks.map((tr, i) =>
-                        `• Subtitle ${i + 1}: ${tr.language || 'Undetermined'} (${tr.codec || 'Undetermined'})`
-                    ).join('\n');
-                }
 
                 if (Array.isArray(m.audio_tracks) && m.audio_tracks.length > 0) {
                     serverAudioTracks = m.audio_tracks;
@@ -1383,7 +1496,7 @@
                             opt.value = String(i);
                             const titlePart = (tr.title && !/^Audio\s+\d+$/i.test(tr.title) && !/^Track\s+\d+$/i.test(tr.title)) ? ` · ${tr.title}` : '';
                             const fixTag = (tr.needs_transcode || tr.browser_supported === false || Number(tr.channels || 0) > 2) ? ' • Auto Stereo' : '';
-                            opt.textContent = ` #${i + 1} ${tr.language || 'Undetermined'}${titlePart} (${tr.codec || 'Undetermined'}${tr.channels ? ' ' + tr.channels + 'ch' : ''}${fixTag})`;
+                            opt.textContent = `🎧 #${i + 1} ${tr.language || 'Undetermined'}${titlePart} (${tr.codec || 'Audio'}${tr.channels ? ' ' + tr.channels + 'ch' : ''}${fixTag})`;
                             audSelect.appendChild(opt);
                         });
                         const targetIdx = (prevVal !== '' && Number(prevVal) < m.audio_tracks.length) ? Number(prevVal) : (activeAudioTrackIdx < m.audio_tracks.length ? activeAudioTrackIdx : 0);
@@ -1399,12 +1512,12 @@
                     const subSelect = document.getElementById('subtitleSelect');
                     if (subSelect) {
                         const prevVal = subSelect.value;
-                        subSelect.innerHTML = '<option value="-1"> sᴜʙᴛɪᴛʟᴇs: ᴏғғ</option>';
+                        subSelect.innerHTML = '<option value="-1">💬 sᴜʙᴛɪᴛʟᴇs: ᴏғғ</option>';
                         m.subtitle_tracks.forEach((tr, i) => {
                             const opt = document.createElement('option');
                             opt.value = String(i);
                             const fmtTag = tr.is_text_subtitle === false ? ' [Image]' : '';
-                            opt.textContent = ` #${i + 1} ${tr.language || 'Undetermined'} (${tr.codec || 'SUB'}${fmtTag})`;
+                            opt.textContent = `💬 #${i + 1} ${tr.language || 'Undetermined'} (${tr.codec || 'SUB'}${fmtTag})`;
                             subSelect.appendChild(opt);
                         });
                         if (prevVal !== '' && Number(prevVal) >= 0 && Number(prevVal) < m.subtitle_tracks.length) {
@@ -1449,14 +1562,14 @@
                 media.addEventListener('canplay', attemptAutoPlay, { once: true });
                 media.addEventListener('waiting', () => {
                     if (altAudioActive && altAudio && !altAudio.paused) { try { altAudio.pause(); } catch (_) {} }
-                    notify('⏳ ʟᴏᴀᴅɪɴɢ sᴛʀᴇᴀᴍ…', true);
-                    if (watchStreamStatus && !watchAbortController) watchStreamStatus.textContent = '⏳ sᴛʀᴇᴀᴍ sᴛᴀᴛᴜs: ʟᴏᴀᴅɪɴɢ ᴢᴇʀᴏ-ʙᴜғғᴇʀ ʀᴀɴɢᴇ…';
+                    notify('⏳ ʙᴜғғᴇʀɪɴɢ sᴍᴏᴏᴛʜ sᴛʀᴇᴀᴍ…', true);
+                    if (watchStreamStatus && !watchAbortController) watchStreamStatus.textContent = '⏳ sᴛʀᴇᴀᴍ sᴛᴀᴛᴜs: ʟᴏᴀᴅɪɴɢ ʜᴛᴛᴘ 206 ʀᴀɴɢᴇ…';
                 });
                 media.addEventListener('playing', () => {
                     if (altAudioActive) syncAltAudio(false);
                     if (status) status.classList.add('hidden');
                     ensureAudioPipeline();
-                    if (watchStreamStatus && !watchAbortController) watchStreamStatus.textContent = ' sᴛʀᴇᴀᴍ sᴛᴀᴛᴜs: sᴛʀᴇᴀᴍɪɴɢ ʟɪᴠᴇ';
+                    if (watchStreamStatus && !watchAbortController) watchStreamStatus.textContent = '⚡ sᴛʀᴇᴀᴍ sᴛᴀᴛᴜs: ᴍᴏᴠɪ ʟɪᴠᴇ sᴛʀᴇᴀᴍɪɴɢ';
                     const playBtn = document.getElementById('playPauseBtn');
                     if (playBtn) playBtn.classList.add('active');
                 });
@@ -1467,21 +1580,17 @@
                 });
                 media.addEventListener('ended', () => {
                     if (altAudio && !altAudio.paused) { try { altAudio.pause(); } catch (_) {} }
-                    if (watchStreamStatus && !watchAbortController) watchStreamStatus.textContent = ' sᴛʀᴇᴀᴍ sᴛᴀᴛᴜs: ᴘʟᴀʏʙᴀᴄᴋ ᴄᴏᴍᴘʟᴇᴛᴇᴅ';
+                    if (watchStreamStatus && !watchAbortController) watchStreamStatus.textContent = '✅ sᴛʀᴇᴀᴍ sᴛᴀᴛᴜs: ᴘʟᴀʏʙᴀᴄᴋ ᴄᴏᴍᴘʟᴇᴛᴇᴅ';
                 });
                 media.addEventListener('error', () => {
-                    notify(' ʙʀᴏᴡsᴇʀ ᴄᴏᴅᴇᴄ ᴜɴsᴜᴘᴘᴏʀᴛᴇᴅ — ᴜsᴇ ᴘʟᴀʏɪᴛ / ᴍx / ᴠʟᴄ / s ᴘʟᴀʏᴇʀ ʙᴇʟᴏᴡ', true);
-                    if (watchStreamStatus && !watchAbortController) watchStreamStatus.textContent = ' sᴛʀᴇᴀᴍ sᴛᴀᴛᴜs: ᴜsᴇ ᴇxᴛᴇʀɴᴀʟ ᴘʟᴀʏᴇʀ';
+                    notify('⚠️ ᴜsᴇ 8 ᴇxᴛᴇʀɴᴀʟ ᴘʟᴀʏᴇʀs ʙᴇʟᴏᴡ (ᴠʟᴄ / ᴘʟᴀʏɪᴛ / ᴍx / ɴᴘʟᴀʏᴇʀ)', true);
+                    if (watchStreamStatus && !watchAbortController) watchStreamStatus.textContent = '⚠️ sᴛʀᴇᴀᴍ sᴛᴀᴛᴜs: ᴏᴘᴇɴ ɪɴ ᴠʟᴄ / ᴘʟᴀʏɪᴛ';
                 });
                 media.addEventListener('loadedmetadata', () => {
-                    notify(' sᴏɴɪᴄ ʀᴀɴɢᴇ sᴛʀᴇᴀᴍ ʀᴇᴀᴅʏ');
-                    if (watchStreamStatus && !watchAbortController) watchStreamStatus.textContent = ' sᴛʀᴇᴀᴍ sᴛᴀᴛᴜs: sᴏɴɪᴄ ʀᴀɴɢᴇ ʀᴇᴀᴅʏ';
+                    notify('⚡ ᴍᴏᴠɪ ʀᴀɴɢᴇ sᴛʀᴇᴀᴍ ʀᴇᴀᴅʏ');
+                    if (watchStreamStatus && !watchAbortController) watchStreamStatus.textContent = '⚡ sᴛʀᴇᴀᴍ sᴛᴀᴛᴜs: ᴍᴏᴠɪ ʀᴀɴɢᴇ ʀᴇᴀᴅʏ';
                     const durEl = document.getElementById('metaDuration');
                     if (durEl && media.duration > 0) durEl.textContent = formatDuration(media.duration);
-                    const mimeEl = document.getElementById('metaMimeType');
-                    if (mimeEl && media.videoWidth && media.videoHeight) {
-                        mimeEl.textContent = `${MIME_TYPE} (${media.videoWidth}×${media.videoHeight})`;
-                    }
                     attemptAutoPlay();
                 });
                 media.addEventListener('timeupdate', () => {
@@ -1528,17 +1637,17 @@
                 media.loop = !media.loop;
                 const btn = document.getElementById('loopBtn');
                 if (btn) btn.classList.toggle('active', media.loop);
-                notify(media.loop ? ' ʟᴏᴏᴘ ᴏɴ' : '⏹ ʟᴏᴏᴘ ᴏғғ');
+                notify(media.loop ? '🔁 ʟᴏᴏᴘ ᴏɴ' : '⏹ ʟᴏᴏᴘ ᴏғғ');
             };
             window.togglePiP = async () => {
                 try {
                     if (document.pictureInPictureElement) await document.exitPictureInPicture();
                     else if (media && document.pictureInPictureEnabled && media.tagName === 'VIDEO') await media.requestPictureInPicture();
-                    else notify('ᴘɪᴘ ɴᴏᴛ sᴜᴘᴘᴏʀᴛᴇᴅ');
-                } catch (_) { notify('ᴘɪᴘ ɴᴏᴛ ᴀᴠᴀɪʟᴀʙʟᴇ'); }
+                    else notify('📺 ᴘɪᴘ ɴᴏᴛ sᴜᴘᴘᴏʀᴛᴇᴅ');
+                } catch (_) { notify('📺 ᴘɪᴘ ɴᴏᴛ ᴀᴠᴀɪʟᴀʙʟᴇ'); }
             };
             window.captureFrame = () => {
-                if (!media || media.tagName !== 'VIDEO') return notify('ғʀᴀᴍᴇ ᴄᴀᴘᴛᴜʀᴇ ɪs ᴏɴʟʏ ғᴏʀ ᴠɪᴅᴇᴏ');
+                if (!media || media.tagName !== 'VIDEO') return notify('📸 ғʀᴀᴍᴇ ᴄᴀᴘᴛᴜʀᴇ ɪs ᴏɴʟʏ ғᴏʀ ᴠɪᴅᴇᴏ');
                 if (!media.videoWidth || !media.videoHeight) return notify('⏳ ᴠɪᴅᴇᴏ ғʀᴀᴍᴇ ɴᴏᴛ ʀᴇᴀᴅʏ ʏᴇᴛ');
                 try {
                     const canvas = document.createElement('canvas');
@@ -1549,8 +1658,8 @@
                     a.href = canvas.toDataURL('image/jpeg', 0.92);
                     a.download = 'mmw-frame.jpg';
                     a.click();
-                    notify(' ғʀᴀᴍᴇ sᴀᴠᴇᴅ');
-                } catch (_) { notify('ғʀᴀᴍᴇ ᴄᴀᴘᴛᴜʀᴇ ɴᴏᴛ ᴀᴠᴀɪʟᴀʙʟᴇ'); }
+                    notify('📸 ғʀᴀᴍᴇ sᴀᴠᴇᴅ');
+                } catch (_) { notify('⚠️ ғʀᴀᴍᴇ ᴄᴀᴘᴛᴜʀᴇ ɴᴏᴛ ᴀᴠᴀɪʟᴀʙʟᴇ'); }
             };
             window.toggleSleepTimer = () => {
                 const btn = document.getElementById('sleepBtn');
@@ -1578,21 +1687,21 @@
                 if (abStart === null) {
                     abStart = media.currentTime || 0;
                     if (btn) btn.classList.add('active');
-                    notify(`ᴀ–ʙ ᴀ sᴇᴛ: ${Math.round(abStart)}s`);
+                    notify(`⤴ ᴀ–ʙ ᴀ sᴇᴛ: ${Math.round(abStart)}s`);
                 } else if (abEnd === null) {
                     abEnd = media.currentTime || 0;
                     if (abEnd <= abStart) {
                         abStart = null;
                         abEnd = null;
                         if (btn) btn.classList.remove('active');
-                        return notify('ᴀ–ʙ ʙ ᴍᴜsᴛ ʙᴇ ᴀғᴛᴇʀ ᴀ');
+                        return notify('⚠️ ᴀ–ʙ ʙ ᴍᴜsᴛ ʙᴇ ᴀғᴛᴇʀ ᴀ');
                     }
-                    notify(`ᴀ–ʙ ʟᴏᴏᴘ: ${Math.round(abStart)}s → ${Math.round(abEnd)}s`);
+                    notify(`⤴ ᴀ–ʙ ʟᴏᴏᴘ: ${Math.round(abStart)}s → ${Math.round(abEnd)}s`);
                 } else {
                     abStart = null;
                     abEnd = null;
                     if (btn) btn.classList.remove('active');
-                    notify('ᴀ–ʙ ʟᴏᴏᴘ ᴄʟᴇᴀʀᴇᴅ');
+                    notify('⤴ ᴀ–ʙ ʟᴏᴏᴘ ᴄʟᴇᴀʀᴇᴅ');
                 }
             };
             window.retryMedia = () => {
@@ -1639,20 +1748,20 @@
                         await wakeLock.release();
                         wakeLock = null;
                         if (btn) btn.classList.remove('active');
-                        return notify(' ᴡᴀᴋᴇ ʟᴏᴄᴋ ᴏғғ');
+                        return notify('💡 ᴡᴀᴋᴇ ʟᴏᴄᴋ ᴏғғ');
                     }
-                    if (!('wakeLock' in navigator)) return notify('ᴡᴀᴋᴇ ʟᴏᴄᴋ ɴᴏᴛ sᴜᴘᴘᴏʀᴛᴇᴅ');
+                    if (!('wakeLock' in navigator)) return notify('💡 ᴡᴀᴋᴇ ʟᴏᴄᴋ ɴᴏᴛ sᴜᴘᴘᴏʀᴛᴇᴅ');
                     wakeLock = await navigator.wakeLock.request('screen');
                     if (btn) btn.classList.add('active');
-                    notify(' ᴡᴀᴋᴇ ʟᴏᴄᴋ ᴏɴ');
-                } catch (_) { notify('ᴡᴀᴋᴇ ʟᴏᴄᴋ ɴᴏᴛ ᴀᴠᴀɪʟᴀʙʟᴇ'); }
+                    notify('💡 ᴡᴀᴋᴇ ʟᴏᴄᴋ ᴏɴ');
+                } catch (_) { notify('💡 ᴡᴀᴋᴇ ʟᴏᴄᴋ ɴᴏᴛ ᴀᴠᴀɪʟᴀʙʟᴇ'); }
             };
             window.toggleScreenLock = () => {
                 const locked = playerContainer ? playerContainer.classList.toggle('touch-locked') : false;
                 document.body.classList.toggle('select-none', locked);
                 const btn = document.getElementById('lockBtn');
                 if (btn) btn.classList.toggle('active', locked);
-                notify(locked ? '⌧ ᴛᴏᴜᴄʜ ʟᴏᴄᴋᴇᴅ' : '⌧ ᴛᴏᴜᴄʜ ᴜɴʟᴏᴄᴋᴇᴅ');
+                notify(locked ? '🔒 ᴛᴏᴜᴄʜ ʟᴏᴄᴋᴇᴅ' : '🔓 ᴛᴏᴜᴄʜ ᴜɴʟᴏᴄᴋᴇᴅ');
             };
 
             document.addEventListener('keydown', (event) => {
@@ -1667,7 +1776,7 @@
                 else if (event.key.toLowerCase() === 'c') window.toggleSubtitlesQuick();
             });
 
-            function updateNetwork() { if (network) network.textContent = navigator.onLine ? ' ᴏɴʟɪɴᴇ' : ' ᴏғғʟɪɴᴇ'; }
+            function updateNetwork() { if (network) network.textContent = navigator.onLine ? '🟢 ᴏɴʟɪɴᴇ' : '🔴 ᴏғғʟɪɴᴇ'; }
             window.addEventListener('online', updateNetwork);
             window.addEventListener('offline', updateNetwork);
             updateNetwork();
@@ -1680,7 +1789,7 @@
                 const isDark = mode === 'dark';
                 document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
                 const btn = document.getElementById('themeToggleBtn');
-                if (btn) btn.textContent = isDark ? ' ʟɪɢʜᴛ' : ' ᴅᴀʀᴋ';
+                if (btn) btn.textContent = isDark ? '☀️ ᴡʜɪᴛᴇ' : '🌙 ʙʟᴀᴄᴋ';
             }
             window.toggleSiteTheme = () => {
                 const cur = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';

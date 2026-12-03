@@ -114,7 +114,7 @@ def _build_recovery_keyboard() -> InlineKeyboardMarkup:
             InlineKeyboardButton(f" {to_smallcaps('finish compress/rename')}", callback_data="task_rec#proc"),
         ],
         [
-            InlineKeyboardButton(f" {to_smallcaps('task queue')}", callback_data="tasks_ui#page_0"),
+            InlineKeyboardButton(f"📋 {to_smallcaps('task queue')}", callback_data="pvt_dash#home"),
             InlineKeyboardButton(f" {to_smallcaps('home')}", callback_data="nav_home"),
             InlineKeyboardButton(f" {to_smallcaps('close')}", callback_data="close_data"),
         ],

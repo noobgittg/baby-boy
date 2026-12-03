@@ -32,6 +32,7 @@ from plugins.core_utils import (
     log_action,
     logger,
     safe_edit_text,
+    safe_reply_text,
     task_manager,
     time_formatter,
     to_smallcaps,
@@ -94,7 +95,7 @@ async def media_quick_info_cmd(client: Client, message: Message):
     target = message.reply_to_message if message.reply_to_message else message
     media, mtype = extract_message_media(target)
     if not media:
-        await message.reply_text(
+        await safe_reply_text(message, 
             f"ℹ️ **{to_smallcaps('Reply to any video, audio, photo, or document with /minfo to inspect its metadata.')}**"
             f"{format_watermark()}"
         )
@@ -130,12 +131,12 @@ async def media_quick_info_cmd(client: Client, message: Message):
             InlineKeyboardButton(f"✏ {to_smallcaps('Rename')}", callback_data=f"rename_{target.id}"),
         ],
         [
-            InlineKeyboardButton(f"🗜 {to_smallcaps('Compress')}", callback_data=f"compress_{target.id}"),
+            InlineKeyboardButton(f"🗜 {to_smallcaps('Compress')}", callback_data=f"compress_menu_{target.id}"),
             InlineKeyboardButton(f"🔗 {to_smallcaps('Quick Link')}", callback_data=f"ptk|qlink|{target.id}"),
         ],
     ])
     log_action("minfo", user_id=uid, chat_id=message.chat.id, status="ok", detail=f"msg={target.id} type={mtype}")
-    await message.reply_text("\n".join(lines) + format_watermark(), reply_markup=kb)
+    await safe_reply_text(message, "\n".join(lines) + format_watermark(), reply_markup=kb)
 
 
 @Client.on_message(filters.command(["quicklink", "qlink"], prefixes=COMMAND_PREFIXES) & filters.incoming)
@@ -144,7 +145,7 @@ async def quicklink_cmd(client: Client, message: Message):
     target = message.reply_to_message if message.reply_to_message else message
     media, mtype = extract_message_media(target)
     if not media:
-        await message.reply_text(
+        await safe_reply_text(message, 
             f"🔗 **{to_smallcaps('Reply to any media or file with /quicklink to generate instant watch & download links.')}**"
             f"{format_watermark()}"
         )
@@ -174,7 +175,7 @@ async def quicklink_cmd(client: Client, message: Message):
         f"{format_watermark()}"
     )
     log_action("quicklink", user_id=uid, chat_id=message.chat.id, status="ok", detail=f"fid={fid}")
-    await message.reply_text(text, reply_markup=InlineKeyboardMarkup(_build_external_player_buttons(fid, fname)))
+    await safe_reply_text(message, text, reply_markup=InlineKeyboardMarkup(_build_external_player_buttons(fid, fname)))
 
 
 async def _render_user_queue(uid: int) -> Tuple[str, InlineKeyboardMarkup]:
@@ -225,7 +226,7 @@ async def myqueue_cmd(client: Client, message: Message):
     uid = message.from_user.id
     text, kb = await _render_user_queue(uid)
     log_action("myqueue", user_id=uid, chat_id=message.chat.id, status="ok")
-    await message.reply_text(text, reply_markup=kb)
+    await safe_reply_text(message, text, reply_markup=kb)
 
 
 async def _render_syshealth() -> Tuple[str, InlineKeyboardMarkup]:
@@ -286,11 +287,11 @@ async def _render_syshealth() -> Tuple[str, InlineKeyboardMarkup]:
 async def syshealth_cmd(client: Client, message: Message):
     uid = message.from_user.id if message.from_user else 0
     if not _is_bot_admin(uid):
-        await message.reply_text(f"🔒 **{to_smallcaps('Admin access required.')}**")
+        await safe_reply_text(message, f"🔒 **{to_smallcaps('Admin access required.')}**")
         return
     text, kb = await _render_syshealth()
     log_action("syshealth", user_id=uid, chat_id=message.chat.id, status="ok")
-    await message.reply_text(text, reply_markup=kb)
+    await safe_reply_text(message, text, reply_markup=kb)
 
 
 async def _render_global_taskqueue() -> Tuple[str, InlineKeyboardMarkup]:
@@ -339,18 +340,18 @@ async def _render_global_taskqueue() -> Tuple[str, InlineKeyboardMarkup]:
 async def admin_taskqueue_cmd(client: Client, message: Message):
     uid = message.from_user.id if message.from_user else 0
     if not _is_bot_admin(uid):
-        await message.reply_text(f"🔒 **{to_smallcaps('Admin access required.')}**")
+        await safe_reply_text(message, f"🔒 **{to_smallcaps('Admin access required.')}**")
         return
     text, kb = await _render_global_taskqueue()
     log_action("taskqueue", user_id=uid, chat_id=message.chat.id, status="ok")
-    await message.reply_text(text, reply_markup=kb)
+    await safe_reply_text(message, text, reply_markup=kb)
 
 
 @Client.on_message(filters.command(["userlookup", "ulookup"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def userlookup_cmd(client: Client, message: Message):
     uid = message.from_user.id if message.from_user else 0
     if not _is_bot_admin(uid):
-        await message.reply_text(f"🔒 **{to_smallcaps('Admin access required.')}**")
+        await safe_reply_text(message, f"🔒 **{to_smallcaps('Admin access required.')}**")
         return
 
     target_uid = 0
@@ -368,12 +369,12 @@ async def userlookup_cmd(client: Client, message: Message):
                 target_uid = 0
 
     if not target_uid:
-        await message.reply_text(f"ℹ️ **{to_smallcaps('Usage: /userlookup <user_id or @username> (or reply to a user).')}**")
+        await safe_reply_text(message, f"ℹ️ **{to_smallcaps('Usage: /userlookup <user_id or @username> (or reply to a user).')}**")
         return
 
     udoc = await user_repo.get_user(target_uid) if hasattr(user_repo, "get_user") else None
     if not udoc:
-        await message.reply_text(f"⚠️ **{to_smallcaps('User record not found in database for ID')}** `{target_uid}`.")
+        await safe_reply_text(message, f"⚠️ **{to_smallcaps('User record not found in database for ID')}** `{target_uid}`.")
         return
 
     name = udoc.get("first_name") or udoc.get("name") or "Unknown"
@@ -392,7 +393,7 @@ async def userlookup_cmd(client: Client, message: Message):
     )
     kb = InlineKeyboardMarkup([
         [
-            InlineKeyboardButton(f"🛠 {to_smallcaps('Open User Panel')}", callback_data=f"upannel#{uid}#{target_uid}#home"),
+            InlineKeyboardButton(f"🛠 {to_smallcaps('Open User Panel')}", callback_data=f"upannel#{target_uid}#home"),
             InlineKeyboardButton(
                 f"🔓 {to_smallcaps('Unban')}" if banned else f"🚫 {to_smallcaps('Ban')}",
                 callback_data=f"ptk|toggleban|{target_uid}",
@@ -400,7 +401,7 @@ async def userlookup_cmd(client: Client, message: Message):
         ],
     ])
     log_action("userlookup", user_id=uid, chat_id=message.chat.id, status="ok", detail=f"target={target_uid}")
-    await message.reply_text(text, reply_markup=kb)
+    await safe_reply_text(message, text, reply_markup=kb)
 
 
 async def _render_chataudit(client: Client, chat_id: int) -> Tuple[str, InlineKeyboardMarkup]:
@@ -446,19 +447,19 @@ async def _render_chataudit(client: Client, chat_id: int) -> Tuple[str, InlineKe
 @Client.on_message(filters.command(["chataudit", "botperms"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def chataudit_cmd(client: Client, message: Message):
     if message.chat.type == ChatType.PRIVATE:
-        await message.reply_text(f"ℹ️ **{to_smallcaps('Run /chataudit inside a group or channel to inspect bot permissions.')}**")
+        await safe_reply_text(message, f"ℹ️ **{to_smallcaps('Run /chataudit inside a group or channel to inspect bot permissions.')}**")
         return
     uid = message.from_user.id if message.from_user else 0
     ok, _ = await _is_chat_admin_or_owner(client, message.chat.id, uid)
     if not ok:
-        await message.reply_text(f"🔒 **{to_smallcaps('Only group/channel admins or owners can run /chataudit.')}**")
+        await safe_reply_text(message, f"🔒 **{to_smallcaps('Only group/channel admins or owners can run /chataudit.')}**")
         return
     try:
         text, kb = await _render_chataudit(client, message.chat.id)
         log_action("chataudit", user_id=uid, chat_id=message.chat.id, status="ok")
-        await message.reply_text(text, reply_markup=kb)
+        await safe_reply_text(message, text, reply_markup=kb)
     except Exception as e:
-        await message.reply_text(f"⚠️ **{to_smallcaps('Audit failed')}** : `{e}`")
+        await safe_reply_text(message, f"⚠️ **{to_smallcaps('Audit failed')}** : `{e}`")
 
 
 def _extract_perms_dict(perms: Any) -> Dict[str, bool]:
@@ -510,25 +511,25 @@ async def _render_chatlock_panel(client: Client, chat_id: int) -> Tuple[str, Inl
 @Client.on_message(filters.command(["chatlock", "lockpanel"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def chatlock_cmd(client: Client, message: Message):
     if message.chat.type not in (ChatType.GROUP, ChatType.SUPERGROUP):
-        await message.reply_text(f"ℹ️ **{to_smallcaps('/chatlock works in groups and supergroups.')}**")
+        await safe_reply_text(message, f"ℹ️ **{to_smallcaps('/chatlock works in groups and supergroups.')}**")
         return
     uid = message.from_user.id if message.from_user else 0
     ok, _ = await _is_chat_admin_or_owner(client, message.chat.id, uid)
     if not ok:
-        await message.reply_text(f"🔒 **{to_smallcaps('Only group admins or owners can manage chat locks.')}**")
+        await safe_reply_text(message, f"🔒 **{to_smallcaps('Only group admins or owners can manage chat locks.')}**")
         return
     try:
         text, kb = await _render_chatlock_panel(client, message.chat.id)
         log_action("chatlock", user_id=uid, chat_id=message.chat.id, status="ok")
-        await message.reply_text(text, reply_markup=kb)
+        await safe_reply_text(message, text, reply_markup=kb)
     except Exception as e:
-        await message.reply_text(f"⚠️ **{to_smallcaps('Could not load chat permissions')}** : `{e}`")
+        await safe_reply_text(message, f"⚠️ **{to_smallcaps('Could not load chat permissions')}** : `{e}`")
 
 
 @Client.on_message(filters.command(["adminslist", "stafflist"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def adminslist_cmd(client: Client, message: Message):
     if message.chat.type == ChatType.PRIVATE:
-        await message.reply_text(f"ℹ️ **{to_smallcaps('Use /adminslist inside a group or channel.')}**")
+        await safe_reply_text(message, f"ℹ️ **{to_smallcaps('Use /adminslist inside a group or channel.')}**")
         return
     owners: List[str] = []
     admins: List[str] = []
@@ -548,7 +549,7 @@ async def adminslist_cmd(client: Client, message: Message):
             else:
                 admins.append(f"⭐ {label}")
     except Exception as e:
-        await message.reply_text(f"⚠️ **{to_smallcaps('Unable to fetch chat administrators')}** : `{e}`")
+        await safe_reply_text(message, f"⚠️ **{to_smallcaps('Unable to fetch chat administrators')}** : `{e}`")
         return
 
     lines = [
@@ -560,18 +561,18 @@ async def adminslist_cmd(client: Client, message: Message):
     if bots:
         lines.append(f"\n**{to_smallcaps('Admin Bots')}**:")
         lines.extend(bots[:10])
-    await message.reply_text("\n".join(lines) + format_watermark())
+    await safe_reply_text(message, "\n".join(lines) + format_watermark())
 
 
 @Client.on_message(filters.command(["newinvite"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def newinvite_cmd(client: Client, message: Message):
     if message.chat.type == ChatType.PRIVATE:
-        await message.reply_text(f"ℹ️ **{to_smallcaps('Use /newinvite in a group or channel.')}**")
+        await safe_reply_text(message, f"ℹ️ **{to_smallcaps('Use /newinvite in a group or channel.')}**")
         return
     uid = message.from_user.id if message.from_user else 0
     ok, _ = await _is_chat_admin_or_owner(client, message.chat.id, uid)
     if not ok:
-        await message.reply_text(f"🔒 **{to_smallcaps('Only chat admins or owners can generate invite links.')}**")
+        await safe_reply_text(message, f"🔒 **{to_smallcaps('Only chat admins or owners can generate invite links.')}**")
         return
     kb = InlineKeyboardMarkup([
         [
@@ -583,7 +584,7 @@ async def newinvite_cmd(client: Client, message: Message):
             InlineKeyboardButton(f"♾ {to_smallcaps('Unlimited')}", callback_data=f"ptk|inv|{message.chat.id}|inf"),
         ],
     ])
-    await message.reply_text(
+    await safe_reply_text(message, 
         f"🔗 **{to_smallcaps('Invite Link Generator')}**\n\n{to_smallcaps('Select an invite preset below:')}{format_watermark()}",
         reply_markup=kb,
     )
@@ -592,18 +593,18 @@ async def newinvite_cmd(client: Client, message: Message):
 @Client.on_message(filters.command(["announce"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def announce_cmd(client: Client, message: Message):
     if message.chat.type == ChatType.PRIVATE:
-        await message.reply_text(f"ℹ️ **{to_smallcaps('Use /announce <text> in a group or channel.')}**")
+        await safe_reply_text(message, f"ℹ️ **{to_smallcaps('Use /announce <text> in a group or channel.')}**")
         return
     uid = message.from_user.id if message.from_user else 0
     ok, _ = await _is_chat_admin_or_owner(client, message.chat.id, uid)
     if not ok:
-        await message.reply_text(f"🔒 **{to_smallcaps('Only chat admins or owners can post announcements.')}**")
+        await safe_reply_text(message, f"🔒 **{to_smallcaps('Only chat admins or owners can post announcements.')}**")
         return
     body = message.text.split(None, 1)[1].strip() if len(message.command) > 1 else ""
     if not body and message.reply_to_message:
         body = (message.reply_to_message.text or message.reply_to_message.caption or "").strip()
     if not body:
-        await message.reply_text(f"ℹ️ **{to_smallcaps('Usage: /announce <message text>')}**")
+        await safe_reply_text(message, f"ℹ️ **{to_smallcaps('Usage: /announce <message text>')}**")
         return
     ann_text = f"📢 **{to_smallcaps('Announcement')}**\n\n{body}{format_watermark()}"
     sent = await execute_with_floodwait(

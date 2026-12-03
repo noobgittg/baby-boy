@@ -89,11 +89,11 @@ async def toggle_autostream_cmd(client: Client, message: Message):
     await set_cached_user_autostream(uid, new_state)
     badge = " 𝐞𝐧𝐚𝐛𝐥𝐞𝐝" if new_state else " 𝐝𝐢s𝐚𝐛𝐥𝐞𝐝"
     logger.info(" /autostream 𝐭𝐨𝐠𝐠𝐥𝐞𝐝 › 𝐮s𝐞𝐫=%s s𝐭𝐚𝐭𝐞=%s", uid, new_state)
-    await message.reply_text(
-        f" **{to_smallcaps('auto-stream & 4 players mode')}**  \n\n"
+    await safe_reply_text(message, 
+        f" **{to_smallcaps('auto-stream & 8 players mode')}**  \n\n"
         f"•  **{to_smallcaps('status')}** : `{badge}`\n"
-        f"•  **{to_smallcaps('players')}** : `PLAYit • MX Player • VLC • S Player`\n\n"
-        f" {to_smallcaps('when enabled, every file you send or rename automatically gets instant HTTP 206 byte-range stream & 4 external player links!')}"
+        f"•  **{to_smallcaps('players')}** : `Movi • PLAYit • MX • VLC • nPlayer • KM • Pot • S Player`\n\n"
+        f" {to_smallcaps('when enabled, every file you send or rename automatically gets instant HTTP 206 byte-range stream & 8 external player links + Movi Player!')}"
         f"{format_watermark()}",
         reply_markup=InlineKeyboardMarkup([
             [InlineKeyboardButton(f" {to_smallcaps('disable auto-stream')}" if new_state else f" {to_smallcaps('enable auto-stream')}", callback_data="autostream_toggle_cb")],
@@ -118,10 +118,10 @@ async def autostream_toggle_callback(client: Client, query: CallbackQuery):
     await query.answer(to_smallcaps(f"auto-stream {'enabled' if new_state else 'disabled'}!"))
     await safe_edit_text(
         query.message,
-        f" **{to_smallcaps('auto-stream & 4 players mode')}**  \n\n"
+        f" **{to_smallcaps('auto-stream & 8 players mode')}**  \n\n"
         f"•  **{to_smallcaps('status')}** : `{badge}`\n"
-        f"•  **{to_smallcaps('players')}** : `PLAYit • MX Player • VLC • S Player`\n\n"
-        f" {to_smallcaps('when enabled, every file you send or rename automatically gets instant HTTP 206 byte-range stream & 4 external player links!')}"
+        f"•  **{to_smallcaps('players')}** : `Movi • PLAYit • MX • VLC • nPlayer • KM • Pot • S Player`\n\n"
+        f" {to_smallcaps('when enabled, every file you send or rename automatically gets instant HTTP 206 byte-range stream & 8 external player links + Movi Player!')}"
         f"{format_watermark()}",
         reply_markup=InlineKeyboardMarkup([
             [InlineKeyboardButton(tbtn, callback_data="autostream_toggle_cb")],
@@ -140,7 +140,7 @@ async def stream_command_entry(client: Client, message: Message):
     user_id = message.from_user.id if message.from_user else message.chat.id
     media_msg = await resolve_target_media_message(client, message, user_id=user_id)
     if not media_msg or not media_msg.media:
-        return await message.reply_text(
+        return await safe_reply_text(message, 
             f" **{to_smallcaps('please reply to a video, audio, or document to generate an adaptive range stream link.')}**\n\n"
             f"•  **{to_smallcaps('usage')}** : {to_smallcaps('reply to any media with')} `/stream` {to_smallcaps('or')} `/filestream`"
             f"{format_watermark()}"
@@ -223,11 +223,9 @@ async def generate_stream_response(client: Client, media_msg: Message, target_re
         f"•  **{to_smallcaps('mime type')}** : `{mime_type}`\n"
         f"• ⏱ **{to_smallcaps('duration')}** : `{duration}`\n"
         f"• 🆔 **{to_smallcaps('file id')}** : `{file_id}`\n\n"
-        f" **{to_smallcaps('4 external players supported')}** :\n"
-        f"  `1.` ▶ **{to_smallcaps('playit')}**\n"
-        f"  `2.`  **{to_smallcaps('mx player')}**\n"
-        f"  `3.`  **{to_smallcaps('vlc player')}**\n"
-        f"  `4.`  **{to_smallcaps('s player')}**\n\n"
+        f"<blockquote>🎬 <b>{to_smallcaps('movi player + 8 external players')}</b> :\n"
+        f"<code>1.</code> ▶ {to_smallcaps('playit')} · <code>2.</code> {to_smallcaps('mx player')} · <code>3.</code> {to_smallcaps('vlc')} · <code>4.</code> {to_smallcaps('nplayer')}\n"
+        f"<code>5.</code> {to_smallcaps('kmplayer')} · <code>6.</code> {to_smallcaps('potplayer')} · <code>7.</code> {to_smallcaps('s player')} · <code>8.</code> {to_smallcaps('mpv / infuse')}</blockquote>\n\n"
         f" **{to_smallcaps('watch & external players page')}** :\n{watch_url}\n\n"
         f" **{to_smallcaps('direct range stream url')}** :\n`{stream_url}`\n\n"
         f"⬇ **{to_smallcaps('fast download link')}** :\n{download_url}"
@@ -236,7 +234,7 @@ async def generate_stream_response(client: Client, media_msg: Message, target_re
 
     buttons = [
         [
-            InlineKeyboardButton(f" {to_smallcaps('watch & 4 players')}", url=watch_url),
+            InlineKeyboardButton(f" {to_smallcaps('watch & 8 players')}", url=watch_url),
             InlineKeyboardButton(f"⬇ {to_smallcaps('fast download')}", url=download_url)
         ],
         [
@@ -262,7 +260,7 @@ async def generate_stream_response(client: Client, media_msg: Message, target_re
 @Client.on_message(filters.private & filters.command(["getfile", "file"], prefixes=COMMAND_PREFIXES))
 async def get_file_command_handler(client: Client, message: Message):
     if len(message.command) < 2:
-        return await message.reply_text(
+        return await safe_reply_text(message, 
             f" **{to_smallcaps('usage')}** : `/getfile [file_id]`\n\n"
             f"•  {to_smallcaps('retrieves and sends the original media file directly to you.')}"
             f"{format_watermark()}"
@@ -283,7 +281,7 @@ async def send_streamed_file_to_user(client: Client, chat_id: int, file_id: str,
     if not file_doc:
         file_doc = await file_repo.get_file(file_id)
     if not file_doc:
-        return await reply_target.reply_text(
+        return await safe_reply_text(reply_target, 
             f" **{to_smallcaps('file not found or stream link has been revoked!')}**\n\n"
             f" {to_smallcaps('this stream link may have expired or been deleted.')}"
             f"{format_watermark()}"
@@ -294,10 +292,10 @@ async def send_streamed_file_to_user(client: Client, chat_id: int, file_id: str,
         if msg and msg.media:
             await execute_with_floodwait(msg.copy, chat_id=chat_id)
         else:
-            await reply_target.reply_text(f" **{to_smallcaps('original media no longer exists in storage channel!')}**")
+            await safe_reply_text(reply_target, f" **{to_smallcaps('original media no longer exists in storage channel!')}**")
     except Exception as e:
         logger.error(f"Error copying media file for file_id {file_id}: {e}", exc_info=True)
-        await reply_target.reply_text(f" **{to_smallcaps('failed to send file')}** : `{e}`")
+        await safe_reply_text(reply_target, f" **{to_smallcaps('failed to send file')}** : `{e}`")
     finally:
         cache.auto_clear_after_response_sync(preserve_workflows=True)
 
@@ -309,13 +307,13 @@ async def revoke_stream_by_id(message: Message, file_id: str) -> bool:
 
     user_id = message.from_user.id if message.from_user else 0
     if file_doc.get("user_id") and file_doc["user_id"] != user_id and user_id not in Config.ADMINS:
-        await message.reply_text(f" **{to_smallcaps('you are not authorized to revoke this stream link!')}**")
+        await safe_reply_text(message, f" **{to_smallcaps('you are not authorized to revoke this stream link!')}**")
         return True
 
     await file_repo.revoke_file(file_id)
     await invalidate_stream_bot_cache(file_id)
     logger.info(" s𝐭𝐫𝐞𝐚𝐦 𝐥𝐢𝐧𝐤 𝐫𝐞𝐯𝐨𝐤𝐞𝐝 › 𝐟𝐢𝐥𝐞_𝐢𝐝=%s 𝐛𝐲=%s", file_id, user_id)
-    await message.reply_text(
+    await safe_reply_text(message, 
         f" **{to_smallcaps('stream link revoked')}** \n\n"
         f"•  **{to_smallcaps('file name')}** : `{file_doc.get('file_name', 'Media')}`\n"
         f"• 🆔 **{to_smallcaps('file id')}** : `{file_id}`\n\n"
@@ -328,7 +326,7 @@ async def revoke_stream_by_id(message: Message, file_id: str) -> bool:
 @Client.on_message(filters.private & filters.command(["delfile", "revokestream"], prefixes=COMMAND_PREFIXES))
 async def revoke_stream_command_handler(client: Client, message: Message):
     if len(message.command) < 2:
-        return await message.reply_text(
+        return await safe_reply_text(message, 
             f" **{to_smallcaps('usage')}** : `/revokestream [file_id]`\n\n"
             f"•  {to_smallcaps('permanently disables the streaming link for this file.')}"
             f"{format_watermark()}"
@@ -336,7 +334,7 @@ async def revoke_stream_command_handler(client: Client, message: Message):
     file_id = message.command[1].strip()
     found = await revoke_stream_by_id(message, file_id)
     if not found:
-        await message.reply_text(f" **{to_smallcaps('file id not found!')}**")
+        await safe_reply_text(message, f" **{to_smallcaps('file id not found!')}**")
 
 
 @Client.on_callback_query(filters.regex(r"^revoke_([a-zA-Z0-9_-]+)"))
