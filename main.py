@@ -13,7 +13,7 @@ def _install_fast_event_loop():
 _install_fast_event_loop()
 from config import Config
 from utils import auto_clean_expired_cache_job
-from plugins.core_utils import logger, to_smallcaps, task_manager, log_action
+from plugins.core_utils import logger, to_smallcaps, task_manager, log_action, install_global_exception_hooks
 from plugins.core_db import mongo
 from plugins.core_bot import MMWProBot
 from plugins.core_web import WebSupport
@@ -24,6 +24,7 @@ from plugins.core_services import (
     schedule_24h_restart,
     schedule_weekly_restart,
     send_restart_notification,
+    run_bug_digest_worker,
     RESTART_MARKER_FILE
 )
 from plugins.compressor import (
@@ -60,6 +61,7 @@ async def start_bot_and_services(bot: MMWProBot, service_tasks=None):
             asyncio.create_task(schedule_weekly_restart(bot, interval=Config.RESTART_INTERVAL), name="mmw-weekly-restart"),
             asyncio.create_task(auto_clean_expired_cache_job(), name="mmw-cache-cleanup"),
             asyncio.create_task(run_task_recovery_watchdog(bot, interval=Config.TASK_WATCHDOG_INTERVAL), name="mmw-task-recovery"),
+            asyncio.create_task(run_bug_digest_worker(bot, interval=120), name="mmw-bug-digest"),
         ])
         log_action("bot_startup", status="ok", detail=f"keepalive={Config.KEEPALIVE_INTERVAL}s weekly_restart={Config.RESTART_INTERVAL}s max_tasks={Config.MAX_CONCURRENT_TASKS}")
 
@@ -68,6 +70,7 @@ async def start_bot_and_services(bot: MMWProBot, service_tasks=None):
         logger.error(f" {to_smallcaps('error starting bot services')}: {e}", exc_info=True)
 
 async def main():
+    install_global_exception_hooks(asyncio.get_running_loop())
     logger.info(f" {to_smallcaps('starting mmw all-in-one pro engine (python 3.12 + pyrofork 2.3.45)...')}")
     bot = MMWProBot()
 
