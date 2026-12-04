@@ -2,7 +2,7 @@ from info import COMMAND_PREFIXES
 from pyrogram import Client, filters
 from pyrogram.types import Message, InlineKeyboardMarkup, InlineKeyboardButton, CallbackQuery
 from plugins.core_db import user_repo
-from plugins.core_utils import to_smallcaps, format_watermark, safe_edit_text, safe_reply_text
+from plugins.core_utils import to_smallcaps, format_watermark, safe_edit_text, safe_reply_text, make_link_preview_options
 
 
 @Client.on_message(filters.private & filters.command(["autocaption", "auto_caption"], prefixes=COMMAND_PREFIXES))
@@ -14,7 +14,7 @@ async def toggle_autocaption_cmd(client: Client, message: Message):
     else:
         enabled = not bool(user.get("auto_caption", True))
     await user_repo.update_user(message.from_user.id, {"auto_caption": enabled})
-    state = " 𝐞𝐧𝐚𝐛𝐥𝐞𝐝" if enabled else " 𝐝𝐢s𝐚𝐛𝐥𝐞𝐝"
+    state = " ᴇɴᴀʙʟᴇᴅ" if enabled else " ᴅɪꜱᴀʙʟᴇᴅ"
     tbtn = f" {to_smallcaps('disable auto-caption')}" if enabled else f" {to_smallcaps('enable auto-caption')}"
     await safe_reply_text(message,
         f" **{to_smallcaps('auto-caption mode')}** \n\n"
@@ -36,7 +36,7 @@ async def caption_toggle_callback(client: Client, query: CallbackQuery):
     u = await user_repo.get_or_create(query.from_user.id, query.from_user.first_name, query.from_user.username)
     enabled = not bool(u.get("auto_caption", True))
     await user_repo.update_user(query.from_user.id, {"auto_caption": enabled})
-    state = " 𝐞𝐧𝐚𝐛𝐥𝐞𝐝" if enabled else " 𝐝𝐢s𝐚𝐛𝐥𝐞𝐝"
+    state = " ᴇɴᴀʙʟᴇᴅ" if enabled else " ᴅɪꜱᴀʙʟᴇᴅ"
     tbtn = f" {to_smallcaps('disable auto-caption')}" if enabled else f" {to_smallcaps('enable auto-caption')}"
     await query.answer(to_smallcaps(f"auto-caption {'enabled' if enabled else 'disabled'}!"))
     await safe_edit_text(
@@ -145,7 +145,7 @@ async def view_caption_handler(client: Client, message: Message):
             InlineKeyboardButton(f"🏠 {to_smallcaps('home')}", callback_data="nav_home")
         ]
     ]
-    await safe_reply_text(message, text, reply_markup=InlineKeyboardMarkup(buttons), disable_web_page_preview=True)
+    await safe_reply_text(message, text, reply_markup=InlineKeyboardMarkup(buttons), link_preview_options=make_link_preview_options(True))
 
 @Client.on_message(filters.private & filters.command(["delcaption", "del_caption"], prefixes=COMMAND_PREFIXES))
 async def del_caption_handler(client: Client, message: Message):

@@ -31,6 +31,7 @@ from pyrogram.types import (
     InlineKeyboardMarkup,
     Message,
 )
+from plugins.core_utils import make_link_preview_options
 
 try:
     from database.ia_filterdb import db as primary_motor_db
@@ -779,29 +780,29 @@ async def _send_status_alert(doc: Dict[str, Any], is_recovery: bool) -> None:
 
     if is_recovery:
         text = (
-            " <b>𝐦𝐨𝐧𝐢𝐭𝐨𝐫 𝐢s 𝐮𝐩 (𝐫𝐞𝐜𝐨𝐯𝐞𝐫𝐞𝐝)!</b> \n"
+            " <b>ᴍᴏɴɪᴛᴏʀ ɪꜱ ᴜᴘ (ʀᴇᴄᴏᴠᴇʀᴇᴅ)!</b> \n"
             "━━━━━━━━━━━━━━━━━━━━━━\n"
-            f" <b>𝐧𝐚𝐦𝐞:</b> <code>{name}</code> ({platform})\n"
-            f" <b>𝐮𝐫𝐥:</b> {url}\n"
-            f" <b>s𝐭𝐚𝐭𝐮s:</b> <code> UP (HTTP {doc.get('last_status_code') or 200})</code>\n"
-            f" <b>𝐥𝐚𝐭𝐞𝐧𝐜𝐲:</b> <code>{latency} ms</code>\n"
-            f" <b>𝐫𝐞𝐜𝐨𝐯𝐞𝐫𝐞𝐝 𝐚𝐭:</b> <code>{ts_str}</code>"
+            f" <b>ɴᴀᴍᴇ:</b> <code>{name}</code> ({platform})\n"
+            f" <b>ᴜʀʟ:</b> {url}\n"
+            f" <b>ꜱᴛᴀᴛᴜꜱ:</b> <code> UP (HTTP {doc.get('last_status_code') or 200})</code>\n"
+            f" <b>ʟᴀᴛᴇɴᴄʏ:</b> <code>{latency} ms</code>\n"
+            f" <b>ʀᴇᴄᴏᴠᴇʀᴇᴅ ᴀᴛ:</b> <code>{ts_str}</code>"
         )
     else:
         text = (
-            " <b>𝐦𝐨𝐧𝐢𝐭𝐨𝐫 𝐢s 𝐝𝐨𝐰𝐧 — 𝐢𝐧𝐜𝐢𝐝𝐞𝐧𝐭 𝐚𝐥𝐞𝐫𝐭!</b> \n"
+            " <b>ᴍᴏɴɪᴛᴏʀ ɪꜱ ᴅᴏᴡɴ — ɪɴᴄɪᴅᴇɴᴛ ᴀʟᴇʀᴛ!</b> \n"
             "━━━━━━━━━━━━━━━━━━━━━━\n"
-            f" <b>𝐧𝐚𝐦𝐞:</b> <code>{name}</code> ({platform})\n"
-            f" <b>𝐮𝐫𝐥:</b> {url}\n"
-            f" <b>s𝐭𝐚𝐭𝐮s:</b> <code> DOWN</code>\n"
-            f" <b>𝐫𝐨𝐨𝐭 𝐜𝐚𝐮s𝐞:</b> <code>{err}</code>\n"
-            f" <b>𝐢𝐧𝐜𝐢𝐝𝐞𝐧𝐭 𝐭𝐢𝐦𝐞:</b> <code>{ts_str}</code>"
+            f" <b>ɴᴀᴍᴇ:</b> <code>{name}</code> ({platform})\n"
+            f" <b>ᴜʀʟ:</b> {url}\n"
+            f" <b>ꜱᴛᴀᴛᴜꜱ:</b> <code> DOWN</code>\n"
+            f" <b>ʀᴏᴏᴛ ᴄᴀᴜꜱᴇ:</b> <code>{err}</code>\n"
+            f" <b>ɪɴᴄɪᴅᴇɴᴛ ᴛɪᴍᴇ:</b> <code>{ts_str}</code>"
         )
 
     markup = InlineKeyboardMarkup([
         [
-            InlineKeyboardButton(" 𝐯𝐢𝐞𝐰 𝐦𝐨𝐧𝐢𝐭𝐨𝐫", callback_data=f"up_view#{mid}"),
-            InlineKeyboardButton(" 𝐩𝐢𝐧𝐠 𝐧𝐨𝐰", callback_data=f"up_ping#{mid}"),
+            InlineKeyboardButton(" ᴠɪᴇᴡ ᴍᴏɴɪᴛᴏʀ", callback_data=f"up_view#{mid}"),
+            InlineKeyboardButton(" ᴘɪɴɢ ɴᴏᴡ", callback_data=f"up_ping#{mid}"),
         ]
     ])
     try:
@@ -810,7 +811,7 @@ async def _send_status_alert(doc: Dict[str, Any], is_recovery: bool) -> None:
             text=text,
             reply_markup=markup,
             parse_mode=enums.ParseMode.HTML,
-            disable_web_page_preview=True,
+            link_preview_options=make_link_preview_options(True),
         )
     except Exception as e:
         logger.debug("Alert notification skipped for user %s: %s", uid, e)
@@ -940,7 +941,7 @@ def format_monitor_details_text(doc: Dict[str, Any], show_owner: bool = False) -
 
     latency = doc.get("last_latency_ms")
     avg_lat = doc.get("avg_latency_ms")
-    latency_str = f"{latency}ms (𝐚𝐯𝐠: {avg_lat}ms)" if latency is not None else "Nonems"
+    latency_str = f"{latency}ms (ᴀᴠɢ: {avg_lat}ms)" if latency is not None else "Nonems"
 
     last_ping_ts = doc.get("last_ping_ts")
     last_ping_str = (
@@ -955,7 +956,7 @@ def format_monitor_details_text(doc: Dict[str, Any], show_owner: bool = False) -
     bar = make_uptime_bar(uptime_pct)
 
     added_str = doc.get("added_str") or format_timestamp(doc.get("created_ts"))
-    notify_str = " 𝐨𝐧" if doc.get("notify", True) else " 𝐨𝐟𝐟"
+    notify_str = " ᴏɴ" if doc.get("notify", True) else " ᴏꜰꜰ"
     last_err = doc.get("last_error")
 
     lines = [
@@ -999,59 +1000,59 @@ def build_monitor_detail_keyboard(
     ctx = admin_origin or "user"
 
     toggle_btn = (
-        InlineKeyboardButton("⏸ 𝐩𝐚𝐮s𝐞", callback_data=f"up_toggle#{mid}#{page}#{ctx}")
+        InlineKeyboardButton("⏸ ᴘᴀᴜꜱᴇ", callback_data=f"up_toggle#{mid}#{page}#{ctx}")
         if enabled
-        else InlineKeyboardButton("▶ 𝐫𝐞s𝐮𝐦𝐞", callback_data=f"up_toggle#{mid}#{page}#{ctx}")
+        else InlineKeyboardButton("▶ ʀᴇꜱᴜᴍᴇ", callback_data=f"up_toggle#{mid}#{page}#{ctx}")
     )
     notify_btn = (
-        InlineKeyboardButton(" 𝐚𝐥𝐞𝐫𝐭s: 𝐨𝐧", callback_data=f"up_notify#{mid}#{page}#{ctx}")
+        InlineKeyboardButton(" ᴀʟᴇʀᴛꜱ: ᴏɴ", callback_data=f"up_notify#{mid}#{page}#{ctx}")
         if notify
-        else InlineKeyboardButton(" 𝐚𝐥𝐞𝐫𝐭s: 𝐨𝐟𝐟", callback_data=f"up_notify#{mid}#{page}#{ctx}")
+        else InlineKeyboardButton(" ᴀʟᴇʀᴛꜱ: ᴏꜰꜰ", callback_data=f"up_notify#{mid}#{page}#{ctx}")
     )
 
     rows = [
         [
-            InlineKeyboardButton(" 𝐩𝐢𝐧𝐠 𝐧𝐨𝐰", callback_data=f"up_ping#{mid}#{page}#{ctx}"),
-            InlineKeyboardButton(" 𝐫𝐞𝐟𝐫𝐞s𝐡", callback_data=f"up_view#{mid}#{page}#{ctx}"),
+            InlineKeyboardButton(" ᴘɪɴɢ ɴᴏᴡ", callback_data=f"up_ping#{mid}#{page}#{ctx}"),
+            InlineKeyboardButton(" ʀᴇꜰʀᴇꜱʜ", callback_data=f"up_view#{mid}#{page}#{ctx}"),
         ],
         [
-            InlineKeyboardButton(" 𝐫𝐞𝐧𝐚𝐦𝐞", callback_data=f"up_edit_name#{mid}#{page}#{ctx}"),
-            InlineKeyboardButton(" 𝐜𝐡𝐚𝐧𝐠𝐞 𝐥𝐢𝐧𝐤", callback_data=f"up_edit_url#{mid}#{page}#{ctx}"),
+            InlineKeyboardButton(" ʀᴇɴᴀᴍᴇ", callback_data=f"up_edit_name#{mid}#{page}#{ctx}"),
+            InlineKeyboardButton(" ᴄʜᴀɴɢᴇ ʟɪɴᴋ", callback_data=f"up_edit_url#{mid}#{page}#{ctx}"),
         ],
         [
-            InlineKeyboardButton("⏱ 𝐞𝐝𝐢𝐭 𝐢𝐧𝐭𝐞𝐫𝐯𝐚𝐥", callback_data=f"up_edit_int#{mid}#{page}#{ctx}"),
+            InlineKeyboardButton("⏱ ᴇᴅɪᴛ ɪɴᴛᴇʀᴠᴀʟ", callback_data=f"up_edit_int#{mid}#{page}#{ctx}"),
             toggle_btn,
         ],
         [
             notify_btn,
-            InlineKeyboardButton(" .𝐣s𝐨𝐧", callback_data=f"up_json#{mid}"),
+            InlineKeyboardButton(" .ᴊꜱᴏɴ", callback_data=f"up_json#{mid}"),
         ],
     ]
 
     if admin_origin:
         owner_id = doc.get("user_id", 0)
         rows.append([
-            InlineKeyboardButton(" 𝐢𝐧s𝐩𝐞𝐜𝐭 𝐨𝐰𝐧𝐞𝐫", callback_data=f"upad_uview#{owner_id}#0"),
-            InlineKeyboardButton(" 𝐝𝐞𝐥𝐞𝐭𝐞", callback_data=f"up_del_ask#{mid}#{page}#{ctx}"),
+            InlineKeyboardButton(" ɪɴꜱᴘᴇᴄᴛ ᴏᴡɴᴇʀ", callback_data=f"upad_uview#{owner_id}#0"),
+            InlineKeyboardButton(" ᴅᴇʟᴇᴛᴇ", callback_data=f"up_del_ask#{mid}#{page}#{ctx}"),
         ])
         if admin_origin.startswith("umons_"):
             uid_back = admin_origin.split("_", 1)[1]
             back_cb = f"upad_umons#{uid_back}#{page}"
-            back_lbl = " 𝐮s𝐞𝐫 𝐦𝐨𝐧𝐢𝐭𝐨𝐫s"
+            back_lbl = " ᴜꜱᴇʀ ᴍᴏɴɪᴛᴏʀꜱ"
         else:
             back_cb = f"upad_mons#{page}#all"
-            back_lbl = " 𝐚𝐥𝐥 𝐦𝐨𝐧𝐢𝐭𝐨𝐫s"
+            back_lbl = " ᴀʟʟ ᴍᴏɴɪᴛᴏʀꜱ"
         rows.append([
             InlineKeyboardButton(back_lbl, callback_data=back_cb),
-            InlineKeyboardButton(" 𝐚𝐝𝐦𝐢𝐧 𝐡𝐨𝐦𝐞", callback_data="upad_home"),
+            InlineKeyboardButton(" ᴀᴅᴍɪɴ ʜᴏᴍᴇ", callback_data="upad_home"),
         ])
     else:
         rows.append([
-            InlineKeyboardButton(" 𝐫𝐞𝐦𝐨𝐯𝐞 / 𝐫𝐞𝐯𝐨𝐤𝐞", callback_data=f"up_del_ask#{mid}#{page}#user"),
+            InlineKeyboardButton(" ʀᴇᴍᴏᴠᴇ / ʀᴇᴠᴏᴋᴇ", callback_data=f"up_del_ask#{mid}#{page}#user"),
         ])
         rows.append([
-            InlineKeyboardButton(" 𝐛𝐚𝐜𝐤 𝐭𝐨 𝐥𝐢s𝐭", callback_data=f"up_list#{page}"),
-            InlineKeyboardButton(" 𝐜𝐥𝐨s𝐞", callback_data="up_close"),
+            InlineKeyboardButton(" ʙᴀᴄᴋ ᴛᴏ ʟɪꜱᴛ", callback_data=f"up_list#{page}"),
+            InlineKeyboardButton(" ᴄʟᴏꜱᴇ", callback_data="up_close"),
         ])
 
     return InlineKeyboardMarkup(rows)
@@ -1071,11 +1072,11 @@ def build_interval_picker_keyboard(mid: str, page: int = 0, ctx: str = "user") -
         rows.append(current_row)
 
     rows.append([
-        InlineKeyboardButton("⌨ 𝐜𝐮s𝐭𝐨𝐦 𝐢𝐧𝐭𝐞𝐫𝐯𝐚𝐥 (s/𝐦/𝐡/𝐝)", callback_data=f"up_custom_int#{mid}#{page}#{ctx}")
+        InlineKeyboardButton("⌨ ᴄᴜꜱᴛᴏᴍ ɪɴᴛᴇʀᴠᴀʟ (s/ᴍ/ʜ/ᴅ)", callback_data=f"up_custom_int#{mid}#{page}#{ctx}")
     ])
     rows.append([
-        InlineKeyboardButton(" 𝐛𝐚𝐜𝐤 𝐭𝐨 𝐦𝐨𝐧𝐢𝐭𝐨𝐫", callback_data=f"up_view#{mid}#{page}#{ctx}"),
-        InlineKeyboardButton(" 𝐜𝐥𝐨s𝐞", callback_data="up_close"),
+        InlineKeyboardButton(" ʙᴀᴄᴋ ᴛᴏ ᴍᴏɴɪᴛᴏʀ", callback_data=f"up_view#{mid}#{page}#{ctx}"),
+        InlineKeyboardButton(" ᴄʟᴏꜱᴇ", callback_data="up_close"),
     ])
     return InlineKeyboardMarkup(rows)
 
@@ -1086,22 +1087,22 @@ def build_listup_view(user_id: int, page: int = 0) -> Tuple[str, InlineKeyboardM
 
     if total == 0:
         text = (
-            " <b>𝐮𝐩𝐭𝐢𝐦𝐞 𝐦𝐨𝐧𝐢𝐭𝐨𝐫 𝐝𝐚s𝐡𝐛𝐨𝐚𝐫𝐝</b> \n"
+            " <b>ᴜᴘᴛɪᴍᴇ ᴍᴏɴɪᴛᴏʀ ᴅᴀꜱʜʙᴏᴀʀᴅ</b> \n"
             "━━━━━━━━━━━━━━━━━━━━━━\n"
-            " <b>𝐧𝐨 𝐮𝐩𝐭𝐢𝐦𝐞 𝐦𝐨𝐧𝐢𝐭𝐨𝐫s 𝐚𝐝𝐝𝐞𝐝 𝐲𝐞𝐭!</b>\n\n"
-            " <b>𝐪𝐮𝐢𝐜𝐤 𝐚𝐝𝐝 𝐜𝐨𝐦𝐦𝐚𝐧𝐝s:</b>\n"
-            "• <code>/uptime name https://app.koyeb.app</code> <i>(𝐝𝐞𝐟𝐚𝐮𝐥𝐭 1𝐦)</i>\n"
+            " <b>ɴᴏ ᴜᴘᴛɪᴍᴇ ᴍᴏɴɪᴛᴏʀꜱ ᴀᴅᴅᴇᴅ ʏᴇᴛ!</b>\n\n"
+            " <b>ǫᴜɪᴄᴋ ᴀᴅᴅ ᴄᴏᴍᴍᴀɴᴅꜱ:</b>\n"
+            "• <code>/uptime name https://app.koyeb.app</code> <i>(ᴅᴇꜰᴀᴜʟᴛ 1ᴍ)</i>\n"
             "• <code>/uptime name https://app.onrender.com 30s</code>\n"
             "• <code>/uptime name https://app.vercel.app 5m</code>\n"
             "• <code>/uptime name https://app.herokuapp.com 1h</code>\n\n"
-            " <i>𝐨𝐫 𝐭𝐚𝐩 <b> Add Server URL</b> 𝐛𝐞𝐥𝐨𝐰:</i>"
+            " <i>ᴏʀ ᴛᴀᴘ <b> Add Server URL</b> ʙᴇʟᴏᴡ:</i>"
         )
         markup = InlineKeyboardMarkup([
-            [InlineKeyboardButton(" 𝐚𝐝𝐝 s𝐞𝐫𝐯𝐞𝐫 𝐮𝐫𝐥 ", callback_data="up_add_prompt")],
+            [InlineKeyboardButton(" ᴀᴅᴅ ꜱᴇʀᴠᴇʀ ᴜʀʟ ", callback_data="up_add_prompt")],
             [
-                InlineKeyboardButton(" 𝐡𝐞𝐥𝐩 & 𝐠𝐮𝐢𝐝𝐞", callback_data="up_help"),
-                InlineKeyboardButton(" 𝐡𝐨𝐦𝐞", callback_data="nav_home"),
-                InlineKeyboardButton(" 𝐜𝐥𝐨s𝐞", callback_data="up_close"),
+                InlineKeyboardButton(" ʜᴇʟᴘ & ɢᴜɪᴅᴇ", callback_data="up_help"),
+                InlineKeyboardButton(" ʜᴏᴍᴇ", callback_data="nav_home"),
+                InlineKeyboardButton(" ᴄʟᴏꜱᴇ", callback_data="up_close"),
             ],
         ])
         return text, markup
@@ -1116,13 +1117,13 @@ def build_listup_view(user_id: int, page: int = 0) -> Tuple[str, InlineKeyboardM
     page_items = monitors[start_idx : start_idx + SITES_PER_PAGE]
 
     lines = [
-        " <b>𝐮𝐩𝐭𝐢𝐦𝐞 𝐦𝐨𝐧𝐢𝐭𝐨𝐫 𝐝𝐚s𝐡𝐛𝐨𝐚𝐫𝐝</b> ",
+        " <b>ᴜᴘᴛɪᴍᴇ ᴍᴏɴɪᴛᴏʀ ᴅᴀꜱʜʙᴏᴀʀᴅ</b> ",
         "━━━━━━━━━━━━━━━━━━━━━━",
         (
-            f" <b>𝐭𝐨𝐭𝐚𝐥:</b> <code>{total}</code> │ "
-            f" <b>𝐮𝐩:</b> <code>{up_cnt}</code> │ "
-            f" <b>𝐝𝐨𝐰𝐧:</b> <code>{down_cnt}</code> │ "
-            f"⏸ <b>𝐩𝐚𝐮s𝐞𝐝:</b> <code>{paused_cnt}</code>"
+            f" <b>ᴛᴏᴛᴀʟ:</b> <code>{total}</code> │ "
+            f" <b>ᴜᴘ:</b> <code>{up_cnt}</code> │ "
+            f" <b>ᴅᴏᴡɴ:</b> <code>{down_cnt}</code> │ "
+            f"⏸ <b>ᴘᴀᴜꜱᴇᴅ:</b> <code>{paused_cnt}</code>"
         ),
         "━━━━━━━━━━━━━━━━━━━━━━",
     ]
@@ -1153,30 +1154,30 @@ def build_listup_view(user_id: int, page: int = 0) -> Tuple[str, InlineKeyboardM
 
     lines.append("━━━━━━━━━━━━━━━━━━━━━━")
     lines.append(
-        f" <b>𝐩𝐚𝐠𝐞:</b> <code>{page + 1}/{total_pages}</code> • "
-        "<i>𝐭𝐚𝐩 𝐚 s𝐢𝐭𝐞 𝐛𝐞𝐥𝐨𝐰 𝐭𝐨 𝐞𝐝𝐢𝐭, 𝐫𝐞𝐧𝐚𝐦𝐞, 𝐜𝐡𝐚𝐧𝐠𝐞 𝐥𝐢𝐧𝐤, 𝐨𝐫 𝐫𝐞𝐦𝐨𝐯𝐞:</i>"
+        f" <b>ᴘᴀɢᴇ:</b> <code>{page + 1}/{total_pages}</code> • "
+        "<i>ᴛᴀᴘ ᴀ ꜱɪᴛᴇ ʙᴇʟᴏᴡ ᴛᴏ ᴇᴅɪᴛ, ʀᴇɴᴀᴍᴇ, ᴄʜᴀɴɢᴇ ʟɪɴᴋ, ᴏʀ ʀᴇᴍᴏᴠᴇ:</i>"
     )
 
     nav_row: List[InlineKeyboardButton] = []
     if page > 0:
-        nav_row.append(InlineKeyboardButton("◀ 𝐩𝐫𝐞𝐯", callback_data=f"up_list#{page - 1}"))
-    nav_row.append(InlineKeyboardButton(" 𝐫𝐞𝐟𝐫𝐞s𝐡", callback_data=f"up_list#{page}"))
+        nav_row.append(InlineKeyboardButton("◀ ᴘʀᴇᴠ", callback_data=f"up_list#{page - 1}"))
+    nav_row.append(InlineKeyboardButton(" ʀᴇꜰʀᴇꜱʜ", callback_data=f"up_list#{page}"))
     if page + 1 < total_pages:
-        nav_row.append(InlineKeyboardButton("𝐧𝐞x𝐭 ▶", callback_data=f"up_list#{page + 1}"))
+        nav_row.append(InlineKeyboardButton("ɴᴇxᴛ ▶", callback_data=f"up_list#{page + 1}"))
     buttons.append(nav_row)
 
     buttons.append([
-        InlineKeyboardButton(" 𝐚𝐝𝐝 s𝐞𝐫𝐯𝐞𝐫 𝐮𝐫𝐥", callback_data="up_add_prompt"),
-        InlineKeyboardButton(" 𝐩𝐢𝐧𝐠 𝐚𝐥𝐥 𝐧𝐨𝐰", callback_data=f"up_ping_all#{page}"),
+        InlineKeyboardButton(" ᴀᴅᴅ ꜱᴇʀᴠᴇʀ ᴜʀʟ", callback_data="up_add_prompt"),
+        InlineKeyboardButton(" ᴘɪɴɢ ᴀʟʟ ɴᴏᴡ", callback_data=f"up_ping_all#{page}"),
     ])
     buttons.append([
-        InlineKeyboardButton(" 𝐞x𝐩𝐨𝐫𝐭 .𝐣s𝐨𝐧", callback_data="up_export_all"),
-        InlineKeyboardButton(" 𝐜𝐥𝐞𝐚𝐫 𝐚𝐥𝐥", callback_data="up_clear_ask"),
+        InlineKeyboardButton(" ᴇxᴘᴏʀᴛ .ᴊꜱᴏɴ", callback_data="up_export_all"),
+        InlineKeyboardButton(" ᴄʟᴇᴀʀ ᴀʟʟ", callback_data="up_clear_ask"),
     ])
     buttons.append([
-        InlineKeyboardButton(" 𝐡𝐞𝐥𝐩", callback_data="up_help"),
-        InlineKeyboardButton(" 𝐡𝐨𝐦𝐞", callback_data="nav_home"),
-        InlineKeyboardButton(" 𝐜𝐥𝐨s𝐞", callback_data="up_close"),
+        InlineKeyboardButton(" ʜᴇʟᴘ", callback_data="up_help"),
+        InlineKeyboardButton(" ʜᴏᴍᴇ", callback_data="nav_home"),
+        InlineKeyboardButton(" ᴄʟᴏꜱᴇ", callback_data="up_close"),
     ])
 
     return "\n".join(lines), InlineKeyboardMarkup(buttons)
@@ -1184,11 +1185,11 @@ def build_listup_view(user_id: int, page: int = 0) -> Tuple[str, InlineKeyboardM
 
 def build_help_text() -> str:
     return (
-        " <b>𝐟𝐚s𝐭 𝐮𝐩𝐭𝐢𝐦𝐞 𝐦𝐨𝐧𝐢𝐭𝐨𝐫 — 𝐩𝐫𝐨 𝐠𝐮𝐢𝐝𝐞</b> \n"
+        " <b>ꜰᴀꜱᴛ ᴜᴘᴛɪᴍᴇ ᴍᴏɴɪᴛᴏʀ — ᴘʀᴏ ɢᴜɪᴅᴇ</b> \n"
         "━━━━━━━━━━━━━━━━━━━━━━\n"
         "Keep your <b>Koyeb, Render, Vercel, Heroku, Railway, Fly.io, HF Space</b> "
         "and custom web services awake 24/7 with customizable ping intervals.\n\n"
-        " <b>1. 𝐚𝐝𝐝 𝐮𝐩𝐭𝐢𝐦𝐞 𝐦𝐨𝐧𝐢𝐭𝐨𝐫 (<code>/uptime</code>):</b>\n"
+        " <b>1. ᴀᴅᴅ ᴜᴘᴛɪᴍᴇ ᴍᴏɴɪᴛᴏʀ (<code>/uptime</code>):</b>\n"
         "• <code>/uptime name url</code>\n"
         "  ↳ <i>Default interval: 1 minute (60s)</i>\n"
         "• <code>/uptime name url x</code>\n"
@@ -1198,15 +1199,15 @@ def build_help_text() -> str:
         "  • Hours: <code>/uptime web https://app.vercel.app 2h</code>\n"
         "  • Days: <code>/uptime worker https://app.herokuapp.com 1d</code>\n"
         "  • Pipe format: <code>/uptime name|https://app.koyeb.app|30s</code>\n\n"
-        " <b>2. 𝐫𝐞𝐯𝐨𝐤𝐞 / 𝐝𝐞𝐥𝐞𝐭𝐞 𝐦𝐨𝐧𝐢𝐭𝐨𝐫 (<code>/revoke</code>):</b>\n"
+        " <b>2. ʀᴇᴠᴏᴋᴇ / ᴅᴇʟᴇᴛᴇ ᴍᴏɴɪᴛᴏʀ (<code>/revoke</code>):</b>\n"
         "• <code>/revoke name</code> — Delete by monitor name\n"
         "• <code>/revoke https://app.koyeb.app</code> — Delete by URL\n"
         "• <code>/revoke</code> — Interactive revoke selector\n\n"
-        " <b>3. 𝐦𝐚𝐧𝐚𝐠𝐞 & 𝐞𝐝𝐢𝐭 s𝐢𝐭𝐞s (<code>/listup</code>):</b>\n"
+        " <b>3. ᴍᴀɴᴀɢᴇ & ᴇᴅɪᴛ ꜱɪᴛᴇꜱ (<code>/listup</code>):</b>\n"
         "• View live status, latency (ms), uptime %, total checks & failures\n"
         "• <b> Rename</b>, <b> Change Link</b>, <b>⏱ Edit Interval</b>\n"
         "• <b>⏸ Pause / Resume</b>, <b> Toggle Down/Up Alerts</b>, <b> Export JSON</b>\n\n"
-        " <b>4. 𝐚𝐝𝐦𝐢𝐧 𝐜𝐨𝐧𝐭𝐫𝐨𝐥 𝐩𝐚𝐧𝐞𝐥 (<code>/upad</code>):</b>\n"
+        " <b>4. ᴀᴅᴍɪɴ ᴄᴏɴᴛʀᴏʟ ᴘᴀɴᴇʟ (<code>/upad</code>):</b>\n"
         "• Strictly for <code>ADMINS</code> — full user & global uptime management."
     )
 
@@ -1327,51 +1328,51 @@ async def build_upad_dashboard_view() -> Tuple[str, InlineKeyboardMarkup]:
     avg_cluster_lat = round(sum(latencies) / len(latencies), 1) if latencies else 0.0
 
     text = (
-        " <b>𝐮𝐩𝐭𝐢𝐦𝐞 𝐚𝐝𝐦𝐢𝐧 𝐜𝐨𝐧𝐭𝐫𝐨𝐥 𝐩𝐚𝐧𝐞𝐥 (<code>/upad</code>)</b> \n"
+        " <b>ᴜᴘᴛɪᴍᴇ ᴀᴅᴍɪɴ ᴄᴏɴᴛʀᴏʟ ᴘᴀɴᴇʟ (<code>/upad</code>)</b> \n"
         "━━━━━━━━━━━━━━━━━━━━━━\n"
-        " <b>𝐮s𝐞𝐫s & 𝐚𝐜𝐜𝐞ss 𝐨𝐯𝐞𝐫𝐯𝐢𝐞𝐰:</b>\n"
-        f"├  <b>𝐫𝐞𝐠𝐢s𝐭𝐞𝐫𝐞𝐝 𝐮s𝐞𝐫s:</b> <code>{total_users:,}</code>\n"
-        f"├  <b>𝐦𝐨𝐧𝐢𝐭𝐨𝐫 𝐨𝐰𝐧𝐞𝐫s:</b> <code>{active_owners:,}</code>\n"
-        f"└  <b>𝐛𝐚𝐧𝐧𝐞𝐝 / 𝐫𝐞s𝐭𝐫𝐢𝐜𝐭𝐞𝐝:</b> <code>{banned_cnt:,}</code>\n\n"
-        " <b>𝐠𝐥𝐨𝐛𝐚𝐥 𝐮𝐩𝐭𝐢𝐦𝐞 𝐭𝐞𝐥𝐞𝐦𝐞𝐭𝐫𝐲:</b>\n"
-        f"├  <b>𝐭𝐨𝐭𝐚𝐥 𝐦𝐨𝐧𝐢𝐭𝐨𝐫s:</b> <code>{total_mons:,}</code> ( 𝐰𝐨𝐫𝐤𝐞𝐫s: <code>{active_workers}</code>)\n"
-        f"├  <b>𝐨𝐧𝐥𝐢𝐧𝐞 (𝐮𝐩):</b> <code>{up_mons}</code> │  <b>𝐝𝐨𝐰𝐧:</b> <code>{down_mons}</code> │ ⏸ <b>𝐩𝐚𝐮s𝐞𝐝:</b> <code>{paused_mons}</code>\n"
-        f"├  <b>𝐠𝐥𝐨𝐛𝐚𝐥 𝐮𝐩𝐭𝐢𝐦𝐞:</b> <code>{global_uptime}%</code> [{make_uptime_bar(global_uptime)}]\n"
-        f"├  <b>𝐚𝐯𝐠 𝐥𝐚𝐭𝐞𝐧𝐜𝐲:</b> <code>{avg_cluster_lat} ms</code>\n"
-        f"└  <b>𝐜𝐡𝐞𝐜𝐤s / 𝐟𝐚𝐢𝐥s:</b> <code>{total_checks:,}</code> / <code>{total_failures:,}</code>\n"
+        " <b>ᴜꜱᴇʀꜱ & ᴀᴄᴄᴇꜱs ᴏᴠᴇʀᴠɪᴇᴡ:</b>\n"
+        f"├  <b>ʀᴇɢɪꜱᴛᴇʀᴇᴅ ᴜꜱᴇʀꜱ:</b> <code>{total_users:,}</code>\n"
+        f"├  <b>ᴍᴏɴɪᴛᴏʀ ᴏᴡɴᴇʀꜱ:</b> <code>{active_owners:,}</code>\n"
+        f"└  <b>ʙᴀɴɴᴇᴅ / ʀᴇꜱᴛʀɪᴄᴛᴇᴅ:</b> <code>{banned_cnt:,}</code>\n\n"
+        " <b>ɢʟᴏʙᴀʟ ᴜᴘᴛɪᴍᴇ ᴛᴇʟᴇᴍᴇᴛʀʏ:</b>\n"
+        f"├  <b>ᴛᴏᴛᴀʟ ᴍᴏɴɪᴛᴏʀꜱ:</b> <code>{total_mons:,}</code> ( ᴡᴏʀᴋᴇʀꜱ: <code>{active_workers}</code>)\n"
+        f"├  <b>ᴏɴʟɪɴᴇ (ᴜᴘ):</b> <code>{up_mons}</code> │  <b>ᴅᴏᴡɴ:</b> <code>{down_mons}</code> │ ⏸ <b>ᴘᴀᴜꜱᴇᴅ:</b> <code>{paused_mons}</code>\n"
+        f"├  <b>ɢʟᴏʙᴀʟ ᴜᴘᴛɪᴍᴇ:</b> <code>{global_uptime}%</code> [{make_uptime_bar(global_uptime)}]\n"
+        f"├  <b>ᴀᴠɢ ʟᴀᴛᴇɴᴄʏ:</b> <code>{avg_cluster_lat} ms</code>\n"
+        f"└  <b>ᴄʜᴇᴄᴋꜱ / ꜰᴀɪʟꜱ:</b> <code>{total_checks:,}</code> / <code>{total_failures:,}</code>\n"
         "━━━━━━━━━━━━━━━━━━━━━━\n"
         " <i>Select an administrative control module below:</i>"
     )
 
     markup = InlineKeyboardMarkup([
         [
-            InlineKeyboardButton(f" 𝐚𝐥𝐥 𝐮s𝐞𝐫s ({total_users})", callback_data="upad_users#0#all"),
-            InlineKeyboardButton(f" 𝐚𝐥𝐥 𝐦𝐨𝐧𝐢𝐭𝐨𝐫s ({total_mons})", callback_data="upad_mons#0#all"),
+            InlineKeyboardButton(f" ᴀʟʟ ᴜꜱᴇʀꜱ ({total_users})", callback_data="upad_users#0#all"),
+            InlineKeyboardButton(f" ᴀʟʟ ᴍᴏɴɪᴛᴏʀꜱ ({total_mons})", callback_data="upad_mons#0#all"),
         ],
         [
-            InlineKeyboardButton(f" 𝐮𝐩 ({up_mons})", callback_data="upad_mons#0#up"),
-            InlineKeyboardButton(f" 𝐝𝐨𝐰𝐧 ({down_mons})", callback_data="upad_mons#0#down"),
-            InlineKeyboardButton(f"⏸ 𝐩𝐚𝐮s𝐞𝐝 ({paused_mons})", callback_data="upad_mons#0#paused"),
+            InlineKeyboardButton(f" ᴜᴘ ({up_mons})", callback_data="upad_mons#0#up"),
+            InlineKeyboardButton(f" ᴅᴏᴡɴ ({down_mons})", callback_data="upad_mons#0#down"),
+            InlineKeyboardButton(f"⏸ ᴘᴀᴜꜱᴇᴅ ({paused_mons})", callback_data="upad_mons#0#paused"),
         ],
         [
-            InlineKeyboardButton(" s𝐞𝐚𝐫𝐜𝐡 𝐮s𝐞𝐫 / s𝐢𝐭𝐞", callback_data="upad_search_prompt"),
-            InlineKeyboardButton(" 𝐩𝐢𝐧𝐠 𝐚𝐥𝐥 𝐠𝐥𝐨𝐛𝐚𝐥", callback_data="upad_ping_global"),
+            InlineKeyboardButton(" ꜱᴇᴀʀᴄʜ ᴜꜱᴇʀ / ꜱɪᴛᴇ", callback_data="upad_search_prompt"),
+            InlineKeyboardButton(" ᴘɪɴɢ ᴀʟʟ ɢʟᴏʙᴀʟ", callback_data="upad_ping_global"),
         ],
         [
-            InlineKeyboardButton("⏸ 𝐩𝐚𝐮s𝐞 𝐚𝐥𝐥", callback_data="upad_pause_all"),
-            InlineKeyboardButton("▶ 𝐫𝐞s𝐮𝐦𝐞 𝐚𝐥𝐥", callback_data="upad_resume_all"),
+            InlineKeyboardButton("⏸ ᴘᴀᴜꜱᴇ ᴀʟʟ", callback_data="upad_pause_all"),
+            InlineKeyboardButton("▶ ʀᴇꜱᴜᴍᴇ ᴀʟʟ", callback_data="upad_resume_all"),
         ],
         [
-            InlineKeyboardButton(" 𝐞x𝐩𝐨𝐫𝐭 𝐠𝐥𝐨𝐛𝐚𝐥 .𝐣s𝐨𝐧", callback_data="upad_export_global"),
-            InlineKeyboardButton(" 𝐩𝐫𝐮𝐧𝐞 / 𝐜𝐥𝐞𝐚𝐧𝐮𝐩", callback_data="upad_prune_menu"),
+            InlineKeyboardButton(" ᴇxᴘᴏʀᴛ ɢʟᴏʙᴀʟ .ᴊꜱᴏɴ", callback_data="upad_export_global"),
+            InlineKeyboardButton(" ᴘʀᴜɴᴇ / ᴄʟᴇᴀɴᴜᴘ", callback_data="upad_prune_menu"),
         ],
         [
-            InlineKeyboardButton(" 𝐚𝐝𝐦𝐢𝐧 𝐩𝐚𝐧𝐞𝐥", callback_data="adm_panel#home"),
-            InlineKeyboardButton(" 𝐫𝐞𝐟𝐫𝐞s𝐡", callback_data="upad_home"),
+            InlineKeyboardButton(" ᴀᴅᴍɪɴ ᴘᴀɴᴇʟ", callback_data="adm_panel#home"),
+            InlineKeyboardButton(" ʀᴇꜰʀᴇꜱʜ", callback_data="upad_home"),
         ],
         [
-            InlineKeyboardButton(" 𝐡𝐨𝐦𝐞", callback_data="nav_home"),
-            InlineKeyboardButton(" 𝐜𝐥𝐨s𝐞", callback_data="up_close"),
+            InlineKeyboardButton(" ʜᴏᴍᴇ", callback_data="nav_home"),
+            InlineKeyboardButton(" ᴄʟᴏꜱᴇ", callback_data="up_close"),
         ],
     ])
     return text, markup
@@ -1398,17 +1399,17 @@ async def build_upad_users_list_view(page: int = 0, flt: str = "all") -> Tuple[s
     page_items = filtered[start_idx : start_idx + USERS_PER_PAGE]
 
     lines = [
-        f" <b>𝐚𝐝𝐦𝐢𝐧 𝐮s𝐞𝐫 𝐦𝐚𝐧𝐚𝐠𝐞𝐦𝐞𝐧𝐭 — {flt_title}</b>",
+        f" <b>ᴀᴅᴍɪɴ ᴜꜱᴇʀ ᴍᴀɴᴀɢᴇᴍᴇɴᴛ — {flt_title}</b>",
         "━━━━━━━━━━━━━━━━━━━━━━",
-        f" <b>𝐦𝐚𝐭𝐜𝐡𝐢𝐧𝐠 𝐮s𝐞𝐫s:</b> <code>{total:,}</code> │  <b>𝐩𝐚𝐠𝐞:</b> <code>{page + 1}/{total_pages}</code>",
+        f" <b>ᴍᴀᴛᴄʜɪɴɢ ᴜꜱᴇʀꜱ:</b> <code>{total:,}</code> │  <b>ᴘᴀɢᴇ:</b> <code>{page + 1}/{total_pages}</code>",
         "━━━━━━━━━━━━━━━━━━━━━━",
     ]
 
     buttons: List[List[InlineKeyboardButton]] = [
         [
-            InlineKeyboardButton(" 𝐚𝐥𝐥" if flt == "all" else "𝐚𝐥𝐥", callback_data="upad_users#0#all"),
-            InlineKeyboardButton(" 𝐰𝐢𝐭𝐡 s𝐢𝐭𝐞s" if flt == "active" else "𝐰𝐢𝐭𝐡 s𝐢𝐭𝐞s", callback_data="upad_users#0#active"),
-            InlineKeyboardButton(" 𝐫𝐞s𝐭𝐫𝐢𝐜𝐭𝐞𝐝" if flt == "banned" else "𝐫𝐞s𝐭𝐫𝐢𝐜𝐭𝐞𝐝", callback_data="upad_users#0#banned"),
+            InlineKeyboardButton(" ᴀʟʟ" if flt == "all" else "ᴀʟʟ", callback_data="upad_users#0#all"),
+            InlineKeyboardButton(" ᴡɪᴛʜ ꜱɪᴛᴇꜱ" if flt == "active" else "ᴡɪᴛʜ ꜱɪᴛᴇꜱ", callback_data="upad_users#0#active"),
+            InlineKeyboardButton(" ʀᴇꜱᴛʀɪᴄᴛᴇᴅ" if flt == "banned" else "ʀᴇꜱᴛʀɪᴄᴛᴇᴅ", callback_data="upad_users#0#banned"),
         ]
     ]
 
@@ -1437,15 +1438,15 @@ async def build_upad_users_list_view(page: int = 0, flt: str = "all") -> Tuple[s
 
     nav_row: List[InlineKeyboardButton] = []
     if page > 0:
-        nav_row.append(InlineKeyboardButton("◀ 𝐩𝐫𝐞𝐯", callback_data=f"upad_users#{page - 1}#{flt}"))
-    nav_row.append(InlineKeyboardButton(" 𝐫𝐞𝐟𝐫𝐞s𝐡", callback_data=f"upad_users#{page}#{flt}"))
+        nav_row.append(InlineKeyboardButton("◀ ᴘʀᴇᴠ", callback_data=f"upad_users#{page - 1}#{flt}"))
+    nav_row.append(InlineKeyboardButton(" ʀᴇꜰʀᴇꜱʜ", callback_data=f"upad_users#{page}#{flt}"))
     if page + 1 < total_pages:
-        nav_row.append(InlineKeyboardButton("𝐧𝐞x𝐭 ▶", callback_data=f"upad_users#{page + 1}#{flt}"))
+        nav_row.append(InlineKeyboardButton("ɴᴇxᴛ ▶", callback_data=f"upad_users#{page + 1}#{flt}"))
     buttons.append(nav_row)
 
     buttons.append([
-        InlineKeyboardButton(" s𝐞𝐚𝐫𝐜𝐡 𝐮s𝐞𝐫", callback_data="upad_search_prompt"),
-        InlineKeyboardButton(" 𝐚𝐝𝐦𝐢𝐧 𝐡𝐨𝐦𝐞", callback_data="upad_home"),
+        InlineKeyboardButton(" ꜱᴇᴀʀᴄʜ ᴜꜱᴇʀ", callback_data="upad_search_prompt"),
+        InlineKeyboardButton(" ᴀᴅᴍɪɴ ʜᴏᴍᴇ", callback_data="upad_home"),
     ])
     return "\n".join(lines), InlineKeyboardMarkup(buttons)
 
@@ -1477,14 +1478,14 @@ async def build_upad_user_detail_view(target_uid: int, back_page: int = 0) -> Tu
 
     uname = html.escape(str(u_info.get("name") or f"User {uid}"))
     is_banned = bool(u_info.get("is_banned") or u_info.get("uptime_disabled"))
-    access_str = " 𝐫𝐞s𝐭𝐫𝐢𝐜𝐭𝐞𝐝 / 𝐛𝐚𝐧𝐧𝐞𝐝" if is_banned else " 𝐚𝐜𝐭𝐢𝐯𝐞 & 𝐚𝐥𝐥𝐨𝐰𝐞𝐝"
-    role_str = " 𝐚𝐝𝐦𝐢𝐧𝐢s𝐭𝐫𝐚𝐭𝐨𝐫" if is_authorized_admin(uid) else " 𝐫𝐞𝐠𝐢s𝐭𝐞𝐫𝐞𝐝 𝐮s𝐞𝐫"
+    access_str = " ʀᴇꜱᴛʀɪᴄᴛᴇᴅ / ʙᴀɴɴᴇᴅ" if is_banned else " ᴀᴄᴛɪᴠᴇ & ᴀʟʟᴏᴡᴇᴅ"
+    role_str = " ᴀᴅᴍɪɴɪꜱᴛʀᴀᴛᴏʀ" if is_authorized_admin(uid) else " ʀᴇɢɪꜱᴛᴇʀᴇᴅ ᴜꜱᴇʀ"
     quota_val = int(u_info.get("max_monitors", MAX_MONITORS_PER_USER))
-    quota_str = " 𝐮𝐧𝐥𝐢𝐦𝐢𝐭𝐞𝐝" if quota_val >= 99999 else f"{quota_val} s𝐢𝐭𝐞s"
+    quota_str = " ᴜɴʟɪᴍɪᴛᴇᴅ" if quota_val >= 99999 else f"{quota_val} ꜱɪᴛᴇꜱ"
     last_act = format_timestamp(u_info.get("last_active_ts")) if u_info.get("last_active_ts") else "Never"
 
     lines = [
-        " <b>𝐚𝐝𝐦𝐢𝐧 𝐮s𝐞𝐫 𝐢𝐧s𝐩𝐞𝐜𝐭𝐨𝐫 & 𝐜𝐨𝐧𝐭𝐫𝐨𝐥s</b> ",
+        " <b>ᴀᴅᴍɪɴ ᴜꜱᴇʀ ɪɴꜱᴘᴇᴄᴛᴏʀ & ᴄᴏɴᴛʀᴏʟꜱ</b> ",
         "━━━━━━━━━━━━━━━━━━━━━━",
         f"┏🆔 <b>User ID:</b> <code>{uid}</code>",
         f"┣ <b>Name:</b> <a href='tg://user?id={uid}'>{uname}</a>",
@@ -1500,7 +1501,7 @@ async def build_upad_user_detail_view(target_uid: int, back_page: int = 0) -> Tu
 
     u_mons = get_user_monitors(uid)
     if u_mons:
-        lines.append("\n <b>𝐮s𝐞𝐫's 𝐦𝐨𝐧𝐢𝐭𝐨𝐫s (𝐭𝐨𝐩 5):</b>")
+        lines.append("\n <b>ᴜꜱᴇʀ's ᴍᴏɴɪᴛᴏʀꜱ (ᴛᴏᴘ 5):</b>")
         for idx, m in enumerate(u_mons[:5], 1):
             ico = _status_icon(m)
             lines.append(
@@ -1509,33 +1510,33 @@ async def build_upad_user_detail_view(target_uid: int, back_page: int = 0) -> Tu
             )
 
     ban_btn = (
-        InlineKeyboardButton(" 𝐮𝐧𝐛𝐚𝐧 / 𝐫𝐞s𝐭𝐨𝐫𝐞 𝐚𝐜𝐜𝐞ss", callback_data=f"upad_uban#{uid}#{back_page}")
+        InlineKeyboardButton(" ᴜɴʙᴀɴ / ʀᴇꜱᴛᴏʀᴇ ᴀᴄᴄᴇꜱs", callback_data=f"upad_uban#{uid}#{back_page}")
         if is_banned
-        else InlineKeyboardButton(" 𝐛𝐚𝐧 / 𝐫𝐞s𝐭𝐫𝐢𝐜𝐭 𝐮s𝐞𝐫", callback_data=f"upad_uban#{uid}#{back_page}")
+        else InlineKeyboardButton(" ʙᴀɴ / ʀᴇꜱᴛʀɪᴄᴛ ᴜꜱᴇʀ", callback_data=f"upad_uban#{uid}#{back_page}")
     )
 
     markup = InlineKeyboardMarkup([
         [
-            InlineKeyboardButton(f" 𝐮s𝐞𝐫's 𝐦𝐨𝐧𝐢𝐭𝐨𝐫s ({u_info['total_monitors']})", callback_data=f"upad_umons#{uid}#0"),
-            InlineKeyboardButton(" 𝐚𝐝𝐝 s𝐢𝐭𝐞 𝐟𝐨𝐫 𝐮s𝐞𝐫", callback_data=f"upad_uadd#{uid}#{back_page}"),
+            InlineKeyboardButton(f" ᴜꜱᴇʀ's ᴍᴏɴɪᴛᴏʀꜱ ({u_info['total_monitors']})", callback_data=f"upad_umons#{uid}#0"),
+            InlineKeyboardButton(" ᴀᴅᴅ ꜱɪᴛᴇ ꜰᴏʀ ᴜꜱᴇʀ", callback_data=f"upad_uadd#{uid}#{back_page}"),
         ],
         [
-            InlineKeyboardButton(" 𝐫𝐞𝐧𝐚𝐦𝐞 𝐮s𝐞𝐫", callback_data=f"upad_urename#{uid}#{back_page}"),
-            InlineKeyboardButton(" s𝐞𝐭 𝐪𝐮𝐨𝐭𝐚 𝐥𝐢𝐦𝐢𝐭", callback_data=f"upad_uquota#{uid}#{back_page}"),
+            InlineKeyboardButton(" ʀᴇɴᴀᴍᴇ ᴜꜱᴇʀ", callback_data=f"upad_urename#{uid}#{back_page}"),
+            InlineKeyboardButton(" ꜱᴇᴛ ǫᴜᴏᴛᴀ ʟɪᴍɪᴛ", callback_data=f"upad_uquota#{uid}#{back_page}"),
         ],
         [
-            InlineKeyboardButton(" 𝐩𝐢𝐧𝐠 𝐮s𝐞𝐫 s𝐢𝐭𝐞s", callback_data=f"upad_uping#{uid}#{back_page}"),
-            InlineKeyboardButton("⏸ 𝐩𝐚𝐮s𝐞/𝐫𝐞s𝐮𝐦𝐞 s𝐢𝐭𝐞s", callback_data=f"upad_utoggle_all#{uid}#{back_page}"),
+            InlineKeyboardButton(" ᴘɪɴɢ ᴜꜱᴇʀ ꜱɪᴛᴇꜱ", callback_data=f"upad_uping#{uid}#{back_page}"),
+            InlineKeyboardButton("⏸ ᴘᴀᴜꜱᴇ/ʀᴇꜱᴜᴍᴇ ꜱɪᴛᴇꜱ", callback_data=f"upad_utoggle_all#{uid}#{back_page}"),
         ],
         [
             ban_btn,
         ],
         [
-            InlineKeyboardButton(" 𝐝𝐞𝐥𝐞𝐭𝐞 𝐮s𝐞𝐫 & 𝐫𝐞𝐜𝐨𝐫𝐝s", callback_data=f"upad_udel_ask#{uid}#{back_page}"),
+            InlineKeyboardButton(" ᴅᴇʟᴇᴛᴇ ᴜꜱᴇʀ & ʀᴇᴄᴏʀᴅꜱ", callback_data=f"upad_udel_ask#{uid}#{back_page}"),
         ],
         [
-            InlineKeyboardButton(" 𝐛𝐚𝐜𝐤 𝐭𝐨 𝐮s𝐞𝐫s", callback_data=f"upad_users#{back_page}#all"),
-            InlineKeyboardButton(" 𝐚𝐝𝐦𝐢𝐧 𝐡𝐨𝐦𝐞", callback_data="upad_home"),
+            InlineKeyboardButton(" ʙᴀᴄᴋ ᴛᴏ ᴜꜱᴇʀꜱ", callback_data=f"upad_users#{back_page}#all"),
+            InlineKeyboardButton(" ᴀᴅᴍɪɴ ʜᴏᴍᴇ", callback_data="upad_home"),
         ],
     ])
     return "\n".join(lines), markup
@@ -1569,9 +1570,9 @@ def build_upad_monitors_list_view(
     page_items = filtered[start_idx : start_idx + SITES_PER_PAGE]
 
     header_title = (
-        f" <b>𝐮s𝐞𝐫 <code>{owner_uid}</code> 𝐦𝐨𝐧𝐢𝐭𝐨𝐫s ({total})</b>"
+        f" <b>ᴜꜱᴇʀ <code>{owner_uid}</code> ᴍᴏɴɪᴛᴏʀꜱ ({total})</b>"
         if owner_uid is not None
-        else f" <b>𝐠𝐥𝐨𝐛𝐚𝐥 𝐦𝐨𝐧𝐢𝐭𝐨𝐫s [{flt.upper()}] ({total})</b>"
+        else f" <b>ɢʟᴏʙᴀʟ ᴍᴏɴɪᴛᴏʀꜱ [{flt.upper()}] ({total})</b>"
     )
     lines = [
         header_title,
@@ -1581,10 +1582,10 @@ def build_upad_monitors_list_view(
     buttons: List[List[InlineKeyboardButton]] = []
     if owner_uid is None:
         buttons.append([
-            InlineKeyboardButton(" 𝐚𝐥𝐥" if flt == "all" else "𝐚𝐥𝐥", callback_data="upad_mons#0#all"),
-            InlineKeyboardButton("  𝐮𝐩" if flt == "up" else " 𝐮𝐩", callback_data="upad_mons#0#up"),
-            InlineKeyboardButton("  𝐝𝐨𝐰𝐧" if flt == "down" else " 𝐝𝐨𝐰𝐧", callback_data="upad_mons#0#down"),
-            InlineKeyboardButton(" ⏸ 𝐩𝐚𝐮s𝐞𝐝" if flt == "paused" else "⏸ 𝐩𝐚𝐮s𝐞𝐝", callback_data="upad_mons#0#paused"),
+            InlineKeyboardButton(" ᴀʟʟ" if flt == "all" else "ᴀʟʟ", callback_data="upad_mons#0#all"),
+            InlineKeyboardButton("  ᴜᴘ" if flt == "up" else " ᴜᴘ", callback_data="upad_mons#0#up"),
+            InlineKeyboardButton("  ᴅᴏᴡɴ" if flt == "down" else " ᴅᴏᴡɴ", callback_data="upad_mons#0#down"),
+            InlineKeyboardButton(" ⏸ ᴘᴀᴜꜱᴇᴅ" if flt == "paused" else "⏸ ᴘᴀᴜꜱᴇᴅ", callback_data="upad_mons#0#paused"),
         ])
 
     ctx = f"umons_{owner_uid}" if owner_uid is not None else "mons"
@@ -1615,30 +1616,30 @@ def build_upad_monitors_list_view(
             ])
 
     lines.append("━━━━━━━━━━━━━━━━━━━━━━")
-    lines.append(f" <b>𝐩𝐚𝐠𝐞:</b> <code>{page + 1}/{total_pages}</code> • <i>Tap any monitor to inspect, edit, rename, or delete.</i>")
+    lines.append(f" <b>ᴘᴀɢᴇ:</b> <code>{page + 1}/{total_pages}</code> • <i>Tap any monitor to inspect, edit, rename, or delete.</i>")
 
     nav_row: List[InlineKeyboardButton] = []
     if owner_uid is not None:
         if page > 0:
-            nav_row.append(InlineKeyboardButton("◀ 𝐩𝐫𝐞𝐯", callback_data=f"upad_umons#{owner_uid}#{page - 1}"))
-        nav_row.append(InlineKeyboardButton(" 𝐫𝐞𝐟𝐫𝐞s𝐡", callback_data=f"upad_umons#{owner_uid}#{page}"))
+            nav_row.append(InlineKeyboardButton("◀ ᴘʀᴇᴠ", callback_data=f"upad_umons#{owner_uid}#{page - 1}"))
+        nav_row.append(InlineKeyboardButton(" ʀᴇꜰʀᴇꜱʜ", callback_data=f"upad_umons#{owner_uid}#{page}"))
         if page + 1 < total_pages:
-            nav_row.append(InlineKeyboardButton("𝐧𝐞x𝐭 ▶", callback_data=f"upad_umons#{owner_uid}#{page + 1}"))
+            nav_row.append(InlineKeyboardButton("ɴᴇxᴛ ▶", callback_data=f"upad_umons#{owner_uid}#{page + 1}"))
         buttons.append(nav_row)
         buttons.append([
-            InlineKeyboardButton(" 𝐚𝐝𝐝 s𝐢𝐭𝐞 𝐟𝐨𝐫 𝐮s𝐞𝐫", callback_data=f"upad_uadd#{owner_uid}#0"),
-            InlineKeyboardButton(" 𝐛𝐚𝐜𝐤 𝐭𝐨 𝐮s𝐞𝐫", callback_data=f"upad_uview#{owner_uid}#0"),
+            InlineKeyboardButton(" ᴀᴅᴅ ꜱɪᴛᴇ ꜰᴏʀ ᴜꜱᴇʀ", callback_data=f"upad_uadd#{owner_uid}#0"),
+            InlineKeyboardButton(" ʙᴀᴄᴋ ᴛᴏ ᴜꜱᴇʀ", callback_data=f"upad_uview#{owner_uid}#0"),
         ])
     else:
         if page > 0:
-            nav_row.append(InlineKeyboardButton("◀ 𝐩𝐫𝐞𝐯", callback_data=f"upad_mons#{page - 1}#{flt}"))
-        nav_row.append(InlineKeyboardButton(" 𝐫𝐞𝐟𝐫𝐞s𝐡", callback_data=f"upad_mons#{page}#{flt}"))
+            nav_row.append(InlineKeyboardButton("◀ ᴘʀᴇᴠ", callback_data=f"upad_mons#{page - 1}#{flt}"))
+        nav_row.append(InlineKeyboardButton(" ʀᴇꜰʀᴇꜱʜ", callback_data=f"upad_mons#{page}#{flt}"))
         if page + 1 < total_pages:
-            nav_row.append(InlineKeyboardButton("𝐧𝐞x𝐭 ▶", callback_data=f"upad_mons#{page + 1}#{flt}"))
+            nav_row.append(InlineKeyboardButton("ɴᴇxᴛ ▶", callback_data=f"upad_mons#{page + 1}#{flt}"))
         buttons.append(nav_row)
         buttons.append([
-            InlineKeyboardButton(" s𝐞𝐚𝐫𝐜𝐡", callback_data="upad_search_prompt"),
-            InlineKeyboardButton(" 𝐚𝐝𝐦𝐢𝐧 𝐡𝐨𝐦𝐞", callback_data="upad_home"),
+            InlineKeyboardButton(" ꜱᴇᴀʀᴄʜ", callback_data="upad_search_prompt"),
+            InlineKeyboardButton(" ᴀᴅᴍɪɴ ʜᴏᴍᴇ", callback_data="upad_home"),
         ])
 
     return "\n".join(lines), InlineKeyboardMarkup(buttons)
@@ -1662,9 +1663,9 @@ async def build_upad_search_results_view(query_str: str) -> Tuple[str, InlineKey
     ]
 
     lines = [
-        f" <b>𝐚𝐝𝐦𝐢𝐧 s𝐞𝐚𝐫𝐜𝐡 𝐫𝐞s𝐮𝐥𝐭s:</b> <code>{html.escape(query_str)}</code>",
+        f" <b>ᴀᴅᴍɪɴ ꜱᴇᴀʀᴄʜ ʀᴇꜱᴜʟᴛꜱ:</b> <code>{html.escape(query_str)}</code>",
         "━━━━━━━━━━━━━━━━━━━━━━",
-        f" <b>𝐦𝐚𝐭𝐜𝐡𝐞𝐝 𝐮s𝐞𝐫s:</b> <code>{len(matched_users)}</code> │  <b>𝐦𝐚𝐭𝐜𝐡𝐞𝐝 𝐦𝐨𝐧𝐢𝐭𝐨𝐫s:</b> <code>{len(matched_mons)}</code>",
+        f" <b>ᴍᴀᴛᴄʜᴇᴅ ᴜꜱᴇʀꜱ:</b> <code>{len(matched_users)}</code> │  <b>ᴍᴀᴛᴄʜᴇᴅ ᴍᴏɴɪᴛᴏʀꜱ:</b> <code>{len(matched_mons)}</code>",
         "━━━━━━━━━━━━━━━━━━━━━━",
     ]
 
@@ -1689,8 +1690,8 @@ async def build_upad_search_results_view(query_str: str) -> Tuple[str, InlineKey
         lines.append("\n <i>No matching users or monitors found.</i>")
 
     buttons.append([
-        InlineKeyboardButton(" s𝐞𝐚𝐫𝐜𝐡 𝐚𝐠𝐚𝐢𝐧", callback_data="upad_search_prompt"),
-        InlineKeyboardButton(" 𝐚𝐝𝐦𝐢𝐧 𝐡𝐨𝐦𝐞", callback_data="upad_home"),
+        InlineKeyboardButton(" ꜱᴇᴀʀᴄʜ ᴀɢᴀɪɴ", callback_data="upad_search_prompt"),
+        InlineKeyboardButton(" ᴀᴅᴍɪɴ ʜᴏᴍᴇ", callback_data="upad_home"),
     ])
     return "\n".join(lines), InlineKeyboardMarkup(buttons)
 
@@ -1730,7 +1731,7 @@ async def uptime_command_handler(client: Client, message: Message):
                 [InlineKeyboardButton(" Cancel", callback_data="up_wiz_cancel")]
             ]),
             parse_mode=enums.ParseMode.HTML,
-            disable_web_page_preview=True,
+            link_preview_options=make_link_preview_options(True),
             quote=True,
         )
         message.stop_propagation()
@@ -1794,7 +1795,7 @@ async def uptime_command_handler(client: Client, message: Message):
         return
 
     wait_msg = await message.reply_text(
-        " <b>𝐢𝐧𝐢𝐭𝐢𝐚𝐥𝐢𝐳𝐢𝐧𝐠 𝐮𝐩𝐭𝐢𝐦𝐞 𝐦𝐨𝐧𝐢𝐭𝐨𝐫 & 𝐩𝐢𝐧𝐠𝐢𝐧𝐠 s𝐞𝐫𝐯𝐢𝐜𝐞...</b> ⏳",
+        " <b>ɪɴɪᴛɪᴀʟɪᴢɪɴɢ ᴜᴘᴛɪᴍᴇ ᴍᴏɴɪᴛᴏʀ & ᴘɪɴɢɪɴɢ ꜱᴇʀᴠɪᴄᴇ...</b> ⏳",
         parse_mode=enums.ParseMode.HTML,
         quote=True,
     )
@@ -1804,7 +1805,7 @@ async def uptime_command_handler(client: Client, message: Message):
         await wait_msg.edit_text(
             f" <b>Failed to add monitor:</b>\n{err}",
             parse_mode=enums.ParseMode.HTML,
-            disable_web_page_preview=True,
+            link_preview_options=make_link_preview_options(True),
         )
         message.stop_propagation()
         return
@@ -1813,7 +1814,7 @@ async def uptime_command_handler(client: Client, message: Message):
         format_monitor_details_text(doc),
         reply_markup=build_monitor_detail_keyboard(doc, page=0),
         parse_mode=enums.ParseMode.HTML,
-        disable_web_page_preview=True,
+        link_preview_options=make_link_preview_options(True),
     )
     message.stop_propagation()
 
@@ -1861,10 +1862,10 @@ async def revoke_command_handler(client: Client, message: Message):
                     callback_data=f"up_del_do#{mid}#0#user",
                 )
             ])
-        buttons.append([InlineKeyboardButton(" 𝐜𝐥𝐨s𝐞", callback_data="up_close")])
+        buttons.append([InlineKeyboardButton(" ᴄʟᴏꜱᴇ", callback_data="up_close")])
 
         await message.reply_text(
-            " <b>𝐫𝐞𝐯𝐨𝐤𝐞 𝐮𝐩𝐭𝐢𝐦𝐞 𝐦𝐨𝐧𝐢𝐭𝐨𝐫</b>\n"
+            " <b>ʀᴇᴠᴏᴋᴇ ᴜᴘᴛɪᴍᴇ ᴍᴏɴɪᴛᴏʀ</b>\n"
             "━━━━━━━━━━━━━━━━━━━━━━\n"
             "<b>Usage:</b> <code>/revoke &lt;name or url&gt;</code>\n"
             " <i>Or tap a monitor below to revoke it immediately:</i>",
@@ -1934,14 +1935,14 @@ async def revoke_command_handler(client: Client, message: Message):
         )
 
     await message.reply_text(
-        " <b>𝐮𝐩𝐭𝐢𝐦𝐞 𝐦𝐨𝐧𝐢𝐭𝐨𝐫 𝐫𝐞𝐯𝐨𝐤𝐞𝐝!</b> \n"
+        " <b>ᴜᴘᴛɪᴍᴇ ᴍᴏɴɪᴛᴏʀ ʀᴇᴠᴏᴋᴇᴅ!</b> \n"
         "━━━━━━━━━━━━━━━━━━━━━━\n"
         + "\n".join(removed_lines),
         reply_markup=InlineKeyboardMarkup([
-            [InlineKeyboardButton(" 𝐨𝐩𝐞𝐧 /listup", callback_data="up_list#0")]
+            [InlineKeyboardButton(" ᴏᴘᴇɴ /listup", callback_data="up_list#0")]
         ]),
         parse_mode=enums.ParseMode.HTML,
-        disable_web_page_preview=True,
+        link_preview_options=make_link_preview_options(True),
         quote=True,
     )
     message.stop_propagation()
@@ -1962,7 +1963,7 @@ async def listup_command_handler(client: Client, message: Message):
         text,
         reply_markup=markup,
         parse_mode=enums.ParseMode.HTML,
-        disable_web_page_preview=True,
+        link_preview_options=make_link_preview_options(True),
         quote=True,
     )
     message.stop_propagation()
@@ -1980,7 +1981,7 @@ async def upad_admin_command_handler(client: Client, message: Message):
     if not is_authorized_admin(user_id):
         logger.warning(" Unauthorized /upad attempt by user_id=%s", user_id)
         await message.reply_text(
-            " <b>𝐚𝐜𝐜𝐞ss 𝐝𝐞𝐧𝐢𝐞𝐝:</b> <code>/upad</code> 𝐢s s𝐭𝐫𝐢𝐜𝐭𝐥𝐲 𝐫𝐞s𝐞𝐫𝐯𝐞𝐝 𝐟𝐨𝐫 𝐛𝐨𝐭 <b>𝐚𝐝𝐦𝐢𝐧s</b> ",
+            " <b>ᴀᴄᴄᴇꜱs ᴅᴇɴɪᴇᴅ:</b> <code>/upad</code> ɪꜱ ꜱᴛʀɪᴄᴛʟʏ ʀᴇꜱᴇʀᴠᴇᴅ ꜰᴏʀ ʙᴏᴛ <b>ᴀᴅᴍɪɴꜱ</b> ",
             parse_mode=enums.ParseMode.HTML,
             quote=True,
         )
@@ -1994,7 +1995,7 @@ async def upad_admin_command_handler(client: Client, message: Message):
             text,
             reply_markup=markup,
             parse_mode=enums.ParseMode.HTML,
-            disable_web_page_preview=True,
+            link_preview_options=make_link_preview_options(True),
             quote=True,
         )
         message.stop_propagation()
@@ -2005,7 +2006,7 @@ async def upad_admin_command_handler(client: Client, message: Message):
         text,
         reply_markup=markup,
         parse_mode=enums.ParseMode.HTML,
-        disable_web_page_preview=True,
+        link_preview_options=make_link_preview_options(True),
         quote=True,
     )
     message.stop_propagation()
@@ -2056,7 +2057,7 @@ async def handle_uptime_wizard_input(client: Client, message: Message):
             text,
             reply_markup=markup,
             parse_mode=enums.ParseMode.HTML,
-            disable_web_page_preview=True,
+            link_preview_options=make_link_preview_options(True),
             quote=True,
         )
         message.stop_propagation()
@@ -2084,7 +2085,7 @@ async def handle_uptime_wizard_input(client: Client, message: Message):
             f" <b>Updated display name for user <code>{target_uid}</code> to</b> <code>{html.escape(new_uname)}</code>!\n\n" + text,
             reply_markup=markup,
             parse_mode=enums.ParseMode.HTML,
-            disable_web_page_preview=True,
+            link_preview_options=make_link_preview_options(True),
             quote=True,
         )
         message.stop_propagation()
@@ -2143,7 +2144,7 @@ async def handle_uptime_wizard_input(client: Client, message: Message):
             format_monitor_details_text(doc, show_owner=is_admin_flow),
             reply_markup=build_monitor_detail_keyboard(doc, page=0, admin_origin=admin_origin),
             parse_mode=enums.ParseMode.HTML,
-            disable_web_page_preview=True,
+            link_preview_options=make_link_preview_options(True),
             quote=True,
         )
         message.stop_propagation()
@@ -2170,7 +2171,7 @@ async def handle_uptime_wizard_input(client: Client, message: Message):
             + format_monitor_details_text(doc, show_owner=bool(admin_origin)),
             reply_markup=build_monitor_detail_keyboard(doc, page=page, admin_origin=admin_origin),
             parse_mode=enums.ParseMode.HTML,
-            disable_web_page_preview=True,
+            link_preview_options=make_link_preview_options(True),
             quote=True,
         )
         message.stop_propagation()
@@ -2194,7 +2195,7 @@ async def handle_uptime_wizard_input(client: Client, message: Message):
             + format_monitor_details_text(fresh, show_owner=bool(admin_origin)),
             reply_markup=build_monitor_detail_keyboard(fresh, page=page, admin_origin=admin_origin),
             parse_mode=enums.ParseMode.HTML,
-            disable_web_page_preview=True,
+            link_preview_options=make_link_preview_options(True),
             quote=True,
         )
         message.stop_propagation()
@@ -2214,7 +2215,7 @@ async def handle_uptime_wizard_input(client: Client, message: Message):
             + format_monitor_details_text(doc, show_owner=bool(admin_origin)),
             reply_markup=build_monitor_detail_keyboard(doc, page=page, admin_origin=admin_origin),
             parse_mode=enums.ParseMode.HTML,
-            disable_web_page_preview=True,
+            link_preview_options=make_link_preview_options(True),
             quote=True,
         )
         message.stop_propagation()
@@ -2244,7 +2245,7 @@ async def upad_admin_callback_handler(client: Client, query: CallbackQuery):
                 text,
                 reply_markup=markup,
                 parse_mode=enums.ParseMode.HTML,
-                disable_web_page_preview=True,
+                link_preview_options=make_link_preview_options(True),
             )
         except MessageNotModified:
             pass
@@ -2261,7 +2262,7 @@ async def upad_admin_callback_handler(client: Client, query: CallbackQuery):
                 text,
                 reply_markup=markup,
                 parse_mode=enums.ParseMode.HTML,
-                disable_web_page_preview=True,
+                link_preview_options=make_link_preview_options(True),
             )
         except MessageNotModified:
             pass
@@ -2278,7 +2279,7 @@ async def upad_admin_callback_handler(client: Client, query: CallbackQuery):
                 text,
                 reply_markup=markup,
                 parse_mode=enums.ParseMode.HTML,
-                disable_web_page_preview=True,
+                link_preview_options=make_link_preview_options(True),
             )
         except MessageNotModified:
             pass
@@ -2294,7 +2295,7 @@ async def upad_admin_callback_handler(client: Client, query: CallbackQuery):
                 text,
                 reply_markup=markup,
                 parse_mode=enums.ParseMode.HTML,
-                disable_web_page_preview=True,
+                link_preview_options=make_link_preview_options(True),
             )
         except MessageNotModified:
             pass
@@ -2311,7 +2312,7 @@ async def upad_admin_callback_handler(client: Client, query: CallbackQuery):
                 text,
                 reply_markup=markup,
                 parse_mode=enums.ParseMode.HTML,
-                disable_web_page_preview=True,
+                link_preview_options=make_link_preview_options(True),
             )
         except MessageNotModified:
             pass
@@ -2338,7 +2339,7 @@ async def upad_admin_callback_handler(client: Client, query: CallbackQuery):
             f"⏱ <i>Expires in {WIZARD_TIMEOUT_SECONDS} seconds.</i>",
             reply_markup=InlineKeyboardMarkup([
                 [
-                    InlineKeyboardButton(" 𝐛𝐚𝐜𝐤 𝐭𝐨 𝐮s𝐞𝐫", callback_data=f"upad_uview#{target_uid}#{back_page}"),
+                    InlineKeyboardButton(" ʙᴀᴄᴋ ᴛᴏ ᴜꜱᴇʀ", callback_data=f"upad_uview#{target_uid}#{back_page}"),
                     InlineKeyboardButton(" Cancel", callback_data="upad_home"),
                 ]
             ]),
@@ -2364,7 +2365,7 @@ async def upad_admin_callback_handler(client: Client, query: CallbackQuery):
             f"⏱ <i>Expires in {WIZARD_TIMEOUT_SECONDS} seconds.</i>",
             reply_markup=InlineKeyboardMarkup([
                 [
-                    InlineKeyboardButton(" 𝐛𝐚𝐜𝐤 𝐭𝐨 𝐮s𝐞𝐫", callback_data=f"upad_uview#{target_uid}#{back_page}"),
+                    InlineKeyboardButton(" ʙᴀᴄᴋ ᴛᴏ ᴜꜱᴇʀ", callback_data=f"upad_uview#{target_uid}#{back_page}"),
                     InlineKeyboardButton(" Cancel", callback_data="upad_home"),
                 ]
             ]),
@@ -2385,7 +2386,7 @@ async def upad_admin_callback_handler(client: Client, query: CallbackQuery):
                 row = []
         if row:
             q_rows.append(row)
-        q_rows.append([InlineKeyboardButton(" 𝐛𝐚𝐜𝐤 𝐭𝐨 𝐮s𝐞𝐫", callback_data=f"upad_uview#{target_uid}#{back_page}")])
+        q_rows.append([InlineKeyboardButton(" ʙᴀᴄᴋ ᴛᴏ ᴜꜱᴇʀ", callback_data=f"upad_uview#{target_uid}#{back_page}")])
         await query.message.edit_text(
             f" <b>Set Max Monitor Quota for User <code>{target_uid}</code></b>\n"
             "━━━━━━━━━━━━━━━━━━━━━━\n"
@@ -2402,7 +2403,7 @@ async def upad_admin_callback_handler(client: Client, query: CallbackQuery):
         await save_user_meta(target_uid, {"max_monitors": q_val})
         await query.answer(f" Quota updated to {q_val}!", show_alert=True)
         text, markup = await build_upad_user_detail_view(target_uid, back_page=back_page)
-        await query.message.edit_text(text, reply_markup=markup, parse_mode=enums.ParseMode.HTML, disable_web_page_preview=True)
+        await query.message.edit_text(text, reply_markup=markup, parse_mode=enums.ParseMode.HTML, link_preview_options=make_link_preview_options(True))
         return
 
     if action == "upad_uban":
@@ -2447,7 +2448,7 @@ async def upad_admin_callback_handler(client: Client, query: CallbackQuery):
             show_alert=True,
         )
         text, markup = await build_upad_user_detail_view(target_uid, back_page=back_page)
-        await query.message.edit_text(text, reply_markup=markup, parse_mode=enums.ParseMode.HTML, disable_web_page_preview=True)
+        await query.message.edit_text(text, reply_markup=markup, parse_mode=enums.ParseMode.HTML, link_preview_options=make_link_preview_options(True))
         return
 
     if action == "upad_uping":
@@ -2460,7 +2461,7 @@ async def upad_admin_callback_handler(client: Client, query: CallbackQuery):
         await asyncio.gather(*(execute_monitor_check(m["monitor_id"]) for m in u_mons), return_exceptions=True)
         text, markup = await build_upad_user_detail_view(target_uid, back_page=back_page)
         try:
-            await query.message.edit_text(text, reply_markup=markup, parse_mode=enums.ParseMode.HTML, disable_web_page_preview=True)
+            await query.message.edit_text(text, reply_markup=markup, parse_mode=enums.ParseMode.HTML, link_preview_options=make_link_preview_options(True))
         except MessageNotModified:
             pass
         return
@@ -2487,7 +2488,7 @@ async def upad_admin_callback_handler(client: Client, query: CallbackQuery):
         await query.answer("⏸ All user monitors paused!" if any_enabled else "▶ All user monitors resumed!", show_alert=True)
         text, markup = await build_upad_user_detail_view(target_uid, back_page=back_page)
         try:
-            await query.message.edit_text(text, reply_markup=markup, parse_mode=enums.ParseMode.HTML, disable_web_page_preview=True)
+            await query.message.edit_text(text, reply_markup=markup, parse_mode=enums.ParseMode.HTML, link_preview_options=make_link_preview_options(True))
         except MessageNotModified:
             pass
         return
@@ -2536,12 +2537,12 @@ async def upad_admin_callback_handler(client: Client, query: CallbackQuery):
                         pass
             await query.answer(f" Purged User {target_uid} & {len(u_mons)} monitors!", show_alert=True)
             text, markup = await build_upad_users_list_view(page=back_page, flt="all")
-            await query.message.edit_text(text, reply_markup=markup, parse_mode=enums.ParseMode.HTML, disable_web_page_preview=True)
+            await query.message.edit_text(text, reply_markup=markup, parse_mode=enums.ParseMode.HTML, link_preview_options=make_link_preview_options(True))
             return
 
         await query.answer(f" Deleted {len(u_mons)} monitors for User {target_uid}!", show_alert=True)
         text, markup = await build_upad_user_detail_view(target_uid, back_page=back_page)
-        await query.message.edit_text(text, reply_markup=markup, parse_mode=enums.ParseMode.HTML, disable_web_page_preview=True)
+        await query.message.edit_text(text, reply_markup=markup, parse_mode=enums.ParseMode.HTML, link_preview_options=make_link_preview_options(True))
         return
 
     if action == "upad_search_prompt":
@@ -2557,7 +2558,7 @@ async def upad_admin_callback_handler(client: Client, query: CallbackQuery):
             "Send any <b>User ID, User Name, Monitor Name, Platform, or URL</b> in chat to search across all records:\n\n"
             f"⏱ <i>Expires in {WIZARD_TIMEOUT_SECONDS} seconds.</i>",
             reply_markup=InlineKeyboardMarkup([
-                [InlineKeyboardButton(" 𝐚𝐝𝐦𝐢𝐧 𝐡𝐨𝐦𝐞", callback_data="upad_home")]
+                [InlineKeyboardButton(" ᴀᴅᴍɪɴ ʜᴏᴍᴇ", callback_data="upad_home")]
             ]),
             parse_mode=enums.ParseMode.HTML,
         )
@@ -2571,7 +2572,7 @@ async def upad_admin_callback_handler(client: Client, query: CallbackQuery):
         await asyncio.gather(*(execute_monitor_check(m["monitor_id"]) for m in all_mons), return_exceptions=True)
         text, markup = await build_upad_dashboard_view()
         try:
-            await query.message.edit_text(text, reply_markup=markup, parse_mode=enums.ParseMode.HTML, disable_web_page_preview=True)
+            await query.message.edit_text(text, reply_markup=markup, parse_mode=enums.ParseMode.HTML, link_preview_options=make_link_preview_options(True))
         except MessageNotModified:
             pass
         return
@@ -2598,7 +2599,7 @@ async def upad_admin_callback_handler(client: Client, query: CallbackQuery):
         )
         text, markup = await build_upad_dashboard_view()
         try:
-            await query.message.edit_text(text, reply_markup=markup, parse_mode=enums.ParseMode.HTML, disable_web_page_preview=True)
+            await query.message.edit_text(text, reply_markup=markup, parse_mode=enums.ParseMode.HTML, link_preview_options=make_link_preview_options(True))
         except MessageNotModified:
             pass
         return
@@ -2632,7 +2633,7 @@ async def upad_admin_callback_handler(client: Client, query: CallbackQuery):
                 [InlineKeyboardButton(f" Delete All DOWN Monitors ({down_cnt})", callback_data="upad_prune_do#down")],
                 [InlineKeyboardButton(f" Delete All PAUSED Monitors ({paused_cnt})", callback_data="upad_prune_do#paused")],
                 [InlineKeyboardButton(f" Wipe ALL Global Monitors ({total_cnt})", callback_data="upad_prune_ask_all")],
-                [InlineKeyboardButton(" 𝐚𝐝𝐦𝐢𝐧 𝐡𝐨𝐦𝐞", callback_data="upad_home")],
+                [InlineKeyboardButton(" ᴀᴅᴍɪɴ ʜᴏᴍᴇ", callback_data="upad_home")],
             ]),
             parse_mode=enums.ParseMode.HTML,
         )
@@ -2670,7 +2671,7 @@ async def upad_admin_callback_handler(client: Client, query: CallbackQuery):
 
         await query.answer(f" Deleted {len(to_delete)} monitor(s)!", show_alert=True)
         text, markup = await build_upad_dashboard_view()
-        await query.message.edit_text(text, reply_markup=markup, parse_mode=enums.ParseMode.HTML, disable_web_page_preview=True)
+        await query.message.edit_text(text, reply_markup=markup, parse_mode=enums.ParseMode.HTML, link_preview_options=make_link_preview_options(True))
         return
 
 
@@ -2703,7 +2704,7 @@ async def uptime_callback_handler(client: Client, query: CallbackQuery):
             await query.message.edit_text(
                 " <b>Operation cancelled.</b>",
                 reply_markup=InlineKeyboardMarkup([
-                    [InlineKeyboardButton(" 𝐨𝐩𝐞𝐧 /listup", callback_data="up_list#0")]
+                    [InlineKeyboardButton(" ᴏᴘᴇɴ /listup", callback_data="up_list#0")]
                 ]),
                 parse_mode=enums.ParseMode.HTML,
             )
@@ -2718,17 +2719,17 @@ async def uptime_callback_handler(client: Client, query: CallbackQuery):
                 build_help_text(),
                 reply_markup=InlineKeyboardMarkup([
                     [
-                        InlineKeyboardButton(" 𝐚𝐝𝐝 s𝐞𝐫𝐯𝐞𝐫 𝐮𝐫𝐥", callback_data="up_add_prompt"),
-                        InlineKeyboardButton(" 𝐦𝐲 𝐦𝐨𝐧𝐢𝐭𝐨𝐫s", callback_data="up_list#0"),
+                        InlineKeyboardButton(" ᴀᴅᴅ ꜱᴇʀᴠᴇʀ ᴜʀʟ", callback_data="up_add_prompt"),
+                        InlineKeyboardButton(" ᴍʏ ᴍᴏɴɪᴛᴏʀꜱ", callback_data="up_list#0"),
                     ],
                     [
-                        InlineKeyboardButton(" 𝐛𝐚𝐜𝐤", callback_data="up_list#0"),
-                        InlineKeyboardButton(" 𝐡𝐨𝐦𝐞", callback_data="nav_home"),
-                        InlineKeyboardButton(" 𝐜𝐥𝐨s𝐞", callback_data="up_close"),
+                        InlineKeyboardButton(" ʙᴀᴄᴋ", callback_data="up_list#0"),
+                        InlineKeyboardButton(" ʜᴏᴍᴇ", callback_data="nav_home"),
+                        InlineKeyboardButton(" ᴄʟᴏꜱᴇ", callback_data="up_close"),
                     ],
                 ]),
                 parse_mode=enums.ParseMode.HTML,
-                disable_web_page_preview=True,
+                link_preview_options=make_link_preview_options(True),
             )
         except MessageNotModified:
             pass
@@ -2752,12 +2753,12 @@ async def uptime_callback_handler(client: Client, query: CallbackQuery):
                 f"⏱ <i>This request will expire in {WIZARD_TIMEOUT_SECONDS} seconds.</i>",
                 reply_markup=InlineKeyboardMarkup([
                     [
-                        InlineKeyboardButton(" 𝐛𝐚𝐜𝐤", callback_data="up_list#0"),
+                        InlineKeyboardButton(" ʙᴀᴄᴋ", callback_data="up_list#0"),
                         InlineKeyboardButton(" Cancel", callback_data="up_wiz_cancel"),
                     ]
                 ]),
                 parse_mode=enums.ParseMode.HTML,
-                disable_web_page_preview=True,
+                link_preview_options=make_link_preview_options(True),
             )
         except MessageNotModified:
             pass
@@ -2774,7 +2775,7 @@ async def uptime_callback_handler(client: Client, query: CallbackQuery):
                 text,
                 reply_markup=markup,
                 parse_mode=enums.ParseMode.HTML,
-                disable_web_page_preview=True,
+                link_preview_options=make_link_preview_options(True),
             )
         except MessageNotModified:
             pass
@@ -2794,7 +2795,7 @@ async def uptime_callback_handler(client: Client, query: CallbackQuery):
                 text,
                 reply_markup=markup,
                 parse_mode=enums.ParseMode.HTML,
-                disable_web_page_preview=True,
+                link_preview_options=make_link_preview_options(True),
             )
         except MessageNotModified:
             pass
@@ -2867,7 +2868,7 @@ async def uptime_callback_handler(client: Client, query: CallbackQuery):
                 format_monitor_details_text(doc, show_owner=bool(admin_origin)),
                 reply_markup=build_monitor_detail_keyboard(doc, page=page, admin_origin=admin_origin),
                 parse_mode=enums.ParseMode.HTML,
-                disable_web_page_preview=True,
+                link_preview_options=make_link_preview_options(True),
             )
         except MessageNotModified:
             pass
@@ -2881,7 +2882,7 @@ async def uptime_callback_handler(client: Client, query: CallbackQuery):
                 format_monitor_details_text(fresh, show_owner=bool(admin_origin)),
                 reply_markup=build_monitor_detail_keyboard(fresh, page=page, admin_origin=admin_origin),
                 parse_mode=enums.ParseMode.HTML,
-                disable_web_page_preview=True,
+                link_preview_options=make_link_preview_options(True),
             )
         except MessageNotModified:
             pass
@@ -2907,7 +2908,7 @@ async def uptime_callback_handler(client: Client, query: CallbackQuery):
                 format_monitor_details_text(fresh, show_owner=bool(admin_origin)),
                 reply_markup=build_monitor_detail_keyboard(fresh, page=page, admin_origin=admin_origin),
                 parse_mode=enums.ParseMode.HTML,
-                disable_web_page_preview=True,
+                link_preview_options=make_link_preview_options(True),
             )
         except MessageNotModified:
             pass
@@ -2923,7 +2924,7 @@ async def uptime_callback_handler(client: Client, query: CallbackQuery):
                 format_monitor_details_text(doc, show_owner=bool(admin_origin)),
                 reply_markup=build_monitor_detail_keyboard(doc, page=page, admin_origin=admin_origin),
                 parse_mode=enums.ParseMode.HTML,
-                disable_web_page_preview=True,
+                link_preview_options=make_link_preview_options(True),
             )
         except MessageNotModified:
             pass
@@ -2956,7 +2957,7 @@ async def uptime_callback_handler(client: Client, query: CallbackQuery):
             f"⏱ <i>Expires in {WIZARD_TIMEOUT_SECONDS} seconds.</i>",
             reply_markup=InlineKeyboardMarkup([
                 [
-                    InlineKeyboardButton(" 𝐛𝐚𝐜𝐤", callback_data=f"up_view#{mid}#{page}#{ctx}"),
+                    InlineKeyboardButton(" ʙᴀᴄᴋ", callback_data=f"up_view#{mid}#{page}#{ctx}"),
                     InlineKeyboardButton(" Cancel", callback_data="up_wiz_cancel"),
                 ]
             ]),
@@ -2982,12 +2983,12 @@ async def uptime_callback_handler(client: Client, query: CallbackQuery):
             f"⏱ <i>Expires in {WIZARD_TIMEOUT_SECONDS} seconds.</i>",
             reply_markup=InlineKeyboardMarkup([
                 [
-                    InlineKeyboardButton(" 𝐛𝐚𝐜𝐤", callback_data=f"up_view#{mid}#{page}#{ctx}"),
+                    InlineKeyboardButton(" ʙᴀᴄᴋ", callback_data=f"up_view#{mid}#{page}#{ctx}"),
                     InlineKeyboardButton(" Cancel", callback_data="up_wiz_cancel"),
                 ]
             ]),
             parse_mode=enums.ParseMode.HTML,
-            disable_web_page_preview=True,
+            link_preview_options=make_link_preview_options(True),
         )
         return
 
@@ -3018,7 +3019,7 @@ async def uptime_callback_handler(client: Client, query: CallbackQuery):
                 format_monitor_details_text(doc, show_owner=bool(admin_origin)),
                 reply_markup=build_monitor_detail_keyboard(doc, page=page, admin_origin=admin_origin),
                 parse_mode=enums.ParseMode.HTML,
-                disable_web_page_preview=True,
+                link_preview_options=make_link_preview_options(True),
             )
         except MessageNotModified:
             pass
@@ -3045,7 +3046,7 @@ async def uptime_callback_handler(client: Client, query: CallbackQuery):
             f"⏱ <i>Expires in {WIZARD_TIMEOUT_SECONDS} seconds.</i>",
             reply_markup=InlineKeyboardMarkup([
                 [
-                    InlineKeyboardButton(" 𝐛𝐚𝐜𝐤", callback_data=f"up_edit_int#{mid}#{page}#{ctx}"),
+                    InlineKeyboardButton(" ʙᴀᴄᴋ", callback_data=f"up_edit_int#{mid}#{page}#{ctx}"),
                     InlineKeyboardButton(" Cancel", callback_data="up_wiz_cancel"),
                 ]
             ]),
@@ -3068,7 +3069,7 @@ async def uptime_callback_handler(client: Client, query: CallbackQuery):
                 ]
             ]),
             parse_mode=enums.ParseMode.HTML,
-            disable_web_page_preview=True,
+            link_preview_options=make_link_preview_options(True),
         )
         return
 
@@ -3093,7 +3094,7 @@ async def uptime_callback_handler(client: Client, query: CallbackQuery):
                 text,
                 reply_markup=markup,
                 parse_mode=enums.ParseMode.HTML,
-                disable_web_page_preview=True,
+                link_preview_options=make_link_preview_options(True),
             )
         except MessageNotModified:
             pass

@@ -16,33 +16,33 @@ _ACTIVE_BROADCASTS: Dict[int, bool] = {}
 
 def _cancel_kb(bcast_id: int) -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup([[
-        InlineKeyboardButton(" 𝐜𝐚𝐧𝐜𝐞𝐥 𝐛𝐫𝐨𝐚𝐝𝐜𝐚s𝐭", callback_data=f"bcast_cancel#{bcast_id}")
+        InlineKeyboardButton(" ᴄᴀɴᴄᴇʟ ʙʀᴏᴀᴅᴄᴀꜱᴛ", callback_data=f"bcast_cancel#{bcast_id}")
     ]])
 
 
 @Client.on_callback_query(filters.regex(r"^bcast_cancel#(\d+)$"))
 async def cancel_broadcast_cb(client: Client, query: CallbackQuery):
     if not query.from_user or not is_admin_sync(query.from_user.id):
-        return await query.answer(" 𝐚𝐝𝐦𝐢𝐧s 𝐨𝐧𝐥𝐲!", show_alert=True)
+        return await query.answer(" ᴀᴅᴍɪɴꜱ ᴏɴʟʏ!", show_alert=True)
     bid = int(query.matches[0].group(1))
     if bid in _ACTIVE_BROADCASTS:
         _ACTIVE_BROADCASTS[bid] = False
-        await query.answer(" 𝐜𝐚𝐧𝐜𝐞𝐥𝐥𝐢𝐧𝐠 𝐛𝐫𝐨𝐚𝐝𝐜𝐚s𝐭...", show_alert=True)
+        await query.answer(" ᴄᴀɴᴄᴇʟʟɪɴɢ ʙʀᴏᴀᴅᴄᴀꜱᴛ...", show_alert=True)
     else:
-        await query.answer("ℹ 𝐛𝐫𝐨𝐚𝐝𝐜𝐚s𝐭 𝐚𝐥𝐫𝐞𝐚𝐝𝐲 𝐟𝐢𝐧𝐢s𝐡𝐞𝐝.", show_alert=True)
+        await query.answer("ℹ ʙʀᴏᴀᴅᴄᴀꜱᴛ ᴀʟʀᴇᴀᴅʏ ꜰɪɴɪꜱʜᴇᴅ.", show_alert=True)
 
 
 @Client.on_message(filters.command("cancel_broadcast", prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def cancel_broadcast_cmd(bot: Client, message: Message):
     if not message.from_user or not is_admin_sync(message.from_user.id):
-        return await message.reply_text(" <b>𝐚𝐝𝐦𝐢𝐧s 𝐨𝐧𝐥𝐲!</b>", parse_mode=enums.ParseMode.HTML)
+        return await message.reply_text(" <b>ᴀᴅᴍɪɴꜱ ᴏɴʟʏ!</b>", parse_mode=enums.ParseMode.HTML)
     active = 0
     for bid in list(_ACTIVE_BROADCASTS.keys()):
         if _ACTIVE_BROADCASTS.get(bid):
             _ACTIVE_BROADCASTS[bid] = False
             active += 1
     await message.reply_text(
-        f" <b>s𝐭𝐨𝐩𝐩𝐞𝐝 <code>{active}</code> 𝐚𝐜𝐭𝐢𝐯𝐞 𝐛𝐫𝐨𝐚𝐝𝐜𝐚s𝐭(s)!</b>",
+        f" <b>ꜱᴛᴏᴘᴘᴇᴅ <code>{active}</code> ᴀᴄᴛɪᴠᴇ ʙʀᴏᴀᴅᴄᴀꜱᴛ(s)!</b>",
         parse_mode=enums.ParseMode.HTML,
     )
 
@@ -50,14 +50,14 @@ async def cancel_broadcast_cmd(bot: Client, message: Message):
 @Client.on_message(filters.command(["broadcast", "pin_broadcast"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def verupikkals(bot: Client, message: Message):
     if not message.from_user or not is_admin_sync(message.from_user.id):
-        return await message.reply_text(" <b>𝐚𝐝𝐦𝐢𝐧s 𝐨𝐧𝐥𝐲!</b>", parse_mode=enums.ParseMode.HTML)
+        return await message.reply_text(" <b>ᴀᴅᴍɪɴꜱ ᴏɴʟʏ!</b>", parse_mode=enums.ParseMode.HTML)
 
     if not message.reply_to_message:
         return await message.reply_text(
-            " <b>𝐫𝐞𝐩𝐥𝐲 𝐭𝐨 𝐚 𝐦𝐞ss𝐚𝐠𝐞 𝐭𝐨 𝐛𝐫𝐨𝐚𝐝𝐜𝐚s𝐭 𝐢𝐭 𝐭𝐨 𝐚𝐥𝐥 𝐮s𝐞𝐫s!</b>\n"
-            "• <code>/broadcast</code> — s𝐭𝐚𝐧𝐝𝐚𝐫𝐝 𝐛𝐫𝐨𝐚𝐝𝐜𝐚s𝐭\n"
-            "• <code>/pin_broadcast</code> — 𝐛𝐫𝐨𝐚𝐝𝐜𝐚s𝐭 &amp; 𝐩𝐢𝐧 𝐦𝐞ss𝐚𝐠𝐞\n"
-            "• <code>/cancel_broadcast</code> — s𝐭𝐨𝐩 𝐚𝐜𝐭𝐢𝐯𝐞 𝐛𝐫𝐨𝐚𝐝𝐜𝐚s𝐭",
+            " <b>ʀᴇᴘʟʏ ᴛᴏ ᴀ ᴍᴇꜱꜱᴀɢᴇ ᴛᴏ ʙʀᴏᴀᴅᴄᴀꜱᴛ ɪᴛ ᴛᴏ ᴀʟʟ ᴜꜱᴇʀꜱ!</b>\n"
+            "• <code>/broadcast</code> — ꜱᴛᴀɴᴅᴀʀᴅ ʙʀᴏᴀᴅᴄᴀꜱᴛ\n"
+            "• <code>/pin_broadcast</code> — ʙʀᴏᴀᴅᴄᴀꜱᴛ &amp; ᴘɪɴ ᴍᴇꜱꜱᴀɢᴇ\n"
+            "• <code>/cancel_broadcast</code> — ꜱᴛᴏᴘ ᴀᴄᴛɪᴠᴇ ʙʀᴏᴀᴅᴄᴀꜱᴛ",
             parse_mode=enums.ParseMode.HTML,
         )
 
@@ -66,18 +66,18 @@ async def verupikkals(bot: Client, message: Message):
     b_msg = message.reply_to_message
     total_users = len(users)
     if total_users == 0:
-        return await message.reply_text("ℹ <b>𝐧𝐨 𝐫𝐞𝐠𝐢s𝐭𝐞𝐫𝐞𝐝 𝐮s𝐞𝐫s 𝐟𝐨𝐮𝐧𝐝 𝐢𝐧 𝐝𝐚𝐭𝐚𝐛𝐚s𝐞.</b>", parse_mode=enums.ParseMode.HTML)
+        return await message.reply_text("ℹ <b>ɴᴏ ʀᴇɢɪꜱᴛᴇʀᴇᴅ ᴜꜱᴇʀꜱ ꜰᴏᴜɴᴅ ɪɴ ᴅᴀᴛᴀʙᴀꜱᴇ.</b>", parse_mode=enums.ParseMode.HTML)
 
     logger.info(
-        " 𝐮s𝐞𝐫 𝐛𝐫𝐨𝐚𝐝𝐜𝐚s𝐭 s𝐭𝐚𝐫𝐭𝐞𝐝 › 𝐚𝐝𝐦𝐢𝐧=%s 𝐭𝐨𝐭𝐚𝐥_𝐮s𝐞𝐫s=%s 𝐩𝐢𝐧=%s",
+        " ᴜꜱᴇʀ ʙʀᴏᴀᴅᴄᴀꜱᴛ ꜱᴛᴀʀᴛᴇᴅ › ᴀᴅᴍɪɴ=%s ᴛᴏᴛᴀʟ_ᴜꜱᴇʀꜱ=%s ᴘɪɴ=%s",
         message.from_user.id,
         total_users,
         pin_mode,
     )
 
     sts = await message.reply_text(
-        f" <b>{' 𝐩𝐢𝐧 ' if pin_mode else ''}𝐛𝐫𝐨𝐚𝐝𝐜𝐚s𝐭 𝐢𝐧𝐢𝐭𝐢𝐚𝐭𝐞𝐝...</b>\n"
-        f" <b>𝐭𝐚𝐫𝐠𝐞𝐭 𝐮s𝐞𝐫s:</b> <code>{total_users}</code>",
+        f" <b>{' ᴘɪɴ ' if pin_mode else ''}ʙʀᴏᴀᴅᴄᴀꜱᴛ ɪɴɪᴛɪᴀᴛᴇᴅ...</b>\n"
+        f" <b>ᴛᴀʀɢᴇᴛ ᴜꜱᴇʀꜱ:</b> <code>{total_users}</code>",
         reply_markup=_cancel_kb(message.id),
         parse_mode=enums.ParseMode.HTML,
     )
@@ -113,13 +113,13 @@ async def verupikkals(bot: Client, message: Message):
                 pct = (done / total_users) * 100.0
                 await safe_edit_message(
                     sts,
-                    f" <b>𝐛𝐫𝐨𝐚𝐝𝐜𝐚s𝐭 𝐩𝐫𝐨𝐠𝐫𝐞ss</b> \n"
+                    f" <b>ʙʀᴏᴀᴅᴄᴀꜱᴛ ᴘʀᴏɢʀᴇꜱs</b> \n"
                     f"<code>[{make_progress_bar(pct)}] {pct:.1f}%</code>\n"
                     f"━━━━━━━━━━━━━━━━━━━━━━\n"
-                    f" <b>𝐭𝐨𝐭𝐚𝐥 𝐮s𝐞𝐫s:</b> <code>{total_users}</code>\n"
-                    f" <b>𝐜𝐨𝐦𝐩𝐥𝐞𝐭𝐞𝐝:</b> <code>{done} / {total_users}</code>\n"
-                    f" <b>s𝐮𝐜𝐜𝐞ss:</b> <code>{success}</code> │  <b>𝐛𝐥𝐨𝐜𝐤𝐞𝐝:</b> <code>{blocked}</code>\n"
-                    f" <b>𝐝𝐞𝐥𝐞𝐭𝐞𝐝:</b> <code>{deleted}</code> │  <b>𝐟𝐚𝐢𝐥𝐞𝐝:</b> <code>{failed}</code>",
+                    f" <b>ᴛᴏᴛᴀʟ ᴜꜱᴇʀꜱ:</b> <code>{total_users}</code>\n"
+                    f" <b>ᴄᴏᴍᴘʟᴇᴛᴇᴅ:</b> <code>{done} / {total_users}</code>\n"
+                    f" <b>ꜱᴜᴄᴄᴇꜱs:</b> <code>{success}</code> │  <b>ʙʟᴏᴄᴋᴇᴅ:</b> <code>{blocked}</code>\n"
+                    f" <b>ᴅᴇʟᴇᴛᴇᴅ:</b> <code>{deleted}</code> │  <b>ꜰᴀɪʟᴇᴅ:</b> <code>{failed}</code>",
                     reply_markup=_cancel_kb(message.id),
                     parse_mode=enums.ParseMode.HTML,
                 )
@@ -128,23 +128,23 @@ async def verupikkals(bot: Client, message: Message):
 
     time_taken = datetime.timedelta(seconds=int(time.time() - start_time))
     await db.update_bot_config({"total_broadcasts": int((await db.get_bot_config()).get("total_broadcasts", 0)) + 1})
-    header = " <b>𝐛𝐫𝐨𝐚𝐝𝐜𝐚s𝐭 𝐜𝐚𝐧𝐜𝐞𝐥𝐥𝐞𝐝!</b>" if cancelled else " <b>𝐛𝐫𝐨𝐚𝐝𝐜𝐚s𝐭 𝐜𝐨𝐦𝐩𝐥𝐞𝐭𝐞𝐝!</b> "
+    header = " <b>ʙʀᴏᴀᴅᴄᴀꜱᴛ ᴄᴀɴᴄᴇʟʟᴇᴅ!</b>" if cancelled else " <b>ʙʀᴏᴀᴅᴄᴀꜱᴛ ᴄᴏᴍᴘʟᴇᴛᴇᴅ!</b> "
     logger.info(
-        "%s › 𝐝𝐨𝐧𝐞=%s s𝐮𝐜𝐜𝐞ss=%s 𝐛𝐥𝐨𝐜𝐤𝐞𝐝=%s 𝐝𝐞𝐥𝐞𝐭𝐞𝐝=%s 𝐟𝐚𝐢𝐥𝐞𝐝=%s 𝐭𝐢𝐦𝐞=%s",
-        " 𝐜𝐚𝐧𝐜𝐞𝐥𝐥𝐞𝐝" if cancelled else " 𝐜𝐨𝐦𝐩𝐥𝐞𝐭𝐞𝐝",
+        "%s › ᴅᴏɴᴇ=%s ꜱᴜᴄᴄᴇꜱs=%s ʙʟᴏᴄᴋᴇᴅ=%s ᴅᴇʟᴇᴛᴇᴅ=%s ꜰᴀɪʟᴇᴅ=%s ᴛɪᴍᴇ=%s",
+        " ᴄᴀɴᴄᴇʟʟᴇᴅ" if cancelled else " ᴄᴏᴍᴘʟᴇᴛᴇᴅ",
         done, success, blocked, deleted, failed, time_taken,
     )
     await safe_edit_message(
         sts,
         f"{header}\n"
         f"━━━━━━━━━━━━━━━━━━━━━━\n"
-        f"⏱ <b>𝐭𝐢𝐦𝐞 𝐭𝐚𝐤𝐞𝐧:</b> <code>{time_taken}</code>\n"
-        f" <b>𝐭𝐨𝐭𝐚𝐥 𝐮s𝐞𝐫s:</b> <code>{total_users}</code>\n"
-        f" <b>𝐜𝐨𝐦𝐩𝐥𝐞𝐭𝐞𝐝:</b> <code>{done} / {total_users}</code>\n"
-        f" <b>s𝐮𝐜𝐜𝐞ss:</b> <code>{success}</code>\n"
-        f" <b>𝐛𝐥𝐨𝐜𝐤𝐞𝐝:</b> <code>{blocked}</code>\n"
-        f" <b>𝐝𝐞𝐥𝐞𝐭𝐞𝐝:</b> <code>{deleted}</code>\n"
-        f" <b>𝐟𝐚𝐢𝐥𝐞𝐝:</b> <code>{failed}</code>",
+        f"⏱ <b>ᴛɪᴍᴇ ᴛᴀᴋᴇɴ:</b> <code>{time_taken}</code>\n"
+        f" <b>ᴛᴏᴛᴀʟ ᴜꜱᴇʀꜱ:</b> <code>{total_users}</code>\n"
+        f" <b>ᴄᴏᴍᴘʟᴇᴛᴇᴅ:</b> <code>{done} / {total_users}</code>\n"
+        f" <b>ꜱᴜᴄᴄᴇꜱs:</b> <code>{success}</code>\n"
+        f" <b>ʙʟᴏᴄᴋᴇᴅ:</b> <code>{blocked}</code>\n"
+        f" <b>ᴅᴇʟᴇᴛᴇᴅ:</b> <code>{deleted}</code>\n"
+        f" <b>ꜰᴀɪʟᴇᴅ:</b> <code>{failed}</code>",
         parse_mode=enums.ParseMode.HTML,
     )
 
@@ -152,11 +152,11 @@ async def verupikkals(bot: Client, message: Message):
 @Client.on_message(filters.command(["grp_broadcast", "group_broadcast"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def grp_brodcst(bot: Client, message: Message):
     if not message.from_user or not is_admin_sync(message.from_user.id):
-        return await message.reply_text(" <b>𝐚𝐝𝐦𝐢𝐧s 𝐨𝐧𝐥𝐲!</b>", parse_mode=enums.ParseMode.HTML)
+        return await message.reply_text(" <b>ᴀᴅᴍɪɴꜱ ᴏɴʟʏ!</b>", parse_mode=enums.ParseMode.HTML)
 
     if not message.reply_to_message:
         return await message.reply_text(
-            " <b>𝐫𝐞𝐩𝐥𝐲 𝐭𝐨 𝐚 𝐦𝐞ss𝐚𝐠𝐞 𝐭𝐨 𝐛𝐫𝐨𝐚𝐝𝐜𝐚s𝐭 𝐢𝐭 𝐭𝐨 𝐚𝐥𝐥 𝐠𝐫𝐨𝐮𝐩s!</b>",
+            " <b>ʀᴇᴘʟʏ ᴛᴏ ᴀ ᴍᴇꜱꜱᴀɢᴇ ᴛᴏ ʙʀᴏᴀᴅᴄᴀꜱᴛ ɪᴛ ᴛᴏ ᴀʟʟ ɢʀᴏᴜᴘꜱ!</b>",
             parse_mode=enums.ParseMode.HTML,
         )
 
@@ -164,12 +164,12 @@ async def grp_brodcst(bot: Client, message: Message):
     b_msg = message.reply_to_message
     total_chats = len(chats)
     if total_chats == 0:
-        return await message.reply_text("ℹ <b>𝐧𝐨 𝐫𝐞𝐠𝐢s𝐭𝐞𝐫𝐞𝐝 𝐠𝐫𝐨𝐮𝐩s 𝐟𝐨𝐮𝐧𝐝 𝐢𝐧 𝐝𝐚𝐭𝐚𝐛𝐚s𝐞.</b>", parse_mode=enums.ParseMode.HTML)
+        return await message.reply_text("ℹ <b>ɴᴏ ʀᴇɢɪꜱᴛᴇʀᴇᴅ ɢʀᴏᴜᴘꜱ ꜰᴏᴜɴᴅ ɪɴ ᴅᴀᴛᴀʙᴀꜱᴇ.</b>", parse_mode=enums.ParseMode.HTML)
 
-    logger.info(" 𝐠𝐫𝐨𝐮𝐩 𝐛𝐫𝐨𝐚𝐝𝐜𝐚s𝐭 s𝐭𝐚𝐫𝐭𝐞𝐝 › 𝐭𝐨𝐭𝐚𝐥_𝐜𝐡𝐚𝐭s=%s", total_chats)
+    logger.info(" ɢʀᴏᴜᴘ ʙʀᴏᴀᴅᴄᴀꜱᴛ ꜱᴛᴀʀᴛᴇᴅ › ᴛᴏᴛᴀʟ_ᴄʜᴀᴛꜱ=%s", total_chats)
     sts = await message.reply_text(
-        f" <b>𝐠𝐫𝐨𝐮𝐩 𝐛𝐫𝐨𝐚𝐝𝐜𝐚s𝐭 𝐢𝐧𝐢𝐭𝐢𝐚𝐭𝐞𝐝...</b>\n"
-        f" <b>𝐭𝐚𝐫𝐠𝐞𝐭 𝐠𝐫𝐨𝐮𝐩s:</b> <code>{total_chats}</code>",
+        f" <b>ɢʀᴏᴜᴘ ʙʀᴏᴀᴅᴄᴀꜱᴛ ɪɴɪᴛɪᴀᴛᴇᴅ...</b>\n"
+        f" <b>ᴛᴀʀɢᴇᴛ ɢʀᴏᴜᴘꜱ:</b> <code>{total_chats}</code>",
         reply_markup=_cancel_kb(message.id),
         parse_mode=enums.ParseMode.HTML,
     )
@@ -199,12 +199,12 @@ async def grp_brodcst(bot: Client, message: Message):
                 pct = (done / total_chats) * 100.0
                 await safe_edit_message(
                     sts,
-                    f" <b>𝐠𝐫𝐨𝐮𝐩 𝐛𝐫𝐨𝐚𝐝𝐜𝐚s𝐭 𝐩𝐫𝐨𝐠𝐫𝐞ss</b> \n"
+                    f" <b>ɢʀᴏᴜᴘ ʙʀᴏᴀᴅᴄᴀꜱᴛ ᴘʀᴏɢʀᴇꜱs</b> \n"
                     f"<code>[{make_progress_bar(pct)}] {pct:.1f}%</code>\n"
                     f"━━━━━━━━━━━━━━━━━━━━━━\n"
-                    f" <b>𝐭𝐨𝐭𝐚𝐥 𝐜𝐡𝐚𝐭s:</b> <code>{total_chats}</code>\n"
-                    f" <b>𝐜𝐨𝐦𝐩𝐥𝐞𝐭𝐞𝐝:</b> <code>{done} / {total_chats}</code>\n"
-                    f" <b>s𝐮𝐜𝐜𝐞ss:</b> <code>{success}</code> │  <b>𝐟𝐚𝐢𝐥𝐞𝐝:</b> <code>{failed}</code>",
+                    f" <b>ᴛᴏᴛᴀʟ ᴄʜᴀᴛꜱ:</b> <code>{total_chats}</code>\n"
+                    f" <b>ᴄᴏᴍᴘʟᴇᴛᴇᴅ:</b> <code>{done} / {total_chats}</code>\n"
+                    f" <b>ꜱᴜᴄᴄᴇꜱs:</b> <code>{success}</code> │  <b>ꜰᴀɪʟᴇᴅ:</b> <code>{failed}</code>",
                     reply_markup=_cancel_kb(message.id),
                     parse_mode=enums.ParseMode.HTML,
                 )
@@ -213,17 +213,17 @@ async def grp_brodcst(bot: Client, message: Message):
 
     time_taken = datetime.timedelta(seconds=int(time.time() - start_time))
     await db.update_bot_config({"total_broadcasts": int((await db.get_bot_config()).get("total_broadcasts", 0)) + 1})
-    header = " <b>𝐠𝐫𝐨𝐮𝐩 𝐛𝐫𝐨𝐚𝐝𝐜𝐚s𝐭 𝐜𝐚𝐧𝐜𝐞𝐥𝐥𝐞𝐝!</b>" if cancelled else " <b>𝐠𝐫𝐨𝐮𝐩 𝐛𝐫𝐨𝐚𝐝𝐜𝐚s𝐭 𝐜𝐨𝐦𝐩𝐥𝐞𝐭𝐞𝐝!</b> "
-    logger.info(" 𝐠𝐫𝐨𝐮𝐩 𝐛𝐫𝐨𝐚𝐝𝐜𝐚s𝐭 𝐟𝐢𝐧𝐢s𝐡𝐞𝐝 › 𝐝𝐨𝐧𝐞=%s s𝐮𝐜𝐜𝐞ss=%s 𝐟𝐚𝐢𝐥𝐞𝐝=%s", done, success, failed)
+    header = " <b>ɢʀᴏᴜᴘ ʙʀᴏᴀᴅᴄᴀꜱᴛ ᴄᴀɴᴄᴇʟʟᴇᴅ!</b>" if cancelled else " <b>ɢʀᴏᴜᴘ ʙʀᴏᴀᴅᴄᴀꜱᴛ ᴄᴏᴍᴘʟᴇᴛᴇᴅ!</b> "
+    logger.info(" ɢʀᴏᴜᴘ ʙʀᴏᴀᴅᴄᴀꜱᴛ ꜰɪɴɪꜱʜᴇᴅ › ᴅᴏɴᴇ=%s ꜱᴜᴄᴄᴇꜱs=%s ꜰᴀɪʟᴇᴅ=%s", done, success, failed)
     await safe_edit_message(
         sts,
         f"{header}\n"
         f"━━━━━━━━━━━━━━━━━━━━━━\n"
-        f"⏱ <b>𝐭𝐢𝐦𝐞 𝐭𝐚𝐤𝐞𝐧:</b> <code>{time_taken}</code>\n"
-        f" <b>𝐭𝐨𝐭𝐚𝐥 𝐜𝐡𝐚𝐭s:</b> <code>{total_chats}</code>\n"
-        f" <b>𝐜𝐨𝐦𝐩𝐥𝐞𝐭𝐞𝐝:</b> <code>{done} / {total_chats}</code>\n"
-        f" <b>s𝐮𝐜𝐜𝐞ss:</b> <code>{success}</code>\n"
-        f" <b>𝐟𝐚𝐢𝐥𝐞𝐝:</b> <code>{failed}</code>",
+        f"⏱ <b>ᴛɪᴍᴇ ᴛᴀᴋᴇɴ:</b> <code>{time_taken}</code>\n"
+        f" <b>ᴛᴏᴛᴀʟ ᴄʜᴀᴛꜱ:</b> <code>{total_chats}</code>\n"
+        f" <b>ᴄᴏᴍᴘʟᴇᴛᴇᴅ:</b> <code>{done} / {total_chats}</code>\n"
+        f" <b>ꜱᴜᴄᴄᴇꜱs:</b> <code>{success}</code>\n"
+        f" <b>ꜰᴀɪʟᴇᴅ:</b> <code>{failed}</code>",
         parse_mode=enums.ParseMode.HTML,
     )
 
@@ -231,25 +231,25 @@ async def grp_brodcst(bot: Client, message: Message):
 @Client.on_message(filters.command(["chnl_broadcast", "channel_broadcast"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def chnl_brodcst(bot: Client, message: Message):
     if not message.from_user or not is_admin_sync(message.from_user.id):
-        return await message.reply_text(" <b>𝐚𝐝𝐦𝐢𝐧s 𝐨𝐧𝐥𝐲!</b>", parse_mode=enums.ParseMode.HTML)
+        return await message.reply_text(" <b>ᴀᴅᴍɪɴꜱ ᴏɴʟʏ!</b>", parse_mode=enums.ParseMode.HTML)
 
     if not message.reply_to_message:
         return await message.reply_text(
-            " <b>𝐫𝐞𝐩𝐥𝐲 𝐭𝐨 𝐚 𝐦𝐞ss𝐚𝐠𝐞 𝐭𝐨 𝐛𝐫𝐨𝐚𝐝𝐜𝐚s𝐭 𝐢𝐭 𝐭𝐨 𝐚𝐥𝐥 𝐜𝐨𝐧𝐧𝐞𝐜𝐭𝐞𝐝 𝐜𝐡𝐚𝐧𝐧𝐞𝐥s!</b>",
+            " <b>ʀᴇᴘʟʏ ᴛᴏ ᴀ ᴍᴇꜱꜱᴀɢᴇ ᴛᴏ ʙʀᴏᴀᴅᴄᴀꜱᴛ ɪᴛ ᴛᴏ ᴀʟʟ ᴄᴏɴɴᴇᴄᴛᴇᴅ ᴄʜᴀɴɴᴇʟꜱ!</b>",
             parse_mode=enums.ParseMode.HTML,
         )
 
     channels = await db.get_all_channels()
     b_msg = message.reply_to_message
     total_chnls = len(channels)
-    logger.info(" 𝐜𝐡𝐚𝐧𝐧𝐞𝐥 𝐛𝐫𝐨𝐚𝐝𝐜𝐚s𝐭 s𝐭𝐚𝐫𝐭𝐞𝐝 › 𝐭𝐨𝐭𝐚𝐥_𝐜𝐡𝐚𝐧𝐧𝐞𝐥s=%s", total_chnls)
+    logger.info(" ᴄʜᴀɴɴᴇʟ ʙʀᴏᴀᴅᴄᴀꜱᴛ ꜱᴛᴀʀᴛᴇᴅ › ᴛᴏᴛᴀʟ_ᴄʜᴀɴɴᴇʟꜱ=%s", total_chnls)
 
     if total_chnls == 0:
-        return await message.reply_text("ℹ <b>𝐧𝐨 𝐜𝐨𝐧𝐧𝐞𝐜𝐭𝐞𝐝 𝐜𝐡𝐚𝐧𝐧𝐞𝐥s 𝐟𝐨𝐮𝐧𝐝 𝐢𝐧 𝐝𝐚𝐭𝐚𝐛𝐚s𝐞.</b>", parse_mode=enums.ParseMode.HTML)
+        return await message.reply_text("ℹ <b>ɴᴏ ᴄᴏɴɴᴇᴄᴛᴇᴅ ᴄʜᴀɴɴᴇʟꜱ ꜰᴏᴜɴᴅ ɪɴ ᴅᴀᴛᴀʙᴀꜱᴇ.</b>", parse_mode=enums.ParseMode.HTML)
 
     sts = await message.reply_text(
-        f" <b>𝐜𝐡𝐚𝐧𝐧𝐞𝐥 𝐛𝐫𝐨𝐚𝐝𝐜𝐚s𝐭 𝐢𝐧𝐢𝐭𝐢𝐚𝐭𝐞𝐝...</b>\n"
-        f" <b>𝐭𝐚𝐫𝐠𝐞𝐭 𝐜𝐡𝐚𝐧𝐧𝐞𝐥s:</b> <code>{total_chnls}</code>",
+        f" <b>ᴄʜᴀɴɴᴇʟ ʙʀᴏᴀᴅᴄᴀꜱᴛ ɪɴɪᴛɪᴀᴛᴇᴅ...</b>\n"
+        f" <b>ᴛᴀʀɢᴇᴛ ᴄʜᴀɴɴᴇʟꜱ:</b> <code>{total_chnls}</code>",
         reply_markup=_cancel_kb(message.id),
         parse_mode=enums.ParseMode.HTML,
     )
@@ -279,12 +279,12 @@ async def chnl_brodcst(bot: Client, message: Message):
                 pct = (done / total_chnls) * 100.0
                 await safe_edit_message(
                     sts,
-                    f" <b>𝐜𝐡𝐚𝐧𝐧𝐞𝐥 𝐛𝐫𝐨𝐚𝐝𝐜𝐚s𝐭 𝐩𝐫𝐨𝐠𝐫𝐞ss</b> \n"
+                    f" <b>ᴄʜᴀɴɴᴇʟ ʙʀᴏᴀᴅᴄᴀꜱᴛ ᴘʀᴏɢʀᴇꜱs</b> \n"
                     f"<code>[{make_progress_bar(pct)}] {pct:.1f}%</code>\n"
                     f"━━━━━━━━━━━━━━━━━━━━━━\n"
-                    f" <b>𝐭𝐨𝐭𝐚𝐥 𝐜𝐡𝐚𝐧𝐧𝐞𝐥s:</b> <code>{total_chnls}</code>\n"
-                    f" <b>𝐜𝐨𝐦𝐩𝐥𝐞𝐭𝐞𝐝:</b> <code>{done} / {total_chnls}</code>\n"
-                    f" <b>s𝐮𝐜𝐜𝐞ss:</b> <code>{success}</code> │  <b>𝐟𝐚𝐢𝐥𝐞𝐝:</b> <code>{failed}</code>",
+                    f" <b>ᴛᴏᴛᴀʟ ᴄʜᴀɴɴᴇʟꜱ:</b> <code>{total_chnls}</code>\n"
+                    f" <b>ᴄᴏᴍᴘʟᴇᴛᴇᴅ:</b> <code>{done} / {total_chnls}</code>\n"
+                    f" <b>ꜱᴜᴄᴄᴇꜱs:</b> <code>{success}</code> │  <b>ꜰᴀɪʟᴇᴅ:</b> <code>{failed}</code>",
                     reply_markup=_cancel_kb(message.id),
                     parse_mode=enums.ParseMode.HTML,
                 )
@@ -293,16 +293,16 @@ async def chnl_brodcst(bot: Client, message: Message):
 
     time_taken = datetime.timedelta(seconds=int(time.time() - start_time))
     await db.update_bot_config({"total_broadcasts": int((await db.get_bot_config()).get("total_broadcasts", 0)) + 1})
-    header = " <b>𝐜𝐡𝐚𝐧𝐧𝐞𝐥 𝐛𝐫𝐨𝐚𝐝𝐜𝐚s𝐭 𝐜𝐚𝐧𝐜𝐞𝐥𝐥𝐞𝐝!</b>" if cancelled else " <b>𝐜𝐡𝐚𝐧𝐧𝐞𝐥 𝐛𝐫𝐨𝐚𝐝𝐜𝐚s𝐭 𝐜𝐨𝐦𝐩𝐥𝐞𝐭𝐞𝐝!</b> "
-    logger.info(" 𝐜𝐡𝐚𝐧𝐧𝐞𝐥 𝐛𝐫𝐨𝐚𝐝𝐜𝐚s𝐭 𝐟𝐢𝐧𝐢s𝐡𝐞𝐝 › 𝐝𝐨𝐧𝐞=%s s𝐮𝐜𝐜𝐞ss=%s 𝐟𝐚𝐢𝐥𝐞𝐝=%s", done, success, failed)
+    header = " <b>ᴄʜᴀɴɴᴇʟ ʙʀᴏᴀᴅᴄᴀꜱᴛ ᴄᴀɴᴄᴇʟʟᴇᴅ!</b>" if cancelled else " <b>ᴄʜᴀɴɴᴇʟ ʙʀᴏᴀᴅᴄᴀꜱᴛ ᴄᴏᴍᴘʟᴇᴛᴇᴅ!</b> "
+    logger.info(" ᴄʜᴀɴɴᴇʟ ʙʀᴏᴀᴅᴄᴀꜱᴛ ꜰɪɴɪꜱʜᴇᴅ › ᴅᴏɴᴇ=%s ꜱᴜᴄᴄᴇꜱs=%s ꜰᴀɪʟᴇᴅ=%s", done, success, failed)
     await safe_edit_message(
         sts,
         f"{header}\n"
         f"━━━━━━━━━━━━━━━━━━━━━━\n"
-        f"⏱ <b>𝐭𝐢𝐦𝐞 𝐭𝐚𝐤𝐞𝐧:</b> <code>{time_taken}</code>\n"
-        f" <b>𝐭𝐨𝐭𝐚𝐥 𝐜𝐡𝐚𝐧𝐧𝐞𝐥s:</b> <code>{total_chnls}</code>\n"
-        f" <b>𝐜𝐨𝐦𝐩𝐥𝐞𝐭𝐞𝐝:</b> <code>{done} / {total_chnls}</code>\n"
-        f" <b>s𝐮𝐜𝐜𝐞ss:</b> <code>{success}</code>\n"
-        f" <b>𝐟𝐚𝐢𝐥𝐞𝐝:</b> <code>{failed}</code>",
+        f"⏱ <b>ᴛɪᴍᴇ ᴛᴀᴋᴇɴ:</b> <code>{time_taken}</code>\n"
+        f" <b>ᴛᴏᴛᴀʟ ᴄʜᴀɴɴᴇʟꜱ:</b> <code>{total_chnls}</code>\n"
+        f" <b>ᴄᴏᴍᴘʟᴇᴛᴇᴅ:</b> <code>{done} / {total_chnls}</code>\n"
+        f" <b>ꜱᴜᴄᴄᴇꜱs:</b> <code>{success}</code>\n"
+        f" <b>ꜰᴀɪʟᴇᴅ:</b> <code>{failed}</code>",
         parse_mode=enums.ParseMode.HTML,
     )

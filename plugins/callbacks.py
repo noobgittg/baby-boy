@@ -6,12 +6,12 @@ from database.users_chats_db import db
 from Script import script
 from utils import format_watermark_html, is_admin_sync, safe_edit_message
 from plugins.core_db import user_repo, chat_repo, file_repo
-from plugins.core_utils import to_smallcaps, task_manager, safe_reply_text
+from plugins.core_utils import to_smallcaps, task_manager, safe_reply_text, make_link_preview_options
 from plugins.start import build_home_buttons, build_home_text
 
 
 async def render_help_menu(target_msg: Message, user, is_admin: bool, is_edit: bool = True):
-    mention = user.mention if user else "𝐟𝐫𝐢𝐞𝐧𝐝"
+    mention = user.mention if user else "ꜰʀɪᴇɴᴅ"
     help_text = (
         f" <b>{to_smallcaps('multi task bot – mmw botz ™ — smart help center')}</b>  \n\n"
         f"<blockquote> <b>{to_smallcaps('hello')} {mention}</b> !\n"
@@ -87,7 +87,7 @@ async def render_help_menu(target_msg: Message, user, is_admin: bool, is_edit: b
             help_text,
             reply_markup=InlineKeyboardMarkup(buttons),
             parse_mode=enums.ParseMode.HTML,
-            disable_web_page_preview=True,
+            link_preview_options=make_link_preview_options(True),
         )
 
 
@@ -95,20 +95,20 @@ async def render_settings_menu(target_msg: Message, user, is_edit: bool = True):
     uid = user.id if user else 0
     fname = user.first_name if user else "User"
     uname = user.username if user else None
-    mention = user.mention if user else "𝐟𝐫𝐢𝐞𝐧𝐝"
+    mention = user.mention if user else "ꜰʀɪᴇɴᴅ"
 
     u = await user_repo.get_or_create(uid, fname, uname)
-    has_thumb = "" if u.get("thumb_id") else " 𝐭𝐡𝐚𝐦_𝐮𝐫𝐥"
-    has_caption = "" if (u.get("custom_caption") or u.get("captions_list")) else " 𝐚𝐮𝐭𝐨"
+    has_thumb = "" if u.get("thumb_id") else " ᴛʜᴀᴍ_ᴜʀʟ"
+    has_caption = "" if (u.get("custom_caption") or u.get("captions_list")) else " ᴀᴜᴛᴏ"
     timer = u.get("auto_delete_time", 0)
     timer_str = f"{timer}s" if timer > 0 else to_smallcaps("disabled")
     prefix_str = html.escape(str(u.get("prefix") or to_smallcaps("none")))
     suffix_str = html.escape(str(u.get("suffix") or to_smallcaps("none")))
-    auto_ren = " 𝐨𝐧" if u.get("auto_rename") else " 𝐨𝐟𝐟"
-    auto_comp = " 𝐨𝐧" if u.get("auto_compress") else " 𝐨𝐟𝐟"
-    auto_str = " 𝐨𝐧" if u.get("auto_stream", False) else " 𝐨𝐟𝐟"
-    auto_cap = " 𝐨𝐧" if u.get("auto_caption", True) else " 𝐨𝐟𝐟"
-    up_mode = " 𝐯𝐢𝐝𝐞𝐨" if u.get("upload_mode", "video") == "video" else " 𝐝𝐨𝐜"
+    auto_ren = " ᴏɴ" if u.get("auto_rename") else " ᴏꜰꜰ"
+    auto_comp = " ᴏɴ" if u.get("auto_compress") else " ᴏꜰꜰ"
+    auto_str = " ᴏɴ" if u.get("auto_stream", False) else " ᴏꜰꜰ"
+    auto_cap = " ᴏɴ" if u.get("auto_caption", True) else " ᴏꜰꜰ"
+    up_mode = " ᴠɪᴅᴇᴏ" if u.get("upload_mode", "video") == "video" else " ᴅᴏᴄ"
 
     settings_text = (
         f" <b>{to_smallcaps('ultra smart settings & auto dashboard')}</b>  \n\n"
@@ -172,7 +172,7 @@ async def render_settings_menu(target_msg: Message, user, is_edit: bool = True):
             settings_text,
             reply_markup=InlineKeyboardMarkup(buttons),
             parse_mode=enums.ParseMode.HTML,
-            disable_web_page_preview=True,
+            link_preview_options=make_link_preview_options(True),
         )
 
 
@@ -186,7 +186,7 @@ async def navigation_callbacks(client: Client, query: CallbackQuery):
     is_adm = is_admin_sync(uid)
 
     if data == "close_data":
-        await query.answer(" 𝐜𝐥𝐨s𝐞𝐝")
+        await query.answer(" ᴄʟᴏꜱᴇᴅ")
         try:
             await query.message.delete()
         except Exception:
@@ -194,8 +194,8 @@ async def navigation_callbacks(client: Client, query: CallbackQuery):
         return
 
     if data in ("nav_home", "start"):
-        await query.answer(" 𝐡𝐨𝐦𝐞")
-        mention = user.mention if user else "𝐟𝐫𝐢𝐞𝐧𝐝"
+        await query.answer(" ʜᴏᴍᴇ")
+        mention = user.mention if user else "ꜰʀɪᴇɴᴅ"
         await safe_edit_message(
             query.message,
             text=build_home_text(mention),
@@ -205,12 +205,12 @@ async def navigation_callbacks(client: Client, query: CallbackQuery):
         return
 
     if data in ("nav_help", "rules"):
-        await query.answer(" 𝐡𝐞𝐥𝐩 𝐜𝐞𝐧𝐭𝐞𝐫")
+        await query.answer(" ʜᴇʟᴘ ᴄᴇɴᴛᴇʀ")
         await render_help_menu(query.message, user, is_adm, is_edit=True)
         return
 
     if data in ("nav_about", "about"):
-        await query.answer("ℹ 𝐚𝐛𝐨𝐮𝐭 𝐛𝐨𝐭")
+        await query.answer("ℹ ᴀʙᴏᴜᴛ ʙᴏᴛ")
         buttons = [
             [
                 InlineKeyboardButton(f"📋 {to_smallcaps('task recovery')}", callback_data="task_rec#report"),
@@ -237,7 +237,7 @@ async def navigation_callbacks(client: Client, query: CallbackQuery):
         return
 
     if data == "nav_status":
-        await query.answer(" s𝐲s𝐭𝐞𝐦 s𝐭𝐚𝐭𝐮s")
+        await query.answer(" ꜱʏꜱᴛᴇᴍ ꜱᴛᴀᴛᴜꜱ")
         users_count = await db.total_users_count()
         chats_count = await db.total_chat_count()
         chnl_count = await db.total_channels_count()
@@ -278,7 +278,7 @@ async def navigation_callbacks(client: Client, query: CallbackQuery):
         return
 
     if data == "nav_settings":
-        await query.answer(" s𝐞𝐭𝐭𝐢𝐧𝐠s")
+        await query.answer(" ꜱᴇᴛᴛɪɴɢꜱ")
         await render_settings_menu(query.message, user, is_edit=True)
 
 

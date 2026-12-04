@@ -37,6 +37,7 @@ from plugins.core_utils import (
     pro_floodwait_sleep,
     _flood_wait_seconds,
     task_manager,
+    make_link_preview_options,
 )
 from plugins.core_services import (
     get_media_attributes,
@@ -161,7 +162,7 @@ async def render_media_studio_card(
                         if fwd and getattr(fwd, "chat", None) and getattr(fwd, "id", None):
                             await file_repo.update_file(fid, {"chat_id": fwd.chat.id, "message_id": fwd.id})
                     except Exception as exc:
-                        logger.debug(" 𝐛𝐠 𝐛𝐢𝐧_𝐜𝐡𝐚𝐧𝐧𝐞𝐥 𝐟𝐨𝐫𝐰𝐚𝐫𝐝 s𝐤𝐢𝐩𝐩𝐞𝐝 › %s", exc)
+                        logger.debug(" ʙɢ ʙɪɴ_ᴄʜᴀɴɴᴇʟ ꜰᴏʀᴡᴀʀᴅ ꜱᴋɪᴘᴘᴇᴅ › %s", exc)
                 asyncio.create_task(_bg_archive_to_bin(cached_fid, media_msg, bin_chan))
         watch_url = f"{Config.BASE_URL}/watch/{cached_fid}"
         download_url = f"{Config.BASE_URL}/download/{cached_fid}"
@@ -207,14 +208,14 @@ async def render_media_studio_card(
             InlineKeyboardButton(f"❌ {to_smallcaps('close')}", callback_data="close_data")
         ])
         if is_edit and target_msg:
-            return await safe_edit_text(target_msg, text, reply_markup=InlineKeyboardMarkup(buttons), disable_web_page_preview=True)
-        return await safe_reply_text(media_msg, text, reply_markup=InlineKeyboardMarkup(buttons), quote=True, disable_web_page_preview=True)
+            return await safe_edit_text(target_msg, text, reply_markup=InlineKeyboardMarkup(buttons), link_preview_options=make_link_preview_options(True))
+        return await safe_reply_text(media_msg, text, reply_markup=InlineKeyboardMarkup(buttons), quote=True, link_preview_options=make_link_preview_options(True))
 
-    has_thumb = "" if u and u.get("thumb_id") else " 𝐭𝐡𝐚𝐦_𝐮𝐫𝐥"
-    has_caption = "" if u and (u.get("custom_caption") or u.get("captions_list")) else " 𝐚𝐮𝐭𝐨"
-    auto_ren_status = " 𝐨𝐧" if u.get("auto_rename") else " 𝐨𝐟𝐟"
-    auto_comp_status = " 𝐨𝐧" if u.get("auto_compress") else " 𝐨𝐟𝐟"
-    auto_str_status = " 𝐨𝐧" if u.get("auto_stream") else " 𝐨𝐧-𝐝𝐞𝐦𝐚𝐧𝐝"
+    has_thumb = "" if u and u.get("thumb_id") else " ᴛʜᴀᴍ_ᴜʀʟ"
+    has_caption = "" if u and (u.get("custom_caption") or u.get("captions_list")) else " ᴀᴜᴛᴏ"
+    auto_ren_status = " ᴏɴ" if u.get("auto_rename") else " ᴏꜰꜰ"
+    auto_comp_status = " ᴏɴ" if u.get("auto_compress") else " ᴏꜰꜰ"
+    auto_str_status = " ᴏɴ" if u.get("auto_stream") else " ᴏɴ-ᴅᴇᴍᴀɴᴅ"
     code_badge = f"\n•  **{to_smallcaps('code engine')}** : `{code_lang} Fast Mode Active`" if is_code else ""
     stream_line = f"\n **{to_smallcaps('instant 8-player watch link')}** :\n{watch_url}\n" if watch_url else ""
 
@@ -264,14 +265,14 @@ async def render_media_studio_card(
     ])
 
     if is_edit and target_msg:
-        return await safe_edit_text(target_msg, text, reply_markup=InlineKeyboardMarkup(buttons), disable_web_page_preview=True)
-    return await safe_reply_text(media_msg, text, reply_markup=InlineKeyboardMarkup(buttons), quote=True, disable_web_page_preview=True)
+        return await safe_edit_text(target_msg, text, reply_markup=InlineKeyboardMarkup(buttons), link_preview_options=make_link_preview_options(True))
+    return await safe_reply_text(media_msg, text, reply_markup=InlineKeyboardMarkup(buttons), quote=True, link_preview_options=make_link_preview_options(True))
 
 
 @Client.on_callback_query(filters.regex(r"^rename_restricted_(\d+)$"))
 async def rename_restricted_alert_cb(client: Client, query: CallbackQuery):
     await query.answer(
-        " 𝐫𝐞𝐧𝐚𝐦𝐞 𝐢s 𝐫𝐞s𝐭𝐫𝐢𝐜𝐭𝐞𝐝 𝐟𝐨𝐫 𝐟𝐢𝐥𝐞s 𝐚𝐛𝐨𝐯𝐞 2 𝐠𝐛! 𝐮s𝐞  𝐟𝐚s𝐭 𝐜𝐨𝐦𝐩𝐫𝐞ss 𝐨𝐫  𝐟𝐢𝐥𝐞 s𝐭𝐫𝐞𝐚𝐦 (s𝐮𝐩𝐩𝐨𝐫𝐭s 𝐚𝐧𝐲 s𝐢𝐳𝐞).",
+        " ʀᴇɴᴀᴍᴇ ɪꜱ ʀᴇꜱᴛʀɪᴄᴛᴇᴅ ꜰᴏʀ ꜰɪʟᴇꜱ ᴀʙᴏᴠᴇ 2 ɢʙ! ᴜꜱᴇ  ꜰᴀꜱᴛ ᴄᴏᴍᴘʀᴇꜱs ᴏʀ  ꜰɪʟᴇ ꜱᴛʀᴇᴀᴍ (ꜱᴜᴘᴘᴏʀᴛꜱ ᴀɴʏ ꜱɪᴢᴇ).",
         show_alert=True,
     )
 
@@ -322,7 +323,7 @@ async def _process_incoming_file(client: Client, message: Message, user):
     is_compressible = is_video or is_audio or is_code_file(raw_file_name, normalized_mime)
 
     logger.info(
-        " 𝐢𝐧𝐜𝐨𝐦𝐢𝐧𝐠 𝐦𝐞𝐝𝐢𝐚 › 𝐮s𝐞𝐫=%s 𝐦s𝐠=%s 𝐧𝐚𝐦𝐞='%s' s𝐢𝐳𝐞=%s (%s) 𝐦𝐢𝐦𝐞=%s",
+        " ɪɴᴄᴏᴍɪɴɢ ᴍᴇᴅɪᴀ › ᴜꜱᴇʀ=%s ᴍꜱɢ=%s ɴᴀᴍᴇ='%s' ꜱɪᴢᴇ=%s (%s) ᴍɪᴍᴇ=%s",
         uid,
         message.id,
         raw_file_name,
@@ -340,7 +341,7 @@ async def _process_incoming_file(client: Client, message: Message, user):
         return
 
     if file_size_bytes > MAX_BOT_FILE_SIZE:
-        logger.info(" >2𝐠𝐛 𝐦𝐞𝐝𝐢𝐚 𝐝𝐞𝐭𝐞𝐜𝐭𝐞𝐝 (%s 𝐛𝐲𝐭𝐞s) › 𝐫𝐞𝐧𝐚𝐦𝐞 𝐫𝐞s𝐭𝐫𝐢𝐜𝐭𝐞𝐝; 𝐩𝐫𝐨𝐦𝐩𝐭𝐢𝐧𝐠 𝐜𝐨𝐦𝐩𝐫𝐞ss / 𝐟𝐢𝐥𝐞 s𝐭𝐫𝐞𝐚𝐦", file_size_bytes)
+        logger.info(" >2ɢʙ ᴍᴇᴅɪᴀ ᴅᴇᴛᴇᴄᴛᴇᴅ (%s ʙʏᴛᴇꜱ) › ʀᴇɴᴀᴍᴇ ʀᴇꜱᴛʀɪᴄᴛᴇᴅ; ᴘʀᴏᴍᴘᴛɪɴɢ ᴄᴏᴍᴘʀᴇꜱs / ꜰɪʟᴇ ꜱᴛʀᴇᴀᴍ", file_size_bytes)
         return await render_media_studio_card(client, message, uid, is_edit=False)
 
     if u.get("auto_rename"):
@@ -371,7 +372,7 @@ async def toggle_autorename_cmd(client: Client, message: Message):
         arg = message.command[1].strip().lower()
         new_state = arg in ("on", "true", "1", "yes", "enable")
     await user_repo.update_user(user_id, {"auto_rename": new_state})
-    state_txt = " 𝐞𝐧𝐚𝐛𝐥𝐞𝐝" if new_state else " 𝐝𝐢s𝐚𝐛𝐥𝐞𝐝"
+    state_txt = " ᴇɴᴀʙʟᴇᴅ" if new_state else " ᴅɪꜱᴀʙʟᴇᴅ"
     await safe_reply_text(
         message,
         f" **{to_smallcaps('auto-rename mode')}**  \n\n"
@@ -581,7 +582,7 @@ async def rename_callback_ask(client: Client, query: CallbackQuery):
 
     media = extract_message_media(original)[0]
     if int(getattr(media, "file_size", 0) or 0) > MAX_BOT_FILE_SIZE:
-        await query.answer(" 𝐫𝐞𝐧𝐚𝐦𝐞 𝐫𝐞s𝐭𝐫𝐢𝐜𝐭𝐞𝐝 𝐟𝐨𝐫 𝐟𝐢𝐥𝐞s > 2𝐠𝐛! 𝐮s𝐞 𝐜𝐨𝐦𝐩𝐫𝐞ss 𝐨𝐫 s𝐭𝐫𝐞𝐚𝐦.", show_alert=True)
+        await query.answer(" ʀᴇɴᴀᴍᴇ ʀᴇꜱᴛʀɪᴄᴛᴇᴅ ꜰᴏʀ ꜰɪʟᴇꜱ > 2ɢʙ! ᴜꜱᴇ ᴄᴏᴍᴘʀᴇꜱs ᴏʀ ꜱᴛʀᴇᴀᴍ.", show_alert=True)
         return await render_media_studio_card(
             client,
             original,
@@ -590,7 +591,7 @@ async def rename_callback_ask(client: Client, query: CallbackQuery):
             is_edit=True,
         )
 
-    await query.answer(" 𝐞𝐧𝐭𝐞𝐫 𝐧𝐞𝐰 𝐟𝐢𝐥𝐞 𝐧𝐚𝐦𝐞")
+    await query.answer(" ᴇɴᴛᴇʀ ɴᴇᴡ ꜰɪʟᴇ ɴᴀᴍᴇ")
     old_name = getattr(media, "file_name", None) or "file.mp4"
     await cache.set(f"waiting_rename_{user_id}", msg_id, ttl=900)
     await cache.set(f"last_media_{user_id}", msg_id, ttl=3600)
@@ -720,7 +721,7 @@ async def execute_rename_operation(client: Client, query: CallbackQuery):
 
     media = extract_message_media(original_msg)[0]
     if int(getattr(media, "file_size", 0) or 0) > MAX_BOT_FILE_SIZE:
-        await query.answer(" 𝐫𝐞𝐧𝐚𝐦𝐞 𝐢s 𝐫𝐞s𝐭𝐫𝐢𝐜𝐭𝐞𝐝 𝐟𝐨𝐫 𝐟𝐢𝐥𝐞s 𝐚𝐛𝐨𝐯𝐞 2 𝐠𝐛!", show_alert=True)
+        await query.answer(" ʀᴇɴᴀᴍᴇ ɪꜱ ʀᴇꜱᴛʀɪᴄᴛᴇᴅ ꜰᴏʀ ꜰɪʟᴇꜱ ᴀʙᴏᴠᴇ 2 ɢʙ!", show_alert=True)
         return await render_media_studio_card(client, original_msg, user_id, target_msg=query.message, is_edit=True)
 
     new_name = await cache.get(f"rename_name_{user_id}_{target_id}")
@@ -747,7 +748,7 @@ async def execute_rename_operation(client: Client, query: CallbackQuery):
         else:
             upload_type = "doc"
 
-    await query.answer(" s𝐭𝐚𝐫𝐭𝐢𝐧𝐠 𝐟𝐚s𝐭 𝐫𝐞𝐧𝐚𝐦𝐞...")
+    await query.answer(" ꜱᴛᴀʀᴛɪɴɢ ꜰᴀꜱᴛ ʀᴇɴᴀᴍᴇ...")
     await run_rename_workflow(client, original_msg, query.message, user_id, target_id, new_name, upload_type, is_edit=True)
 
 
@@ -1058,7 +1059,7 @@ async def run_rename_workflow(
                 await asyncio.sleep(1.5 * (up_attempt + 1))
 
         logger.info(
-            " 𝐫𝐞𝐧𝐚𝐦𝐞 𝐰𝐨𝐫𝐤𝐟𝐥𝐨𝐰 𝐜𝐨𝐦𝐩𝐥𝐞𝐭𝐞 › 𝐭𝐚s𝐤=%s 𝐮s𝐞𝐫=%s 𝐨𝐫𝐢𝐠='%s' 𝐧𝐞𝐰='%s' 𝐞𝐥𝐚𝐩s𝐞𝐝=%.1fs",
+            " ʀᴇɴᴀᴍᴇ ᴡᴏʀᴋꜰʟᴏᴡ ᴄᴏᴍᴘʟᴇᴛᴇ › ᴛᴀꜱᴋ=%s ᴜꜱᴇʀ=%s ᴏʀɪɢ='%s' ɴᴇᴡ='%s' ᴇʟᴀᴘꜱᴇᴅ=%.1fs",
             task_id,
             user_id,
             orig_file_name,

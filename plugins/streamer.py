@@ -9,7 +9,7 @@ from pyrogram.types import (
 from config import Config
 from info import COMMAND_PREFIXES
 from plugins.core_db import file_repo, user_repo
-from plugins.core_utils import cache, to_smallcaps, format_watermark, humanbytes, time_formatter, logger, safe_forward_message, safe_edit_text, safe_reply_text, execute_with_floodwait
+from plugins.core_utils import cache, to_smallcaps, format_watermark, humanbytes, time_formatter, logger, safe_forward_message, safe_edit_text, safe_reply_text, execute_with_floodwait, make_link_preview_options
 from plugins.media_types import is_code_file, detect_code_language, extract_message_media
 from plugins.core_services import telegram_media_metadata
 
@@ -87,8 +87,8 @@ async def toggle_autostream_cmd(client: Client, message: Message):
         new_state = arg in ("on", "true", "1", "yes", "enable")
     await user_repo.update_user(uid, {"auto_stream": new_state})
     await set_cached_user_autostream(uid, new_state)
-    badge = " 𝐞𝐧𝐚𝐛𝐥𝐞𝐝" if new_state else " 𝐝𝐢s𝐚𝐛𝐥𝐞𝐝"
-    logger.info(" /autostream 𝐭𝐨𝐠𝐠𝐥𝐞𝐝 › 𝐮s𝐞𝐫=%s s𝐭𝐚𝐭𝐞=%s", uid, new_state)
+    badge = " ᴇɴᴀʙʟᴇᴅ" if new_state else " ᴅɪꜱᴀʙʟᴇᴅ"
+    logger.info(" /autostream ᴛᴏɢɢʟᴇᴅ › ᴜꜱᴇʀ=%s ꜱᴛᴀᴛᴇ=%s", uid, new_state)
     await safe_reply_text(message, 
         f" **{to_smallcaps('auto-stream & 8 players mode')}**  \n\n"
         f"•  **{to_smallcaps('status')}** : `{badge}`\n"
@@ -113,7 +113,7 @@ async def autostream_toggle_callback(client: Client, query: CallbackQuery):
     new_state = not bool(u.get("auto_stream", False))
     await user_repo.update_user(uid, {"auto_stream": new_state})
     await set_cached_user_autostream(uid, new_state)
-    badge = " 𝐞𝐧𝐚𝐛𝐥𝐞𝐝" if new_state else " 𝐝𝐢s𝐚𝐛𝐥𝐞𝐝"
+    badge = " ᴇɴᴀʙʟᴇᴅ" if new_state else " ᴅɪꜱᴀʙʟᴇᴅ"
     tbtn = f" {to_smallcaps('disable auto-stream')}" if new_state else f" {to_smallcaps('enable auto-stream')}"
     await query.answer(to_smallcaps(f"auto-stream {'enabled' if new_state else 'disabled'}!"))
     await safe_edit_text(
@@ -145,7 +145,7 @@ async def stream_command_entry(client: Client, message: Message):
             f"•  **{to_smallcaps('usage')}** : {to_smallcaps('reply to any media with')} `/stream` {to_smallcaps('or')} `/filestream`"
             f"{format_watermark()}"
         )
-    logger.info(" /stream 𝐢𝐧𝐯𝐨𝐤𝐞𝐝 › 𝐮s𝐞𝐫=%s 𝐜𝐡𝐚𝐭=%s 𝐦s𝐠=%s", user_id, message.chat.id, media_msg.id)
+    logger.info(" /stream ɪɴᴠᴏᴋᴇᴅ › ᴜꜱᴇʀ=%s ᴄʜᴀᴛ=%s ᴍꜱɢ=%s", user_id, message.chat.id, media_msg.id)
     await generate_stream_response(client, media_msg, message, is_callback=False)
 
 
@@ -168,7 +168,7 @@ async def generate_stream_response(client: Client, media_msg: Message, target_re
     bin_chan = Config.BIN_CHANNEL if Config.BIN_CHANNEL != 0 else media_msg.chat.id
     log_msg = await safe_forward_message(media_msg, bin_chan) if bin_chan != media_msg.chat.id else media_msg
     if log_msg is None:
-        logger.warning(" s𝐭𝐫𝐞𝐚𝐦 𝐚𝐫𝐜𝐡𝐢𝐯𝐞 𝐟𝐨𝐫𝐰𝐚𝐫𝐝 𝐟𝐚𝐢𝐥𝐞𝐝; 𝐮s𝐢𝐧𝐠 𝐨𝐫𝐢𝐠𝐢𝐧𝐚𝐥 𝐦𝐞𝐝𝐢𝐚 𝐦𝐞ss𝐚𝐠𝐞")
+        logger.warning(" ꜱᴛʀᴇᴀᴍ ᴀʀᴄʜɪᴠᴇ ꜰᴏʀᴡᴀʀᴅ ꜰᴀɪʟᴇᴅ; ᴜꜱɪɴɢ ᴏʀɪɢɪɴᴀʟ ᴍᴇᴅɪᴀ ᴍᴇꜱꜱᴀɢᴇ")
         log_msg = media_msg
 
     media, raw_name, file_size, raw_mime, duration_val = extract_message_media(media_msg)
@@ -213,7 +213,7 @@ async def generate_stream_response(client: Client, media_msg: Message, target_re
     download_url = f"{Config.BASE_URL}/dl/{file_id}?raw=1"
     dl_hub_url = f"{Config.BASE_URL}/dl/{file_id}"
     code_url = f"{Config.BASE_URL}/watch/{file_id}" if is_code_file(file_name, mime_type) else ""
-    logger.info(" s𝐭𝐫𝐞𝐚𝐦 𝐥𝐢𝐧𝐤 𝐠𝐞𝐧𝐞𝐫𝐚𝐭𝐞𝐝 (𝐚𝐧𝐲 s𝐢𝐳𝐞) › 𝐟𝐢𝐥𝐞_𝐢𝐝=%s 𝐧𝐚𝐦𝐞=%s s𝐢𝐳𝐞=%s", file_id, file_name, file_size)
+    logger.info(" ꜱᴛʀᴇᴀᴍ ʟɪɴᴋ ɢᴇɴᴇʀᴀᴛᴇᴅ (ᴀɴʏ ꜱɪᴢᴇ) › ꜰɪʟᴇ_ɪᴅ=%s ɴᴀᴍᴇ=%s ꜱɪᴢᴇ=%s", file_id, file_name, file_size)
 
     text = (
         f" **{to_smallcaps('zero-buffer file stream link')}** \n\n"
@@ -253,7 +253,7 @@ async def generate_stream_response(client: Client, media_msg: Message, target_re
 
     if code_url:
         buttons.insert(1, [InlineKeyboardButton(f"💻 {to_smallcaps('live code viewer')}", url=code_url)])
-    await safe_edit_text(status, text, reply_markup=InlineKeyboardMarkup(buttons), disable_web_page_preview=True)
+    await safe_edit_text(status, text, reply_markup=InlineKeyboardMarkup(buttons), link_preview_options=make_link_preview_options(True))
     cache.auto_clear_after_response_sync(preserve_workflows=True)
 
 
@@ -312,7 +312,7 @@ async def revoke_stream_by_id(message: Message, file_id: str) -> bool:
 
     await file_repo.revoke_file(file_id)
     await invalidate_stream_bot_cache(file_id)
-    logger.info(" s𝐭𝐫𝐞𝐚𝐦 𝐥𝐢𝐧𝐤 𝐫𝐞𝐯𝐨𝐤𝐞𝐝 › 𝐟𝐢𝐥𝐞_𝐢𝐝=%s 𝐛𝐲=%s", file_id, user_id)
+    logger.info(" ꜱᴛʀᴇᴀᴍ ʟɪɴᴋ ʀᴇᴠᴏᴋᴇᴅ › ꜰɪʟᴇ_ɪᴅ=%s ʙʏ=%s", file_id, user_id)
     await safe_reply_text(message, 
         f" **{to_smallcaps('stream link revoked')}** \n\n"
         f"•  **{to_smallcaps('file name')}** : `{file_doc.get('file_name', 'Media')}`\n"

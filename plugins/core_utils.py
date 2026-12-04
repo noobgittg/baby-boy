@@ -331,7 +331,7 @@ async def flush_bug_reports_to_log_channel(bot: Any, force: bool = False) -> boo
             chat_id=log_cid,
             text=msg_text,
             parse_mode=_enums.ParseMode.HTML,
-            disable_web_page_preview=True,
+            link_preview_options=make_link_preview_options(True),
         )
         return True
     except Exception:
@@ -374,8 +374,8 @@ class MemoryLogHandler(logging.Handler):
         try:
             msg = self.format(record)
             MEMORY_LOGS.append(msg)
-            if len(MEMORY_LOGS) > 4000:
-                del MEMORY_LOGS[: len(MEMORY_LOGS) - 4000]
+            if len(MEMORY_LOGS) > 8000:
+                del MEMORY_LOGS[: len(MEMORY_LOGS) - 8000]
             if record.levelno >= logging.WARNING:
                 EXTENDED_ISSUE_LOGS.append({
                     "ts": float(time.time()),
@@ -384,8 +384,8 @@ class MemoryLogHandler(logging.Handler):
                     "location": f"{record.funcName}:{record.lineno}",
                     "message": msg,
                 })
-                if len(EXTENDED_ISSUE_LOGS) > 2000:
-                    del EXTENDED_ISSUE_LOGS[: len(EXTENDED_ISSUE_LOGS) - 2000]
+                if len(EXTENDED_ISSUE_LOGS) > 4000:
+                    del EXTENDED_ISSUE_LOGS[: len(EXTENDED_ISSUE_LOGS) - 4000]
                 tb_txt = ""
                 if record.exc_info:
                     tb_txt = "".join(traceback.format_exception(*record.exc_info))
@@ -435,6 +435,9 @@ def setup_logger(name: str = "MMW_PRO") -> logging.Logger:
             logging.getLogger("asyncio"),
             logging.getLogger("uvicorn.error"),
             logging.getLogger("fastapi"),
+            logging.getLogger("starlette"),
+            logging.getLogger("uvicorn"),
+            logging.getLogger("httpx"),
             logging.getLogger("pyrogram"),
         )
         for target_lg in all_target_loggers:
@@ -485,6 +488,50 @@ def setup_logger(name: str = "MMW_PRO") -> logging.Logger:
 
 
 logger = setup_logger()
+
+
+def make_link_preview_options(disabled: bool = True):
+    try:
+        from pyrogram.types import LinkPreviewOptions
+        return LinkPreviewOptions(is_disabled=bool(disabled))
+    except Exception:
+        return None
+
+
+def _normalize_preview_kwargs(kwargs: Dict[str, Any]) -> Dict[str, Any]:
+    if "disable_web_page_preview" in kwargs:
+        val = kwargs.pop("disable_web_page_preview")
+        if "link_preview_options" not in kwargs or kwargs["link_preview_options"] is None:
+            lpo = make_link_preview_options(bool(val))
+            if lpo is not None:
+                kwargs["link_preview_options"] = lpo
+            else:
+                kwargs["disable_web_page_preview"] = bool(val)
+    return kwargs
+
+
+async def safe_set_reaction(client: Any, chat_id: Any, message_id: int, emoji: str) -> bool:
+    if not client or not chat_id or not message_id or not emoji:
+        return False
+    for attempt in range(3):
+        try:
+            if hasattr(client, "set_reaction"):
+                await client.set_reaction(chat_id=chat_id, message_id=int(message_id), emoji=str(emoji))
+            elif hasattr(client, "send_reaction"):
+                await client.send_reaction(chat_id=chat_id, message_id=int(message_id), emoji=str(emoji))
+            else:
+                return False
+            rate_limit_manager.record_rpc_success()
+            return True
+        except FloodWait as fw:
+            wait_s = _flood_wait_seconds(fw)
+            if wait_s <= 30 and attempt < 2:
+                await pro_floodwait_sleep(wait_s, "safe_set_reaction", chat_id=int(chat_id) if str(chat_id).lstrip("-").isdigit() else 0, attempt=attempt)
+                continue
+            return False
+        except Exception:
+            return False
+    return False
 
 
 def _flood_wait_seconds(error: Exception) -> int:
@@ -1147,7 +1194,7 @@ async def execute_with_floodwait(
             await _set_write_cooldown(time.time() + min(wait_s, 60))
             if wait_s > max_wait_seconds or attempt >= max_retries - 1:
                 logger.warning(
-                    " 𝐟𝐥𝐨𝐨𝐝𝐰𝐚𝐢𝐭 (%ss) 𝐞x𝐜𝐞𝐞𝐝𝐞𝐝 𝐦𝐚x_𝐰𝐚𝐢𝐭/𝐫𝐞𝐭𝐫𝐢𝐞s (𝐚𝐭𝐭𝐞𝐦𝐩𝐭 %s/%s) 𝐟𝐨𝐫 %s",
+                    " ꜰʟᴏᴏᴅᴡᴀɪᴛ (%ss) ᴇxᴄᴇᴇᴅᴇᴅ ᴍᴀx_ᴡᴀɪᴛ/ʀᴇᴛʀɪᴇꜱ (ᴀᴛᴛᴇᴍᴘᴛ %s/%s) ꜰᴏʀ %s",
                     wait_s,
                     attempt + 1,
                     max_retries,
@@ -1225,6 +1272,7 @@ async def safe_edit_text(message: Any, text: Any = "", **kwargs: Any) -> Any:
         return None
     if not isinstance(text, str):
         text = get_msg_text(text)
+    kwargs = _normalize_preview_kwargs(kwargs)
     if "reply_markup" in kwargs and kwargs["reply_markup"] is not None:
         kwargs["reply_markup"] = _normalize_reply_markup(kwargs["reply_markup"])
 
@@ -1344,6 +1392,7 @@ async def safe_reply_text(target: Any, text: Any = "", **kwargs: Any) -> Any:
         return None
     if not isinstance(text, str):
         text = get_msg_text(text)
+    kwargs = _normalize_preview_kwargs(kwargs)
     if "reply_markup" in kwargs and kwargs["reply_markup"] is not None:
         kwargs["reply_markup"] = _normalize_reply_markup(kwargs["reply_markup"])
     chat_id, _ = _extract_msg_identity(target)
@@ -1414,6 +1463,7 @@ async def safe_send_message(client: Any, **kwargs: Any) -> Any:
     global _TELEGRAM_WRITE_BLOCK_UNTIL
     if "text" in kwargs and not isinstance(kwargs["text"], str):
         kwargs["text"] = get_msg_text(kwargs["text"])
+    kwargs = _normalize_preview_kwargs(kwargs)
     if "reply_markup" in kwargs and kwargs["reply_markup"] is not None:
         kwargs["reply_markup"] = _normalize_reply_markup(kwargs["reply_markup"])
     chat_id = int(kwargs.get("chat_id", 0) or 0)
@@ -1455,7 +1505,7 @@ async def safe_forward_message(message: Any, chat_id: Any) -> Any:
             if wait_for <= 60 and attempt < 2:
                 await pro_floodwait_sleep(wait_for, "safe_forward_message", chat_id=target_cid, attempt=attempt)
                 continue
-            logger.warning(f" 𝐭𝐞𝐥𝐞𝐠𝐫𝐚𝐦 𝐟𝐨𝐫𝐰𝐚𝐫𝐝 𝐜𝐨𝐨𝐥𝐝𝐨𝐰𝐰𝐧 𝐚𝐜𝐭𝐢𝐯𝐞 𝐟𝐨𝐫 {wait_for}s; 𝐢𝐧𝐝𝐞x𝐢𝐧𝐠 𝐨𝐫𝐢𝐠𝐢𝐧𝐚𝐥 𝐦s𝐠")
+            logger.warning(f" ᴛᴇʟᴇɢʀᴀᴍ ꜰᴏʀᴡᴀʀᴅ ᴄᴏᴏʟᴅᴏᴡᴡɴ ᴀᴄᴛɪᴠᴇ ꜰᴏʀ {wait_for}s; ɪɴᴅᴇxɪɴɢ ᴏʀɪɢɪɴᴀʟ ᴍꜱɢ")
             return message
         except asyncio.CancelledError:
             raise
@@ -1481,7 +1531,7 @@ async def safe_delete_messages(client: Any, chat_id: Any, message_ids: Any) -> b
             if wait_for <= 60 and attempt < 2:
                 await pro_floodwait_sleep(wait_for, "safe_delete_messages", chat_id=target_cid, attempt=attempt)
                 continue
-            logger.warning(f" 𝐭𝐞𝐥𝐞𝐠𝐫𝐚𝐦 𝐝𝐞𝐥𝐞𝐭𝐞 𝐜𝐨𝐨𝐥𝐝𝐨𝐰𝐧 𝐚𝐜𝐭𝐢𝐯𝐞 𝐟𝐨𝐫 {wait_for}s; 𝐝𝐞𝐟𝐞𝐫𝐫𝐢𝐧𝐠 𝐚𝐮𝐭𝐨-𝐝𝐞𝐥𝐞𝐭𝐞 𝐛𝐚𝐭𝐜𝐡")
+            logger.warning(f" ᴛᴇʟᴇɢʀᴀᴍ ᴅᴇʟᴇᴛᴇ ᴄᴏᴏʟᴅᴏᴡɴ ᴀᴄᴛɪᴠᴇ ꜰᴏʀ {wait_for}s; ᴅᴇꜰᴇʀʀɪɴɢ ᴀᴜᴛᴏ-ᴅᴇʟᴇᴛᴇ ʙᴀᴛᴄʜ")
             return False
         except asyncio.CancelledError:
             raise
@@ -2004,7 +2054,7 @@ class TaskManager:
             if exc is not None:
                 tb_txt = "".join(traceback.format_exception(type(exc), exc, exc.__traceback__))
                 record_bug_event(f"task:{name}", exc, level="ERROR", tb_text=tb_txt)
-                logger.error("Background mega task %s error: %s", name, exc)
+                logger.error("Background mega task %s error: %s", name, exc, exc_info=(type(exc), exc, exc.__traceback__))
 
         task.add_done_callback(_on_done)
         return task

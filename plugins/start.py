@@ -7,7 +7,7 @@ from info import ADMINS, CHNL_LNK, COMMAND_PREFIXES, GRP_LNK, LOG_CHANNEL
 from Script import script
 from utils import format_watermark_html, is_admin_sync, temp
 from plugins.core_db import user_repo, chat_repo, file_repo
-from plugins.core_utils import to_smallcaps, format_watermark, logger, task_manager, safe_reply_text, execute_with_floodwait
+from plugins.core_utils import to_smallcaps, format_watermark, logger, task_manager, safe_reply_text, execute_with_floodwait, make_link_preview_options
 
 
 def build_home_buttons(user_id: int = 0, hide_admin: bool = False) -> InlineKeyboardMarkup:
@@ -89,7 +89,7 @@ async def command_start_family(client: Client, message: Message):
     user = message.from_user
     uid = user.id if user else 0
     cmd = message.command[0].lower() if message.command else "start"
-    logger.info(" /%s 𝐢𝐧𝐯𝐨𝐤𝐞𝐝 › 𝐮s𝐞𝐫=%s 𝐜𝐡𝐚𝐭=%s 𝐭𝐲𝐩𝐞=%s", cmd, uid, message.chat.id, message.chat.type)
+    logger.info(" /%s ɪɴᴠᴏᴋᴇᴅ › ᴜꜱᴇʀ=%s ᴄʜᴀᴛ=%s ᴛʏᴘᴇ=%s", cmd, uid, message.chat.id, message.chat.type)
 
     if uid and await user_repo.is_banned(uid):
         return await safe_reply_text(
@@ -109,7 +109,7 @@ async def command_start_family(client: Client, message: Message):
                 pass
             if LOG_CHANNEL and temp.BOT_CONFIG.get("log_new_groups", True):
                 try:
-                    adder = user.mention if user else "𝐮𝐧𝐤𝐧𝐨𝐰𝐧"
+                    adder = user.mention if user else "ᴜɴᴋɴᴏᴡɴ"
                     await client.send_message(
                         LOG_CHANNEL,
                         script.LOG_TEXT_G.format(message.chat.title, message.chat.id, total, adder),
@@ -141,13 +141,13 @@ async def command_start_family(client: Client, message: Message):
         ]
         if is_admin_sync(uid):
             buttons.insert(2, [InlineKeyboardButton(f"👑 {to_smallcaps('master admin panel')}", callback_data="adm_panel#home")])
-        mention = user.mention if user else (message.chat.title or "𝐟𝐫𝐢𝐞𝐧𝐝")
+        mention = user.mention if user else (message.chat.title or "ꜰʀɪᴇɴᴅ")
         return await safe_reply_text(
             message,
             script.START_TXT.format(mention, temp.U_NAME or "MMWProBot", temp.B_NAME or "MULTI TASK BOT – MMW BOTZ ™"),
             reply_markup=InlineKeyboardMarkup(buttons),
             parse_mode=enums.ParseMode.HTML,
-            disable_web_page_preview=True,
+            link_preview_options=make_link_preview_options(True),
         )
 
     if user:
@@ -187,7 +187,7 @@ async def command_start_family(client: Client, message: Message):
                 f"{format_watermark_html()}",
                 reply_markup=InlineKeyboardMarkup(btn),
                 parse_mode=enums.ParseMode.HTML,
-                disable_web_page_preview=True,
+                link_preview_options=make_link_preview_options(True),
             )
 
     if cmd == "start" and len(message.command) > 1:
@@ -219,7 +219,7 @@ async def command_start_family(client: Client, message: Message):
                 script.ABOUT_TXT,
                 reply_markup=InlineKeyboardMarkup([[InlineKeyboardButton(f"🏠 {to_smallcaps('back to home')}", callback_data="nav_home")]]),
                 parse_mode=enums.ParseMode.HTML,
-                disable_web_page_preview=True,
+                link_preview_options=make_link_preview_options(True),
             )
 
         file_id = payload
@@ -260,13 +260,13 @@ async def command_start_family(client: Client, message: Message):
     is_adm = is_admin_sync(uid)
 
     if cmd == "start":
-        mention = user.mention if user else "𝐟𝐫𝐢𝐞𝐧𝐝"
+        mention = user.mention if user else "ꜰʀɪᴇɴᴅ"
         await safe_reply_text(
             message,
             text=build_home_text(mention),
             reply_markup=build_home_buttons(uid),
             parse_mode=enums.ParseMode.HTML,
-            disable_web_page_preview=True,
+            link_preview_options=make_link_preview_options(True),
         )
 
     elif cmd in ("help", "helps", "modules", "commands", "guide"):
@@ -315,7 +315,7 @@ async def command_start_family(client: Client, message: Message):
             text,
             reply_markup=InlineKeyboardMarkup(buttons),
             parse_mode=enums.ParseMode.HTML,
-            disable_web_page_preview=True,
+            link_preview_options=make_link_preview_options(True),
         )
 
 
@@ -339,12 +339,12 @@ async def send_msg_to_user(bot: Client, message: Message):
         uid = int(target_uid)
         user = await bot.get_users(uid)
         await execute_with_floodwait(message.reply_to_message.copy, chat_id=user.id)
-        logger.info(" /send 𝐝𝐞𝐥𝐢𝐯𝐞𝐫𝐞𝐝 › 𝐚𝐝𝐦𝐢𝐧=%s 𝐭𝐚𝐫𝐠𝐞𝐭=%s", message.from_user.id, user.id)
+        logger.info(" /send ᴅᴇʟɪᴠᴇʀᴇᴅ › ᴀᴅᴍɪɴ=%s ᴛᴀʀɢᴇᴛ=%s", message.from_user.id, user.id)
         await safe_reply_text(
             message,
             f"✅ {to_smallcaps('message sent to')} {user.mention} (<code>{user.id}</code>) !",
             parse_mode=enums.ParseMode.HTML,
         )
     except Exception as e:
-        logger.error(" /send 𝐟𝐚𝐢𝐥𝐞𝐝 › 𝐭𝐚𝐫𝐠𝐞𝐭=%s 𝐞𝐫𝐫=%s", target_uid, e)
+        logger.error(" /send ꜰᴀɪʟᴇᴅ › ᴛᴀʀɢᴇᴛ=%s ᴇʀʀ=%s", target_uid, e)
         await safe_reply_text(message, f"❌ {to_smallcaps('error')}: <code>{html.escape(str(e))}</code>", parse_mode=enums.ParseMode.HTML)

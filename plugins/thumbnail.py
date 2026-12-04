@@ -3,7 +3,7 @@ from pyrogram import Client, enums, filters
 from pyrogram.types import Message, InlineKeyboardMarkup, InlineKeyboardButton, CallbackQuery
 from config import Config
 from plugins.core_db import user_repo
-from plugins.core_utils import to_smallcaps, format_watermark, is_valid_url
+from plugins.core_utils import to_smallcaps, format_watermark, is_valid_url, make_link_preview_options
 from utils import format_watermark_html, safe_edit_message
 
 
@@ -120,7 +120,7 @@ async def view_thumb_handler(client: Client, message: Message):
             f" {to_smallcaps('simply send any photo to set a custom thumbnail!')}"
             f"{format_watermark()}",
             reply_markup=InlineKeyboardMarkup(buttons),
-            disable_web_page_preview=True
+            link_preview_options=make_link_preview_options(True)
         )
 
 

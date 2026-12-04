@@ -22,6 +22,7 @@ from utils import (
     safe_edit_message,
 )
 from plugins.help_desk_features import MUTE_PERMS, verify_group_and_permissions
+from plugins.core_utils import make_link_preview_options
 
 logger = logging.getLogger("GokuNotesFilters")
 
@@ -64,11 +65,11 @@ async def _send_saved_payload(
             cleaned_text or "",
             reply_markup=markup,
             parse_mode=enums.ParseMode.HTML,
-            disable_web_page_preview=True,
+            link_preview_options=make_link_preview_options(True),
             quote=True,
         )
     except Exception as e:
-        logger.debug(" _s𝐞𝐧𝐝_s𝐚𝐯𝐞𝐝_𝐩𝐚𝐲𝐥𝐨𝐚𝐝 𝐞𝐫𝐫𝐨𝐫 › %s", e)
+        logger.debug(" _ꜱᴇɴᴅ_ꜱᴀᴠᴇᴅ_ᴘᴀʏʟᴏᴀᴅ ᴇʀʀᴏʀ › %s", e)
 
 
 @Client.on_message(filters.command("save", prefixes=COMMAND_PREFIXES))
@@ -83,7 +84,7 @@ async def save_note_cmd(client: Client, message: Message):
     parts = message.text.split(None, 2) if message.text else []
     if len(parts) < 2:
         return await message.reply_text(
-            " <b>𝐮s𝐚𝐠𝐞:</b> <code>/save &lt;notename&gt; &lt;content&gt;</code> (𝐨𝐫 𝐫𝐞𝐩𝐥𝐲 𝐭𝐨 𝐚 𝐦𝐞ss𝐚𝐠𝐞)",
+            " <b>ᴜꜱᴀɢᴇ:</b> <code>/save &lt;notename&gt; &lt;content&gt;</code> (ᴏʀ ʀᴇᴘʟʏ ᴛᴏ ᴀ ᴍᴇꜱꜱᴀɢᴇ)",
             quote=True,
             parse_mode=enums.ParseMode.HTML,
         )
@@ -104,7 +105,7 @@ async def save_note_cmd(client: Client, message: Message):
 
     if not content and not file_id:
         return await message.reply_text(
-            " <b>𝐩𝐥𝐞𝐚s𝐞 𝐩𝐫𝐨𝐯𝐢𝐝𝐞 𝐧𝐨𝐭𝐞 𝐭𝐞x𝐭 𝐨𝐫 𝐫𝐞𝐩𝐥𝐲 𝐭𝐨 𝐚 𝐦𝐞𝐝𝐢𝐚/𝐭𝐞x𝐭 𝐦𝐞ss𝐚𝐠𝐞!</b>",
+            " <b>ᴘʟᴇᴀꜱᴇ ᴘʀᴏᴠɪᴅᴇ ɴᴏᴛᴇ ᴛᴇxᴛ ᴏʀ ʀᴇᴘʟʏ ᴛᴏ ᴀ ᴍᴇᴅɪᴀ/ᴛᴇxᴛ ᴍᴇꜱꜱᴀɢᴇ!</b>",
             quote=True,
             parse_mode=enums.ParseMode.HTML,
         )
@@ -115,8 +116,8 @@ async def save_note_cmd(client: Client, message: Message):
         {"content": content, "file_id": file_id, "media_type": media_type},
     )
     await message.reply_text(
-        f" <b>𝐧𝐨𝐭𝐞 <code>#{html.escape(note_name)}</code> s𝐚𝐯𝐞𝐝 s𝐮𝐜𝐜𝐞ss𝐟𝐮𝐥𝐥𝐲!</b> \n"
-        f"<i>𝐫𝐞𝐭𝐫𝐢𝐞𝐯𝐞 𝐢𝐭 𝐰𝐢𝐭𝐡 <code>#{html.escape(note_name)}</code> 𝐨𝐫 <code>/get {html.escape(note_name)}</code></i>",
+        f" <b>ɴᴏᴛᴇ <code>#{html.escape(note_name)}</code> ꜱᴀᴠᴇᴅ ꜱᴜᴄᴄᴇꜱꜱꜰᴜʟʟʏ!</b> \n"
+        f"<i>ʀᴇᴛʀɪᴇᴠᴇ ɪᴛ ᴡɪᴛʜ <code>#{html.escape(note_name)}</code> ᴏʀ <code>/get {html.escape(note_name)}</code></i>",
         quote=True,
         parse_mode=enums.ParseMode.HTML,
     )
@@ -126,12 +127,12 @@ async def save_note_cmd(client: Client, message: Message):
 async def get_note_cmd(client: Client, message: Message):
     """Retrieve a saved note by name."""
     if len(message.command) < 2:
-        return await message.reply_text(" <b>𝐮s𝐚𝐠𝐞:</b> <code>/get &lt;notename&gt;</code>", quote=True, parse_mode=enums.ParseMode.HTML)
+        return await message.reply_text(" <b>ᴜꜱᴀɢᴇ:</b> <code>/get &lt;notename&gt;</code>", quote=True, parse_mode=enums.ParseMode.HTML)
     name = message.command[1].strip().lstrip("#").lower()
     doc = await db.get_note(message.chat.id, name)
     if not doc:
-        return await message.reply_text(f" <b>𝐧𝐨𝐭𝐞 <code>#{html.escape(name)}</code> 𝐧𝐨𝐭 𝐟𝐨𝐮𝐧𝐝.</b>", quote=True, parse_mode=enums.ParseMode.HTML)
-    logger.info(" /get 𝐧𝐨𝐭𝐞 › 𝐜𝐡𝐚𝐭=%s 𝐧𝐚𝐦𝐞=%s", message.chat.id, name)
+        return await message.reply_text(f" <b>ɴᴏᴛᴇ <code>#{html.escape(name)}</code> ɴᴏᴛ ꜰᴏᴜɴᴅ.</b>", quote=True, parse_mode=enums.ParseMode.HTML)
+    logger.info(" /get ɴᴏᴛᴇ › ᴄʜᴀᴛ=%s ɴᴀᴍᴇ=%s", message.chat.id, name)
     await _send_saved_payload(client, message, doc)
 
 
@@ -140,13 +141,13 @@ async def list_notes_cmd(client: Client, message: Message):
     """List all saved notes in the current group or channel."""
     names = await db.get_all_notes(message.chat.id)
     if not names:
-        return await message.reply_text("ℹ <b>𝐧𝐨 s𝐚𝐯𝐞𝐝 𝐧𝐨𝐭𝐞s 𝐢𝐧 𝐭𝐡𝐢s 𝐜𝐡𝐚𝐭.</b>", quote=True, parse_mode=enums.ParseMode.HTML)
+        return await message.reply_text("ℹ <b>ɴᴏ ꜱᴀᴠᴇᴅ ɴᴏᴛᴇꜱ ɪɴ ᴛʜɪꜱ ᴄʜᴀᴛ.</b>", quote=True, parse_mode=enums.ParseMode.HTML)
     bullets = "\n".join(f"• <code>#{html.escape(n)}</code>" for n in names)
     await message.reply_text(
-        f" <b>s𝐚𝐯𝐞𝐝 𝐧𝐨𝐭𝐞s 𝐢𝐧 𝐭𝐡𝐢s 𝐜𝐡𝐚𝐭 ({len(names)}):</b> \n"
+        f" <b>ꜱᴀᴠᴇᴅ ɴᴏᴛᴇꜱ ɪɴ ᴛʜɪꜱ ᴄʜᴀᴛ ({len(names)}):</b> \n"
         f"━━━━━━━━━━━━━━━━━━━━━━\n"
         f"{bullets}\n\n"
-        f" <i>𝐭𝐲𝐩𝐞 <code>#notename</code> 𝐨𝐫 <code>/get notename</code> 𝐭𝐨 𝐯𝐢𝐞𝐰!</i>",
+        f" <i>ᴛʏᴘᴇ <code>#notename</code> ᴏʀ <code>/get notename</code> ᴛᴏ ᴠɪᴇᴡ!</i>",
         quote=True,
         parse_mode=enums.ParseMode.HTML,
     )
@@ -161,13 +162,13 @@ async def clear_note_cmd(client: Client, message: Message):
     if not ok:
         return
     if len(message.command) < 2:
-        return await message.reply_text(" <b>𝐮s𝐚𝐠𝐞:</b> <code>/clear &lt;notename&gt;</code>", quote=True, parse_mode=enums.ParseMode.HTML)
+        return await message.reply_text(" <b>ᴜꜱᴀɢᴇ:</b> <code>/clear &lt;notename&gt;</code>", quote=True, parse_mode=enums.ParseMode.HTML)
     name = message.command[1].strip().lstrip("#").lower()
     removed = await db.delete_note(message.chat.id, name)
     if removed:
-        await message.reply_text(f" <b>𝐧𝐨𝐭𝐞 <code>#{html.escape(name)}</code> 𝐝𝐞𝐥𝐞𝐭𝐞𝐝!</b>", quote=True, parse_mode=enums.ParseMode.HTML)
+        await message.reply_text(f" <b>ɴᴏᴛᴇ <code>#{html.escape(name)}</code> ᴅᴇʟᴇᴛᴇᴅ!</b>", quote=True, parse_mode=enums.ParseMode.HTML)
     else:
-        await message.reply_text(f"ℹ <b>𝐧𝐨𝐭𝐞 <code>#{html.escape(name)}</code> 𝐧𝐨𝐭 𝐟𝐨𝐮𝐧𝐝.</b>", quote=True, parse_mode=enums.ParseMode.HTML)
+        await message.reply_text(f"ℹ <b>ɴᴏᴛᴇ <code>#{html.escape(name)}</code> ɴᴏᴛ ꜰᴏᴜɴᴅ.</b>", quote=True, parse_mode=enums.ParseMode.HTML)
 
 
 @Client.on_message(filters.command("clearall", prefixes=COMMAND_PREFIXES))
@@ -180,12 +181,12 @@ async def clear_all_notes_cmd(client: Client, message: Message):
         return
     btn = InlineKeyboardMarkup([
         [
-            InlineKeyboardButton(" 𝐝𝐞𝐥𝐞𝐭𝐞 𝐚𝐥𝐥 𝐧𝐨𝐭𝐞s", callback_data="notes|clearall_ok"),
-            InlineKeyboardButton(" 𝐜𝐚𝐧𝐜𝐞𝐥", callback_data="close_data"),
+            InlineKeyboardButton(" ᴅᴇʟᴇᴛᴇ ᴀʟʟ ɴᴏᴛᴇꜱ", callback_data="notes|clearall_ok"),
+            InlineKeyboardButton(" ᴄᴀɴᴄᴇʟ", callback_data="close_data"),
         ]
     ])
     await message.reply_text(
-        " <b>𝐚𝐫𝐞 𝐲𝐨𝐮 s𝐮𝐫𝐞 𝐲𝐨𝐮 𝐰𝐚𝐧𝐭 𝐭𝐨 𝐝𝐞𝐥𝐞𝐭𝐞 𝐚𝐥𝐥 𝐧𝐨𝐭𝐞s 𝐢𝐧 𝐭𝐡𝐢s 𝐜𝐡𝐚𝐭?</b>",
+        " <b>ᴀʀᴇ ʏᴏᴜ ꜱᴜʀᴇ ʏᴏᴜ ᴡᴀɴᴛ ᴛᴏ ᴅᴇʟᴇᴛᴇ ᴀʟʟ ɴᴏᴛᴇꜱ ɪɴ ᴛʜɪꜱ ᴄʜᴀᴛ?</b>",
         reply_markup=btn,
         quote=True,
         parse_mode=enums.ParseMode.HTML,
@@ -204,7 +205,7 @@ async def add_filter_cmd(client: Client, message: Message):
     parts = message.text.split(None, 2) if message.text else []
     if len(parts) < 2:
         return await message.reply_text(
-            " <b>𝐮s𝐚𝐠𝐞:</b> <code>/filter &lt;keyword&gt; &lt;reply&gt;</code> (𝐨𝐫 𝐫𝐞𝐩𝐥𝐲 𝐭𝐨 𝐚 𝐦𝐞ss𝐚𝐠𝐞)",
+            " <b>ᴜꜱᴀɢᴇ:</b> <code>/filter &lt;keyword&gt; &lt;reply&gt;</code> (ᴏʀ ʀᴇᴘʟʏ ᴛᴏ ᴀ ᴍᴇꜱꜱᴀɢᴇ)",
             quote=True,
             parse_mode=enums.ParseMode.HTML,
         )
@@ -225,7 +226,7 @@ async def add_filter_cmd(client: Client, message: Message):
 
     if not content and not file_id:
         return await message.reply_text(
-            " <b>𝐩𝐫𝐨𝐯𝐢𝐝𝐞 𝐟𝐢𝐥𝐭𝐞𝐫 𝐫𝐞𝐩𝐥𝐲 𝐭𝐞x𝐭 𝐨𝐫 𝐫𝐞𝐩𝐥𝐲 𝐭𝐨 𝐚 𝐦𝐞ss𝐚𝐠𝐞!</b>",
+            " <b>ᴘʀᴏᴠɪᴅᴇ ꜰɪʟᴛᴇʀ ʀᴇᴘʟʏ ᴛᴇxᴛ ᴏʀ ʀᴇᴘʟʏ ᴛᴏ ᴀ ᴍᴇꜱꜱᴀɢᴇ!</b>",
             quote=True,
             parse_mode=enums.ParseMode.HTML,
         )
@@ -236,7 +237,7 @@ async def add_filter_cmd(client: Client, message: Message):
         {"content": content, "file_id": file_id, "media_type": media_type},
     )
     await message.reply_text(
-        f" <b>𝐚𝐮𝐭𝐨-𝐟𝐢𝐥𝐭𝐞𝐫 s𝐚𝐯𝐞𝐝 𝐟𝐨𝐫:</b> <code>{html.escape(trigger)}</code> ",
+        f" <b>ᴀᴜᴛᴏ-ꜰɪʟᴛᴇʀ ꜱᴀᴠᴇᴅ ꜰᴏʀ:</b> <code>{html.escape(trigger)}</code> ",
         quote=True,
         parse_mode=enums.ParseMode.HTML,
     )
@@ -251,7 +252,7 @@ def _render_filters_page(chat_id: int, keys: list, page: int = 0) -> tuple[str, 
     page_keys = keys[start : start + per_page]
     bullets = "\n".join(f"`{idx}.` • <code>{html.escape(k)}</code>" for idx, k in enumerate(page_keys, start=start + 1))
     text = (
-        f" <b>𝐚𝐜𝐭𝐢𝐯𝐞 𝐚𝐮𝐭𝐨-𝐟𝐢𝐥𝐭𝐞𝐫s ({total}) — 𝐩𝐚𝐠𝐞 {page + 1}/{total_pages}:</b>\n"
+        f" <b>ᴀᴄᴛɪᴠᴇ ᴀᴜᴛᴏ-ꜰɪʟᴛᴇʀꜱ ({total}) — ᴘᴀɢᴇ {page + 1}/{total_pages}:</b>\n"
         f"━━━━━━━━━━━━━━━━━━━━━━\n"
         f"{bullets}"
     )
@@ -270,7 +271,7 @@ async def list_filters_cmd(client: Client, message: Message):
     """List all active custom auto-filters in the chat with pagination buttons."""
     fltrs = await db.get_all_filters(message.chat.id)
     if not fltrs:
-        return await message.reply_text("ℹ <b>𝐧𝐨 𝐚𝐜𝐭𝐢𝐯𝐞 𝐚𝐮𝐭𝐨-𝐟𝐢𝐥𝐭𝐞𝐫s 𝐢𝐧 𝐭𝐡𝐢s 𝐜𝐡𝐚𝐭.</b>", quote=True, parse_mode=enums.ParseMode.HTML)
+        return await message.reply_text("ℹ <b>ɴᴏ ᴀᴄᴛɪᴠᴇ ᴀᴜᴛᴏ-ꜰɪʟᴛᴇʀꜱ ɪɴ ᴛʜɪꜱ ᴄʜᴀᴛ.</b>", quote=True, parse_mode=enums.ParseMode.HTML)
     keys = sorted(fltrs.keys())
     text, kb = _render_filters_page(message.chat.id, keys, page=0)
     await message.reply_text(
@@ -290,13 +291,13 @@ async def stop_filter_cmd(client: Client, message: Message):
     if not ok:
         return
     if len(message.command) < 2:
-        return await message.reply_text(" <b>𝐮s𝐚𝐠𝐞:</b> <code>/stop &lt;keyword&gt;</code>", quote=True, parse_mode=enums.ParseMode.HTML)
+        return await message.reply_text(" <b>ᴜꜱᴀɢᴇ:</b> <code>/stop &lt;keyword&gt;</code>", quote=True, parse_mode=enums.ParseMode.HTML)
     trig = message.command[1].strip().lower()
     removed = await db.delete_filter(message.chat.id, trig)
     if removed:
-        await message.reply_text(f" <b>s𝐭𝐨𝐩𝐩𝐞𝐝 𝐚𝐮𝐭𝐨-𝐟𝐢𝐥𝐭𝐞𝐫:</b> <code>{html.escape(trig)}</code>", quote=True, parse_mode=enums.ParseMode.HTML)
+        await message.reply_text(f" <b>ꜱᴛᴏᴘᴘᴇᴅ ᴀᴜᴛᴏ-ꜰɪʟᴛᴇʀ:</b> <code>{html.escape(trig)}</code>", quote=True, parse_mode=enums.ParseMode.HTML)
     else:
-        await message.reply_text(f"ℹ <b>𝐟𝐢𝐥𝐭𝐞𝐫 <code>{html.escape(trig)}</code> 𝐧𝐨𝐭 𝐟𝐨𝐮𝐧𝐝.</b>", quote=True, parse_mode=enums.ParseMode.HTML)
+        await message.reply_text(f"ℹ <b>ꜰɪʟᴛᴇʀ <code>{html.escape(trig)}</code> ɴᴏᴛ ꜰᴏᴜɴᴅ.</b>", quote=True, parse_mode=enums.ParseMode.HTML)
 
 
 @Client.on_message(filters.command("stopall", prefixes=COMMAND_PREFIXES))
@@ -309,12 +310,12 @@ async def stop_all_filters_cmd(client: Client, message: Message):
         return
     btn = InlineKeyboardMarkup([
         [
-            InlineKeyboardButton(" s𝐭𝐨𝐩 𝐚𝐥𝐥 𝐟𝐢𝐥𝐭𝐞𝐫s", callback_data="fltr|stopall_ok"),
-            InlineKeyboardButton(" 𝐜𝐚𝐧𝐜𝐞𝐥", callback_data="close_data"),
+            InlineKeyboardButton(" ꜱᴛᴏᴘ ᴀʟʟ ꜰɪʟᴛᴇʀꜱ", callback_data="fltr|stopall_ok"),
+            InlineKeyboardButton(" ᴄᴀɴᴄᴇʟ", callback_data="close_data"),
         ]
     ])
     await message.reply_text(
-        " <b>𝐚𝐫𝐞 𝐲𝐨𝐮 s𝐮𝐫𝐞 𝐲𝐨𝐮 𝐰𝐚𝐧𝐭 𝐭𝐨 𝐫𝐞𝐦𝐨𝐯𝐞 𝐚𝐥𝐥 𝐚𝐮𝐭𝐨-𝐟𝐢𝐥𝐭𝐞𝐫s 𝐢𝐧 𝐭𝐡𝐢s 𝐜𝐡𝐚𝐭?</b>",
+        " <b>ᴀʀᴇ ʏᴏᴜ ꜱᴜʀᴇ ʏᴏᴜ ᴡᴀɴᴛ ᴛᴏ ʀᴇᴍᴏᴠᴇ ᴀʟʟ ᴀᴜᴛᴏ-ꜰɪʟᴛᴇʀꜱ ɪɴ ᴛʜɪꜱ ᴄʜᴀᴛ?</b>",
         reply_markup=btn,
         quote=True,
         parse_mode=enums.ParseMode.HTML,
@@ -330,13 +331,13 @@ async def blacklist_cmds(client: Client, message: Message):
         words = cfg.get("words", [])
         mode = cfg.get("mode", "warn").upper()
         if not words:
-            return await message.reply_text("ℹ <b>𝐧𝐨 𝐛𝐥𝐚𝐜𝐤𝐥𝐢s𝐭𝐞𝐝 𝐰𝐨𝐫𝐝s 𝐢𝐧 𝐭𝐡𝐢s 𝐜𝐡𝐚𝐭.</b>", quote=True, parse_mode=enums.ParseMode.HTML)
+            return await message.reply_text("ℹ <b>ɴᴏ ʙʟᴀᴄᴋʟɪꜱᴛᴇᴅ ᴡᴏʀᴅꜱ ɪɴ ᴛʜɪꜱ ᴄʜᴀᴛ.</b>", quote=True, parse_mode=enums.ParseMode.HTML)
         w_str = ", ".join(f"<code>{html.escape(w)}</code>" for w in words)
         return await message.reply_text(
-            f" <b>𝐛𝐥𝐚𝐜𝐤𝐥𝐢s𝐭𝐞𝐝 𝐰𝐨𝐫𝐝s ({len(words)})</b> \n"
+            f" <b>ʙʟᴀᴄᴋʟɪꜱᴛᴇᴅ ᴡᴏʀᴅꜱ ({len(words)})</b> \n"
             f"━━━━━━━━━━━━━━━━━━━━━━\n"
-            f"• <b>𝐩𝐞𝐧𝐚𝐥𝐭𝐲 𝐦𝐨𝐝𝐞:</b> <code>{mode}</code>\n"
-            f"• <b>𝐰𝐨𝐫𝐝s:</b> {w_str}",
+            f"• <b>ᴘᴇɴᴀʟᴛʏ ᴍᴏᴅᴇ:</b> <code>{mode}</code>\n"
+            f"• <b>ᴡᴏʀᴅꜱ:</b> {w_str}",
             quote=True,
             parse_mode=enums.ParseMode.HTML,
         )
@@ -350,24 +351,24 @@ async def blacklist_cmds(client: Client, message: Message):
 
     if cmd == "unblacklistall":
         await db.update_blacklist_config(message.chat.id, [])
-        return await message.reply_text(" <b>𝐜𝐥𝐞𝐚𝐫𝐞𝐝 𝐚𝐥𝐥 𝐛𝐥𝐚𝐜𝐤𝐥𝐢s𝐭𝐞𝐝 𝐰𝐨𝐫𝐝s!</b>", quote=True, parse_mode=enums.ParseMode.HTML)
+        return await message.reply_text(" <b>ᴄʟᴇᴀʀᴇᴅ ᴀʟʟ ʙʟᴀᴄᴋʟɪꜱᴛᴇᴅ ᴡᴏʀᴅꜱ!</b>", quote=True, parse_mode=enums.ParseMode.HTML)
 
     if len(message.command) < 2:
-        return await message.reply_text(f" <b>𝐮s𝐚𝐠𝐞:</b> <code>/{cmd} &lt;word(s)&gt;</code>", quote=True, parse_mode=enums.ParseMode.HTML)
+        return await message.reply_text(f" <b>ᴜꜱᴀɢᴇ:</b> <code>/{cmd} &lt;word(s)&gt;</code>", quote=True, parse_mode=enums.ParseMode.HTML)
 
     if cmd == "blacklistmode":
         mode = message.command[1].strip().lower()
         if mode not in ("delete", "warn", "mute", "ban", "kick"):
-            return await message.reply_text(" <b>𝐦𝐨𝐝𝐞s:</b> <code>delete, warn, mute, ban, kick</code>", quote=True, parse_mode=enums.ParseMode.HTML)
+            return await message.reply_text(" <b>ᴍᴏᴅᴇꜱ:</b> <code>delete, warn, mute, ban, kick</code>", quote=True, parse_mode=enums.ParseMode.HTML)
         await db.update_blacklist_config(message.chat.id, words, mode=mode)
-        return await message.reply_text(f" <b>𝐛𝐥𝐚𝐜𝐤𝐥𝐢s𝐭 𝐩𝐞𝐧𝐚𝐥𝐭𝐲 𝐦𝐨𝐝𝐞 s𝐞𝐭 𝐭𝐨:</b> <code>{mode.upper()}</code>", quote=True, parse_mode=enums.ParseMode.HTML)
+        return await message.reply_text(f" <b>ʙʟᴀᴄᴋʟɪꜱᴛ ᴘᴇɴᴀʟᴛʏ ᴍᴏᴅᴇ ꜱᴇᴛ ᴛᴏ:</b> <code>{mode.upper()}</code>", quote=True, parse_mode=enums.ParseMode.HTML)
 
     args = [w.strip().lower() for w in message.text.split()[1:] if w.strip()]
     if cmd == "addblacklist":
         words.extend(args)
         updated = await db.update_blacklist_config(message.chat.id, words)
         return await message.reply_text(
-            f" <b>𝐚𝐝𝐝𝐞𝐝 <code>{len(args)}</code> 𝐰𝐨𝐫𝐝(s) 𝐭𝐨 𝐛𝐥𝐚𝐜𝐤𝐥𝐢s𝐭! (𝐭𝐨𝐭𝐚𝐥: <code>{len(updated['words'])}</code>)</b>",
+            f" <b>ᴀᴅᴅᴇᴅ <code>{len(args)}</code> ᴡᴏʀᴅ(s) ᴛᴏ ʙʟᴀᴄᴋʟɪꜱᴛ! (ᴛᴏᴛᴀʟ: <code>{len(updated['words'])}</code>)</b>",
             quote=True,
             parse_mode=enums.ParseMode.HTML,
         )
@@ -375,7 +376,7 @@ async def blacklist_cmds(client: Client, message: Message):
         words = [w for w in words if w not in args]
         await db.update_blacklist_config(message.chat.id, words)
         return await message.reply_text(
-            f" <b>𝐫𝐞𝐦𝐨𝐯𝐞𝐝 <code>{len(args)}</code> 𝐰𝐨𝐫𝐝(s) 𝐟𝐫𝐨𝐦 𝐛𝐥𝐚𝐜𝐤𝐥𝐢s𝐭!</b>",
+            f" <b>ʀᴇᴍᴏᴠᴇᴅ <code>{len(args)}</code> ᴡᴏʀᴅ(s) ꜰʀᴏᴍ ʙʟᴀᴄᴋʟɪꜱᴛ!</b>",
             quote=True,
             parse_mode=enums.ParseMode.HTML,
         )
@@ -392,22 +393,22 @@ async def notes_filters_cb(client: Client, query: CallbackQuery):
         pg = int(act.split("|", 1)[1]) if act.split("|", 1)[1].isdigit() else 0
         fltrs = await db.get_all_filters(chat_id)
         if not fltrs:
-            return await query.answer("ℹ 𝐧𝐨 𝐟𝐢𝐥𝐭𝐞𝐫s!", show_alert=True)
+            return await query.answer("ℹ ɴᴏ ꜰɪʟᴛᴇʀꜱ!", show_alert=True)
         text, kb = _render_filters_page(chat_id, sorted(fltrs.keys()), page=pg)
         await query.answer(f" Page {pg + 1}")
         return await safe_edit_message(query.message, text, reply_markup=kb, parse_mode=enums.ParseMode.HTML)
 
     if not await is_chat_or_global_admin(client, chat_id, user_id=uid):
-        return await query.answer(" 𝐚𝐝𝐦𝐢𝐧s 𝐨𝐧𝐥𝐲!", show_alert=True)
+        return await query.answer(" ᴀᴅᴍɪɴꜱ ᴏɴʟʏ!", show_alert=True)
 
     if prefix == "notes" and act == "clearall_ok":
         cnt = await db.delete_all_notes(chat_id)
-        await query.answer(f" 𝐝𝐞𝐥𝐞𝐭𝐞𝐝 {cnt} 𝐧𝐨𝐭𝐞s!", show_alert=True)
-        await safe_edit_message(query.message, f" <b>𝐝𝐞𝐥𝐞𝐭𝐞𝐝 𝐚𝐥𝐥 <code>{cnt}</code> 𝐧𝐨𝐭𝐞s 𝐢𝐧 𝐭𝐡𝐢s 𝐜𝐡𝐚𝐭!</b>", parse_mode=enums.ParseMode.HTML)
+        await query.answer(f" ᴅᴇʟᴇᴛᴇᴅ {cnt} ɴᴏᴛᴇꜱ!", show_alert=True)
+        await safe_edit_message(query.message, f" <b>ᴅᴇʟᴇᴛᴇᴅ ᴀʟʟ <code>{cnt}</code> ɴᴏᴛᴇꜱ ɪɴ ᴛʜɪꜱ ᴄʜᴀᴛ!</b>", parse_mode=enums.ParseMode.HTML)
     elif prefix == "fltr" and act == "stopall_ok":
         cnt = await db.delete_all_filters(chat_id)
-        await query.answer(f" s𝐭𝐨𝐩𝐩𝐞𝐝 {cnt} 𝐟𝐢𝐥𝐭𝐞𝐫s!", show_alert=True)
-        await safe_edit_message(query.message, f" <b>s𝐭𝐨𝐩𝐩𝐞𝐝 𝐚𝐥𝐥 <code>{cnt}</code> 𝐚𝐮𝐭𝐨-𝐟𝐢𝐥𝐭𝐞𝐫s 𝐢𝐧 𝐭𝐡𝐢s 𝐜𝐡𝐚𝐭!</b>", parse_mode=enums.ParseMode.HTML)
+        await query.answer(f" ꜱᴛᴏᴘᴘᴇᴅ {cnt} ꜰɪʟᴛᴇʀꜱ!", show_alert=True)
+        await safe_edit_message(query.message, f" <b>ꜱᴛᴏᴘᴘᴇᴅ ᴀʟʟ <code>{cnt}</code> ᴀᴜᴛᴏ-ꜰɪʟᴛᴇʀꜱ ɪɴ ᴛʜɪꜱ ᴄʜᴀᴛ!</b>", parse_mode=enums.ParseMode.HTML)
 
 
 @Client.on_message((filters.group | filters.channel) & filters.incoming & ~filters.service, group=5)
@@ -424,7 +425,7 @@ async def notes_filters_blacklist_watchdog(client: Client, message: Message):
         note_name = raw_txt[1:].strip().lower()
         doc = await db.get_note(chat_id, note_name)
         if doc:
-            logger.info(" #𝐧𝐨𝐭𝐞 𝐭𝐫𝐢𝐠𝐠𝐞𝐫𝐞𝐝 › 𝐜𝐡𝐚𝐭=%s 𝐧𝐚𝐦𝐞=%s", chat_id, note_name)
+            logger.info(" #ɴᴏᴛᴇ ᴛʀɪɢɢᴇʀᴇᴅ › ᴄʜᴀᴛ=%s ɴᴀᴍᴇ=%s", chat_id, note_name)
             await _send_saved_payload(client, message, doc)
             return
 
@@ -440,12 +441,12 @@ async def notes_filters_blacklist_watchdog(client: Client, message: Message):
                 except Exception:
                     pass
                 mode = bl_cfg.get("mode", "warn").lower()
-                logger.info(" 𝐛𝐥𝐚𝐜𝐤𝐥𝐢s𝐭 𝐭𝐫𝐢𝐠𝐠𝐞𝐫𝐞𝐝 › 𝐜𝐡𝐚𝐭=%s 𝐮s𝐞𝐫=%s 𝐰𝐨𝐫𝐝=%s 𝐦𝐨𝐝𝐞=%s", chat_id, user_id, matched_word, mode)
+                logger.info(" ʙʟᴀᴄᴋʟɪꜱᴛ ᴛʀɪɢɢᴇʀᴇᴅ › ᴄʜᴀᴛ=%s ᴜꜱᴇʀ=%s ᴡᴏʀᴅ=%s ᴍᴏᴅᴇ=%s", chat_id, user_id, matched_word, mode)
                 if mode == "warn":
                     cnt, _ = await db.add_warning(chat_id, user_id, f"Blacklisted word: {matched_word}", 0)
                     await client.send_message(
                         chat_id,
-                        f" {message.from_user.mention} <b>𝐰𝐚𝐫𝐧𝐞𝐝 (<code>{cnt}</code>) 𝐟𝐨𝐫 𝐮s𝐢𝐧𝐠 𝐚 𝐛𝐥𝐚𝐜𝐤𝐥𝐢s𝐭𝐞𝐝 𝐰𝐨𝐫𝐝!</b>",
+                        f" {message.from_user.mention} <b>ᴡᴀʀɴᴇᴅ (<code>{cnt}</code>) ꜰᴏʀ ᴜꜱɪɴɢ ᴀ ʙʟᴀᴄᴋʟɪꜱᴛᴇᴅ ᴡᴏʀᴅ!</b>",
                         parse_mode=enums.ParseMode.HTML,
                     )
                 elif mode == "mute":
@@ -454,14 +455,14 @@ async def notes_filters_blacklist_watchdog(client: Client, message: Message):
                     )
                     await client.send_message(
                         chat_id,
-                        f" {message.from_user.mention} <b>𝐦𝐮𝐭𝐞𝐝 (30𝐦) 𝐟𝐨𝐫 𝐮s𝐢𝐧𝐠 𝐚 𝐛𝐥𝐚𝐜𝐤𝐥𝐢s𝐭𝐞𝐝 𝐰𝐨𝐫𝐝!</b>",
+                        f" {message.from_user.mention} <b>ᴍᴜᴛᴇᴅ (30ᴍ) ꜰᴏʀ ᴜꜱɪɴɢ ᴀ ʙʟᴀᴄᴋʟɪꜱᴛᴇᴅ ᴡᴏʀᴅ!</b>",
                         parse_mode=enums.ParseMode.HTML,
                     )
                 elif mode == "ban":
                     await client.ban_chat_member(chat_id, user_id)
                     await client.send_message(
                         chat_id,
-                        f" {message.from_user.mention} <b>𝐛𝐚𝐧𝐧𝐞𝐝 𝐟𝐨𝐫 𝐮s𝐢𝐧𝐠 𝐚 𝐛𝐥𝐚𝐜𝐤𝐥𝐢s𝐭𝐞𝐝 𝐰𝐨𝐫𝐝!</b>",
+                        f" {message.from_user.mention} <b>ʙᴀɴɴᴇᴅ ꜰᴏʀ ᴜꜱɪɴɢ ᴀ ʙʟᴀᴄᴋʟɪꜱᴛᴇᴅ ᴡᴏʀᴅ!</b>",
                         parse_mode=enums.ParseMode.HTML,
                     )
                 elif mode == "kick":
@@ -475,6 +476,6 @@ async def notes_filters_blacklist_watchdog(client: Client, message: Message):
         low_txt = raw_txt.lower()
         for trig, fdoc in fltrs.items():
             if low_txt == trig or re.search(rf"(?:^|\W){re.escape(trig)}(?:$|\W)", low_txt):
-                logger.info(" 𝐚𝐮𝐭𝐨-𝐟𝐢𝐥𝐭𝐞𝐫 𝐦𝐚𝐭𝐜𝐡𝐞𝐝 › 𝐜𝐡𝐚𝐭=%s 𝐭𝐫𝐢𝐠𝐠𝐞𝐫=%s", chat_id, trig)
+                logger.info(" ᴀᴜᴛᴏ-ꜰɪʟᴛᴇʀ ᴍᴀᴛᴄʜᴇᴅ › ᴄʜᴀᴛ=%s ᴛʀɪɢɢᴇʀ=%s", chat_id, trig)
                 await _send_saved_payload(client, message, fdoc)
                 break

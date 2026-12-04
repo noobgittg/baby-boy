@@ -24,7 +24,7 @@ from utils import (
     get_log_analytics,
     safe_edit_message,
 )
-from plugins.core_utils import safe_reply_text, execute_with_floodwait, MEMORY_LOGS
+from plugins.core_utils import safe_reply_text, execute_with_floodwait, MEMORY_LOGS, ERROR_LOG_FILE_PATH, make_link_preview_options
 
 setup_logging()
 logger = logging.getLogger("GokuWebLogs")
@@ -86,8 +86,8 @@ async def paste_to_pasty(content: str, extension: str = "txt") -> Tuple[bool, Op
 async def web_cmd(client: Client, message: Message):
     args = message.command
     if len(args) == 1:
-        return await message.reply_text(
-            " <b>𝐮s𝐚𝐠𝐞:</b>\n"
+        return await safe_reply_text(message, 
+            " <b>ᴜꜱᴀɢᴇ:</b>\n"
             "• <code>/web &lt;url&gt;</code>\n"
             "• <code>/web d &lt;url&gt;</code>\n"
             "• <code>/web d2 &lt;url&gt;</code>\n"
@@ -103,10 +103,10 @@ async def web_cmd(client: Client, message: Message):
         url = args[2]
 
     if not _is_safe_public_url(url):
-        return await message.reply_text(" <b>𝐢𝐧𝐯𝐚𝐥𝐢𝐝 𝐨𝐫 𝐫𝐞s𝐭𝐫𝐢𝐜𝐭𝐞𝐝 𝐮𝐫𝐥.</b> 𝐮s𝐞 𝐚 𝐯𝐚𝐥𝐢𝐝 <code>https://</code> 𝐮𝐫𝐥.", parse_mode=enums.ParseMode.HTML)
+        return await safe_reply_text(message, " <b>ɪɴᴠᴀʟɪᴅ ᴏʀ ʀᴇꜱᴛʀɪᴄᴛᴇᴅ ᴜʀʟ.</b> ᴜꜱᴇ ᴀ ᴠᴀʟɪᴅ <code>https://</code> ᴜʀʟ.", parse_mode=enums.ParseMode.HTML)
 
-    logger.info(" /web 𝐢𝐧𝐯𝐨𝐤𝐞𝐝 › 𝐮s𝐞𝐫=%s 𝐦𝐨𝐝𝐞=%s 𝐮𝐫𝐥=%s", message.from_user.id if message.from_user else 0, subcmd, url)
-    status_msg = await message.reply_text(" <b>𝐟𝐞𝐭𝐜𝐡𝐢𝐧𝐠 𝐮𝐫𝐥...</b>", parse_mode=enums.ParseMode.HTML)
+    logger.info(" /web ɪɴᴠᴏᴋᴇᴅ › ᴜꜱᴇʀ=%s ᴍᴏᴅᴇ=%s ᴜʀʟ=%s", message.from_user.id if message.from_user else 0, subcmd, url)
+    status_msg = await safe_reply_text(message, " <b>ꜰᴇᴛᴄʜɪɴɢ ᴜʀʟ...</b>", parse_mode=enums.ParseMode.HTML)
 
     try:
         resp = await asyncio.to_thread(requests.get, url, timeout=10)
@@ -114,7 +114,7 @@ async def web_cmd(client: Client, message: Message):
         raw_text = resp if isinstance(resp, str) else (await resp.text() if callable(getattr(resp, 'text', None)) else str(getattr(resp, 'text', '') or ''))
 
         if len(raw_text) > 5 * 1024 * 1024:
-            await safe_edit_message(status_msg, " <b>𝐭𝐞x𝐭 𝐭𝐨𝐨 𝐥𝐚𝐫𝐠𝐞</b> (&gt;5𝐦𝐛). 𝐜𝐚𝐧'𝐭 𝐟𝐞𝐭𝐜𝐡.", parse_mode=enums.ParseMode.HTML)
+            await safe_edit_message(status_msg, " <b>ᴛᴇxᴛ ᴛᴏᴏ ʟᴀʀɢᴇ</b> (&gt;5ᴍʙ). ᴄᴀɴ'ᴛ ꜰᴇᴛᴄʜ.", parse_mode=enums.ParseMode.HTML)
             return
 
         escaped_text = raw_text
@@ -127,28 +127,28 @@ async def web_cmd(client: Client, message: Message):
             await status_msg.delete()
             await message.reply_document(
                 document=file_stream,
-                caption=f" <b>𝐟𝐞𝐭𝐜𝐡𝐞𝐝 𝐮𝐫𝐥:</b> <code>{html.escape(url)}</code>",
+                caption=f" <b>ꜰᴇᴛᴄʜᴇᴅ ᴜʀʟ:</b> <code>{html.escape(url)}</code>",
                 parse_mode=enums.ParseMode.HTML,
             )
 
         elif subcmd == "pl":
             if text_len <= MAX_MSG_LEN:
                 await safe_edit_message(status_msg, 
-                    f" <b>𝐟𝐞𝐭𝐜𝐡𝐞𝐝 𝐮𝐫𝐥:</b>\n<code>{html.escape(url)}</code>\n\n"
-                    f" <b>𝐩𝐫𝐞𝐯𝐢𝐞𝐰:</b>\n<pre>{html.escape(escaped_text)}</pre>",
+                    f" <b>ꜰᴇᴛᴄʜᴇᴅ ᴜʀʟ:</b>\n<code>{html.escape(url)}</code>\n\n"
+                    f" <b>ᴘʀᴇᴠɪᴇᴡ:</b>\n<pre>{html.escape(escaped_text)}</pre>",
                     parse_mode=enums.ParseMode.HTML,
-                    disable_web_page_preview=True,
+                    link_preview_options=make_link_preview_options(True),
                 )
             else:
                 success, paste_url, raw_url = await paste_to_pasty(escaped_text, "html")
                 if success:
                     await safe_edit_message(status_msg, 
-                        f" <b>𝐟𝐞𝐭𝐜𝐡𝐞𝐝 𝐮𝐫𝐥:</b>\n<code>{html.escape(url)}</code>\n\n"
-                        f" <b>𝐜𝐨𝐧𝐭𝐞𝐧𝐭 𝐭𝐨𝐨 𝐥𝐨𝐧𝐠</b> — 𝐮𝐩𝐥𝐨𝐚𝐝𝐞𝐝 𝐭𝐨 𝐩𝐚s𝐭𝐲:\n\n"
-                        f" <b>𝐥𝐢𝐧𝐤:</b> <a href='{paste_url}'>𝐨𝐩𝐞𝐧 𝐡𝐞𝐫𝐞</a>\n"
-                        f" <b>𝐫𝐚𝐰:</b> <a href='{raw_url}'>𝐨𝐩𝐞𝐧 𝐡𝐞𝐫𝐞</a>",
+                        f" <b>ꜰᴇᴛᴄʜᴇᴅ ᴜʀʟ:</b>\n<code>{html.escape(url)}</code>\n\n"
+                        f" <b>ᴄᴏɴᴛᴇɴᴛ ᴛᴏᴏ ʟᴏɴɢ</b> — ᴜᴘʟᴏᴀᴅᴇᴅ ᴛᴏ ᴘᴀꜱᴛʏ:\n\n"
+                        f" <b>ʟɪɴᴋ:</b> <a href='{paste_url}'>ᴏᴘᴇɴ ʜᴇʀᴇ</a>\n"
+                        f" <b>ʀᴀᴡ:</b> <a href='{raw_url}'>ᴏᴘᴇɴ ʜᴇʀᴇ</a>",
                         parse_mode=enums.ParseMode.HTML,
-                        disable_web_page_preview=True,
+                        link_preview_options=make_link_preview_options(True),
                     )
                 else:
                     file_stream = io.BytesIO(escaped_text.encode("utf-8"))
@@ -156,16 +156,16 @@ async def web_cmd(client: Client, message: Message):
                     await status_msg.delete()
                     await message.reply_document(
                         document=file_stream,
-                        caption=f" <b>𝐮𝐫𝐥:</b> <code>{html.escape(url)}</code>",
+                        caption=f" <b>ᴜʀʟ:</b> <code>{html.escape(url)}</code>",
                         parse_mode=enums.ParseMode.HTML,
                     )
         else:
             if text_len <= MAX_MSG_LEN:
                 await safe_edit_message(status_msg, 
-                    f" <b>𝐟𝐞𝐭𝐜𝐡𝐞𝐝 𝐮𝐫𝐥:</b>\n<code>{html.escape(url)}</code>\n\n"
-                    f" <b>𝐩𝐫𝐞𝐯𝐢𝐞𝐰:</b>\n<pre>{html.escape(escaped_text)}</pre>",
+                    f" <b>ꜰᴇᴛᴄʜᴇᴅ ᴜʀʟ:</b>\n<code>{html.escape(url)}</code>\n\n"
+                    f" <b>ᴘʀᴇᴠɪᴇᴡ:</b>\n<pre>{html.escape(escaped_text)}</pre>",
                     parse_mode=enums.ParseMode.HTML,
-                    disable_web_page_preview=True,
+                    link_preview_options=make_link_preview_options(True),
                 )
             else:
                 file_stream = io.BytesIO(escaped_text.encode("utf-8"))
@@ -173,43 +173,43 @@ async def web_cmd(client: Client, message: Message):
                 await status_msg.delete()
                 await message.reply_document(
                     document=file_stream,
-                    caption=f" <b>𝐮𝐫𝐥:</b> <code>{html.escape(url)}</code>",
+                    caption=f" <b>ᴜʀʟ:</b> <code>{html.escape(url)}</code>",
                     parse_mode=enums.ParseMode.HTML,
                 )
 
     except requests.exceptions.Timeout:
-        await safe_edit_message(status_msg, " <b>𝐟𝐚𝐢𝐥𝐞𝐝:</b> 𝐫𝐞𝐪𝐮𝐞s𝐭 𝐭𝐢𝐦𝐞𝐝 𝐨𝐮𝐭.", parse_mode=enums.ParseMode.HTML)
+        await safe_edit_message(status_msg, " <b>ꜰᴀɪʟᴇᴅ:</b> ʀᴇǫᴜᴇꜱᴛ ᴛɪᴍᴇᴅ ᴏᴜᴛ.", parse_mode=enums.ParseMode.HTML)
     except requests.exceptions.RequestException as e:
-        await safe_edit_message(status_msg, f" <b>𝐟𝐚𝐢𝐥𝐞𝐝:</b> 𝐧𝐞𝐭𝐰𝐨𝐫𝐤 𝐞𝐫𝐫𝐨𝐫 — <code>{html.escape(str(e))}</code>", parse_mode=enums.ParseMode.HTML)
+        await safe_edit_message(status_msg, f" <b>ꜰᴀɪʟᴇᴅ:</b> ɴᴇᴛᴡᴏʀᴋ ᴇʀʀᴏʀ — <code>{html.escape(str(e))}</code>", parse_mode=enums.ParseMode.HTML)
     except Exception as e:
-        await safe_edit_message(status_msg, f" <b>𝐟𝐚𝐢𝐥𝐞𝐝:</b> <code>{html.escape(str(e))}</code>", parse_mode=enums.ParseMode.HTML)
+        await safe_edit_message(status_msg, f" <b>ꜰᴀɪʟᴇᴅ:</b> <code>{html.escape(str(e))}</code>", parse_mode=enums.ParseMode.HTML)
 
 
 @Client.on_message(filters.command("webi", prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def web_cmdi(client: Client, message: Message):
     args = message.command
     if len(args) < 2:
-        return await message.reply_text(" <b>𝐮s𝐚𝐠𝐞:</b> <code>/webi &lt;url&gt;</code>", parse_mode=enums.ParseMode.HTML)
+        return await safe_reply_text(message, " <b>ᴜꜱᴀɢᴇ:</b> <code>/webi &lt;url&gt;</code>", parse_mode=enums.ParseMode.HTML)
 
     url = args[1]
     if not _is_safe_public_url(url):
-        return await message.reply_text(" <b>𝐢𝐧𝐯𝐚𝐥𝐢𝐝 𝐨𝐫 𝐫𝐞s𝐭𝐫𝐢𝐜𝐭𝐞𝐝 𝐮𝐫𝐥.</b>", parse_mode=enums.ParseMode.HTML)
+        return await safe_reply_text(message, " <b>ɪɴᴠᴀʟɪᴅ ᴏʀ ʀᴇꜱᴛʀɪᴄᴛᴇᴅ ᴜʀʟ.</b>", parse_mode=enums.ParseMode.HTML)
 
-    logger.info(" /webi 𝐢𝐧𝐯𝐨𝐤𝐞𝐝 › 𝐮s𝐞𝐫=%s 𝐮𝐫𝐥=%s", message.from_user.id if message.from_user else 0, url)
-    status_msg = await message.reply_text(" <b>𝐟𝐞𝐭𝐜𝐡𝐢𝐧𝐠 𝐮𝐫𝐥...</b>", parse_mode=enums.ParseMode.HTML)
+    logger.info(" /webi ɪɴᴠᴏᴋᴇᴅ › ᴜꜱᴇʀ=%s ᴜʀʟ=%s", message.from_user.id if message.from_user else 0, url)
+    status_msg = await safe_reply_text(message, " <b>ꜰᴇᴛᴄʜɪɴɢ ᴜʀʟ...</b>", parse_mode=enums.ParseMode.HTML)
 
     try:
         async with aiohttp.ClientSession() as session:
             async with session.get(url, timeout=10) as resp:
                 if resp.status != 200:
                     await safe_edit_message(status_msg, 
-                        f" <b>𝐟𝐚𝐢𝐥𝐞𝐝:</b> 𝐡𝐭𝐭𝐩 {resp.status} — {resp.reason}",
+                        f" <b>ꜰᴀɪʟᴇᴅ:</b> ʜᴛᴛᴘ {resp.status} — {resp.reason}",
                         parse_mode=enums.ParseMode.HTML,
                     )
                     return
                 raw_text = resp if isinstance(resp, str) else (await resp.text() if callable(getattr(resp, 'text', None)) else str(getattr(resp, 'text', '') or ''))
                 if len(raw_text) > 5 * 1024 * 1024:
-                    await safe_edit_message(status_msg, " <b>𝐭𝐞x𝐭 𝐭𝐨𝐨 𝐥𝐚𝐫𝐠𝐞</b> (&gt;5𝐦𝐛). 𝐜𝐚𝐧'𝐭 𝐟𝐞𝐭𝐜𝐡.", parse_mode=enums.ParseMode.HTML)
+                    await safe_edit_message(status_msg, " <b>ᴛᴇxᴛ ᴛᴏᴏ ʟᴀʀɢᴇ</b> (&gt;5ᴍʙ). ᴄᴀɴ'ᴛ ꜰᴇᴛᴄʜ.", parse_mode=enums.ParseMode.HTML)
                     return
 
         escaped_text = html.escape(raw_text)
@@ -218,21 +218,21 @@ async def web_cmdi(client: Client, message: Message):
 
         if text_len <= MAX_MSG_LEN:
             await safe_edit_message(status_msg, 
-                f" <b>𝐟𝐞𝐭𝐜𝐡𝐞𝐝 𝐮𝐫𝐥:</b>\n<code>{html.escape(url)}</code>\n\n"
-                f" <b>𝐩𝐫𝐞𝐯𝐢𝐞𝐰:</b>\n<pre>{escaped_text}</pre>",
+                f" <b>ꜰᴇᴛᴄʜᴇᴅ ᴜʀʟ:</b>\n<code>{html.escape(url)}</code>\n\n"
+                f" <b>ᴘʀᴇᴠɪᴇᴡ:</b>\n<pre>{escaped_text}</pre>",
                 parse_mode=enums.ParseMode.HTML,
-                disable_web_page_preview=True,
+                link_preview_options=make_link_preview_options(True),
             )
         else:
             success, paste_url, raw_url = await paste_to_pasty(raw_text, "html")
             if success:
                 await safe_edit_message(status_msg, 
-                    f" <b>𝐟𝐞𝐭𝐜𝐡𝐞𝐝 𝐮𝐫𝐥:</b>\n<code>{html.escape(url)}</code>\n\n"
-                    " <b>𝐜𝐨𝐧𝐭𝐞𝐧𝐭 𝐭𝐨𝐨 𝐥𝐨𝐧𝐠</b> — 𝐮𝐩𝐥𝐨𝐚𝐝𝐞𝐝 𝐭𝐨 𝐩𝐚s𝐭𝐲:\n\n"
-                    f" <b>𝐥𝐢𝐧𝐤:</b> <a href='{paste_url}'>𝐨𝐩𝐞𝐧 𝐡𝐞𝐫𝐞</a>\n"
-                    f" <b>𝐫𝐚𝐰:</b> <a href='{raw_url}'>𝐨𝐩𝐞𝐧 𝐡𝐞𝐫𝐞</a>",
+                    f" <b>ꜰᴇᴛᴄʜᴇᴅ ᴜʀʟ:</b>\n<code>{html.escape(url)}</code>\n\n"
+                    " <b>ᴄᴏɴᴛᴇɴᴛ ᴛᴏᴏ ʟᴏɴɢ</b> — ᴜᴘʟᴏᴀᴅᴇᴅ ᴛᴏ ᴘᴀꜱᴛʏ:\n\n"
+                    f" <b>ʟɪɴᴋ:</b> <a href='{paste_url}'>ᴏᴘᴇɴ ʜᴇʀᴇ</a>\n"
+                    f" <b>ʀᴀᴡ:</b> <a href='{raw_url}'>ᴏᴘᴇɴ ʜᴇʀᴇ</a>",
                     parse_mode=enums.ParseMode.HTML,
-                    disable_web_page_preview=True,
+                    link_preview_options=make_link_preview_options(True),
                 )
             else:
                 file_stream = io.BytesIO(raw_text.encode("utf-8"))
@@ -240,30 +240,30 @@ async def web_cmdi(client: Client, message: Message):
                 await status_msg.delete()
                 await message.reply_document(
                     document=file_stream,
-                    caption=f" <b>𝐮𝐫𝐥:</b> <code>{html.escape(url)}</code>",
+                    caption=f" <b>ᴜʀʟ:</b> <code>{html.escape(url)}</code>",
                     parse_mode=enums.ParseMode.HTML,
                 )
 
     except asyncio.TimeoutError:
-        await safe_edit_message(status_msg, " <b>𝐟𝐚𝐢𝐥𝐞𝐝:</b> 𝐫𝐞𝐪𝐮𝐞s𝐭 𝐭𝐢𝐦𝐞𝐝 𝐨𝐮𝐭.", parse_mode=enums.ParseMode.HTML)
+        await safe_edit_message(status_msg, " <b>ꜰᴀɪʟᴇᴅ:</b> ʀᴇǫᴜᴇꜱᴛ ᴛɪᴍᴇᴅ ᴏᴜᴛ.", parse_mode=enums.ParseMode.HTML)
     except Exception as e:
-        await safe_edit_message(status_msg, f" <b>𝐟𝐚𝐢𝐥𝐞𝐝:</b> 𝐧𝐞𝐭𝐰𝐨𝐫𝐤 𝐞𝐫𝐫𝐨𝐫 — <code>{html.escape(str(e))}</code>", parse_mode=enums.ParseMode.HTML)
+        await safe_edit_message(status_msg, f" <b>ꜰᴀɪʟᴇᴅ:</b> ɴᴇᴛᴡᴏʀᴋ ᴇʀʀᴏʀ — <code>{html.escape(str(e))}</code>", parse_mode=enums.ParseMode.HTML)
     except Exception as e:
-        await safe_edit_message(status_msg, f" <b>𝐟𝐚𝐢𝐥𝐞𝐝:</b> <code>{html.escape(str(e))}</code>", parse_mode=enums.ParseMode.HTML)
+        await safe_edit_message(status_msg, f" <b>ꜰᴀɪʟᴇᴅ:</b> <code>{html.escape(str(e))}</code>", parse_mode=enums.ParseMode.HTML)
 
 
 @Client.on_message(filters.command(["webss", "fwebss"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def webss_cmd(client: Client, message: Message):
     cmd = message.command[0].lower()
     if len(message.command) < 2:
-        return await message.reply_text(f" <b>𝐮s𝐚𝐠𝐞:</b> <code>/{cmd} &lt;url&gt;</code>", parse_mode=enums.ParseMode.HTML)
+        return await safe_reply_text(message, f" <b>ᴜꜱᴀɢᴇ:</b> <code>/{cmd} &lt;url&gt;</code>", parse_mode=enums.ParseMode.HTML)
 
     url = message.command[1]
     if not _is_safe_public_url(url):
-        return await message.reply_text(" <b>𝐢𝐧𝐯𝐚𝐥𝐢𝐝 𝐨𝐫 𝐫𝐞s𝐭𝐫𝐢𝐜𝐭𝐞𝐝 𝐮𝐫𝐥.</b>", parse_mode=enums.ParseMode.HTML)
+        return await safe_reply_text(message, " <b>ɪɴᴠᴀʟɪᴅ ᴏʀ ʀᴇꜱᴛʀɪᴄᴛᴇᴅ ᴜʀʟ.</b>", parse_mode=enums.ParseMode.HTML)
 
-    logger.info(" /%s 𝐢𝐧𝐯𝐨𝐤𝐞𝐝 › 𝐮s𝐞𝐫=%s 𝐮𝐫𝐥=%s", cmd, message.from_user.id if message.from_user else 0, url)
-    progress_msg = await message.reply_text("⏳ <b>𝐠𝐞𝐧𝐞𝐫𝐚𝐭𝐢𝐧𝐠 𝐰𝐞𝐛 s𝐜𝐫𝐞𝐞𝐧s𝐡𝐨𝐭...</b>", parse_mode=enums.ParseMode.HTML)
+    logger.info(" /%s ɪɴᴠᴏᴋᴇᴅ › ᴜꜱᴇʀ=%s ᴜʀʟ=%s", cmd, message.from_user.id if message.from_user else 0, url)
+    progress_msg = await safe_reply_text(message, "⏳ <b>ɢᴇɴᴇʀᴀᴛɪɴɢ ᴡᴇʙ ꜱᴄʀᴇᴇɴꜱʜᴏᴛ...</b>", parse_mode=enums.ParseMode.HTML)
 
     try:
         if cmd == "fwebss":
@@ -273,7 +273,7 @@ async def webss_cmd(client: Client, message: Message):
         response = await asyncio.to_thread(requests.get, screenshot_url, timeout=20)
 
         if response.status_code != 200:
-            return await safe_edit_message(progress_msg, " <b>𝐟𝐚𝐢𝐥𝐞𝐝:</b> 𝐜𝐨𝐮𝐥𝐝𝐧'𝐭 𝐟𝐞𝐭𝐜𝐡 s𝐜𝐫𝐞𝐞𝐧s𝐡𝐨𝐭.", parse_mode=enums.ParseMode.HTML)
+            return await safe_edit_message(progress_msg, " <b>ꜰᴀɪʟᴇᴅ:</b> ᴄᴏᴜʟᴅɴ'ᴛ ꜰᴇᴛᴄʜ ꜱᴄʀᴇᴇɴꜱʜᴏᴛ.", parse_mode=enums.ParseMode.HTML)
 
         img = BytesIO(response.content)
         img.name = "screenshot.jpg"
@@ -281,68 +281,72 @@ async def webss_cmd(client: Client, message: Message):
         await message.reply_photo(
             photo=img,
             caption=(
-                f" <b>𝐟𝐞𝐭𝐜𝐡𝐞𝐝 𝐮𝐫𝐥:</b> <code>{html.escape(url)}</code>\n"
-                " <b>s𝐜𝐫𝐞𝐞𝐧s𝐡𝐨𝐭 𝐫𝐞𝐚𝐝𝐲!</b> "
+                f" <b>ꜰᴇᴛᴄʜᴇᴅ ᴜʀʟ:</b> <code>{html.escape(url)}</code>\n"
+                " <b>ꜱᴄʀᴇᴇɴꜱʜᴏᴛ ʀᴇᴀᴅʏ!</b> "
             ),
             parse_mode=enums.ParseMode.HTML,
         )
         await progress_msg.delete()
 
     except Exception as e:
-        await safe_edit_message(progress_msg, f" <b>𝐟𝐚𝐢𝐥𝐞𝐝:</b> <code>{html.escape(str(e))}</code>", parse_mode=enums.ParseMode.HTML)
+        await safe_edit_message(progress_msg, f" <b>ꜰᴀɪʟᴇᴅ:</b> <code>{html.escape(str(e))}</code>", parse_mode=enums.ParseMode.HTML)
 
 
 def build_logs_markup(active_mode: str = "all", lines_count: int = 50) -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup([
         [
             InlineKeyboardButton(
-                f"{' ' if lines_count == 35 else ''} 35 𝐥𝐢𝐧𝐞s",
+                f"{' ' if lines_count == 35 else ''} 35 ʟɪɴᴇꜱ",
                 callback_data=f"logs_act#view_{active_mode}_35",
             ),
             InlineKeyboardButton(
-                f"{' ' if lines_count == 65 else ''} 65 𝐥𝐢𝐧𝐞s",
+                f"{' ' if lines_count == 65 else ''} 65 ʟɪɴᴇꜱ",
                 callback_data=f"logs_act#view_{active_mode}_65",
             ),
             InlineKeyboardButton(
-                f"{' ' if lines_count >= 120 else ''} 120 𝐦𝐚x",
+                f"{' ' if lines_count >= 120 else ''} 120 ᴍᴀx",
                 callback_data=f"logs_act#view_{active_mode}_120",
             ),
         ],
         [
             InlineKeyboardButton(
-                f"{' ' if active_mode == 'all' else ''} 𝐚𝐥𝐥",
+                f"{' ' if active_mode == 'all' else ''} ᴀʟʟ",
                 callback_data=f"logs_act#view_all_{lines_count}",
             ),
             InlineKeyboardButton(
-                f"{' ' if active_mode == 'err' else ''} 𝐞𝐫𝐫𝐨𝐫s",
+                f"{'• ' if active_mode == 'err' else ''}ᴇʀʀᴏʀꜱ",
                 callback_data=f"logs_act#view_err_{lines_count}",
             ),
             InlineKeyboardButton(
-                f"{' ' if active_mode == 'flood' else ''} 𝐟𝐥𝐨𝐨𝐝",
+                f"{'• ' if active_mode == 'mega' else ''}ᴍᴇɢᴀ ʟᴏɢꜱ",
+                callback_data=f"logs_act#view_mega_{lines_count}",
+            ),
+            InlineKeyboardButton(
+                f"{' ' if active_mode == 'flood' else ''} ꜰʟᴏᴏᴅ",
                 callback_data=f"logs_act#view_flood_{lines_count}",
             ),
             InlineKeyboardButton(
-                f"{' ' if active_mode == 'media' else ''} 𝐦𝐞𝐝𝐢𝐚",
+                f"{' ' if active_mode == 'media' else ''} ᴍᴇᴅɪᴀ",
                 callback_data=f"logs_act#view_media_{lines_count}",
             ),
             InlineKeyboardButton(
-                f"{' ' if active_mode == 'tasks' else ''} 𝐭𝐚s𝐤s",
+                f"{' ' if active_mode == 'tasks' else ''} ᴛᴀꜱᴋꜱ",
                 callback_data=f"logs_act#view_tasks_{lines_count}",
             ),
         ],
         [
-            InlineKeyboardButton(" 𝐥𝐨𝐠 & 𝐟𝐥𝐨𝐨𝐝 s𝐭𝐚𝐭s", callback_data="logs_act#stats"),
-            InlineKeyboardButton(" 𝐭𝐚s𝐤 𝐫𝐞𝐜𝐨𝐯𝐞𝐫𝐲", callback_data="task_rec#report"),
-            InlineKeyboardButton(" 𝐰𝐞𝐛 𝐩𝐚s𝐭𝐞", callback_data="logs_act#paste"),
+            InlineKeyboardButton(" ʟᴏɢ & ꜰʟᴏᴏᴅ ꜱᴛᴀᴛꜱ", callback_data="logs_act#stats"),
+            InlineKeyboardButton(" ᴛᴀꜱᴋ ʀᴇᴄᴏᴠᴇʀʏ", callback_data="task_rec#report"),
+            InlineKeyboardButton(" ᴡᴇʙ ᴘᴀꜱᴛᴇ", callback_data="logs_act#paste"),
         ],
         [
-            InlineKeyboardButton(" 𝐝𝐨𝐰𝐧𝐥𝐨𝐚𝐝 𝐟𝐮𝐥𝐥 𝐥𝐨𝐠s", callback_data="logs_act#download"),
-            InlineKeyboardButton(" 𝐜𝐥𝐞𝐚𝐫 𝐥𝐨𝐠s", callback_data="logs_act#confirm_clear"),
+            InlineKeyboardButton(" ᴅᴏᴡɴʟᴏᴀᴅ ꜰᴜʟʟ ʟᴏɢꜱ", callback_data="logs_act#download"),
+            InlineKeyboardButton(" ᴄʟᴇᴀʀ ʟᴏɢꜱ", callback_data="logs_act#confirm_clear"),
         ],
         [
-            InlineKeyboardButton(" 𝐫𝐞𝐟𝐫𝐞s𝐡", callback_data=f"logs_act#refresh_{active_mode}_{lines_count}"),
-            InlineKeyboardButton(" 𝐚𝐝𝐦𝐢𝐧 𝐩𝐚𝐧𝐞𝐥", callback_data="adm_panel#home"),
-            InlineKeyboardButton(" 𝐜𝐥𝐨s𝐞", callback_data="logs_act#close"),
+            InlineKeyboardButton(" ʀᴇꜰʀᴇꜱʜ", callback_data=f"logs_act#refresh_{active_mode}_{lines_count}"),
+            InlineKeyboardButton(" ᴀᴅᴍɪɴ ᴘᴀɴᴇʟ", callback_data="adm_panel#home"),
+            InlineKeyboardButton(" ᴄʟᴏꜱᴇ", callback_data="logs_act#close"),
         ],
     ])
 
@@ -352,27 +356,28 @@ def _render_logs_header(mode: str, lines_count: int) -> str:
     fw = stats.get("floodwait_solver", {})
     tr = stats.get("task_recovery", {})
     mode_labels = {
-        "all": "𝐚𝐥𝐥 𝐥𝐨𝐠s",
-        "err": "𝐞𝐫𝐫𝐨𝐫s & 𝐰𝐚𝐫𝐧𝐢𝐧𝐠s",
-        "flood": "𝐟𝐥𝐨𝐨𝐝𝐰𝐚𝐢𝐭 s𝐨𝐥𝐯𝐞𝐫",
-        "media": "𝐦𝐞𝐝𝐢𝐚 / 𝐟𝐟𝐦𝐩𝐞𝐠 / s𝐭𝐫𝐞𝐚𝐦",
-        "tasks": "𝐭𝐚s𝐤 𝐫𝐞𝐜𝐨𝐯𝐞𝐫𝐲 & 𝐪𝐮𝐞𝐮𝐞",
+        "all": "ᴀʟʟ ʟᴏɢꜱ",
+        "err": "ᴇʀʀᴏʀꜱ & ᴡᴀʀɴɪɴɢꜱ",
+        "mega": "ᴍᴇɢᴀ ᴇʀʀᴏʀ ʟᴏɢꜱ & ᴛʀᴀᴄᴇʙᴀᴄᴋꜱ",
+        "flood": "ꜰʟᴏᴏᴅᴡᴀɪᴛ ꜱᴏʟᴠᴇʀ",
+        "media": "ᴍᴇᴅɪᴀ / ꜰꜰᴍᴘᴇɢ / ꜱᴛʀᴇᴀᴍ",
+        "tasks": "ᴛᴀꜱᴋ ʀᴇᴄᴏᴠᴇʀʏ & ǫᴜᴇᴜᴇ",
     }
     label = mode_labels.get(mode, mode.upper())
     return (
-        f" <b>𝐞x𝐩𝐚𝐧𝐝𝐞𝐝 𝐩𝐫𝐨 𝐥𝐨𝐠 𝐜𝐨𝐧s𝐨𝐥𝐞 ({label} • 𝐥𝐚s𝐭 {lines_count})</b> \n"
-        f"•  <b>𝐭𝐨𝐭𝐚𝐥:</b> <code>{stats['total_lines']}</code> │ "
-        f" <b>𝐰𝐚𝐫𝐧:</b> <code>{stats['warning_count']}</code> │ "
-        f" <b>𝐞𝐫𝐫:</b> <code>{stats['error_count']}</code> │ "
-        f" <b>𝐟𝐥𝐨𝐨𝐝s:</b> <code>{fw.get('total_events', 0)}</code> │ "
-        f" <b>𝐭𝐚s𝐤s:</b> <code>{tr.get('completed_tasks', 0)}/{tr.get('total_tasks_detected', tr.get('total_detected', 0))}</code>\n"
+        f" <b>ᴇxᴘᴀɴᴅᴇᴅ ᴘʀᴏ ʟᴏɢ ᴄᴏɴꜱᴏʟᴇ ({label} • ʟᴀꜱᴛ {lines_count})</b> \n"
+        f"•  <b>ᴛᴏᴛᴀʟ:</b> <code>{stats['total_lines']}</code> │ "
+        f" <b>ᴡᴀʀɴ:</b> <code>{stats['warning_count']}</code> │ "
+        f" <b>ᴇʀʀ:</b> <code>{stats['error_count']}</code> │ "
+        f" <b>ꜰʟᴏᴏᴅꜱ:</b> <code>{fw.get('total_events', 0)}</code> │ "
+        f" <b>ᴛᴀꜱᴋꜱ:</b> <code>{tr.get('completed_tasks', 0)}/{tr.get('total_tasks_detected', tr.get('total_detected', 0))}</code>\n"
         "━━━━━━━━━━━━━━━━━━━━━━\n"
     )
 
 
 @Client.on_message(
     filters.command(
-        ["logs", "log", "errorlogs", "floodlogs", "medialogs", "logstats"],
+        ["logs", "log", "megalogs", "errorlogs", "floodlogs", "medialogs", "logstats"],
         prefixes=COMMAND_PREFIXES,
     )
     & filters.incoming,
@@ -384,20 +389,20 @@ async def handle_logs_cmds(client: Client, message: Message):
         return
 
     cmd = message.command[0].lower()
-    logger.info(" /%s 𝐢𝐧𝐯𝐨𝐤𝐞𝐝 › 𝐚𝐝𝐦𝐢𝐧=%s 𝐚𝐫𝐠s=%s", cmd, user_id, message.command[1:])
+    logger.info(" /%s ɪɴᴠᴏᴋᴇᴅ › ᴀᴅᴍɪɴ=%s ᴀʀɢꜱ=%s", cmd, user_id, message.command[1:])
 
     has_file = os.path.isfile(LOG_FILE_PATH) and os.path.getsize(LOG_FILE_PATH) > 0
     if not has_file and not MEMORY_LOGS:
         await safe_reply_text(
             message,
-            "ℹ <b>𝐥𝐨𝐠 𝐟𝐢𝐥𝐞 𝐢s 𝐜𝐮𝐫𝐫𝐞𝐧𝐭𝐥𝐲 𝐞𝐦𝐩𝐭𝐲 𝐨𝐫 𝐧𝐨𝐭 𝐟𝐨𝐮𝐧𝐝.</b>",
+            "ℹ <b>ʟᴏɢ ꜰɪʟᴇ ɪꜱ ᴄᴜʀʀᴇɴᴛʟʏ ᴇᴍᴘᴛʏ ᴏʀ ɴᴏᴛ ꜰᴏᴜɴᴅ.</b>",
             parse_mode=enums.ParseMode.HTML,
         )
         message.stop_propagation()
         return
 
     if cmd == "log":
-        status_msg = await safe_reply_text(message, "⏳ <b>𝐩𝐫𝐞𝐩𝐚𝐫𝐢𝐧𝐠 𝐟𝐮𝐥𝐥 𝐞x𝐩𝐚𝐧𝐝𝐞𝐝 𝐥𝐨𝐠 𝐟𝐢𝐥𝐞...</b>", parse_mode=enums.ParseMode.HTML)
+        status_msg = await safe_reply_text(message, "⏳ <b>ᴘʀᴇᴘᴀʀɪɴɢ ꜰᴜʟʟ ᴇxᴘᴀɴᴅᴇᴅ ʟᴏɢ ꜰɪʟᴇ...</b>", parse_mode=enums.ParseMode.HTML)
         try:
             if has_file:
                 with open(LOG_FILE_PATH, "r", encoding="utf-8", errors="ignore") as f:
@@ -411,12 +416,12 @@ async def handle_logs_cmds(client: Client, message: Message):
             fw = stats["floodwait_solver"]
 
             caption = (
-                " <b>𝐦𝐦𝐰 𝐩𝐫𝐨 𝐞x𝐩𝐚𝐧𝐝𝐞𝐝 𝐚𝐩𝐩𝐥𝐢𝐜𝐚𝐭𝐢𝐨𝐧 𝐥𝐨𝐠s</b> \n\n"
-                f"•  <b>𝐭𝐨𝐭𝐚𝐥 𝐥𝐢𝐧𝐞s:</b> <code>{stats['total_lines']}</code>\n"
-                f"•  <b>s𝐢𝐳𝐞:</b> <code>{len(redacted_full) / 1024:.2f} 𝐤𝐛</code>\n"
-                f"•  <b>𝐰𝐚𝐫𝐧𝐢𝐧𝐠s / 𝐞𝐫𝐫𝐨𝐫s:</b> <code>{stats['warning_count']} / {stats['error_count']}</code>\n"
-                f"•  <b>𝐟𝐥𝐨𝐨𝐝𝐰𝐚𝐢𝐭 s𝐨𝐥𝐯𝐞𝐝:</b> <code>{fw.get('total_events', 0)} ({fw.get('total_slept_seconds', 0)}s slept)</code>\n"
-                "•  <b>s𝐞𝐜𝐮𝐫𝐢𝐭𝐲:</b> <code>s𝐞𝐜𝐫𝐞𝐭s 𝐫𝐞𝐝𝐚𝐜𝐭𝐞𝐝</code>"
+                " <b>ᴍᴍᴡ ᴘʀᴏ ᴇxᴘᴀɴᴅᴇᴅ ᴀᴘᴘʟɪᴄᴀᴛɪᴏɴ ʟᴏɢꜱ</b> \n\n"
+                f"•  <b>ᴛᴏᴛᴀʟ ʟɪɴᴇꜱ:</b> <code>{stats['total_lines']}</code>\n"
+                f"•  <b>ꜱɪᴢᴇ:</b> <code>{len(redacted_full) / 1024:.2f} ᴋʙ</code>\n"
+                f"•  <b>ᴡᴀʀɴɪɴɢꜱ / ᴇʀʀᴏʀꜱ:</b> <code>{stats['warning_count']} / {stats['error_count']}</code>\n"
+                f"•  <b>ꜰʟᴏᴏᴅᴡᴀɪᴛ ꜱᴏʟᴠᴇᴅ:</b> <code>{fw.get('total_events', 0)} ({fw.get('total_slept_seconds', 0)}s slept)</code>\n"
+                "•  <b>ꜱᴇᴄᴜʀɪᴛʏ:</b> <code>ꜱᴇᴄʀᴇᴛꜱ ʀᴇᴅᴀᴄᴛᴇᴅ</code>"
             )
 
             await execute_with_floodwait(
@@ -434,7 +439,7 @@ async def handle_logs_cmds(client: Client, message: Message):
                     pass
         except Exception as e:
             if status_msg:
-                await safe_edit_message(status_msg, f" <b>𝐞𝐫𝐫𝐨𝐫:</b> <code>{html.escape(str(e))}</code>", parse_mode=enums.ParseMode.HTML)
+                await safe_edit_message(status_msg, f" <b>ᴇʀʀᴏʀ:</b> <code>{html.escape(str(e))}</code>", parse_mode=enums.ParseMode.HTML)
 
         message.stop_propagation()
         return
@@ -443,20 +448,20 @@ async def handle_logs_cmds(client: Client, message: Message):
         stats = get_log_analytics()
         fw = stats["floodwait_solver"]
         text = (
-            " <b>𝐞x𝐩𝐚𝐧𝐝𝐞𝐝 𝐥𝐨𝐠s &amp; 𝐟𝐥𝐨𝐨𝐝𝐰𝐚𝐢𝐭 s𝐨𝐥𝐯𝐞𝐫 𝐚𝐧𝐚𝐥𝐲𝐭𝐢𝐜s</b> \n\n"
-            f"•  <b>𝐭𝐨𝐭𝐚𝐥 𝐥𝐨𝐠 𝐥𝐢𝐧𝐞s:</b> <code>{stats['total_lines']}</code>\n"
-            f"• ℹ <b>𝐢𝐧𝐟𝐨 𝐞𝐯𝐞𝐧𝐭s:</b> <code>{stats['info_count']}</code>\n"
-            f"•  <b>𝐰𝐚𝐫𝐧𝐢𝐧𝐠 𝐞𝐯𝐞𝐧𝐭s:</b> <code>{stats['warning_count']}</code>\n"
-            f"•  <b>𝐞𝐫𝐫𝐨𝐫 𝐞𝐯𝐞𝐧𝐭s:</b> <code>{stats['error_count']}</code>\n"
-            f"•  <b>𝐦𝐞𝐝𝐢𝐚/𝐟𝐟𝐦𝐩𝐞𝐠 𝐞𝐯𝐞𝐧𝐭s:</b> <code>{stats['media_log_lines']}</code>\n"
-            f"•  <b>𝐥𝐨𝐠 𝐟𝐢𝐥𝐞 s𝐢𝐳𝐞:</b> <code>{stats['file_size_kb']} KB</code> (𝐫𝐚𝐦: <code>{stats['memory_buffer_count']}/2000</code>)\n"
-            f"•  <b>𝐚𝐜𝐭𝐢𝐯𝐞 𝐦𝐞𝐝𝐢𝐚 𝐭𝐚s𝐤s:</b> <code>{stats['active_media_tasks']}</code>\n\n"
-            " <b>𝐩𝐫𝐨 𝐟𝐥𝐨𝐨𝐝𝐰𝐚𝐢𝐭 s𝐨𝐥𝐯𝐞𝐫 (asyncio.sleep):</b>\n"
-            f"•  <b>𝐡𝐚𝐧𝐝𝐥𝐞𝐝 𝐟𝐥𝐨𝐨𝐝𝐰𝐚𝐢𝐭s:</b> <code>{fw.get('total_events', 0)}</code>\n"
-            f"• ⏱ <b>𝐭𝐨𝐭𝐚𝐥 𝐚𝐮𝐭𝐨-s𝐥𝐞𝐩𝐭:</b> <code>{fw.get('total_slept_seconds', 0)}s</code>\n"
-            f"•  <b>𝐥𝐚s𝐭 𝐦𝐞𝐭𝐡𝐨𝐝:</b> <code>{html.escape(str(fw.get('last_method', 'None')))}</code> (<code>{fw.get('last_wait_seconds', 0)}s</code>)\n"
-            f"•  <b>𝐝𝐞𝐝𝐮𝐩𝐥𝐢𝐜𝐚𝐭𝐞𝐝 / 𝐜𝐨𝐚𝐥𝐞s𝐜𝐞𝐝 𝐞𝐝𝐢𝐭s:</b> <code>{fw.get('deduplicated_edits', 0)} / {fw.get('coalesced_progress_edits', 0)}</code>\n"
-            f"•  <b>𝐭𝐚s𝐤 𝐫𝐞𝐜𝐨𝐯𝐞𝐫𝐲 (𝐝𝐞𝐭𝐞𝐜𝐭𝐞𝐝/𝐝𝐨𝐧𝐞/𝐫𝐞𝐜𝐨𝐯𝐞𝐫𝐞𝐝):</b> <code>{stats.get('task_recovery', {}).get('total_detected', 0)} / {stats.get('task_recovery', {}).get('completed_tasks', 0)} / {stats.get('task_recovery', {}).get('recovered_tasks', 0)}</code>"
+            " <b>ᴇxᴘᴀɴᴅᴇᴅ ʟᴏɢꜱ &amp; ꜰʟᴏᴏᴅᴡᴀɪᴛ ꜱᴏʟᴠᴇʀ ᴀɴᴀʟʏᴛɪᴄꜱ</b> \n\n"
+            f"•  <b>ᴛᴏᴛᴀʟ ʟᴏɢ ʟɪɴᴇꜱ:</b> <code>{stats['total_lines']}</code>\n"
+            f"• ℹ <b>ɪɴꜰᴏ ᴇᴠᴇɴᴛꜱ:</b> <code>{stats['info_count']}</code>\n"
+            f"•  <b>ᴡᴀʀɴɪɴɢ ᴇᴠᴇɴᴛꜱ:</b> <code>{stats['warning_count']}</code>\n"
+            f"•  <b>ᴇʀʀᴏʀ ᴇᴠᴇɴᴛꜱ:</b> <code>{stats['error_count']}</code>\n"
+            f"•  <b>ᴍᴇᴅɪᴀ/ꜰꜰᴍᴘᴇɢ ᴇᴠᴇɴᴛꜱ:</b> <code>{stats['media_log_lines']}</code>\n"
+            f"•  <b>ʟᴏɢ ꜰɪʟᴇ ꜱɪᴢᴇ:</b> <code>{stats['file_size_kb']} KB</code> (ʀᴀᴍ: <code>{stats['memory_buffer_count']}/2000</code>)\n"
+            f"•  <b>ᴀᴄᴛɪᴠᴇ ᴍᴇᴅɪᴀ ᴛᴀꜱᴋꜱ:</b> <code>{stats['active_media_tasks']}</code>\n\n"
+            " <b>ᴘʀᴏ ꜰʟᴏᴏᴅᴡᴀɪᴛ ꜱᴏʟᴠᴇʀ (asyncio.sleep):</b>\n"
+            f"•  <b>ʜᴀɴᴅʟᴇᴅ ꜰʟᴏᴏᴅᴡᴀɪᴛꜱ:</b> <code>{fw.get('total_events', 0)}</code>\n"
+            f"• ⏱ <b>ᴛᴏᴛᴀʟ ᴀᴜᴛᴏ-ꜱʟᴇᴘᴛ:</b> <code>{fw.get('total_slept_seconds', 0)}s</code>\n"
+            f"•  <b>ʟᴀꜱᴛ ᴍᴇᴛʜᴏᴅ:</b> <code>{html.escape(str(fw.get('last_method', 'None')))}</code> (<code>{fw.get('last_wait_seconds', 0)}s</code>)\n"
+            f"•  <b>ᴅᴇᴅᴜᴘʟɪᴄᴀᴛᴇᴅ / ᴄᴏᴀʟᴇꜱᴄᴇᴅ ᴇᴅɪᴛꜱ:</b> <code>{fw.get('deduplicated_edits', 0)} / {fw.get('coalesced_progress_edits', 0)}</code>\n"
+            f"•  <b>ᴛᴀꜱᴋ ʀᴇᴄᴏᴠᴇʀʏ (ᴅᴇᴛᴇᴄᴛᴇᴅ/ᴅᴏɴᴇ/ʀᴇᴄᴏᴠᴇʀᴇᴅ):</b> <code>{stats.get('task_recovery', {}).get('total_detected', 0)} / {stats.get('task_recovery', {}).get('completed_tasks', 0)} / {stats.get('task_recovery', {}).get('recovered_tasks', 0)}</code>"
         )
         await safe_reply_text(
             message,
@@ -471,7 +476,10 @@ async def handle_logs_cmds(client: Client, message: Message):
     mode = "all"
     lines_count = 65
     search_q = ""
-    if cmd == "errorlogs":
+    if cmd == "megalogs":
+        mode = "mega"
+        lines_count = 120
+    elif cmd == "errorlogs":
         mode = "err"
     elif cmd == "floodlogs":
         mode = "flood"
@@ -482,6 +490,8 @@ async def handle_logs_cmds(client: Client, message: Message):
         arg1 = message.command[1].strip()
         if arg1.isdigit():
             lines_count = max(10, min(200, int(arg1)))
+        elif arg1.lower() in ("mega", "megalogs", "bugs"):
+            mode = "mega"
         elif arg1.lower() in ("err", "error", "errors", "warn"):
             mode = "err"
         elif arg1.lower() in ("flood", "floodwait"):
@@ -513,7 +523,7 @@ async def handle_logs_cmds(client: Client, message: Message):
     except Exception as e:
         await safe_reply_text(
             message,
-            f" <b>𝐞𝐫𝐫𝐨𝐫 𝐫𝐞𝐚𝐝𝐢𝐧𝐠 𝐥𝐨𝐠s:</b> <code>{html.escape(str(e))}</code>",
+            f" <b>ᴇʀʀᴏʀ ʀᴇᴀᴅɪɴɢ ʟᴏɢꜱ:</b> <code>{html.escape(str(e))}</code>",
             parse_mode=enums.ParseMode.HTML,
         )
 
@@ -523,17 +533,17 @@ async def handle_logs_cmds(client: Client, message: Message):
 @Client.on_callback_query(filters.regex(r"^logs_act#"))
 async def logs_action_cb(client: Client, query: CallbackQuery):
     if not query.from_user or not is_admin_sync(query.from_user.id):
-        return await query.answer(" 𝐚𝐝𝐦𝐢𝐧s 𝐨𝐧𝐥𝐲!", show_alert=True)
+        return await query.answer(" ᴀᴅᴍɪɴꜱ ᴏɴʟʏ!", show_alert=True)
 
     act = query.data.split("#", 1)[1]
-    logger.info(" 𝐥𝐨𝐠s_𝐚𝐜𝐭 › 𝐚𝐝𝐦𝐢𝐧=%s 𝐚𝐜𝐭𝐢𝐨𝐧=%s", query.from_user.id, act)
+    logger.info(" ʟᴏɢꜱ_ᴀᴄᴛ › ᴀᴅᴍɪɴ=%s ᴀᴄᴛɪᴏɴ=%s", query.from_user.id, act)
 
     if act == "download":
         has_file = os.path.isfile(LOG_FILE_PATH) and os.path.getsize(LOG_FILE_PATH) > 0
         if not has_file and not MEMORY_LOGS:
-            return await query.answer("ℹ 𝐥𝐨𝐠 𝐟𝐢𝐥𝐞 𝐢s 𝐞𝐦𝐩𝐭𝐲!", show_alert=True)
+            return await query.answer("ℹ ʟᴏɢ ꜰɪʟᴇ ɪꜱ ᴇᴍᴘᴛʏ!", show_alert=True)
 
-        await query.answer(" s𝐞𝐧𝐝𝐢𝐧𝐠 𝐟𝐮𝐥𝐥 𝐥𝐨𝐠 𝐟𝐢𝐥𝐞...")
+        await query.answer(" ꜱᴇɴᴅɪɴɢ ꜰᴜʟʟ ʟᴏɢ ꜰɪʟᴇ...")
         if has_file:
             with open(LOG_FILE_PATH, "r", encoding="utf-8", errors="ignore") as f:
                 redacted_full = redact_secrets(f.read())
@@ -548,14 +558,14 @@ async def logs_action_cb(client: Client, query: CallbackQuery):
             query.message.reply_document,
             document=bio,
             caption=(
-                " <b>𝐛𝐨𝐭 𝐞x𝐩𝐚𝐧𝐝𝐞𝐝 𝐚𝐩𝐩𝐥𝐢𝐜𝐚𝐭𝐢𝐨𝐧 𝐥𝐨𝐠s (s𝐞𝐜𝐫𝐞𝐭s 𝐫𝐞𝐝𝐚𝐜𝐭𝐞𝐝)</b> \n"
-                f"•  <b>𝐥𝐢𝐧𝐞s:</b> <code>{stats['total_lines']}</code> │  <b>s𝐢𝐳𝐞:</b> <code>{len(redacted_full)/1024:.2f} KB</code>"
+                " <b>ʙᴏᴛ ᴇxᴘᴀɴᴅᴇᴅ ᴀᴘᴘʟɪᴄᴀᴛɪᴏɴ ʟᴏɢꜱ (ꜱᴇᴄʀᴇᴛꜱ ʀᴇᴅᴀᴄᴛᴇᴅ)</b> \n"
+                f"•  <b>ʟɪɴᴇꜱ:</b> <code>{stats['total_lines']}</code> │  <b>ꜱɪᴢᴇ:</b> <code>{len(redacted_full)/1024:.2f} KB</code>"
             ),
             parse_mode=enums.ParseMode.HTML,
         )
 
     elif act == "paste":
-        await query.answer(" 𝐮𝐩𝐥𝐨𝐚𝐝𝐢𝐧𝐠 𝐟𝐮𝐥𝐥 𝐥𝐨𝐠s 𝐭𝐨 𝐩𝐚s𝐭𝐲...")
+        await query.answer(" ᴜᴘʟᴏᴀᴅɪɴɢ ꜰᴜʟʟ ʟᴏɢꜱ ᴛᴏ ᴘᴀꜱᴛʏ...")
         has_file = os.path.isfile(LOG_FILE_PATH) and os.path.getsize(LOG_FILE_PATH) > 0
         if has_file:
             with open(LOG_FILE_PATH, "r", encoding="utf-8", errors="ignore") as f:
@@ -566,34 +576,34 @@ async def logs_action_cb(client: Client, query: CallbackQuery):
         if ok:
             await safe_edit_message(
                 query.message,
-                " <b>𝐟𝐮𝐥𝐥 𝐞x𝐩𝐚𝐧𝐝𝐞𝐝 𝐥𝐨𝐠s 𝐮𝐩𝐥𝐨𝐚𝐝𝐞𝐝!</b> \n\n"
-                f"•  <b>𝐰𝐞𝐛 𝐯𝐢𝐞𝐰:</b> <a href='{paste_url}'>{paste_url}</a>\n"
-                f"•  <b>𝐫𝐚𝐰 𝐭𝐞x𝐭:</b> <a href='{raw_url}'>{raw_url}</a>",
+                " <b>ꜰᴜʟʟ ᴇxᴘᴀɴᴅᴇᴅ ʟᴏɢꜱ ᴜᴘʟᴏᴀᴅᴇᴅ!</b> \n\n"
+                f"•  <b>ᴡᴇʙ ᴠɪᴇᴡ:</b> <a href='{paste_url}'>{paste_url}</a>\n"
+                f"•  <b>ʀᴀᴡ ᴛᴇxᴛ:</b> <a href='{raw_url}'>{raw_url}</a>",
                 reply_markup=build_logs_markup("all", 65),
                 parse_mode=enums.ParseMode.HTML,
             )
         else:
-            await query.answer(" 𝐩𝐚s𝐭𝐞 s𝐞𝐫𝐯𝐢𝐜𝐞 𝐮𝐧𝐚𝐯𝐚𝐢𝐥𝐚𝐛𝐥𝐞; 𝐮s𝐞 𝐝𝐨𝐰𝐧𝐥𝐨𝐚𝐝 𝐛𝐮𝐭𝐭𝐨𝐧.", show_alert=True)
+            await query.answer(" ᴘᴀꜱᴛᴇ ꜱᴇʀᴠɪᴄᴇ ᴜɴᴀᴠᴀɪʟᴀʙʟᴇ; ᴜꜱᴇ ᴅᴏᴡɴʟᴏᴀᴅ ʙᴜᴛᴛᴏɴ.", show_alert=True)
 
     elif act == "stats":
-        await query.answer(" 𝐥𝐨𝐠 & 𝐟𝐥𝐨𝐨𝐝𝐰𝐚𝐢𝐭 s𝐭𝐚𝐭s")
+        await query.answer(" ʟᴏɢ & ꜰʟᴏᴏᴅᴡᴀɪᴛ ꜱᴛᴀᴛꜱ")
         stats = get_log_analytics()
         fw = stats["floodwait_solver"]
         text = (
-            " <b>𝐞x𝐩𝐚𝐧𝐝𝐞𝐝 𝐥𝐨𝐠s &amp; 𝐟𝐥𝐨𝐨𝐝𝐰𝐚𝐢𝐭 s𝐨𝐥𝐯𝐞𝐫 𝐚𝐧𝐚𝐥𝐲𝐭𝐢𝐜s</b> \n\n"
-            f"•  <b>𝐭𝐨𝐭𝐚𝐥 𝐥𝐨𝐠 𝐥𝐢𝐧𝐞s:</b> <code>{stats['total_lines']}</code>\n"
-            f"• ℹ <b>𝐢𝐧𝐟𝐨 𝐞𝐯𝐞𝐧𝐭s:</b> <code>{stats['info_count']}</code>\n"
-            f"•  <b>𝐰𝐚𝐫𝐧𝐢𝐧𝐠 𝐞𝐯𝐞𝐧𝐭s:</b> <code>{stats['warning_count']}</code>\n"
-            f"•  <b>𝐞𝐫𝐫𝐨𝐫 𝐞𝐯𝐞𝐧𝐭s:</b> <code>{stats['error_count']}</code>\n"
-            f"•  <b>𝐦𝐞𝐝𝐢𝐚/𝐟𝐟𝐦𝐩𝐞𝐠 𝐞𝐯𝐞𝐧𝐭s:</b> <code>{stats['media_log_lines']}</code>\n"
-            f"•  <b>𝐥𝐨𝐠 𝐟𝐢𝐥𝐞 s𝐢𝐳𝐞:</b> <code>{stats['file_size_kb']} KB</code> (𝐫𝐚𝐦: <code>{stats['memory_buffer_count']}/2000</code>)\n"
-            f"•  <b>𝐚𝐜𝐭𝐢𝐯𝐞 𝐦𝐞𝐝𝐢𝐚 𝐭𝐚s𝐤s:</b> <code>{stats['active_media_tasks']}</code>\n\n"
-            " <b>𝐩𝐫𝐨 𝐟𝐥𝐨𝐨𝐝𝐰𝐚𝐢𝐭 s𝐨𝐥𝐯𝐞𝐫 (asyncio.sleep):</b>\n"
-            f"•  <b>𝐡𝐚𝐧𝐝𝐥𝐞𝐝 𝐟𝐥𝐨𝐨𝐝𝐰𝐚𝐢𝐭s:</b> <code>{fw.get('total_events', 0)}</code>\n"
-            f"• ⏱ <b>𝐭𝐨𝐭𝐚𝐥 𝐚𝐮𝐭𝐨-s𝐥𝐞𝐩𝐭:</b> <code>{fw.get('total_slept_seconds', 0)}s</code>\n"
-            f"•  <b>𝐥𝐚s𝐭 𝐦𝐞𝐭𝐡𝐨𝐝:</b> <code>{html.escape(str(fw.get('last_method', 'None')))}</code> (<code>{fw.get('last_wait_seconds', 0)}s</code>)\n"
-            f"•  <b>𝐝𝐞𝐝𝐮𝐩𝐥𝐢𝐜𝐚𝐭𝐞𝐝 / 𝐜𝐨𝐚𝐥𝐞s𝐜𝐞𝐝 𝐞𝐝𝐢𝐭s:</b> <code>{fw.get('deduplicated_edits', 0)} / {fw.get('coalesced_progress_edits', 0)}</code>\n"
-            f"•  <b>𝐭𝐚s𝐤 𝐫𝐞𝐜𝐨𝐯𝐞𝐫𝐲 (𝐝𝐞𝐭𝐞𝐜𝐭𝐞𝐝/𝐝𝐨𝐧𝐞/𝐫𝐞𝐜𝐨𝐯𝐞𝐫𝐞𝐝):</b> <code>{stats.get('task_recovery', {}).get('total_detected', 0)} / {stats.get('task_recovery', {}).get('completed_tasks', 0)} / {stats.get('task_recovery', {}).get('recovered_tasks', 0)}</code>"
+            " <b>ᴇxᴘᴀɴᴅᴇᴅ ʟᴏɢꜱ &amp; ꜰʟᴏᴏᴅᴡᴀɪᴛ ꜱᴏʟᴠᴇʀ ᴀɴᴀʟʏᴛɪᴄꜱ</b> \n\n"
+            f"•  <b>ᴛᴏᴛᴀʟ ʟᴏɢ ʟɪɴᴇꜱ:</b> <code>{stats['total_lines']}</code>\n"
+            f"• ℹ <b>ɪɴꜰᴏ ᴇᴠᴇɴᴛꜱ:</b> <code>{stats['info_count']}</code>\n"
+            f"•  <b>ᴡᴀʀɴɪɴɢ ᴇᴠᴇɴᴛꜱ:</b> <code>{stats['warning_count']}</code>\n"
+            f"•  <b>ᴇʀʀᴏʀ ᴇᴠᴇɴᴛꜱ:</b> <code>{stats['error_count']}</code>\n"
+            f"•  <b>ᴍᴇᴅɪᴀ/ꜰꜰᴍᴘᴇɢ ᴇᴠᴇɴᴛꜱ:</b> <code>{stats['media_log_lines']}</code>\n"
+            f"•  <b>ʟᴏɢ ꜰɪʟᴇ ꜱɪᴢᴇ:</b> <code>{stats['file_size_kb']} KB</code> (ʀᴀᴍ: <code>{stats['memory_buffer_count']}/2000</code>)\n"
+            f"•  <b>ᴀᴄᴛɪᴠᴇ ᴍᴇᴅɪᴀ ᴛᴀꜱᴋꜱ:</b> <code>{stats['active_media_tasks']}</code>\n\n"
+            " <b>ᴘʀᴏ ꜰʟᴏᴏᴅᴡᴀɪᴛ ꜱᴏʟᴠᴇʀ (asyncio.sleep):</b>\n"
+            f"•  <b>ʜᴀɴᴅʟᴇᴅ ꜰʟᴏᴏᴅᴡᴀɪᴛꜱ:</b> <code>{fw.get('total_events', 0)}</code>\n"
+            f"• ⏱ <b>ᴛᴏᴛᴀʟ ᴀᴜᴛᴏ-ꜱʟᴇᴘᴛ:</b> <code>{fw.get('total_slept_seconds', 0)}s</code>\n"
+            f"•  <b>ʟᴀꜱᴛ ᴍᴇᴛʜᴏᴅ:</b> <code>{html.escape(str(fw.get('last_method', 'None')))}</code> (<code>{fw.get('last_wait_seconds', 0)}s</code>)\n"
+            f"•  <b>ᴅᴇᴅᴜᴘʟɪᴄᴀᴛᴇᴅ / ᴄᴏᴀʟᴇꜱᴄᴇᴅ ᴇᴅɪᴛꜱ:</b> <code>{fw.get('deduplicated_edits', 0)} / {fw.get('coalesced_progress_edits', 0)}</code>\n"
+            f"•  <b>ᴛᴀꜱᴋ ʀᴇᴄᴏᴠᴇʀʏ (ᴅᴇᴛᴇᴄᴛᴇᴅ/ᴅᴏɴᴇ/ʀᴇᴄᴏᴠᴇʀᴇᴅ):</b> <code>{stats.get('task_recovery', {}).get('total_detected', 0)} / {stats.get('task_recovery', {}).get('completed_tasks', 0)} / {stats.get('task_recovery', {}).get('recovered_tasks', 0)}</code>"
         )
         await safe_edit_message(
             query.message,
@@ -619,18 +629,18 @@ async def logs_action_cb(client: Client, query: CallbackQuery):
             reply_markup=build_logs_markup(mode, lines_count),
             parse_mode=enums.ParseMode.HTML,
         )
-        await query.answer(f" 𝐥𝐨𝐠s ({mode.upper()} • {lines_count})" if ok else " 𝐚𝐥𝐫𝐞𝐚𝐝𝐲 𝐮𝐩 𝐭𝐨 𝐝𝐚𝐭𝐞!")
+        await query.answer(f" ʟᴏɢꜱ ({mode.upper()} • {lines_count})" if ok else " ᴀʟʀᴇᴀᴅʏ ᴜᴘ ᴛᴏ ᴅᴀᴛᴇ!")
 
     elif act == "confirm_clear":
         await query.answer()
         await safe_edit_message(
             query.message,
-            " <b>𝐜𝐨𝐧𝐟𝐢𝐫𝐦 𝐜𝐥𝐞𝐚𝐫 𝐥𝐨𝐠s?</b> \n\n"
-            "𝐭𝐡𝐢s 𝐰𝐢𝐥𝐥 𝐭𝐫𝐮𝐧𝐜𝐚𝐭𝐞 <code>TelegramBot.txt</code> 𝐚𝐧𝐝 𝐫𝐞s𝐞𝐭 𝐭𝐡𝐞 𝐢𝐧-𝐦𝐞𝐦𝐨𝐫𝐲 𝐥𝐨𝐠 𝐛𝐮𝐟𝐟𝐞𝐫.",
+            " <b>ᴄᴏɴꜰɪʀᴍ ᴄʟᴇᴀʀ ʟᴏɢꜱ?</b> \n\n"
+            "ᴛʜɪꜱ ᴡɪʟʟ ᴛʀᴜɴᴄᴀᴛᴇ <code>TelegramBot.txt</code> ᴀɴᴅ ʀᴇꜱᴇᴛ ᴛʜᴇ ɪɴ-ᴍᴇᴍᴏʀʏ ʟᴏɢ ʙᴜꜰꜰᴇʀ.",
             reply_markup=InlineKeyboardMarkup([
                 [
-                    InlineKeyboardButton(" 𝐜𝐨𝐧𝐟𝐢𝐫𝐦", callback_data="logs_act#do_clear"),
-                    InlineKeyboardButton(" 𝐜𝐚𝐧𝐜𝐞𝐥", callback_data="logs_act#refresh"),
+                    InlineKeyboardButton(" ᴄᴏɴꜰɪʀᴍ", callback_data="logs_act#do_clear"),
+                    InlineKeyboardButton(" ᴄᴀɴᴄᴇʟ", callback_data="logs_act#refresh"),
                 ]
             ]),
             parse_mode=enums.ParseMode.HTML,
@@ -641,27 +651,27 @@ async def logs_action_cb(client: Client, query: CallbackQuery):
             with open(LOG_FILE_PATH, "w", encoding="utf-8") as f:
                 f.write("")
             MEMORY_LOGS.clear()
-            logger.info(" 𝐥𝐨𝐠s 𝐜𝐥𝐞𝐚𝐫𝐞𝐝 𝐛𝐲 𝐚𝐝𝐦𝐢𝐧 › %s", query.from_user.id)
-            await query.answer(" 𝐥𝐨𝐠s 𝐜𝐥𝐞𝐚𝐫𝐞𝐝!", show_alert=True)
+            logger.info(" ʟᴏɢꜱ ᴄʟᴇᴀʀᴇᴅ ʙʏ ᴀᴅᴍɪɴ › %s", query.from_user.id)
+            await query.answer(" ʟᴏɢꜱ ᴄʟᴇᴀʀᴇᴅ!", show_alert=True)
             await safe_edit_message(
                 query.message,
-                " <b>𝐥𝐨𝐠s 𝐜𝐥𝐞𝐚𝐫𝐞𝐝 s𝐮𝐜𝐜𝐞ss𝐟𝐮𝐥𝐥𝐲!</b> ",
+                " <b>ʟᴏɢꜱ ᴄʟᴇᴀʀᴇᴅ ꜱᴜᴄᴄᴇꜱꜱꜰᴜʟʟʏ!</b> ",
                 reply_markup=InlineKeyboardMarkup([
                     [
-                        InlineKeyboardButton(" 𝐯𝐢𝐞𝐰 𝐥𝐨𝐠s", callback_data="logs_act#refresh"),
-                        InlineKeyboardButton(" 𝐚𝐝𝐦𝐢𝐧 𝐩𝐚𝐧𝐞𝐥", callback_data="adm_panel#home"),
+                        InlineKeyboardButton(" ᴠɪᴇᴡ ʟᴏɢꜱ", callback_data="logs_act#refresh"),
+                        InlineKeyboardButton(" ᴀᴅᴍɪɴ ᴘᴀɴᴇʟ", callback_data="adm_panel#home"),
                     ]
                 ]),
                 parse_mode=enums.ParseMode.HTML,
             )
         except Exception as e:
-            await query.answer(f" 𝐞𝐫𝐫𝐨𝐫: {e}", show_alert=True)
+            await query.answer(f" ᴇʀʀᴏʀ: {e}", show_alert=True)
 
     elif act == "close":
-        await query.answer(" 𝐜𝐥𝐨s𝐞𝐝")
+        await query.answer(" ᴄʟᴏꜱᴇᴅ")
         try:
             await query.message.delete()
         except Exception:
             pass
     else:
-        await query.answer(" 𝐮𝐧𝐤𝐧𝐨𝐰𝐧 𝐥𝐨𝐠 𝐚𝐜𝐭𝐢𝐨𝐧", show_alert=True)
+        await query.answer(" ᴜɴᴋɴᴏᴡɴ ʟᴏɢ ᴀᴄᴛɪᴏɴ", show_alert=True)

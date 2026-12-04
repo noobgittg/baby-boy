@@ -18,6 +18,7 @@ from plugins.core_utils import (
     safe_edit_text,
     execute_with_floodwait,
     task_manager,
+    make_link_preview_options,
 )
 from plugins.core_db import user_repo, file_repo
 from plugins.core_services import get_detailed_mediainfo, download_media_with_auth_recovery
@@ -252,7 +253,7 @@ async def search_command_handler(client: Client, message: Message):
         ])
 
     text += format_watermark()
-    await safe_reply_text(message, text, reply_markup=InlineKeyboardMarkup(buttons), disable_web_page_preview=True)
+    await safe_reply_text(message, text, reply_markup=InlineKeyboardMarkup(buttons), link_preview_options=make_link_preview_options(True))
 
 
 async def render_user_vault_view(client: Client, target_msg: Message, user_id: int, page: int = 0, is_edit: bool = True):
@@ -291,7 +292,7 @@ async def render_user_vault_view(client: Client, target_msg: Message, user_id: i
             buttons.append([
                 InlineKeyboardButton(f" #{idx} {to_smallcaps('watch')}", url=w_url),
                 InlineKeyboardButton(f"⬇ {to_smallcaps('dl')}", url=d_url),
-                InlineKeyboardButton(" 𝐭𝐠", callback_data=f"pvt_vault#send_{fid}"),
+                InlineKeyboardButton(" ᴛɢ", callback_data=f"pvt_vault#send_{fid}"),
                 InlineKeyboardButton("", callback_data=f"pvt_vault#del_{fid}_{page}"),
             ])
 
@@ -316,16 +317,16 @@ async def render_user_vault_view(client: Client, target_msg: Message, user_id: i
     ])
     text += format_watermark()
     if is_edit:
-        await safe_edit_text(target_msg, text, reply_markup=InlineKeyboardMarkup(buttons), disable_web_page_preview=True)
+        await safe_edit_text(target_msg, text, reply_markup=InlineKeyboardMarkup(buttons), link_preview_options=make_link_preview_options(True))
     else:
-        await safe_reply_text(target_msg, text, reply_markup=InlineKeyboardMarkup(buttons), disable_web_page_preview=True)
+        await safe_reply_text(target_msg, text, reply_markup=InlineKeyboardMarkup(buttons), link_preview_options=make_link_preview_options(True))
 
 
 @Client.on_message(filters.command(["myfiles", "vault", "history", "clearfiles"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def user_vault_cmd_handler(client: Client, message: Message):
     uid = message.from_user.id if message.from_user else 0
     cmd = message.command[0].lower()
-    logger.info(" /%s 𝐢𝐧𝐯𝐨𝐤𝐞𝐝 › 𝐮s𝐞𝐫=%s", cmd, uid)
+    logger.info(" /%s ɪɴᴠᴏᴋᴇᴅ › ᴜꜱᴇʀ=%s", cmd, uid)
     if cmd == "clearfiles":
         removed = await file_repo.clear_user_files(uid)
         return await safe_reply_text(
@@ -339,19 +340,19 @@ async def user_vault_cmd_handler(client: Client, message: Message):
 async def user_vault_callback_handler(client: Client, query: CallbackQuery):
     uid = query.from_user.id if query.from_user else 0
     act = query.matches[0].group(1)
-    logger.info(" 𝐩𝐯𝐭_𝐯𝐚𝐮𝐥𝐭 › 𝐮s𝐞𝐫=%s 𝐚𝐜𝐭=%s", uid, act)
+    logger.info(" ᴘᴠᴛ_ᴠᴀᴜʟᴛ › ᴜꜱᴇʀ=%s ᴀᴄᴛ=%s", uid, act)
 
     if act.startswith("page_"):
         pg = int(act.split("_", 1)[1]) if act.split("_", 1)[1].isdigit() else 0
-        await query.answer(f" 𝐩𝐚𝐠𝐞 {pg + 1}")
+        await query.answer(f" ᴘᴀɢᴇ {pg + 1}")
         return await render_user_vault_view(client, query.message, uid, page=pg, is_edit=True)
 
     if act.startswith("send_"):
         fid = act.split("_", 1)[1]
         fdoc = await file_repo.get_file(fid)
         if not fdoc:
-            return await query.answer(" 𝐟𝐢𝐥𝐞 𝐧𝐨𝐭 𝐟𝐨𝐮𝐧𝐝 𝐨𝐫 𝐫𝐞𝐯𝐨𝐤𝐞𝐝!", show_alert=True)
-        await query.answer(" s𝐞𝐧𝐝𝐢𝐧𝐠 𝐟𝐢𝐥𝐞 𝐭𝐨 𝐲𝐨𝐮𝐫 𝐜𝐡𝐚𝐭...")
+            return await query.answer(" ꜰɪʟᴇ ɴᴏᴛ ꜰᴏᴜɴᴅ ᴏʀ ʀᴇᴠᴏᴋᴇᴅ!", show_alert=True)
+        await query.answer(" ꜱᴇɴᴅɪɴɢ ꜰɪʟᴇ ᴛᴏ ʏᴏᴜʀ ᴄʜᴀᴛ...")
         try:
             src_msg = await client.get_messages(int(fdoc["chat_id"]), int(fdoc["message_id"]))
             if src_msg and src_msg.media:
@@ -359,7 +360,7 @@ async def user_vault_callback_handler(client: Client, query: CallbackQuery):
                 return
         except Exception as exc:
             logger.warning("Vault copy failed for %s: %s", fid, exc)
-        return await query.answer(" 𝐨𝐫𝐢𝐠𝐢𝐧𝐚𝐥 𝐦𝐞𝐝𝐢𝐚 𝐮𝐧𝐚𝐯𝐚𝐢𝐥𝐚𝐛𝐥𝐞 𝐢𝐧 s𝐭𝐨𝐫𝐚𝐠𝐞.", show_alert=True)
+        return await query.answer(" ᴏʀɪɢɪɴᴀʟ ᴍᴇᴅɪᴀ ᴜɴᴀᴠᴀɪʟᴀʙʟᴇ ɪɴ ꜱᴛᴏʀᴀɢᴇ.", show_alert=True)
 
     if act.startswith("del_"):
         rem = act[4:]
@@ -369,14 +370,14 @@ async def user_vault_callback_handler(client: Client, query: CallbackQuery):
         else:
             fid, pg = rem, 0
         await file_repo.revoke_file(fid)
-        await query.answer(" 𝐟𝐢𝐥𝐞 𝐫𝐞𝐦𝐨𝐯𝐞𝐝 𝐟𝐫𝐨𝐦 𝐯𝐚𝐮𝐥𝐭!")
+        await query.answer(" ꜰɪʟᴇ ʀᴇᴍᴏᴠᴇᴅ ꜰʀᴏᴍ ᴠᴀᴜʟᴛ!")
         return await render_user_vault_view(client, query.message, uid, page=pg, is_edit=True)
 
     if act == "export":
         files = await file_repo.get_user_files(uid, skip=0, limit=250)
         if not files:
-            return await query.answer("ℹ 𝐧𝐨 𝐟𝐢𝐥𝐞s 𝐭𝐨 𝐞x𝐩𝐨𝐫𝐭!", show_alert=True)
-        await query.answer(" 𝐞x𝐩𝐨𝐫𝐭𝐢𝐧𝐠 𝐥𝐢𝐧𝐤s...")
+            return await query.answer("ℹ ɴᴏ ꜰɪʟᴇꜱ ᴛᴏ ᴇxᴘᴏʀᴛ!", show_alert=True)
+        await query.answer(" ᴇxᴘᴏʀᴛɪɴɢ ʟɪɴᴋꜱ...")
         lines = [f"# MMW BOTZ — Private Cloud Vault Export (User {uid})", ""]
         for i, f in enumerate(files, 1):
             fid = f.get("file_id")
@@ -412,7 +413,7 @@ async def user_vault_callback_handler(client: Client, query: CallbackQuery):
 
     if act == "clear_do":
         removed = await file_repo.clear_user_files(uid)
-        await query.answer(f" 𝐜𝐥𝐞𝐚𝐫𝐞𝐝 {removed} 𝐟𝐢𝐥𝐞s!", show_alert=True)
+        await query.answer(f" ᴄʟᴇᴀʀᴇᴅ {removed} ꜰɪʟᴇꜱ!", show_alert=True)
         return await render_user_vault_view(client, query.message, uid, page=0, is_edit=True)
 
 
@@ -445,10 +446,10 @@ async def render_user_dashboard_view(target_msg: Message, user_id: int, first_na
 
     buttons = [
         [
-            InlineKeyboardButton(f"{' ' if preset == 'hyper' else ''} 𝐡𝐲𝐩𝐞𝐫", callback_data="pvt_preset#hyper"),
-            InlineKeyboardButton(f"{' ' if preset == 'turbo' else ''} 𝐭𝐮𝐫𝐛𝐨", callback_data="pvt_preset#turbo"),
-            InlineKeyboardButton(f"{' ' if preset == 'superfast' else ''} s𝐮𝐩𝐞𝐫𝐟𝐚s𝐭", callback_data="pvt_preset#superfast"),
-            InlineKeyboardButton(f"{' ' if preset == 'hevc' else ''} 𝐡.265", callback_data="pvt_preset#hevc"),
+            InlineKeyboardButton(f"{' ' if preset == 'hyper' else ''} ʜʏᴘᴇʀ", callback_data="pvt_preset#hyper"),
+            InlineKeyboardButton(f"{' ' if preset == 'turbo' else ''} ᴛᴜʀʙᴏ", callback_data="pvt_preset#turbo"),
+            InlineKeyboardButton(f"{' ' if preset == 'superfast' else ''} ꜱᴜᴘᴇʀꜰᴀꜱᴛ", callback_data="pvt_preset#superfast"),
+            InlineKeyboardButton(f"{' ' if preset == 'hevc' else ''} ʜ.265", callback_data="pvt_preset#hevc"),
         ],
         [
             InlineKeyboardButton(f"{' ' if res == '360p' else ''}360p", callback_data="pvt_res#360p"),
@@ -497,14 +498,14 @@ async def user_dashboard_cb_handler(client: Client, query: CallbackQuery):
 
     if kind == "preset":
         await user_repo.update_user(uid, {"compression_preset": val})
-        await query.answer(f" 𝐩𝐫𝐞s𝐞𝐭 s𝐞𝐭 𝐭𝐨 {val.upper()}!")
+        await query.answer(f" ᴘʀᴇꜱᴇᴛ ꜱᴇᴛ ᴛᴏ {val.upper()}!")
     elif kind == "res":
         await user_repo.update_user(uid, {"resolution": val})
-        await query.answer(f" 𝐫𝐞s𝐨𝐥𝐮𝐭𝐢𝐨𝐧 s𝐞𝐭 𝐭𝐨 {val.upper()}!")
+        await query.answer(f" ʀᴇꜱᴏʟᴜᴛɪᴏɴ ꜱᴇᴛ ᴛᴏ {val.upper()}!")
     elif kind == "dash" and val == "cancel_all":
         cancelled = await task_manager.cancel_user_tasks(uid)
-        await query.answer(f" 𝐜𝐚𝐧𝐜𝐞𝐥𝐥𝐞𝐝 {cancelled} 𝐚𝐜𝐭𝐢𝐯𝐞 𝐭𝐚s𝐤(s)!", show_alert=True)
+        await query.answer(f" ᴄᴀɴᴄᴇʟʟᴇᴅ {cancelled} ᴀᴄᴛɪᴠᴇ ᴛᴀꜱᴋ(s)!", show_alert=True)
     else:
-        await query.answer(" 𝐩𝐫𝐞s𝐞𝐭 & 𝐭𝐚s𝐤 s𝐭𝐮𝐝𝐢𝐨")
+        await query.answer(" ᴘʀᴇꜱᴇᴛ & ᴛᴀꜱᴋ ꜱᴛᴜᴅɪᴏ")
 
     await render_user_dashboard_view(query.message, uid, fname, is_edit=True)

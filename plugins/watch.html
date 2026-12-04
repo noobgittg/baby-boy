@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="color-scheme" content="light dark">
     <title>{{ file_name | default("Watch Media") }} — MULTI TASK BOT – MMW BOTZ ™</title>
-    <script type="module" src="https://cdn.jsdelivr.net/npm/movi-player@0.4.1/dist/element.js"></script>
+    <link rel="icon" href="/favicon.ico" type="image/svg+xml">
     <style>
         :root {
             --bg: radial-gradient(circle at 12% 10%, #e0f2fe 0%, #f8fafc 42%, #eef2ff 100%);
@@ -351,23 +351,18 @@
                 <source src="{{ stream_url }}" type="{{ metadata.mime_type | default(mime_type | default('audio/mpeg')) }}">
             </audio>
             <button type="button" id="unmuteAutoplayBtn" onclick="playWithAudio()" class="unmute-overlay-btn hidden">▶ ᴛᴀᴘ ᴛᴏ ᴘʟᴀʏ ᴡɪᴛʜ ᴀᴜᴅɪᴏ</button>
-            {% elif metadata.media_kind == 'video' and metadata.browser_supported %}
-            <movi-player id="mediaPlayer"
-                         src="{{ stream_url }}"
-                         controls
-                         subtitlepicker
-                         preload="auto"
-                         buffersize="256"
-                         probesize="4mb"
-                         probeduration="8000"
-                         fallback="native"
-                         smoothwarning
-                         theme="dark"
-                         crossorigin="anonymous"
-                         autoplay
-                         playsinline
-                         style="width:100%;height:100%;display:block;background:#000;">
-            </movi-player>
+            {% elif metadata.media_kind == 'video' %}
+            <video id="mediaPlayer"
+                   controls
+                   preload="metadata"
+                   playsinline
+                   webkit-playsinline
+                   crossorigin="anonymous"
+                   style="width:100%;height:100%;display:block;background:#000;object-fit:contain;">
+                <source src="{{ stream_url }}" type="{{ metadata.mime_type | default(mime_type | default('video/mp4')) }}">
+                <source src="{{ stream_url }}" type="video/mp4">
+                <source src="{{ stream_url }}">
+            </video>
             <button type="button" id="unmuteAutoplayBtn" onclick="playWithAudio()" class="unmute-overlay-btn hidden">▶ ᴛᴀᴘ ᴛᴏ ᴘʟᴀʏ ᴡɪᴛʜ ᴀᴜᴅɪᴏ</button>
             {% elif metadata.media_kind == 'image' or (metadata.mime_type and metadata.mime_type.startswith('image/')) %}
             <img id="imagePreview" src="{{ stream_url }}" alt="{{ file_name | default('Image Preview') }}" class="preview-image" loading="eager">
@@ -791,7 +786,7 @@
                 const tStart = performance.now();
                 try {
                     const resp = await fetch(probeUrl, {
-                        headers: { Range: 'bytes=0-524287' },
+                        headers: { Range: `bytes=0-${EXPECTED_BYTES > 0 ? Math.min(262143, Math.max(0, EXPECTED_BYTES - 1)) : 262143}` },
                         cache: 'no-store'
                     });
                     const tHeaders = performance.now();
@@ -971,9 +966,22 @@
                     await media.play();
                     if (unmuteBtn) unmuteBtn.classList.add('hidden');
                 } catch (_) {
-                    media.muted = false;
-                    if (unmuteBtn) unmuteBtn.classList.remove('hidden');
-                    notify('▶ ᴛᴀᴘ ᴛᴏ ᴘʟᴀʏ ᴡɪᴛʜ ᴀᴜᴅɪᴏ');
+                    try {
+                        media.muted = true;
+                        await media.play();
+                        if (unmuteBtn) {
+                            unmuteBtn.textContent = '🔊 ᴛᴀᴘ ᴛᴏ ᴜɴᴍᴜᴛᴇ';
+                            unmuteBtn.classList.remove('hidden');
+                        }
+                        notify('🔇 ᴘʟᴀʏɪɴɢ ᴍᴜᴛᴇᴅ — ᴛᴀᴘ ᴛᴏ ᴜɴᴍᴜᴛᴇ');
+                    } catch (_e2) {
+                        media.muted = false;
+                        if (unmuteBtn) {
+                            unmuteBtn.textContent = '▶ ᴛᴀᴘ ᴛᴏ ᴘʟᴀʏ ᴡɪᴛʜ ᴀᴜᴅɪᴏ';
+                            unmuteBtn.classList.remove('hidden');
+                        }
+                        notify('▶ ᴛᴀᴘ ᴛᴏ ᴘʟᴀʏ ᴡɪᴛʜ ᴀᴜᴅɪᴏ');
+                    }
                 }
             }
 
@@ -1004,28 +1012,24 @@
                 playerContainer.classList.add(isAud ? 'is-audio' : 'is-video');
                 const fb = document.getElementById('fallbackBox');
                 if (fb) fb.remove();
-                const el = document.createElement(isAud ? 'audio' : 'movi-player');
+                const el = document.createElement(isAud ? 'audio' : 'video');
                 el.id = 'mediaPlayer';
-                el.autoplay = true;
+                el.controls = true;
                 el.playsInline = true;
-                el.crossOrigin = 'anonymous';
-                el.preload = 'auto';
-                if (isAud) {
-                    el.controls = true;
-                    const src = document.createElement('source');
-                    src.src = STREAM_URL;
-                    src.type = MIME_TYPE || 'audio/mpeg';
-                    el.appendChild(src);
-                } else {
-                    el.setAttribute('src', STREAM_URL);
-                    el.setAttribute('controls', '');
-                    el.setAttribute('subtitlepicker', '');
-                    el.setAttribute('buffersize', '256');
-                    el.setAttribute('probesize', '4mb');
-                    el.setAttribute('probeduration', '8000');
-                    el.setAttribute('fallback', 'native');
-                    el.setAttribute('smoothwarning', '');
-                    el.setAttribute('theme', 'dark');
+                el.preload = 'metadata';
+                el.style.width = '100%';
+                el.style.height = '100%';
+                el.style.display = 'block';
+                el.style.background = '#000';
+                const src1 = document.createElement('source');
+                src1.src = STREAM_URL;
+                src1.type = isAud ? (MIME_TYPE || 'audio/mpeg') : (MIME_TYPE || 'video/mp4');
+                el.appendChild(src1);
+                if (!isAud) {
+                    const src2 = document.createElement('source');
+                    src2.src = STREAM_URL;
+                    src2.type = 'video/mp4';
+                    el.appendChild(src2);
                 }
                 playerContainer.insertBefore(el, status);
                 media = el;
@@ -1878,9 +1882,23 @@
                 media.addEventListener('ended', () => {
                     if (watchStreamStatus && !watchAbortController) watchStreamStatus.textContent = '✅ sᴛʀᴇᴀᴍ sᴛᴀᴛᴜs: ᴘʟᴀʏʙᴀᴄᴋ ᴄᴏᴍᴘʟᴇᴛᴇᴅ';
                 });
+                let mediaErrorRetries = 0;
                 media.addEventListener('error', () => {
-                    notify('⚠️ ᴜsᴇ 8 ᴇxᴛᴇʀɴᴀʟ ᴘʟᴀʏᴇʀs ʙᴇʟᴏᴡ (ᴠʟᴄ / ᴘʟᴀʏɪᴛ / ᴍx / ɴᴘʟᴀʏᴇʀ)', true);
-                    if (watchStreamStatus && !watchAbortController) watchStreamStatus.textContent = '⚠️ sᴛʀᴇᴀᴍ sᴛᴀᴛᴜs: ᴏᴘᴇɴ ɪɴ ᴠʟᴄ / ᴘʟᴀʏɪᴛ';
+                    if (mediaErrorRetries < 2) {
+                        mediaErrorRetries += 1;
+                        try {
+                            media.removeAttribute('crossorigin');
+                            media.innerHTML = '';
+                            const sep = STREAM_URL.includes('?') ? '&' : '?';
+                            media.src = `${STREAM_URL}${sep}r=${mediaErrorRetries}`;
+                            media.load();
+                            media.play().catch(() => {});
+                            notify(`↻ ʀᴇᴄᴏɴɴᴇᴄᴛɪɴɢ ꜱᴛʀᴇᴀᴍ (${mediaErrorRetries}/2)…`);
+                            return;
+                        } catch (_) {}
+                    }
+                    notify('⚠️ ᴜꜱᴇ 8 ᴇxᴛᴇʀɴᴀʟ ᴘʟᴀʏᴇʀꜱ ʙᴇʟᴏᴡ (ᴠʟᴄ / ᴘʟᴀʏɪᴛ / ᴍx / ɴᴘʟᴀʏᴇʀ)', true);
+                    if (watchStreamStatus && !watchAbortController) watchStreamStatus.textContent = '⚠️ ꜱᴛʀᴇᴀᴍ ꜱᴛᴀᴛᴜꜱ: ᴏᴘᴇɴ ɪɴ ᴠʟᴄ / ᴘʟᴀʏɪᴛ';
                 });
                 media.addEventListener('loadedmetadata', () => {
                     notify('⚡ ᴍᴏᴠɪ ʀᴀɴɢᴇ sᴛʀᴇᴀᴍ ʀᴇᴀᴅʏ');

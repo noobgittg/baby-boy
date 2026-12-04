@@ -53,13 +53,13 @@ async def _tier_promote_helper(
     if require_title and not custom_title:
         cmd = message.command[0] if message.command else "ftitle"
         return await message.reply_text(
-            f" <b>𝐮s𝐚𝐠𝐞:</b> <code>/{cmd} @user &lt;title&gt;</code> (𝐨𝐫 𝐫𝐞𝐩𝐥𝐲 <code>/{cmd} &lt;title&gt;</code>)",
+            f" <b>ᴜꜱᴀɢᴇ:</b> <code>/{cmd} @user &lt;title&gt;</code> (ᴏʀ ʀᴇᴘʟʏ <code>/{cmd} &lt;title&gt;</code>)",
             quote=True,
             parse_mode=enums.ParseMode.HTML,
         )
 
     status_msg = await message.reply_text(
-        f"⏳ <b>𝐩𝐫𝐨𝐦𝐨𝐭𝐢𝐧𝐠 {target.mention} ({tier_label})...</b>",
+        f"⏳ <b>ᴘʀᴏᴍᴏᴛɪɴɢ {target.mention} ({tier_label})...</b>",
         quote=True,
         parse_mode=enums.ParseMode.HTML,
     )
@@ -72,18 +72,18 @@ async def _tier_promote_helper(
             except Exception:
                 pass
         logger.info(
-            " 𝐭𝐢𝐞𝐫 𝐩𝐫𝐨𝐦𝐨𝐭𝐞 s𝐮𝐜𝐜𝐞ss › 𝐜𝐡𝐚𝐭=%s 𝐭𝐚𝐫𝐠𝐞𝐭=%s 𝐭𝐢𝐞𝐫=%s 𝐭𝐢𝐭𝐥𝐞=%s",
+            " ᴛɪᴇʀ ᴘʀᴏᴍᴏᴛᴇ ꜱᴜᴄᴄᴇꜱs › ᴄʜᴀᴛ=%s ᴛᴀʀɢᴇᴛ=%s ᴛɪᴇʀ=%s ᴛɪᴛʟᴇ=%s",
             message.chat.id,
             target.id,
             tier_label,
             custom_title[:16] if custom_title else "None",
         )
         await status_msg.edit_text(
-            f" <b>{tier_label} 𝐩𝐫𝐨𝐦𝐨𝐭𝐢𝐨𝐧 s𝐮𝐜𝐜𝐞ss𝐟𝐮𝐥!</b> \n"
+            f" <b>{tier_label} ᴘʀᴏᴍᴏᴛɪᴏɴ ꜱᴜᴄᴄᴇꜱꜱꜰᴜʟ!</b> \n"
             f"━━━━━━━━━━━━━━━━━━━━━━\n"
-            f"• <b>𝐮s𝐞𝐫:</b> {target.mention} (<code>{target.id}</code>)\n"
-            f"• <b>𝐭𝐢𝐞𝐫:</b> <code>{tier_label}</code>\n"
-            f"• <b>𝐭𝐢𝐭𝐥𝐞:</b> <code>{custom_title[:16] if custom_title else '𝐚𝐝𝐦𝐢𝐧'}</code>",
+            f"• <b>ᴜꜱᴇʀ:</b> {target.mention} (<code>{target.id}</code>)\n"
+            f"• <b>ᴛɪᴇʀ:</b> <code>{tier_label}</code>\n"
+            f"• <b>ᴛɪᴛʟᴇ:</b> <code>{custom_title[:16] if custom_title else 'ᴀᴅᴍɪɴ'}</code>",
             parse_mode=enums.ParseMode.HTML,
         )
         await dispatch_mod_log(
@@ -95,9 +95,9 @@ async def _tier_promote_helper(
             extra=f"Title: {custom_title[:16] if custom_title else 'None'}",
         )
     except Exception as e:
-        logger.error(" 𝐭𝐢𝐞𝐫 𝐩𝐫𝐨𝐦𝐨𝐭𝐞 𝐟𝐚𝐢𝐥𝐞𝐝 › 𝐜𝐡𝐚𝐭=%s 𝐭𝐚𝐫𝐠𝐞𝐭=%s 𝐞𝐫𝐫=%s", message.chat.id, target.id, e)
+        logger.error(" ᴛɪᴇʀ ᴘʀᴏᴍᴏᴛᴇ ꜰᴀɪʟᴇᴅ › ᴄʜᴀᴛ=%s ᴛᴀʀɢᴇᴛ=%s ᴇʀʀ=%s", message.chat.id, target.id, e)
         await status_msg.edit_text(
-            f" <b>𝐩𝐫𝐨𝐦𝐨𝐭𝐢𝐨𝐧 𝐟𝐚𝐢𝐥𝐞𝐝:</b> <code>{e}</code>",
+            f" <b>ᴘʀᴏᴍᴏᴛɪᴏɴ ꜰᴀɪʟᴇᴅ:</b> <code>{e}</code>",
             parse_mode=enums.ParseMode.HTML,
         )
 
@@ -105,28 +105,28 @@ async def _tier_promote_helper(
 @Client.on_message(filters.command("halfpromote", prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def half_promote(client: Client, message: Message):
     """Promote member with half admin privileges (Delete, Invite, Pin, Video Chat)."""
-    await _tier_promote_helper(client, message, HALF_PRIVS, "𝐡𝐚𝐥𝐟 𝐩𝐫𝐨𝐦𝐨𝐭𝐞")
+    await _tier_promote_helper(client, message, HALF_PRIVS, "ʜᴀʟꜰ ᴘʀᴏᴍᴏᴛᴇ")
 
 
 @Client.on_message(filters.command("qpromote", prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def quarter_promote(client: Client, message: Message):
     """Promote member with quarter admin privileges (Invite Users & Manage Chat)."""
-    await _tier_promote_helper(client, message, QUARTER_PRIVS, "𝐪𝐮𝐚𝐫𝐭𝐞𝐫 𝐩𝐫𝐨𝐦𝐨𝐭𝐞")
+    await _tier_promote_helper(client, message, QUARTER_PRIVS, "ǫᴜᴀʀᴛᴇʀ ᴘʀᴏᴍᴏᴛᴇ")
 
 
 @Client.on_message(filters.command("ftitle", prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def full_title(client: Client, message: Message):
     """Full promote a user and assign a custom title in one step."""
-    await _tier_promote_helper(client, message, PROMOTE_FULL_PRIVS, "𝐟𝐮𝐥𝐥 𝐩𝐫𝐨𝐦𝐨𝐭𝐞 + 𝐭𝐢𝐭𝐥𝐞", require_title=True)
+    await _tier_promote_helper(client, message, PROMOTE_FULL_PRIVS, "ꜰᴜʟʟ ᴘʀᴏᴍᴏᴛᴇ + ᴛɪᴛʟᴇ", require_title=True)
 
 
 @Client.on_message(filters.command("htitle", prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def half_title(client: Client, message: Message):
     """Half promote a user and assign a custom title in one step."""
-    await _tier_promote_helper(client, message, HALF_PRIVS, "𝐡𝐚𝐥𝐟 𝐩𝐫𝐨𝐦𝐨𝐭𝐞 + 𝐭𝐢𝐭𝐥𝐞", require_title=True)
+    await _tier_promote_helper(client, message, HALF_PRIVS, "ʜᴀʟꜰ ᴘʀᴏᴍᴏᴛᴇ + ᴛɪᴛʟᴇ", require_title=True)
 
 
 @Client.on_message(filters.command("qtitle", prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def quarter_title(client: Client, message: Message):
     """Quarter promote a user and assign a custom title in one step."""
-    await _tier_promote_helper(client, message, QUARTER_PRIVS, "𝐪𝐮𝐚𝐫𝐭𝐞𝐫 𝐩𝐫𝐨𝐦𝐨𝐭𝐞 + 𝐭𝐢𝐭𝐥𝐞", require_title=True)
+    await _tier_promote_helper(client, message, QUARTER_PRIVS, "ǫᴜᴀʀᴛᴇʀ ᴘʀᴏᴍᴏᴛᴇ + ᴛɪᴛʟᴇ", require_title=True)

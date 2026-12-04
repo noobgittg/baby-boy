@@ -5,7 +5,7 @@ from pyrogram.types import InlineKeyboardButton, InlineKeyboardMarkup, Message
 from config import Config
 from database.users_chats_db import db
 from plugins.core_db import chat_repo, file_repo
-from plugins.core_utils import to_smallcaps, format_watermark, humanbytes, time_formatter, logger, execute_with_floodwait
+from plugins.core_utils import to_smallcaps, format_watermark, humanbytes, time_formatter, logger, execute_with_floodwait, safe_set_reaction
 from plugins.core_services import format_caption, schedule_deletion, telegram_media_metadata
 
 
@@ -25,7 +25,7 @@ async def channel_media_listener(client: Client, message: Message):
     react_emoji = (ch_cfg.get("auto_react_emoji") or "").strip()
     if react_emoji:
         try:
-            await client.send_reaction(message.chat.id, message.id, react_emoji)
+            await safe_set_reaction(client, message.chat.id, message.id, react_emoji)
         except Exception:
             pass
 
@@ -64,9 +64,9 @@ async def channel_media_listener(client: Client, message: Message):
             if message.reply_markup and getattr(message.reply_markup, "inline_keyboard", None):
                 rows.extend(message.reply_markup.inline_keyboard)
             stream_markup = InlineKeyboardMarkup(rows)
-            logger.info(" 𝐜𝐡𝐚𝐧𝐧𝐞𝐥 𝐚𝐮𝐭𝐨-s𝐭𝐫𝐞𝐚𝐦 𝐚𝐭𝐭𝐚𝐜𝐡𝐞𝐝 › 𝐜𝐡𝐚𝐭=%s 𝐦s𝐠=%s 𝐟𝐢𝐥𝐞_𝐢𝐝=%s", message.chat.id, message.id, file_id)
+            logger.info(" ᴄʜᴀɴɴᴇʟ ᴀᴜᴛᴏ-ꜱᴛʀᴇᴀᴍ ᴀᴛᴛᴀᴄʜᴇᴅ › ᴄʜᴀᴛ=%s ᴍꜱɢ=%s ꜰɪʟᴇ_ɪᴅ=%s", message.chat.id, message.id, file_id)
         except Exception as e:
-            logger.debug(" 𝐜𝐡𝐚𝐧𝐧𝐞𝐥 𝐚𝐮𝐭𝐨-s𝐭𝐫𝐞𝐚𝐦 𝐰𝐚𝐫𝐧 › %s", e)
+            logger.debug(" ᴄʜᴀɴɴᴇʟ ᴀᴜᴛᴏ-ꜱᴛʀᴇᴀᴍ ᴡᴀʀɴ › %s", e)
 
     from utils import temp as _t
     auto_cap_on = _t.BOT_CONFIG.get("auto_caption_global", True) and bool(chat_doc.get("auto_caption", True)) and bool(ch_cfg.get("auto_caption_enabled", True))

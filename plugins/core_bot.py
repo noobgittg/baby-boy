@@ -97,7 +97,7 @@ class MMWProBot(Client):
             bot_token=Config.BOT_TOKEN,
             in_memory=True,
             workers=Config.WORKERS,
-            sleep_threshold=120,
+            sleep_threshold=300,
             max_concurrent_transmissions=Config.TG_TRANSMISSION_WORKERS,
             plugins=dict(root="plugins")
         )
@@ -178,7 +178,7 @@ class MMWProBot(Client):
                 )
                 if is_auth_err and not yielded_any and attempt < 3:
                     logger.warning(
-                        " [𝐦𝐞𝐝𝐢𝐚 s𝐞ss𝐢𝐨𝐧 𝐫𝐞𝐜𝐨𝐯𝐞𝐫𝐲] %s on DC=%s (attempt %s/4) — resetting stale media session",
+                        " [ᴍᴇᴅɪᴀ ꜱᴇꜱꜱɪᴏɴ ʀᴇᴄᴏᴠᴇʀʏ] %s on DC=%s (attempt %s/4) — resetting stale media session",
                         type(exc).__name__,
                         target_dc,
                         attempt + 1,
@@ -229,8 +229,8 @@ class MMWProBot(Client):
                 is_optional_progress=False,
             )
 
-        eff_threshold = sleep_threshold if sleep_threshold is not None else 120
-        for attempt in range(5):
+        eff_threshold = sleep_threshold if sleep_threshold is not None else 300
+        for attempt in range(6):
             try:
                 res = await super().invoke(
                     query,
@@ -246,17 +246,17 @@ class MMWProBot(Client):
             except FloodWait as fw:
                 wait_s = _flood_wait_seconds(fw)
                 await rate_limit_manager.notify_floodwait(rpc_name, wait_s, chat_id=target_chat_id)
-                if rpc_name == "EditMessage":
+                if rpc_name == "EditMessage" and wait_s > 60:
                     raise
-                if attempt >= 4:
+                if attempt >= 5:
                     logger.error(
-                        "❌ [ᴘʀᴏ ғʟᴏᴏᴅᴡᴀɪᴛ sᴏʟᴠᴇʀ] %s exhausted retries after %ss wait (chat=%s)",
+                        "❌ [ᴘʀᴏ ꜰʟᴏᴏᴅᴡᴀɪᴛ ꜱᴏʟᴠᴇʀ] %s exhausted retries after %ss wait (chat=%s)",
                         rpc_name,
                         wait_s,
                         target_chat_id,
                     )
                     raise
-                await pro_floodwait_sleep(wait_s, f"MMWProBot.invoke({rpc_name})", chat_id=target_chat_id, attempt=attempt)
+                await pro_floodwait_sleep(min(wait_s, 180), f"MMWProBot.invoke({rpc_name})", chat_id=target_chat_id, attempt=attempt)
                 continue
             except (TimeoutError, asyncio.TimeoutError, ConnectionError, OSError) as net_err:
                 if attempt >= 3:
@@ -316,7 +316,7 @@ class MMWProBot(Client):
         try:
             from plugins.seruptime import resume_uptime_monitors
             resumed_cnt = await resume_uptime_monitors(self)
-            logger.info(f" {to_smallcaps('24/7 uptime monitor engine ready')} › 𝐚𝐜𝐭𝐢𝐯𝐞={resumed_cnt}")
+            logger.info(f" {to_smallcaps('24/7 uptime monitor engine ready')} › ᴀᴄᴛɪᴠᴇ={resumed_cnt}")
         except Exception as e:
             logger.warning(f" {to_smallcaps('uptime monitor resume notice')} › {e}")
 

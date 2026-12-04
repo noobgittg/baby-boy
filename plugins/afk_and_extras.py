@@ -24,11 +24,11 @@ async def set_afk_cmd(client: Client, message: Message):
     if not message.from_user:
         return
     msg_txt = getattr(message, "text", None) or getattr(message, "caption", None) or ""
-    reason = msg_txt.split(None, 1)[1].strip() if len(msg_txt.split(None, 1)) > 1 else "𝐛𝐮s𝐲 / 𝐚𝐰𝐚𝐲 𝐟𝐫𝐨𝐦 𝐤𝐞𝐲𝐛𝐨𝐚𝐫𝐝"
+    reason = msg_txt.split(None, 1)[1].strip() if len(msg_txt.split(None, 1)) > 1 else "ʙᴜꜱʏ / ᴀᴡᴀʏ ꜰʀᴏᴍ ᴋᴇʏʙᴏᴀʀᴅ"
     await db.set_afk(message.from_user.id, reason)
     await message.reply_text(
-        f" <b>{message.from_user.mention} 𝐢s 𝐧𝐨𝐰 𝐚𝐟𝐤!</b>\n"
-        f" <b>𝐫𝐞𝐚s𝐨𝐧:</b> <code>{html.escape(reason[:180])}</code>",
+        f" <b>{message.from_user.mention} ɪꜱ ɴᴏᴡ ᴀꜰᴋ!</b>\n"
+        f" <b>ʀᴇᴀꜱᴏɴ:</b> <code>{html.escape(reason[:180])}</code>",
         quote=True,
         parse_mode=enums.ParseMode.HTML,
     )
@@ -45,8 +45,8 @@ async def afk_watchdog(client: Client, message: Message):
                 dur = get_readable_time(time.time() - float(prev_afk.get("since", time.time())))
                 try:
                     await message.reply_text(
-                        f" <b>𝐰𝐞𝐥𝐜𝐨𝐦𝐞 𝐛𝐚𝐜𝐤 {message.from_user.mention}!</b> \n"
-                        f"⏱ <i>𝐲𝐨𝐮 𝐰𝐞𝐫𝐞 𝐚𝐟𝐤 𝐟𝐨𝐫 <code>{dur}</code>.</i>",
+                        f" <b>ᴡᴇʟᴄᴏᴍᴇ ʙᴀᴄᴋ {message.from_user.mention}!</b> \n"
+                        f"⏱ <i>ʏᴏᴜ ᴡᴇʀᴇ ᴀꜰᴋ ꜰᴏʀ <code>{dur}</code>.</i>",
                         quote=True,
                         parse_mode=enums.ParseMode.HTML,
                     )
@@ -63,9 +63,9 @@ async def afk_watchdog(client: Client, message: Message):
                 dur = get_readable_time(time.time() - float(afk_doc.get("since", time.time())))
                 try:
                     await message.reply_text(
-                        f" <b>{ru.mention} 𝐢s 𝐜𝐮𝐫𝐫𝐞𝐧𝐭𝐥𝐲 𝐚𝐟𝐤!</b>\n"
-                        f"• <b>s𝐢𝐧𝐜𝐞:</b> <code>{dur} 𝐚𝐠𝐨</code>\n"
-                        f"• <b>𝐫𝐞𝐚s𝐨𝐧:</b> <code>{html.escape(str(afk_doc.get('reason', '𝐛𝐮s𝐲')))}</code>",
+                        f" <b>{ru.mention} ɪꜱ ᴄᴜʀʀᴇɴᴛʟʏ ᴀꜰᴋ!</b>\n"
+                        f"• <b>ꜱɪɴᴄᴇ:</b> <code>{dur} ᴀɢᴏ</code>\n"
+                        f"• <b>ʀᴇᴀꜱᴏɴ:</b> <code>{html.escape(str(afk_doc.get('reason', 'ʙᴜꜱʏ')))}</code>",
                         quote=True,
                         parse_mode=enums.ParseMode.HTML,
                     )
@@ -80,9 +80,9 @@ async def afk_watchdog(client: Client, message: Message):
                 dur = get_readable_time(time.time() - float(afk_doc.get("since", time.time())))
                 try:
                     await message.reply_text(
-                        f" <b>{ent.user.mention} 𝐢s 𝐜𝐮𝐫𝐫𝐞𝐧𝐭𝐥𝐲 𝐚𝐟𝐤!</b>\n"
-                        f"• <b>s𝐢𝐧𝐜𝐞:</b> <code>{dur} 𝐚𝐠𝐨</code>\n"
-                        f"• <b>𝐫𝐞𝐚s𝐨𝐧:</b> <code>{html.escape(str(afk_doc.get('reason', '𝐛𝐮s𝐲')))}</code>",
+                        f" <b>{ent.user.mention} ɪꜱ ᴄᴜʀʀᴇɴᴛʟʏ ᴀꜰᴋ!</b>\n"
+                        f"• <b>ꜱɪɴᴄᴇ:</b> <code>{dur} ᴀɢᴏ</code>\n"
+                        f"• <b>ʀᴇᴀꜱᴏɴ:</b> <code>{html.escape(str(afk_doc.get('reason', 'ʙᴜꜱʏ')))}</code>",
                         quote=True,
                         parse_mode=enums.ParseMode.HTML,
                     )
@@ -102,8 +102,8 @@ async def tag_all_cmd(client: Client, message: Message):
     chat_id = message.chat.id
     if chat_id in _ACTIVE_TAGALL_CHATS:
         return await message.reply_text(
-            " <b>𝐚 𝐭𝐚𝐠-𝐚𝐥𝐥 s𝐞ss𝐢𝐨𝐧 𝐢s 𝐚𝐥𝐫𝐞𝐚𝐝𝐲 𝐫𝐮𝐧𝐧𝐢𝐧𝐠 𝐢𝐧 𝐭𝐡𝐢s 𝐠𝐫𝐨𝐮𝐩!</b>\n"
-            "<i>𝐮s𝐞 <code>/canceltag</code> 𝐭𝐨 s𝐭𝐨𝐩 𝐢𝐭.</i>",
+            " <b>ᴀ ᴛᴀɢ-ᴀʟʟ ꜱᴇꜱꜱɪᴏɴ ɪꜱ ᴀʟʀᴇᴀᴅʏ ʀᴜɴɴɪɴɢ ɪɴ ᴛʜɪꜱ ɢʀᴏᴜᴘ!</b>\n"
+            "<i>ᴜꜱᴇ <code>/canceltag</code> ᴛᴏ ꜱᴛᴏᴘ ɪᴛ.</i>",
             quote=True,
             parse_mode=enums.ParseMode.HTML,
         )
@@ -114,10 +114,10 @@ async def tag_all_cmd(client: Client, message: Message):
     elif message.reply_to_message:
         note_text = message.reply_to_message.text or message.reply_to_message.caption or ""
     if not note_text:
-        note_text = " <b>𝐚𝐭𝐭𝐞𝐧𝐭𝐢𝐨𝐧 𝐞𝐯𝐞𝐫𝐲𝐨𝐧𝐞!</b>"
+        note_text = " <b>ᴀᴛᴛᴇɴᴛɪᴏɴ ᴇᴠᴇʀʏᴏɴᴇ!</b>"
 
     _ACTIVE_TAGALL_CHATS.add(chat_id)
-    logger.info(" /tagall s𝐭𝐚𝐫𝐭𝐞𝐝 › 𝐜𝐡𝐚𝐭=%s 𝐚𝐝𝐦𝐢𝐧=%s", chat_id, message.from_user.id if message.from_user else 0)
+    logger.info(" /tagall ꜱᴛᴀʀᴛᴇᴅ › ᴄʜᴀᴛ=%s ᴀᴅᴍɪɴ=%s", chat_id, message.from_user.id if message.from_user else 0)
 
     batch = []
     total_tagged = 0
@@ -149,12 +149,12 @@ async def tag_all_cmd(client: Client, message: Message):
                 parse_mode=enums.ParseMode.HTML,
             )
         await message.reply_text(
-            f" <b>𝐭𝐚𝐠-𝐚𝐥𝐥 𝐜𝐨𝐦𝐩𝐥𝐞𝐭𝐞𝐝!</b> 𝐦𝐞𝐧𝐭𝐢𝐨𝐧𝐞𝐝 <code>{total_tagged}</code> 𝐦𝐞𝐦𝐛𝐞𝐫s.",
+            f" <b>ᴛᴀɢ-ᴀʟʟ ᴄᴏᴍᴘʟᴇᴛᴇᴅ!</b> ᴍᴇɴᴛɪᴏɴᴇᴅ <code>{total_tagged}</code> ᴍᴇᴍʙᴇʀꜱ.",
             quote=True,
             parse_mode=enums.ParseMode.HTML,
         )
     except Exception as e:
-        logger.error(" /tagall 𝐞𝐫𝐫𝐨𝐫 › %s", e)
+        logger.error(" /tagall ᴇʀʀᴏʀ › %s", e)
     finally:
         _ACTIVE_TAGALL_CHATS.discard(chat_id)
 
@@ -169,9 +169,9 @@ async def cancel_tag_cmd(client: Client, message: Message):
         return
     if message.chat.id in _ACTIVE_TAGALL_CHATS:
         _ACTIVE_TAGALL_CHATS.discard(message.chat.id)
-        await message.reply_text(" <b>𝐭𝐚𝐠-𝐚𝐥𝐥 s𝐞ss𝐢𝐨𝐧 s𝐭𝐨𝐩𝐩𝐞𝐝!</b>", quote=True, parse_mode=enums.ParseMode.HTML)
+        await message.reply_text(" <b>ᴛᴀɢ-ᴀʟʟ ꜱᴇꜱꜱɪᴏɴ ꜱᴛᴏᴘᴘᴇᴅ!</b>", quote=True, parse_mode=enums.ParseMode.HTML)
     else:
-        await message.reply_text("ℹ <b>𝐧𝐨 𝐚𝐜𝐭𝐢𝐯𝐞 𝐭𝐚𝐠-𝐚𝐥𝐥 s𝐞ss𝐢𝐨𝐧 𝐢𝐧 𝐭𝐡𝐢s 𝐠𝐫𝐨𝐮𝐩.</b>", quote=True, parse_mode=enums.ParseMode.HTML)
+        await message.reply_text("ℹ <b>ɴᴏ ᴀᴄᴛɪᴠᴇ ᴛᴀɢ-ᴀʟʟ ꜱᴇꜱꜱɪᴏɴ ɪɴ ᴛʜɪꜱ ɢʀᴏᴜᴘ.</b>", quote=True, parse_mode=enums.ParseMode.HTML)
 
 
 @Client.on_message(filters.command(["zombies", "clean_deleted", "autobannow"], prefixes=COMMAND_PREFIXES) & filters.incoming)
@@ -185,7 +185,7 @@ async def zombies_cleaner_cmd(client: Client, message: Message):
 
     cmd = message.command[0].lower()
     clean_now = (cmd == "autobannow") or (len(message.command) > 1 and message.command[1].lower() in ("clean", "kick", "purge", "yes", "ban"))
-    wait = await message.reply_text(" <b>s𝐜𝐚𝐧𝐧𝐢𝐧𝐠 𝐠𝐫𝐨𝐮𝐩 𝐟𝐨𝐫 𝐝𝐞𝐥𝐞𝐭𝐞𝐝 / 𝐝𝐞𝐚𝐜𝐭𝐢𝐯𝐚𝐭𝐞𝐝 𝐚𝐜𝐜𝐨𝐮𝐧𝐭s...</b>", quote=True, parse_mode=enums.ParseMode.HTML)
+    wait = await message.reply_text(" <b>ꜱᴄᴀɴɴɪɴɢ ɢʀᴏᴜᴘ ꜰᴏʀ ᴅᴇʟᴇᴛᴇᴅ / ᴅᴇᴀᴄᴛɪᴠᴀᴛᴇᴅ ᴀᴄᴄᴏᴜɴᴛꜱ...</b>", quote=True, parse_mode=enums.ParseMode.HTML)
 
     zombie_ids = []
     total_scanned = 0
@@ -195,7 +195,7 @@ async def zombies_cleaner_cmd(client: Client, message: Message):
             if m.user and m.user.is_deleted:
                 zombie_ids.append(m.user.id)
     except Exception as e:
-        return await wait.edit_text(f" <b>s𝐜𝐚𝐧 𝐟𝐚𝐢𝐥𝐞𝐝:</b> <code>{html.escape(str(e))}</code>", parse_mode=enums.ParseMode.HTML)
+        return await wait.edit_text(f" <b>ꜱᴄᴀɴ ꜰᴀɪʟᴇᴅ:</b> <code>{html.escape(str(e))}</code>", parse_mode=enums.ParseMode.HTML)
 
     if not zombie_ids:
         await db.update_helpdesk_config(
@@ -211,20 +211,20 @@ async def zombies_cleaner_cmd(client: Client, message: Message):
             },
         )
         return await wait.edit_text(
-            f" <b>𝐠𝐫𝐨𝐮𝐩 𝐢s 𝐜𝐥𝐞𝐚𝐧! 𝐧𝐨 𝐝𝐞𝐥𝐞𝐭𝐞𝐝 𝐚𝐜𝐜𝐨𝐮𝐧𝐭s 𝐟𝐨𝐮𝐧𝐝.</b> (s𝐜𝐚𝐧𝐧𝐞𝐝: <code>{total_scanned}</code>)",
+            f" <b>ɢʀᴏᴜᴘ ɪꜱ ᴄʟᴇᴀɴ! ɴᴏ ᴅᴇʟᴇᴛᴇᴅ ᴀᴄᴄᴏᴜɴᴛꜱ ꜰᴏᴜɴᴅ.</b> (ꜱᴄᴀɴɴᴇᴅ: <code>{total_scanned}</code>)",
             parse_mode=enums.ParseMode.HTML,
         )
 
     if not clean_now:
         btn = InlineKeyboardMarkup([
             [
-                InlineKeyboardButton(f" 𝐛𝐚𝐧 {len(zombie_ids)} 𝐝𝐞𝐥𝐞𝐭𝐞𝐝 𝐚𝐜𝐜𝐨𝐮𝐧𝐭s", callback_data="xtra|clean_zombies"),
-                InlineKeyboardButton(" 𝐜𝐚𝐧𝐜𝐞𝐥", callback_data="close_data"),
+                InlineKeyboardButton(f" ʙᴀɴ {len(zombie_ids)} ᴅᴇʟᴇᴛᴇᴅ ᴀᴄᴄᴏᴜɴᴛꜱ", callback_data="xtra|clean_zombies"),
+                InlineKeyboardButton(" ᴄᴀɴᴄᴇʟ", callback_data="close_data"),
             ]
         ])
         return await wait.edit_text(
-            f" <b>𝐟𝐨𝐮𝐧𝐝 <code>{len(zombie_ids)}</code> 𝐝𝐞𝐥𝐞𝐭𝐞𝐝 𝐚𝐜𝐜𝐨𝐮𝐧𝐭(s) (𝐨𝐮𝐭 𝐨𝐟 <code>{total_scanned}</code> s𝐜𝐚𝐧𝐧𝐞𝐝)!</b>\n\n"
-            "<i>𝐭𝐚𝐩 𝐛𝐞𝐥𝐨𝐰 𝐨𝐫 𝐮s𝐞 <code>/autobannow</code> 𝐭𝐨 𝐛𝐚𝐧 𝐭𝐡𝐞𝐦:</i>",
+            f" <b>ꜰᴏᴜɴᴅ <code>{len(zombie_ids)}</code> ᴅᴇʟᴇᴛᴇᴅ ᴀᴄᴄᴏᴜɴᴛ(s) (ᴏᴜᴛ ᴏꜰ <code>{total_scanned}</code> ꜱᴄᴀɴɴᴇᴅ)!</b>\n\n"
+            "<i>ᴛᴀᴘ ʙᴇʟᴏᴡ ᴏʀ ᴜꜱᴇ <code>/autobannow</code> ᴛᴏ ʙᴀɴ ᴛʜᴇᴍ:</i>",
             reply_markup=btn,
             parse_mode=enums.ParseMode.HTML,
         )
@@ -251,11 +251,11 @@ async def zombies_cleaner_cmd(client: Client, message: Message):
             }
         },
     )
-    logger.info(" /%s 𝐜𝐨𝐦𝐩𝐥𝐞𝐭𝐞𝐝 › 𝐜𝐡𝐚𝐭=%s s𝐜𝐚𝐧𝐧𝐞𝐝=%s 𝐛𝐚𝐧𝐧𝐞𝐝=%s", cmd, message.chat.id, total_scanned, banned)
+    logger.info(" /%s ᴄᴏᴍᴘʟᴇᴛᴇᴅ › ᴄʜᴀᴛ=%s ꜱᴄᴀɴɴᴇᴅ=%s ʙᴀɴɴᴇᴅ=%s", cmd, message.chat.id, total_scanned, banned)
     await wait.edit_text(
-        f" <b>𝐚𝐮𝐭𝐨-𝐛𝐚𝐧 s𝐜𝐚𝐧 𝐜𝐨𝐦𝐩𝐥𝐞𝐭𝐞!</b>\n"
-        f"•  <b>s𝐜𝐚𝐧𝐧𝐞𝐝:</b> <code>{total_scanned}</code>\n"
-        f"•  <b>𝐝𝐞𝐥𝐞𝐭𝐞𝐝/𝐝𝐞𝐚𝐜𝐭𝐢𝐯𝐚𝐭𝐞𝐝 𝐛𝐚𝐧𝐧𝐞𝐝:</b> <code>{banned}</code>",
+        f" <b>ᴀᴜᴛᴏ-ʙᴀɴ ꜱᴄᴀɴ ᴄᴏᴍᴘʟᴇᴛᴇ!</b>\n"
+        f"•  <b>ꜱᴄᴀɴɴᴇᴅ:</b> <code>{total_scanned}</code>\n"
+        f"•  <b>ᴅᴇʟᴇᴛᴇᴅ/ᴅᴇᴀᴄᴛɪᴠᴀᴛᴇᴅ ʙᴀɴɴᴇᴅ:</b> <code>{banned}</code>",
         parse_mode=enums.ParseMode.HTML,
     )
 
@@ -264,24 +264,24 @@ async def zombies_cleaner_cmd(client: Client, message: Message):
 async def autoban_stats_cmd(client: Client, message: Message):
     """Show the latest auto-ban scan result for the group."""
     if message.chat.type not in (enums.ChatType.GROUP, enums.ChatType.SUPERGROUP):
-        return await message.reply_text(" <b>𝐮s𝐞 <code>/autobanstats</code> 𝐢𝐧s𝐢𝐝𝐞 𝐚 𝐠𝐫𝐨𝐮𝐩!</b>", quote=True, parse_mode=enums.ParseMode.HTML)
+        return await message.reply_text(" <b>ᴜꜱᴇ <code>/autobanstats</code> ɪɴꜱɪᴅᴇ ᴀ ɢʀᴏᴜᴘ!</b>", quote=True, parse_mode=enums.ParseMode.HTML)
     cfg = await db.get_helpdesk_config(message.chat.id)
     st = cfg.get("autoban_stats") or {}
     if not st or not st.get("timestamp"):
         return await message.reply_text(
-            "ℹ <b>𝐧𝐨 𝐚𝐮𝐭𝐨-𝐛𝐚𝐧 s𝐜𝐚𝐧 𝐡𝐚s 𝐛𝐞𝐞𝐧 𝐫𝐮𝐧 𝐢𝐧 𝐭𝐡𝐢s 𝐠𝐫𝐨𝐮𝐩 𝐲𝐞𝐭.</b>\n"
-            " <i>𝐫𝐮𝐧 <code>/autobannow</code> 𝐭𝐨 s𝐜𝐚𝐧 𝐚𝐧𝐝 𝐛𝐚𝐧 𝐝𝐞𝐥𝐞𝐭𝐞𝐝/𝐝𝐞𝐚𝐜𝐭𝐢𝐯𝐚𝐭𝐞𝐝 𝐚𝐜𝐜𝐨𝐮𝐧𝐭s!</i>",
+            "ℹ <b>ɴᴏ ᴀᴜᴛᴏ-ʙᴀɴ ꜱᴄᴀɴ ʜᴀꜱ ʙᴇᴇɴ ʀᴜɴ ɪɴ ᴛʜɪꜱ ɢʀᴏᴜᴘ ʏᴇᴛ.</b>\n"
+            " <i>ʀᴜɴ <code>/autobannow</code> ᴛᴏ ꜱᴄᴀɴ ᴀɴᴅ ʙᴀɴ ᴅᴇʟᴇᴛᴇᴅ/ᴅᴇᴀᴄᴛɪᴠᴀᴛᴇᴅ ᴀᴄᴄᴏᴜɴᴛꜱ!</i>",
             quote=True,
             parse_mode=enums.ParseMode.HTML,
         )
     ago = get_readable_time(max(0, time.time() - float(st.get("timestamp", time.time()))))
     await message.reply_text(
-        f" <b>𝐥𝐚𝐭𝐞s𝐭 𝐚𝐮𝐭𝐨-𝐛𝐚𝐧 s𝐜𝐚𝐧 s𝐭𝐚𝐭s — {html.escape(message.chat.title or 'Group')}</b> \n"
+        f" <b>ʟᴀᴛᴇꜱᴛ ᴀᴜᴛᴏ-ʙᴀɴ ꜱᴄᴀɴ ꜱᴛᴀᴛꜱ — {html.escape(message.chat.title or 'Group')}</b> \n"
         f"━━━━━━━━━━━━━━━━━━━━━━\n"
-        f"•  <b>𝐦𝐞𝐦𝐛𝐞𝐫s s𝐜𝐚𝐧𝐧𝐞𝐝:</b> <code>{st.get('scanned', 0)}</code>\n"
-        f"•  <b>𝐝𝐞𝐥𝐞𝐭𝐞𝐝 𝐟𝐨𝐮𝐧𝐝:</b> <code>{st.get('found', 0)}</code>\n"
-        f"•  <b>𝐚𝐜𝐜𝐨𝐮𝐧𝐭s 𝐛𝐚𝐧𝐧𝐞𝐝:</b> <code>{st.get('banned', 0)}</code>\n"
-        f"• ⏱ <b>𝐥𝐚s𝐭 s𝐜𝐚𝐧:</b> <code>{ago} 𝐚𝐠𝐨</code>",
+        f"•  <b>ᴍᴇᴍʙᴇʀꜱ ꜱᴄᴀɴɴᴇᴅ:</b> <code>{st.get('scanned', 0)}</code>\n"
+        f"•  <b>ᴅᴇʟᴇᴛᴇᴅ ꜰᴏᴜɴᴅ:</b> <code>{st.get('found', 0)}</code>\n"
+        f"•  <b>ᴀᴄᴄᴏᴜɴᴛꜱ ʙᴀɴɴᴇᴅ:</b> <code>{st.get('banned', 0)}</code>\n"
+        f"• ⏱ <b>ʟᴀꜱᴛ ꜱᴄᴀɴ:</b> <code>{ago} ᴀɢᴏ</code>",
         quote=True,
         parse_mode=enums.ParseMode.HTML,
     )
@@ -292,9 +292,9 @@ async def clean_zombies_cb(client: Client, query: CallbackQuery):
     chat_id = query.message.chat.id if query.message else 0
     uid = query.from_user.id if query.from_user else 0
     if not await is_chat_or_global_admin(client, chat_id, user_id=uid):
-        return await query.answer(" 𝐚𝐝𝐦𝐢𝐧s 𝐨𝐧𝐥𝐲!", show_alert=True)
+        return await query.answer(" ᴀᴅᴍɪɴꜱ ᴏɴʟʏ!", show_alert=True)
 
-    await query.answer(" 𝐜𝐥𝐞𝐚𝐧𝐢𝐧𝐠 𝐳𝐨𝐦𝐛𝐢𝐞s...")
+    await query.answer(" ᴄʟᴇᴀɴɪɴɢ ᴢᴏᴍʙɪᴇꜱ...")
     kicked = 0
     try:
         async for m in client.get_chat_members(chat_id):
@@ -310,7 +310,7 @@ async def clean_zombies_cb(client: Client, query: CallbackQuery):
         pass
     await safe_edit_message(
         query.message,
-        f" <b>s𝐮𝐜𝐜𝐞ss𝐟𝐮𝐥𝐥𝐲 𝐫𝐞𝐦𝐨𝐯𝐞𝐝 <code>{kicked}</code> 𝐝𝐞𝐥𝐞𝐭𝐞𝐝 𝐚𝐜𝐜𝐨𝐮𝐧𝐭s!</b>",
+        f" <b>ꜱᴜᴄᴄᴇꜱꜱꜰᴜʟʟʏ ʀᴇᴍᴏᴠᴇᴅ <code>{kicked}</code> ᴅᴇʟᴇᴛᴇᴅ ᴀᴄᴄᴏᴜɴᴛꜱ!</b>",
         parse_mode=enums.ParseMode.HTML,
     )
 
@@ -319,21 +319,21 @@ async def clean_zombies_cb(client: Client, query: CallbackQuery):
 async def list_group_bots_cmd(client: Client, message: Message):
     """List all bots present in the group or channel."""
     if message.chat.type not in (enums.ChatType.GROUP, enums.ChatType.SUPERGROUP, enums.ChatType.CHANNEL):
-        return await message.reply_text(" <b>𝐮s𝐞 <code>/bots</code> 𝐢𝐧s𝐢𝐝𝐞 𝐚 𝐠𝐫𝐨𝐮𝐩 𝐨𝐫 𝐜𝐡𝐚𝐧𝐧𝐞𝐥!</b>", quote=True, parse_mode=enums.ParseMode.HTML)
+        return await message.reply_text(" <b>ᴜꜱᴇ <code>/bots</code> ɪɴꜱɪᴅᴇ ᴀ ɢʀᴏᴜᴘ ᴏʀ ᴄʜᴀɴɴᴇʟ!</b>", quote=True, parse_mode=enums.ParseMode.HTML)
 
     bots = []
     try:
         async for m in client.get_chat_members(message.chat.id):
             if m.user and m.user.is_bot:
-                badge = " [𝐚𝐝𝐦𝐢𝐧]" if m.status in (enums.ChatMemberStatus.ADMINISTRATOR, enums.ChatMemberStatus.OWNER) else ""
+                badge = " [ᴀᴅᴍɪɴ]" if m.status in (enums.ChatMemberStatus.ADMINISTRATOR, enums.ChatMemberStatus.OWNER) else ""
                 bots.append(f"• {badge} {m.user.mention} (<code>@{m.user.username or 'bot'}</code>)")
     except Exception as e:
-        return await message.reply_text(f" <b>𝐞𝐫𝐫𝐨𝐫:</b> <code>{html.escape(str(e))}</code>", quote=True, parse_mode=enums.ParseMode.HTML)
+        return await message.reply_text(f" <b>ᴇʀʀᴏʀ:</b> <code>{html.escape(str(e))}</code>", quote=True, parse_mode=enums.ParseMode.HTML)
 
     await message.reply_text(
-        f" <b>𝐛𝐨𝐭s 𝐢𝐧 {html.escape(message.chat.title or 'Chat')} ({len(bots)}):</b> \n"
+        f" <b>ʙᴏᴛꜱ ɪɴ {html.escape(message.chat.title or 'Chat')} ({len(bots)}):</b> \n"
         f"━━━━━━━━━━━━━━━━━━━━━━\n"
-        + ("\n".join(bots[:60]) if bots else "𝐧𝐨 𝐛𝐨𝐭s 𝐟𝐨𝐮𝐧𝐝."),
+        + ("\n".join(bots[:60]) if bots else "ɴᴏ ʙᴏᴛꜱ ꜰᴏᴜɴᴅ."),
         quote=True,
         parse_mode=enums.ParseMode.HTML,
     )
@@ -352,8 +352,8 @@ async def create_poll_cmd(client: Client, message: Message):
     parts = [p.strip() for p in raw.split("|") if p.strip()]
     if len(parts) < 3:
         return await message.reply_text(
-            " <b>𝐮s𝐚𝐠𝐞:</b> <code>/poll Question | Option 1 | Option 2 | Option 3</code>\n"
-            "<i>(𝐩𝐫𝐨𝐯𝐢𝐝𝐞 𝐚 𝐪𝐮𝐞s𝐭𝐢𝐨𝐧 𝐚𝐧𝐝 2–10 𝐨𝐩𝐭𝐢𝐨𝐧s s𝐞𝐩𝐚𝐫𝐚𝐭𝐞𝐝 𝐛𝐲 <code>|</code>)</i>",
+            " <b>ᴜꜱᴀɢᴇ:</b> <code>/poll Question | Option 1 | Option 2 | Option 3</code>\n"
+            "<i>(ᴘʀᴏᴠɪᴅᴇ ᴀ ǫᴜᴇꜱᴛɪᴏɴ ᴀɴᴅ 2–10 ᴏᴘᴛɪᴏɴꜱ ꜱᴇᴘᴀʀᴀᴛᴇᴅ ʙʏ <code>|</code>)</i>",
             quote=True,
             parse_mode=enums.ParseMode.HTML,
         )
@@ -378,6 +378,6 @@ async def create_poll_cmd(client: Client, message: Message):
             options=options,
             is_anonymous=False if message.chat.type != enums.ChatType.CHANNEL else True,
         )
-        logger.info(" /poll 𝐜𝐫𝐞𝐚𝐭𝐞𝐝 › 𝐜𝐡𝐚𝐭=%s 𝐨𝐩𝐭𝐢𝐨𝐧s=%s", message.chat.id, len(options))
+        logger.info(" /poll ᴄʀᴇᴀᴛᴇᴅ › ᴄʜᴀᴛ=%s ᴏᴘᴛɪᴏɴꜱ=%s", message.chat.id, len(options))
     except Exception as e:
-        await message.reply_text(f" <b>𝐩𝐨𝐥𝐥 𝐞𝐫𝐫𝐨𝐫:</b> <code>{html.escape(str(e))}</code>", quote=True, parse_mode=enums.ParseMode.HTML)
+        await message.reply_text(f" <b>ᴘᴏʟʟ ᴇʀʀᴏʀ:</b> <code>{html.escape(str(e))}</code>", quote=True, parse_mode=enums.ParseMode.HTML)

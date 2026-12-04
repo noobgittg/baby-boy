@@ -18,6 +18,8 @@ from plugins.core_utils import (
     safe_reply_text,
     spawn_mega_task,
     to_smallcaps,
+    make_link_preview_options,
+    safe_set_reaction,
 )
 from utils import format_watermark_html, is_admin_sync, safe_edit_message
 
@@ -352,7 +354,7 @@ def get_default_xmgr_config() -> Dict[str, Any]:
 
 async def get_channel_xmgr_config(channel_id: int) -> Dict[str, Any]:
     defaults = get_default_xmgr_config()
-    chat_doc = await db.get_chat(int(channel_id)) or {}
+    chat_doc = await db.get_chat_doc(int(channel_id)) or {}
     saved = chat_doc.get("xmgr_config") if isinstance(chat_doc, dict) else None
     if not isinstance(saved, dict):
         return defaults
@@ -378,7 +380,7 @@ async def get_channel_xmgr_config(channel_id: int) -> Dict[str, Any]:
 
 async def save_channel_xmgr_config(channel_id: int, cfg: Dict[str, Any]) -> None:
     cfg["updated_at"] = float(time.time())
-    chat_doc = await db.get_chat(int(channel_id))
+    chat_doc = await db.get_chat_doc(int(channel_id))
     if not chat_doc:
         await db.add_chat(int(channel_id), f"Channel {channel_id}")
     await db.update_chat(int(channel_id), {"xmgr_config": cfg})
@@ -438,7 +440,7 @@ def _count_enabled(cfg: Dict[str, Any], cat_key: Optional[str] = None) -> Tuple[
 def _render_home_panel(channel_id: int, title: str, cfg: Dict[str, Any]) -> Tuple[str, InlineKeyboardMarkup]:
     on_cnt, total_cnt = _count_enabled(cfg)
     stats = cfg.get("stats") or {}
-    paused = "⏸ 𝐩𝐚𝐮s𝐞𝐝" if cfg["features"].get("sec_emergency_pause") else " 𝐚𝐜𝐭𝐢𝐯𝐞"
+    paused = "⏸ ᴘᴀᴜꜱᴇᴅ" if cfg["features"].get("sec_emergency_pause") else " ᴀᴄᴛɪᴠᴇ"
     text = (
         f" <b>{to_smallcaps('channel extra manager pro')}</b>  \n\n"
         f"•  <b>{to_smallcaps('channel')}</b> : <code>{html.escape(title)}</code> (<code>{channel_id}</code>)\n"
@@ -516,7 +518,7 @@ def _render_category_panel(
     nav_row = []
     if page > 0:
         nav_row.append(
-            InlineKeyboardButton("⬅ 𝐩𝐫𝐞𝐯", callback_data=f"xmgr{XMGR_SEP}cat{XMGR_SEP}{channel_id}{XMGR_SEP}{cat_key}:{page - 1}")
+            InlineKeyboardButton("⬅ ᴘʀᴇᴠ", callback_data=f"xmgr{XMGR_SEP}cat{XMGR_SEP}{channel_id}{XMGR_SEP}{cat_key}:{page - 1}")
         )
     nav_row.append(
         InlineKeyboardButton(f"✅ {to_smallcaps('all on')}", callback_data=f"xmgr{XMGR_SEP}caton{XMGR_SEP}{channel_id}{XMGR_SEP}{cat_key}:{page}")
@@ -526,7 +528,7 @@ def _render_category_panel(
     )
     if page + 1 < total_pages:
         nav_row.append(
-            InlineKeyboardButton("𝐧𝐞x𝐭 ", callback_data=f"xmgr{XMGR_SEP}cat{XMGR_SEP}{channel_id}{XMGR_SEP}{cat_key}:{page + 1}")
+            InlineKeyboardButton("ɴᴇxᴛ ", callback_data=f"xmgr{XMGR_SEP}cat{XMGR_SEP}{channel_id}{XMGR_SEP}{cat_key}:{page + 1}")
         )
     rows.append(nav_row)
     rows.append([
@@ -800,7 +802,7 @@ async def apply_extramanager_channel_pipeline(client: Client, message: Message) 
                     text=new_cap,
                     reply_markup=markup,
                     parse_mode=enums.ParseMode.HTML,
-                    disable_web_page_preview=bool(feats.get("aut_disable_preview", True)),
+                    link_preview_options=make_link_preview_options(bool(feats.get("aut_disable_preview"), True)),
                 )
         except Exception as e:
             logger.debug("extramanager edit notice for %s/%s: %s", cid, message.id, e)
@@ -825,7 +827,7 @@ async def apply_extramanager_channel_pipeline(client: Client, message: Message) 
     ):
         if feats.get(r_key):
             try:
-                await client.send_reaction(cid, message.id, emoji_val)
+                await safe_set_reaction(client, cid, message.id, emoji_val)
             except Exception:
                 pass
             break
@@ -857,7 +859,7 @@ async def extramanager_command(client: Client, message: Message):
         text,
         reply_markup=markup,
         parse_mode=enums.ParseMode.HTML,
-        disable_web_page_preview=True,
+        link_preview_options=make_link_preview_options(True),
     )
 
 
@@ -882,12 +884,12 @@ async def extramanager_callback(client: Client, query: CallbackQuery):
 
     uid = query.from_user.id if query.from_user else 0
     if not await _is_channel_admin(client, cid, uid):
-        return await query.answer(" 𝐜𝐡𝐚𝐧𝐧𝐞𝐥 𝐚𝐝𝐦𝐢𝐧s 𝐨𝐧𝐥𝐲", show_alert=True)
+        return await query.answer(" ᴄʜᴀɴɴᴇʟ ᴀᴅᴍɪɴꜱ ᴏɴʟʏ", show_alert=True)
 
     from plugins.core_utils import log_action
     log_action("extramanager_cb", user_id=query.from_user.id if query.from_user else 0, chat_id=cid, detail=f"action={action}")
     if action == "close":
-        await query.answer(" 𝐜𝐥𝐨s𝐞𝐝")
+        await query.answer(" ᴄʟᴏꜱᴇᴅ")
         try:
             await query.message.delete()
         except Exception:
@@ -904,7 +906,7 @@ async def extramanager_callback(client: Client, query: CallbackQuery):
         pass
 
     if action == "home":
-        await query.answer(" 𝐜𝐡𝐚𝐧𝐧𝐞𝐥 𝐞x𝐭𝐫𝐚 𝐦𝐚𝐧𝐚𝐠𝐞𝐫")
+        await query.answer(" ᴄʜᴀɴɴᴇʟ ᴇxᴛʀᴀ ᴍᴀɴᴀɢᴇʀ")
         text, markup = _render_home_panel(cid, title, cfg)
         return await safe_edit_message(query.message, text, reply_markup=markup, parse_mode=enums.ParseMode.HTML)
 
@@ -936,7 +938,7 @@ async def extramanager_callback(client: Client, query: CallbackQuery):
         for fkey, _, _ in XMGR_CATEGORIES[cat_key][2]:
             cfg["features"][fkey] = new_val
         await save_channel_xmgr_config(cid, cfg)
-        await query.answer(f" {to_smallcaps(cat_key)}: {'𝐨𝐧' if new_val else '𝐨𝐟𝐟'}")
+        await query.answer(f" {to_smallcaps(cat_key)}: {'ᴏɴ' if new_val else 'ᴏꜰꜰ'}")
         text, markup = _render_category_panel(cid, cat_key, int(page_s or 0), cfg)
         return await safe_edit_message(query.message, text, reply_markup=markup, parse_mode=enums.ParseMode.HTML)
 
@@ -957,12 +959,12 @@ async def extramanager_callback(client: Client, query: CallbackQuery):
             if fk in cfg["features"]:
                 cfg["features"][fk] = True
         await save_channel_xmgr_config(cid, cfg)
-        await query.answer(f" {to_smallcaps(arg)} 𝐩𝐫𝐞s𝐞𝐭 𝐚𝐩𝐩𝐥𝐢𝐞𝐝")
+        await query.answer(f" {to_smallcaps(arg)} ᴘʀᴇꜱᴇᴛ ᴀᴘᴘʟɪᴇᴅ")
         text, markup = _render_home_panel(cid, title, cfg)
         return await safe_edit_message(query.message, text, reply_markup=markup, parse_mode=enums.ParseMode.HTML)
 
     if action == "stats":
-        await query.answer(" 𝐜𝐡𝐚𝐧𝐧𝐞𝐥 s𝐭𝐚𝐭s")
+        await query.answer(" ᴄʜᴀɴɴᴇʟ ꜱᴛᴀᴛꜱ")
         st = cfg["stats"]
         on_cnt, tot_cnt = _count_enabled(cfg)
         top_ext = ", ".join(f".{k}({v})" for k, v in sorted((st.get("extensions") or {}).items(), key=lambda x: -x[1])[:6]) or "None"
@@ -984,7 +986,7 @@ async def extramanager_callback(client: Client, query: CallbackQuery):
         return await safe_edit_message(query.message, text, reply_markup=markup, parse_mode=enums.ParseMode.HTML)
 
     if action == "health":
-        await query.answer(" 𝐡𝐞𝐚𝐥𝐭𝐡 𝐚𝐮𝐝𝐢𝐭")
+        await query.answer(" ʜᴇᴀʟᴛʜ ᴀᴜᴅɪᴛ")
         on_cnt, tot_cnt = _count_enabled(cfg)
         paused = bool(cfg["features"].get("sec_emergency_pause"))
         text = (
@@ -1004,6 +1006,6 @@ async def extramanager_callback(client: Client, query: CallbackQuery):
     if action == "reset":
         fresh = get_default_xmgr_config()
         await save_channel_xmgr_config(cid, fresh)
-        await query.answer(" 220 𝐟𝐞𝐚𝐭𝐮𝐫𝐞s 𝐫𝐞s𝐞𝐭")
+        await query.answer(" 220 ꜰᴇᴀᴛᴜʀᴇꜱ ʀᴇꜱᴇᴛ")
         text, markup = _render_home_panel(cid, title, fresh)
         return await safe_edit_message(query.message, text, reply_markup=markup, parse_mode=enums.ParseMode.HTML)

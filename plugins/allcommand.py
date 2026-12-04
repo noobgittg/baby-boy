@@ -10,6 +10,7 @@ from pyrogram import Client, filters, enums
 from pyrogram.types import Message
 from info import ADMINS, LOG_CHANNEL, COMMAND_PREFIXES
 from utils import to_smallcap, is_admin_sync
+from plugins.core_utils import make_link_preview_options
 
 logger = logging.getLogger("ExCommands")
 
@@ -109,7 +110,7 @@ class CommandExtractorEngine:
                     })
 
         except Exception as e:
-            logger.warning(" 𝐟𝐚𝐢𝐥𝐞𝐝 𝐭𝐨 s𝐜𝐚𝐧 %s: %s", file_path, e)
+            logger.warning(" ꜰᴀɪʟᴇᴅ ᴛᴏ ꜱᴄᴀɴ %s: %s", file_path, e)
 
         return extracted
 
@@ -226,7 +227,7 @@ async def extract_all_commands_handler(client: Client, message: Message):
     user_name = message.from_user.first_name if message.from_user else "Unknown Admin"
 
     if not is_admin_sync(user_id):
-        logger.warning(" 𝐮𝐧𝐚𝐮𝐭𝐡𝐨𝐫𝐢𝐳𝐞𝐝 /excommands 𝐚𝐭𝐭𝐞𝐦𝐩𝐭 › 𝐮s𝐞𝐫=%s", user_id)
+        logger.warning(" ᴜɴᴀᴜᴛʜᴏʀɪᴢᴇᴅ /excommands ᴀᴛᴛᴇᴍᴘᴛ › ᴜꜱᴇʀ=%s", user_id)
         return await message.reply_text(
             f" **{to_smallcap('Access Restricted')}**\n\n"
             f" {to_smallcap('This command is strictly reserved for Authorized Admins only.')}",
@@ -241,7 +242,7 @@ async def extract_all_commands_handler(client: Client, message: Message):
     )
 
     try:
-        logger.info(" 𝐜𝐨𝐦𝐦𝐚𝐧𝐝 𝐞x𝐭𝐫𝐚𝐜𝐭𝐢𝐨𝐧 𝐢𝐧𝐢𝐭𝐢𝐚𝐭𝐞𝐝 › 𝐚𝐝𝐦𝐢𝐧=%s (%s)", user_name, user_id)
+        logger.info(" ᴄᴏᴍᴍᴀɴᴅ ᴇxᴛʀᴀᴄᴛɪᴏɴ ɪɴɪᴛɪᴀᴛᴇᴅ › ᴀᴅᴍɪɴ=%s (%s)", user_name, user_id)
 
         admin_cmds, user_cmds = CommandExtractorEngine.get_all_commands(root_dir=".")
         total_found = len(admin_cmds) + len(user_cmds)
@@ -302,10 +303,10 @@ async def extract_all_commands_handler(client: Client, message: Message):
             await message.reply_text(
                 text=message_text,
                 parse_mode=enums.ParseMode.MARKDOWN,
-                disable_web_page_preview=True,
+                link_preview_options=make_link_preview_options(True),
             )
 
-        logger.info(" 𝐞x𝐭𝐫𝐚𝐜𝐭𝐞𝐝 %s 𝐜𝐨𝐦𝐦𝐚𝐧𝐝s s𝐮𝐜𝐜𝐞ss𝐟𝐮𝐥𝐥𝐲 𝐟𝐨𝐫 𝐚𝐝𝐦𝐢𝐧 › %s", total_found, user_id)
+        logger.info(" ᴇxᴛʀᴀᴄᴛᴇᴅ %s ᴄᴏᴍᴍᴀɴᴅꜱ ꜱᴜᴄᴄᴇꜱꜱꜰᴜʟʟʏ ꜰᴏʀ ᴀᴅᴍɪɴ › %s", total_found, user_id)
 
         if LOG_CHANNEL:
             try:
@@ -323,10 +324,10 @@ async def extract_all_commands_handler(client: Client, message: Message):
                     parse_mode=enums.ParseMode.MARKDOWN,
                 )
             except Exception as log_err:
-                logger.warning(" 𝐜𝐨𝐮𝐥𝐝 𝐧𝐨𝐭 𝐝𝐢s𝐩𝐚𝐭𝐜𝐡 𝐥𝐨𝐠 𝐦𝐞ss𝐚𝐠𝐞 𝐭𝐨 𝐥𝐨𝐠_𝐜𝐡𝐚𝐧𝐧𝐞𝐥: %s", log_err)
+                logger.warning(" ᴄᴏᴜʟᴅ ɴᴏᴛ ᴅɪꜱᴘᴀᴛᴄʜ ʟᴏɢ ᴍᴇꜱꜱᴀɢᴇ ᴛᴏ ʟᴏɢ_ᴄʜᴀɴɴᴇʟ: %s", log_err)
 
     except Exception as e:
-        logger.error(" 𝐞𝐫𝐫𝐨𝐫 𝐝𝐮𝐫𝐢𝐧𝐠 𝐜𝐨𝐦𝐦𝐚𝐧𝐝 𝐞x𝐭𝐫𝐚𝐜𝐭𝐢𝐨𝐧: %s", e, exc_info=True)
+        logger.error(" ᴇʀʀᴏʀ ᴅᴜʀɪɴɢ ᴄᴏᴍᴍᴀɴᴅ ᴇxᴛʀᴀᴄᴛɪᴏɴ: %s", e, exc_info=True)
         try:
             await status_msg.edit_text(
                 f" **{to_smallcap('Extraction Failed')}**\n`{str(e)}`",

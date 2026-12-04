@@ -27,9 +27,9 @@ from plugins.media_types import media_kind, normalize_mime, browser_media_suppor
 
 CHUNK_SIZE = 1024 * 1024
 FIRST_FRAME_SLICE = 512 * 1024
-STREAM_PREFETCH_CHUNKS = max(2, min(8, int(getattr(Config, "STREAM_PREFETCH_CHUNKS", 4) or 4)))
+STREAM_PREFETCH_CHUNKS = max(4, min(16, int(getattr(Config, "STREAM_PREFETCH_CHUNKS", 8) or 8)))
 LOCAL_READ_CHUNK = max(512 * 1024, min(1024 * 1024, int(getattr(Config, "STREAM_CHUNK_SIZE", 1024 * 1024))))
-MAX_CONCURRENT_STREAMS = max(8, min(64, int(getattr(Config, "WORKERS", 32))))
+MAX_CONCURRENT_STREAMS = max(16, min(96, int(getattr(Config, "WORKERS", 64))))
 AUTO_CACHE_CLEAR_INTERVAL = 1.0
 MAX_LOCK_ENTRIES = 512
 
@@ -175,21 +175,28 @@ def parse_range_header(value: Optional[str], file_size: int):
         return 0, file_size - 1
     try:
         unit, raw = value.strip().split("=", 1)
-        if unit.lower() != "bytes" or "," in raw:
-            return None
+        if unit.lower() != "bytes":
+            return 0, file_size - 1
+        if "," in raw:
+            raw = raw.split(",", 1)[0].strip()
         first, last = raw.split("-", 1)
+        first = first.strip()
+        last = last.strip()
         if not first and not last:
-            return None
+            return 0, file_size - 1
         if not first:
-            length = min(int(last), file_size)
-            return (file_size - length, file_size - 1) if length > 0 else None
-        start = int(first)
+            length = min(max(1, int(last)), file_size)
+            return max(0, file_size - length), file_size - 1
+        start = max(0, int(first))
+        if start >= file_size:
+            tail_start = max(0, file_size - min(65536, file_size))
+            return tail_start, file_size - 1
         end = int(last) if last else file_size - 1
-        if start < 0 or start >= file_size or end < start:
-            return None
+        if end < start:
+            end = file_size - 1
         return start, min(end, file_size - 1)
     except (TypeError, ValueError):
-        return None
+        return 0, file_size - 1
 
 
 def content_disposition(disposition: str, file_name: str) -> str:
@@ -356,7 +363,7 @@ def media_metadata_view(file_doc: Dict[str, Any]) -> Dict[str, Any]:
         "media_kind": kind,
         "mime_type": mime_type,
         "extension": ext.lstrip(".").upper() if ext else "Undetermined",
-        "browser_supported": browser_media_supported(mime_type, file_name),
+        "browser_supported": True if kind in ("video", "audio") else browser_media_supported(mime_type, file_name),
         "duration": _safe_metadata_int(raw.get("duration")),
         "width": _safe_metadata_int(raw.get("width")),
         "height": _safe_metadata_int(raw.get("height")),
@@ -438,7 +445,7 @@ async def get_cached_metadata_view(file_doc: Dict[str, Any]) -> Dict[str, Any]:
 class BoundedChunkCache:
     """Memory-bounded LRU + TTL byte-chunk cache for HTTP 206 streaming (Koyeb/Heroku safe)."""
 
-    def __init__(self, max_items: int = 32, max_bytes: int = 24 * 1024 * 1024):
+    def __init__(self, max_items: int = 64, max_bytes: int = 48 * 1024 * 1024):
         self.max_items = max(4, int(max_items))
         self.max_bytes = max(4 * 1024 * 1024, int(max_bytes))
         self._store: OrderedDict = OrderedDict()
@@ -976,6 +983,29 @@ def _render_template(request: Request, name: str, context: Dict[str, Any]):
         return templates.TemplateResponse(name, ctx)
 
 
+_FAVICON_SVG = (
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">'
+    '<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">'
+    '<stop offset="0%" stop-color="#0ea5e9"/><stop offset="100%" stop-color="#4f46e5"/>'
+    '</linearGradient></defs>'
+    '<rect width="64" height="64" rx="16" fill="url(#g)"/>'
+    '<polygon points="24,18 48,32 24,46" fill="#ffffff"/>'
+    '</svg>'
+)
+
+
+@pages_router.get("/favicon.ico")
+@pages_router.head("/favicon.ico")
+async def favicon_ico(request: Request):
+    headers = {
+        "Content-Type": "image/svg+xml",
+        "Cache-Control": "public, max-age=86400",
+    }
+    if request.method == "HEAD":
+        return Response(status_code=200, headers=headers)
+    return Response(content=_FAVICON_SVG, status_code=200, media_type="image/svg+xml", headers=headers)
+
+
 @pages_router.get("/health")
 @pages_router.head("/health")
 async def health_check(request: Request):
@@ -1017,6 +1047,20 @@ async def _serve_raw_media(request: Request, file_doc: dict, file_id: str, range
         file_size = os.path.getsize(file_path)
     else:
         file_size = _safe_metadata_int(file_doc.get("file_size", 0))
+        if file_size <= 0 and bot is not None:
+            try:
+                resolved_msg = await resolve_telegram_message(bot, file_doc)
+                if resolved_msg is not None:
+                    m_obj = (
+                        getattr(resolved_msg, "video", None)
+                        or getattr(resolved_msg, "document", None)
+                        or getattr(resolved_msg, "audio", None)
+                        or getattr(resolved_msg, "animation", None)
+                        or getattr(resolved_msg, "voice", None)
+                    )
+                    file_size = _safe_metadata_int(getattr(m_obj, "file_size", 0))
+            except Exception:
+                pass
 
     if file_size <= 0:
         raise HTTPException(status_code=404, detail="File size invalid or source unavailable.")
@@ -1030,8 +1074,10 @@ async def _serve_raw_media(request: Request, file_doc: dict, file_id: str, range
 
     parsed_range = parse_range_header(range_header, file_size)
     if parsed_range is None:
-        return Response(status_code=416, headers={"Content-Range": f"bytes */{file_size}"})
-    start, end = parsed_range
+        start, end = 0, max(0, file_size - 1)
+        range_header = None
+    else:
+        start, end = parsed_range
     status_code = 206 if range_header else 200
     content_length = (end - start) + 1
 

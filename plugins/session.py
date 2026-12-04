@@ -147,7 +147,7 @@ async def session_generator_command(client: Client, message: Message):
 @Client.on_callback_query(filters.regex(r"^sess_(pyro|tele)"))
 async def session_lib_choice(client: Client, query: CallbackQuery):
     lib = query.matches[0].group(1)
-    await query.answer(" s𝐞ss𝐢𝐨𝐧 𝐠𝐞𝐧𝐞𝐫𝐚𝐭𝐨𝐫")
+    await query.answer(" ꜱᴇꜱꜱɪᴏɴ ɢᴇɴᴇʀᴀᴛᴏʀ")
     user_id = query.from_user.id
     lib_name = "Pyrogram / Pyrofork" if lib == "pyro" else "Telethon"
 

@@ -1889,13 +1889,13 @@ async def resolve_thumbnail(
 
 DEFAULT_CAPTION = (
     " {filename}\n\n"
-    "•  s𝐢𝐳𝐞 : {filesize}\n"
-    "• ⏱ 𝐝𝐮𝐫𝐚𝐭𝐢𝐨𝐧 : {duration}\n"
-    "•  𝐥𝐚𝐧𝐠𝐮𝐚𝐠𝐞 : {language}\n"
-    "•  𝐚𝐮𝐝𝐢𝐨 : {audio_track}\n"
-    "•  𝐭𝐲𝐩𝐞 : {ext}\n"
-    "• 🆔 𝐟𝐢𝐥𝐞 𝐢𝐝 : {file_id}\n"
-    "•  𝐰𝐚𝐭𝐞𝐫𝐦𝐚𝐫𝐤 : {watermark}"
+    "•  ꜱɪᴢᴇ : {filesize}\n"
+    "• ⏱ ᴅᴜʀᴀᴛɪᴏɴ : {duration}\n"
+    "•  ʟᴀɴɢᴜᴀɢᴇ : {language}\n"
+    "•  ᴀᴜᴅɪᴏ : {audio_track}\n"
+    "•  ᴛʏᴘᴇ : {ext}\n"
+    "• 🆔 ꜰɪʟᴇ ɪᴅ : {file_id}\n"
+    "•  ᴡᴀᴛᴇʀᴍᴀʀᴋ : {watermark}"
 )
 
 async def format_caption(
@@ -2360,7 +2360,7 @@ async def safe_http_get(session: Any, url: str, label: str = "keep-alive", retri
             if attempt < attempts - 1:
                 await asyncio.sleep(0.25 * (attempt + 1))
             else:
-                logger.warning(" %s 𝐡𝐭𝐭𝐩 𝐠𝐞𝐭 𝐟𝐚𝐢𝐥𝐞𝐝 (%s) › %s", label, url, err)
+                logger.warning(" %s ʜᴛᴛᴘ ɢᴇᴛ ꜰᴀɪʟᴇᴅ (%s) › %s", label, url, err)
     return False
 
 
