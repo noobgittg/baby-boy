@@ -306,7 +306,7 @@
             <div class="title-wrap">
                 <h1 class="file-title" title="{{ file_name }}">{{ file_name | default("Streaming Media") }}</h1>
                 <div class="file-sub">
-                    <span>⚡ ᴍᴏᴠɪ ʟɪǫᴜɪᴅ sᴛʀᴇᴀᴍ</span>
+                    <span>⚡ ᴍᴍᴡ ʙᴏᴛᴢ • ꜰɪʟᴇ ꜱᴛʀᴇᴀᴍ </span>
                     <span>•</span>
                     <span>{{ metadata.media_kind | default('file') | upper }}</span>
                     <span>•</span>
@@ -374,7 +374,7 @@
                 <p style="font-weight: 700;">{% if metadata.media_kind == 'video' %}ᴛʜɪs ᴠɪᴅᴇᴏ ({{ metadata.mime_type }}) ɪs ᴏᴘᴛɪᴍɪᴢᴇᴅ ғᴏʀ ᴍᴏᴠɪ ᴘʟᴀʏᴇʀ &amp; 8 ᴇxᴛᴇʀɴᴀʟ ʜᴡ+ ᴘʟᴀʏᴇʀs{% else %}{{ metadata.media_kind | default('document') | upper }} ғɪʟᴇ ({{ metadata.mime_type }}) ʀᴇᴀᴅʏ ғᴏʀ ᴢᴇʀᴏ-ʙᴜғғᴇʀ ᴅᴏᴡɴʟᴏᴀᴅ{% endif %}</p>
                 <div class="controls-row" style="justify-content: center;">
                     {% if metadata.media_kind in ['video', 'audio'] %}
-                    <button type="button" onclick="forceBrowserPlay()" class="btn btn-pill">▶ ᴛʀʏ ᴍᴏᴠɪ ʙʀᴏᴡsᴇʀ ᴘʟᴀʏ</button>
+                    <button type="button" onclick="forceBrowserPlay()" class="btn btn-pill">▶ ᴛʀʏ ʙʀᴏᴡsᴇʀ ᴘʟᴀʏ</button>
                     {% endif %}
                     <button type="button" onclick="streamSaveToDisk()" class="btn btn-emerald">💾 sᴛʀᴇᴀᴍ sᴀᴠᴇ ᴛᴏ ᴅɪsᴋ</button>
                     <a href="{{ download_url }}" class="btn btn-primary">⬇ ғᴀsᴛ ᴅᴏᴡɴʟᴏᴀᴅ</a>
@@ -387,29 +387,9 @@
 
         <section class="ultra-card liquid-glass">
             <div class="card-head">
-                <h2 class="card-title">🎬 <span>ɴᴇᴡ ᴘʟᴀʏᴇʀ (ᴍᴏᴠɪ ᴘʟᴀʏᴇʀ) &amp; sʏɴᴄ ᴄᴏɴᴛʀᴏʟs</span></h2>
+                <h1 class="file-title" title="{{ file_name }}">{{ file_name | default("Streaming Media") }}</h1>
+                <span>{{ metadata.media_kind | default('file') | upper }} • {{ file_size | default("") }}</span>
                 <span class="card-sub">{{ metadata.media_kind | default('document') }} · {{ metadata.mime_type | default(mime_type) }}{% if metadata.width and metadata.height %} · {{ metadata.width }}×{{ metadata.height }}{% endif %} · <span id="metaDuration">{% if metadata.duration and metadata.duration > 0 %}{{ metadata.duration }}s{% else %}Auto{% endif %}</span></span>
-            </div>
-
-            <div class="movi-feature-grid">
-                <div class="movi-pill-card">
-                    <div class="title">🎬 ᴍᴏᴠɪ ᴘʟᴀʏᴇʀ</div>
-                    <ul>
-                        <li>• sᴡɪᴛᴄʜ ᴀᴜᴅɪᴏ ᴛʀᴀᴄᴋs (ᴍᴜʟᴛɪ-ʟᴀɴɢᴜᴀɢᴇ ᴍᴋᴠ)</li>
-                        <li>• sᴜʙᴛɪᴛʟᴇs ᴏɴ/ᴏғғ, ᴡɪᴛʜ ᴅᴇʟᴀʏ ᴀᴅᴊᴜsᴛ</li>
-                        <li>• ᴘʟᴀʏs ᴍᴏʀᴇ ғᴏʀᴍᴀᴛs (ᴍᴋᴠ, ʜᴇᴠᴄ, ᴀᴄ3)</li>
-                        <li>• ʀᴇsᴜᴍᴇs ᴡʜᴇʀᴇ ʏᴏᴜ ʟᴇғᴛ ᴏғғ</li>
-                    </ul>
-                </div>
-                <div class="movi-pill-card">
-                    <div class="title">✨ ɴᴇᴡ ʟɪǫᴜɪᴅ-ɢʟᴀss &amp; ⚡️ sᴛᴀʙʟᴇ</div>
-                    <ul>
-                        <li>• ғᴇᴡᴇʀ ᴄʀᴀsʜᴇs ᴡɪᴛʜ ᴍᴀɴʏ ᴜsᴇʀs ᴀᴛ ᴏɴᴄᴇ</li>
-                        <li>• sᴍᴏᴏᴛʜᴇʀ sᴛʀᴇᴀᴍɪɴɢ, ɴᴏ ᴍᴏʀᴇ sᴛᴀʟʟs ᴜɴᴅᴇʀ ʟᴏᴀᴅ</li>
-                        <li>• ᴘʟᴀʏɪᴛ-sᴛʏʟᴇ ᴠɪᴅᴇᴏ–ᴀᴜᴅɪᴏ sʏɴᴄ ʟᴏᴄᴋ</li>
-                        <li>• ᴡʜɪᴛᴇ &amp; ʙʟᴀᴄᴋ ɢʟᴀss ᴛʜᴇᴍᴇ + ᴀʟʟ ᴅᴇᴠɪᴄᴇs</li>
-                    </ul>
-                </div>
             </div>
 
             <div class="tip-banner">
