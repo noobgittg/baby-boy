@@ -38,6 +38,7 @@ API_ID = Config.API_ID
 API_HASH = Config.API_HASH
 BOT_TOKEN = Config.BOT_TOKEN
 OWNER_ID = Config.OWNER_ID
+BOT_NAME = Config.BOT_NAME
 COMMAND_PREFIXES = _parse_prefixes(_clean_env("COMMAND_PREFIXES", "/"))
 
 BOT_START_TIME = time.time()
@@ -91,10 +92,10 @@ PROTECT_CONTENT = is_enabled(_clean_env("PROTECT_CONTENT", "False"), False)
 CUSTOM_FILE_CAPTION = _clean_env("CUSTOM_FILE_CAPTION", f"{script.CUSTOM_FILE_CAPTION}")
 BATCH_FILE_CAPTION = _clean_env("BATCH_FILE_CAPTION", CUSTOM_FILE_CAPTION)
 
-LOG_STR = " 𝐦𝐦𝐰 𝐚𝐥𝐥-𝐢𝐧-𝐨𝐧𝐞 𝐩𝐫𝐨 𝐠𝐫𝐨𝐮𝐩 & 𝐜𝐡𝐚𝐧𝐧𝐞𝐥 𝐦𝐚𝐧𝐚𝐠𝐞𝐫 + s𝐭𝐫𝐞𝐚𝐦 + 𝐫𝐞𝐜𝐨𝐯𝐞𝐫𝐲 𝐜𝐨𝐧ꜰ𝐢𝐠:\n"
-LOG_STR += " 𝐚𝐮𝐭𝐨 𝐜𝐚𝐩𝐭𝐢𝐨𝐧, 𝐚𝐮𝐭𝐨 𝐫𝐞𝐧𝐚𝐦𝐞, 𝐚𝐮𝐭𝐨 ꜰ𝐨𝐫𝐰𝐚𝐫𝐝, 𝐚𝐮𝐭𝐨 s𝐭𝐫𝐞𝐚𝐦 & 𝐚𝐮𝐭𝐨 s𝐞𝐭: 𝐚𝐜𝐭𝐢𝐯𝐞 \n"
-LOG_STR += " 𝐩𝐫𝐨 𝐠𝐫𝐨𝐮𝐩 𝐦𝐠𝐦𝐭 & 𝐡𝐞𝐥𝐩𝐝𝐞s𝐤 s𝐲s𝐭𝐞𝐦 (/helpdesk): 𝐚𝐜𝐭𝐢𝐯𝐞 \n"
-LOG_STR += " 𝐩𝐫𝐨 𝐜𝐡𝐚𝐧𝐧𝐞𝐥 𝐦𝐚𝐧𝐚𝐠𝐞𝐫 & 𝐡𝐞𝐥𝐩𝐞𝐫 (/channelhelp): 𝐚𝐜𝐭𝐢𝐯𝐞 \n"
-LOG_STR += " 𝐧𝐨𝐭𝐞s, 𝐚𝐮𝐭𝐨-ꜰ𝐢𝐥𝐭𝐞𝐫s, 𝐛𝐥𝐚𝐜𝐤𝐥𝐢s𝐭, 𝐚ꜰ𝐤 & 𝐭𝐚𝐠𝐚𝐥𝐥: 𝐚𝐜𝐭𝐢𝐯𝐞 \n"
-LOG_STR += " 24/7 𝐮𝐩𝐭𝐢𝐦𝐞 𝐦𝐨𝐧𝐢𝐭𝐨𝐫 & 𝐭𝐚s𝐤 𝐫𝐞𝐜𝐨𝐯𝐞𝐫𝐲: 𝐚𝐜𝐭𝐢𝐯𝐞 \n"
-LOG_STR += " 𝐝𝐮𝐚𝐥-𝐥𝐚𝐲𝐞𝐫 ꜰ𝐚s𝐭 𝐜𝐚𝐜𝐡𝐞 (𝐫𝐚𝐦 + 𝐦𝐨𝐧𝐠𝐨𝐝𝐛): 𝐚𝐜𝐭𝐢𝐯𝐞 \n"
+LOG_STR = "🚀 ᴍᴜʟᴛɪ ᴛᴀsᴋ ʙᴏᴛ – ᴍᴍᴡ ʙᴏᴛᴢ ™ ᴄᴏɴғɪɢ:\n"
+LOG_STR += "• ⚡ ᴀᴜᴛᴏ ᴄᴀᴘᴛɪᴏɴ, ᴀᴜᴛᴏ ʀᴇɴᴀᴍᴇ, ᴀᴜᴛᴏ ғᴏʀᴡᴀʀᴅ, ᴀᴜᴛᴏ sᴛʀᴇᴀᴍ & ᴀᴜᴛᴏ sᴇᴛ: ᴀᴄᴛɪᴠᴇ\n"
+LOG_STR += "• 🛡️ ᴘʀᴏ ɢʀᴏᴜᴘ ᴍɢᴍᴛ & ʜᴇʟᴘᴅᴇsᴋ sʏsᴛᴇᴍ (/helpdesk): ᴀᴄᴛɪᴠᴇ\n"
+LOG_STR += "• 📢 ᴘʀᴏ ᴄʜᴀɴɴᴇʟ ᴍᴀɴᴀɢᴇʀ & ʜᴇʟᴘᴇʀ (/channelhelp): ᴀᴄᴛɪᴠᴇ\n"
+LOG_STR += "• 📝 ɴᴏᴛᴇs, ᴀᴜᴛᴏ-ғɪʟᴛᴇʀs, ʙʟᴀᴄᴋʟɪsᴛ, ᴀғᴋ & ᴛᴀɢᴀʟʟ: ᴀᴄᴛɪᴠᴇ\n"
+LOG_STR += "• ⏱️ 24/7 ᴜᴘᴛɪᴍᴇ ᴍᴏɴɪᴛᴏʀ & ᴛᴀsᴋ ʀᴇᴄᴏᴠᴇʀʏ: ᴀᴄᴛɪᴠᴇ\n"
+LOG_STR += "• 💾 ᴅᴜᴀʟ-ʟᴀʏᴇʀ ғᴀsᴛ ᴄᴀᴄʜᴇ (ʀᴀᴍ + ᴍᴏɴɢᴏᴅʙ): ᴀᴄᴛɪᴠᴇ\n"

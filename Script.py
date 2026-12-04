@@ -1,5 +1,5 @@
 class script(object):
-    START_TXT = """<b><blockquote>👋 ʜᴇʟʟᴏ {} • ✨ ᴡᴇʟᴄᴏᴍᴇ ᴛᴏ ᴍᴍᴡ ᴜʟᴛʀᴀ ᴍᴀx ᴠ8.0</blockquote>
+    START_TXT = """<b><blockquote>👋 ʜᴇʟʟᴏ {} • ✨ ᴡᴇʟᴄᴏᴍᴇ ᴛᴏ ᴍᴜʟᴛɪ ᴛᴀsᴋ ʙᴏᴛ – ᴍᴍᴡ ʙᴏᴛᴢ ™</blockquote>
 🤖 ᴍʏ ɴᴀᴍᴇ ɪs <a href=https://t.me/{}>{}</a> 
 ⚡ ɪ ᴀᴍ ᴀɴ <b>ᴜʟᴛʀᴀ-ғᴀsᴛ ᴀʟʟ-ɪɴ-ᴏɴᴇ ɢʀᴏᴜᴘ &amp; ᴄʜᴀɴɴᴇʟ ᴍᴀɴᴀɢᴇʀ, ғᴀᴜʟᴛ-ᴛᴏʟᴇʀᴀɴᴛ ғғᴍᴘᴇɢ ᴄᴏᴍᴘʀᴇssᴏʀ, ʜᴛᴛᴘ 206 4-ᴘʟᴀʏᴇʀ sᴛʀᴇᴀᴍᴇʀ &amp; ᴀᴜᴛᴏ-ʀᴇɴᴀᴍᴇʀ</b> 
 
@@ -18,9 +18,9 @@ class script(object):
 ▣ 📢 <a href=https://t.me/mallumovieworldmain1> ᴜᴘᴅᴀᴛᴇs ᴄʜᴀɴɴᴇʟ</a> 
 ╚═════••═════╝
 
-<blockquote>⚡ ᴘᴏᴡᴇʀᴇᴅ ʙʏ ᴍᴍᴡ ᴜʟᴛʀᴀ ᴍᴀx ᴠ8.0 ᴇɴɢɪɴᴇ</blockquote></b>"""
+<blockquote>⚡ ᴘᴏᴡᴇʀᴇᴅ ʙʏ ᴍᴜʟᴛɪ ᴛᴀsᴋ ʙᴏᴛ – ᴍᴍᴡ ʙᴏᴛᴢ ™ ᴇɴɢɪɴᴇ</blockquote></b>"""
 
-    STATUS_TXT = """<b><blockquote>📊 <b>ᴜʟᴛʀᴀ ᴍᴀx ᴇɴɢɪɴᴇ &amp; ᴅᴀᴛᴀʙᴀsᴇ sᴛᴀᴛᴜs</b></blockquote> 
+    STATUS_TXT = """<b><blockquote>📊 <b>ᴍᴜʟᴛɪ ᴛᴀsᴋ ʙᴏᴛ – ᴍᴍᴡ ʙᴏᴛᴢ ™ &amp; ᴅᴀᴛᴀʙᴀsᴇ sᴛᴀᴛᴜs</b></blockquote> 
 ━━━━━━━━━━━━━━━━━━━━━━
 <blockquote>👥 <b>ʀᴇɢɪsᴛᴇʀᴇᴅ ᴜsᴇʀs :</b> <code>{}</code>
 💬 <b>ᴀᴄᴛɪᴠᴇ ɢʀᴏᴜᴘs :</b> <code>{}</code>
@@ -37,27 +37,27 @@ class script(object):
 
     LOG_TEXT_G = """<b><blockquote>💬 <b>ɴᴇᴡ ɢʀᴏᴜᴘ ʀᴇɢɪsᴛᴇʀᴇᴅ</b></blockquote> 
 
-<b><blockquote>◤ᴍᴍᴡ ᴜʟᴛʀᴀ ᴍᴀx◢ ™</blockquote></b>
+<b><blockquote>◤ᴍᴜʟᴛɪ ᴛᴀsᴋ ʙᴏᴛ – ᴍᴍᴡ ʙᴏᴛᴢ◢ ™</blockquote></b>
 <blockquote>• 📌 <b>ɢʀᴏᴜᴘ :</b> {} (<code>{}</code>)
 • 👥 <b>ᴛᴏᴛᴀʟ ᴍᴇᴍʙᴇʀs :</b> <code>{}</code>
 • 👤 <b>ᴀᴅᴅᴇᴅ ʙʏ :</b> {}</blockquote>"""
 
     LOG_TEXT_C = """<b><blockquote>📢 <b>ɴᴇᴡ ᴄʜᴀɴɴᴇʟ ᴄᴏɴɴᴇᴄᴛᴇᴅ</b></blockquote> 
 
-<b><blockquote>◤ᴍᴍᴡ ᴜʟᴛʀᴀ ᴍᴀx◢ ™</blockquote></b>
+<b><blockquote>◤ᴍᴜʟᴛɪ ᴛᴀsᴋ ʙᴏᴛ – ᴍᴍᴡ ʙᴏᴛᴢ◢ ™</blockquote></b>
 <blockquote>• 📌 <b>ᴄʜᴀɴɴᴇʟ :</b> {} (<code>{}</code>)
 • 👥 <b>sᴜʙsᴄʀɪʙᴇʀs :</b> <code>{}</code>
 • 👤 <b>ᴄᴏɴɴᴇᴄᴛᴇᴅ ʙʏ :</b> {}</blockquote>"""
 
     LOG_TEXT_P = """<b><blockquote>👤 <b>ɴᴇᴡ ᴜsᴇʀ ʀᴇɢɪsᴛᴇʀᴇᴅ</b></blockquote> 
 
-<b><blockquote>◤ᴍᴍᴡ ᴜʟᴛʀᴀ ᴍᴀx◢ ™</blockquote></b>
+<b><blockquote>◤ᴍᴜʟᴛɪ ᴛᴀsᴋ ʙᴏᴛ – ᴍᴍᴡ ʙᴏᴛᴢ◢ ™</blockquote></b>
 <blockquote>• 🆔 <b>ɪᴅ :</b> <code>{}</code>
 • ✨ <b>ɴᴀᴍᴇ :</b> {}</blockquote>"""
 
-    ABOUT_TXT = """<b><blockquote>ℹ️ <b>ᴀʙᴏᴜᴛ ᴍᴍᴡ ᴜʟᴛʀᴀ ᴍᴀx ᴠ8.0</b></blockquote> 
+    ABOUT_TXT = """<b><blockquote>ℹ️ <b>ᴀʙᴏᴜᴛ ᴍᴜʟᴛɪ ᴛᴀsᴋ ʙᴏᴛ – ᴍᴍᴡ ʙᴏᴛᴢ ™</b></blockquote> 
 
-<blockquote>○ 🤖 <b>ɴᴀᴍᴇ :</b> <i>ᴍᴍᴡ ᴜʟᴛʀᴀ ᴍᴀx ᴀʟʟ-ɪɴ-ᴏɴᴇ ᴘʀᴏ ᴇɴɢɪɴᴇ</i>
+<blockquote>○ 🤖 <b>ɴᴀᴍᴇ :</b> <i>ᴍᴜʟᴛɪ ᴛᴀsᴋ ʙᴏᴛ – ᴍᴍᴡ ʙᴏᴛᴢ ™</i>
 ○ 👨‍💻 <b>ᴄʀᴇᴀᴛᴇᴅ ʙʏ :</b> <a href='https://t.me/mallumovieworldmain1'>ᴍᴍᴡ ʙᴏᴛᴢ</a>
 ○ 📚 <b>ʟɪʙʀᴀʀʏ :</b> <a href='https://docs.pyrogram.org/'>ᴘʏʀᴏғᴏʀᴋ 2.3.45 (ᴘʏᴛʜᴏɴ 3.12 + ᴜᴠʟᴏᴏᴘ)</a>
 ○ 🔄 <b>ᴛᴀsᴋ ʀᴇᴄᴏᴠᴇʀʏ :</b> ᴅᴜᴀʟ-ʟᴀʏᴇʀ ᴘᴇʀsɪsᴛᴇɴᴛ ᴀᴜᴛᴏ-ʀᴇsᴜᴍᴇ (<code>/taskreport</code>)
@@ -66,7 +66,7 @@ class script(object):
 ○ 💾 <b>ᴅᴀᴛᴀʙᴀsᴇ :</b> <a href='https://www.mongodb.com/'>ᴍᴏɴɢᴏ ᴅʙ + ᴏ(1) ʟ1/ʟ2 ғᴀsᴛ ᴄᴀᴄʜᴇ</a>
 ○ 🚀 <b>ᴠᴇʀsɪᴏɴ :</b> ᴠ8.0 <i>[ ᴜʟᴛʀᴀ ᴍᴀx ᴄᴏᴜɴᴄɪʟ ᴇᴅɪᴛɪᴏɴ ]</i></blockquote></b>"""
 
-    HELP = """<b><blockquote>📖 ᴍᴍᴡ ᴜʟᴛʀᴀ ᴍᴀx ᴠ8.0 — ᴍᴀsᴛᴇʀ ɢᴜɪᴅᴇ</blockquote>
+    HELP = """<b><blockquote>📖 ᴍᴜʟᴛɪ ᴛᴀsᴋ ʙᴏᴛ – ᴍᴍᴡ ʙᴏᴛᴢ ™ — ᴍᴀsᴛᴇʀ ɢᴜɪᴅᴇ</blockquote>
 ━━━━━━━━━━━━━━━━━━━━━━
 
 <blockquote>🎬 <b>ᴀᴜᴛᴏ, ᴍᴇᴅɪᴀ &amp; ʀᴇᴄᴏᴠᴇʀʏ ᴘʀᴏ ғᴇᴀᴛᴜʀᴇs (<code>/autoset</code>):</b>

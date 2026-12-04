@@ -452,7 +452,7 @@ class temp(object):
     BANNED_CHATS = []
     ME = None
     U_NAME = "MMWProBot"
-    B_NAME = "MMW All-In-One Pro"
+    B_NAME = "MULTI TASK BOT – MMW BOTZ ™"
     MELCOW = {}
     SETTINGS = {}
     DEVIL_MODE = False

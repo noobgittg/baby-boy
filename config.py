@@ -87,7 +87,8 @@ class Config:
 
     THAM_URL: str = _clean_env("THAM_URL", "https://envs.sh/thumb.jpg")
 
-    WATERMARK: str = _clean_env("WATERMARK", "MMW BOTZ")
+    BOT_NAME: str = _clean_env("BOT_NAME", "MULTI TASK BOT – MMW BOTZ ™")
+    WATERMARK: str = _clean_env("WATERMARK", "MULTI TASK BOT – MMW BOTZ ™")
     WATERMARK_URL: str = _clean_env("WATERMARK_URL", "https://t.me/mallumovieworldmain2")
 
     SUPPORT_CHAT: str = _clean_env("SUPPORT_CHAT", "MRXSUPPORTS")
@@ -118,10 +119,12 @@ class Config:
     STREAM_CACHE_MAX_ITEMS: int = _parse_int("STREAM_CACHE_MAX_ITEMS", 32, minimum=4, maximum=256)
     STREAM_CACHE_MAX_BYTES: int = _parse_int("STREAM_CACHE_MAX_BYTES", 24 * 1024 * 1024, minimum=4 * 1024 * 1024)
 
-    GLOBAL_RPC_RATE_PER_SEC: float = _parse_float("GLOBAL_RPC_RATE_PER_SEC", 28.0, minimum=1.0)
-    PER_CHAT_RPC_RATE_PER_SEC: float = _parse_float("PER_CHAT_RPC_RATE_PER_SEC", 4.0, minimum=0.5)
+    GLOBAL_RPC_RATE_PER_SEC: float = _parse_float("GLOBAL_RPC_RATE_PER_SEC", 25.0, minimum=1.0)
+    PER_CHAT_RPC_RATE_PER_SEC: float = _parse_float("PER_CHAT_RPC_RATE_PER_SEC", 3.0, minimum=0.5)
     PER_CHAT_EDIT_INTERVAL_SEC: float = _parse_float("PER_CHAT_EDIT_INTERVAL_SEC", 3.0, minimum=3.0)
     PROGRESS_EDIT_MIN_INTERVAL_SEC: float = _parse_float("PROGRESS_EDIT_MIN_INTERVAL_SEC", 4.0, minimum=3.0)
+    FLOODWAIT_MAX_SLEEP_SEC: int = _parse_int("FLOODWAIT_MAX_SLEEP_SEC", 180, minimum=10, maximum=3600)
+    ADAPTIVE_SLEEP_ENABLED: bool = _clean_env("ADAPTIVE_SLEEP_ENABLED", "true").lower() in ("true", "1", "yes", "on")
 
     TASK_RECOVERY_ENABLED: bool = _clean_env("TASK_RECOVERY_ENABLED", "true").lower() in ("true", "1", "yes", "on")
     TASK_MAX_RETRIES: int = _parse_int("TASK_MAX_RETRIES", 4, minimum=1, maximum=10)
