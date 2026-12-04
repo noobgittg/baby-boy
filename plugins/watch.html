@@ -4,8 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="color-scheme" content="light dark">
+    <!-- <script type="module" src="https://cdn.jsdelivr.net/npm/movi-player@0.4.1/dist/element.js" crossorigin="anonymous"></script> -->
     <title>{{ file_name | default("Watch Media") }} — MULTI TASK BOT – MMW BOTZ ™</title>
-    <script type="module" src="https://cdn.jsdelivr.net/npm/movi-player@0.4.1/dist/element.js" crossorigin="anonymous"></script>
     <style>
         :root {
             --bg: radial-gradient(circle at 12% 10%, #e0f2fe 0%, #f8fafc 42%, #eef2ff 100%);
@@ -220,6 +220,7 @@
             background: var(--pill-bg); color: var(--text); border: 1px solid var(--border-accent);
             border-radius: 11px; padding: 7px 10px; font-size: 0.76rem; font-weight: 700; outline: none; cursor: pointer;
         }
+        .track-select:disabled { opacity: 0.65; cursor: not-allowed; }
         .slider-box {
             display: inline-flex; align-items: center; gap: 8px; background: var(--pill-bg);
             border: 1px solid var(--border-accent); border-radius: 11px; padding: 5px 10px;
@@ -258,6 +259,27 @@
             flex-wrap: wrap;
             gap: 8px;
         }
+        .net-speed-indicator {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 5px 12px;
+            border-radius: 999px;
+            background: rgba(14, 165, 233, 0.15);
+            border: 1px solid var(--border-accent);
+            font-size: 0.76rem;
+            font-weight: 800;
+            white-space: nowrap;
+        }
+        .net-speed-label { color: var(--muted); }
+        .net-speed-value {
+            color: var(--accent);
+            font-family: ui-monospace, monospace;
+            min-width: 82px;
+            display: inline-block;
+            text-align: right;
+        }
+        .net-speed-value.fast { color: var(--emerald); }
 
         .stream-progress-box { margin-top: 14px; padding: 12px 14px; border-radius: 16px; background: var(--glass-soft); border: 1px solid var(--border-accent); font-size: 0.78rem; }
         .progress-top { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
@@ -394,6 +416,10 @@
 
             <div class="tip-banner">
                 <span>📱 ᴛɪᴘ: ᴄʜʀᴏᴍᴇ / ᴇᴅɢᴇ / sᴀғᴀʀɪ 16.4+ ʀᴇᴄᴏᴍᴍᴇɴᴅᴇᴅ. ғᴏʀ 4ᴋ ᴏʀ ᴅᴛs ᴀᴜᴅɪᴏ, ᴜsᴇ "ᴏᴘᴇɴ ɪɴ ᴠʟᴄ".</span>
+                <div class="net-speed-indicator" title="Live network download speed (measured on a small range sample)">
+                    <span class="net-speed-label">📶 ɴᴇᴛ sᴘᴇᴇᴅ</span>
+                    <span id="netSpeedValue" class="net-speed-value">ᴍᴇᴀsᴜʀɪɴɢ…</span>
+                </div>
                 <span id="resumeBadge" class="badge-pill hidden">⏱ ʀᴇsᴜᴍᴇᴅ</span>
             </div>
 
@@ -401,7 +427,7 @@
             <div class="player-settings-wrap">
                 <div class="controls-row" style="margin-top: 0;">
                     <button type="button" id="settingsBtn" class="btn btn-pill settings-trigger" onclick="togglePlayerSettings()" aria-expanded="false" aria-controls="playerSettings">⚙ sᴇᴛᴛɪɴɢs</button>
-                    <span id="settingsSummary" class="card-sub">🎧 ᴀᴜᴅɪᴏ · 💬 sᴜʙs · ⚡ ᴜᴘ ᴛᴏ 12 MB/s</span>
+                    <span id="settingsSummary" class="card-sub">🎧 ᴀᴜᴅɪᴏ · 💬 sᴜʙs · ⚡ ʀᴀɴɢᴇ sᴛʀᴇᴀᴍ</span>
                 </div>
                 <div id="playerSettings" class="player-settings hidden" aria-label="Player settings">
                     <div class="settings-heading">
@@ -410,7 +436,9 @@
                     </div>
                     <div class="settings-item">
                         <label for="qualitySelect">▣ ǫᴜᴀʟɪᴛʏ</label>
-                        <select id="qualitySelect" class="track-select" disabled><option>ᴀᴜᴛᴏ · sᴏᴜʀᴄᴇ ǫᴜᴀʟɪᴛʏ</option></select>
+                        <select id="qualitySelect" class="track-select" onchange="switchQuality(this.value)">
+                            <option value="">ᴀᴜᴛᴏ · sᴏᴜʀᴄᴇ ǫᴜᴀʟɪᴛʏ</option>
+                        </select>
                     </div>
                     <div class="settings-item">
                         <label for="settingsSpeedSelect">◷ ᴘʟᴀʏʙᴀᴄᴋ sᴘᴇᴇᴅ</label>
@@ -454,7 +482,7 @@
                     <div class="settings-item settings-item-wide">
                         <label class="btn btn-pill" title="Load local SRT or VTT subtitle">📂 ʟᴏᴀᴅ sᴜʙ (.srt/.vtt)<input type="file" id="localSubInput" accept=".vtt,.srt" class="hidden" onchange="loadLocalSubtitle(this)"></label>
                     </div>
-                    <div class="settings-note">⚡ ʀᴀɴɢᴇ sᴛʀᴇᴀᴍ ɪs ᴍᴇᴛᴀᴅᴀᴛᴀ-ғɪʀsᴛ ᴀɴᴅ ᴜsᴇs ᴜᴘ ᴛᴏ 12 MB/s ᴡʜᴇɴ ᴛʜᴇ sᴇʀᴠᴇʀ ᴀɴᴅ ɴᴇᴛᴡᴏʀᴋ ᴀʀᴇ ᴀᴠᴀɪʟᴀʙʟᴇ.</div>
+                    <div class="settings-note">⚡ ʀᴀɴɢᴇ sᴛʀᴇᴀᴍ ɪs ᴍᴇᴛᴀᴅᴀᴛᴀ-ғɪʀsᴛ &amp; ᴍᴜʟᴛɪ-ᴄᴏɴɴᴇᴄᴛɪᴏɴ — ᴜsᴇs ᴀʟʟ ᴀᴠᴀɪʟᴀʙʟᴇ ʙᴀɴᴅᴡɪᴅᴛʜ ᴡʜᴇɴ sᴇʀᴠᴇʀ sᴜᴘᴘᴏʀᴛs ʜᴛᴛᴘ 206 ʀᴀɴɢᴇ.</div>
                 </div>
             </div>
             {% endif %}
@@ -646,6 +674,7 @@
             const watchStreamStats = document.getElementById('watchStreamStats');
             const watchStreamBar = document.getElementById('watchStreamBar');
             const cancelWatchStreamBtn = document.getElementById('cancelWatchStreamBtn');
+            const netSpeedValue = document.getElementById('netSpeedValue');
             const storageKey = `mmw-playback:${location.pathname}`;
             const speeds = [0.5, 0.75, 1.0, 1.25, 1.5, 2.0, 3.0, 4.0];
             const boosts = [1.0, 1.5, 2.0, 3.0, 4.0, 5.0];
@@ -657,7 +686,7 @@
             const MIME_TYPE = {{ (metadata.mime_type | default(mime_type | default('video/mp4'))) | tojson }};
             const MEDIA_KIND = {{ (metadata.media_kind | default('document')) | tojson }};
             const EXPECTED_BYTES = Number({{ file_size_bytes | default(0) | tojson }}) || 0;
-            const memoryCache = new Map();
+            const META_QUALITIES = {{ (metadata.qualities | default(metadata.variants | default([]))) | tojson }};
 
             let speedIdx = 2;
             let boostIdx = 0;
@@ -681,7 +710,6 @@
             let wakeLock = null;
             let autoplayAttempted = false;
             let lastTapTime = 0;
-            let metadataPollCount = 0;
             let altAudio = null;
             let altAudioSourceNode = null;
             let activeAudioTrackIdx = 0;
@@ -695,6 +723,8 @@
             let activeSubtitleIdx = -1;
             const subtitleOverlay = document.getElementById('subtitleOverlay');
             const vttCache = new Map();
+            let lastMeasuredSpeedMBps = 0;
+            let lastSpeedCheckTime = 0;
 
             function formatBytes(bytes) {
                 const v = Number(bytes) || 0;
@@ -715,50 +745,12 @@
                 return `${rem}s`;
             }
 
-            function getCachedApiInfo(fileId) {
-                if (!fileId) return null;
-                const mem = memoryCache.get('info:' + fileId);
-                if (mem && mem.expires > Date.now()) return mem.data;
-                try {
-                    const raw = sessionStorage.getItem('mmw-info:' + fileId);
-                    if (!raw) return null;
-                    const parsed = JSON.parse(raw);
-                    if (parsed && parsed.expires > Date.now()) {
-                        memoryCache.set('info:' + fileId, parsed);
-                        return parsed.data;
-                    }
-                } catch (_) {}
-                return null;
-            }
-
-            function setCachedApiInfo(fileId, data) {
-                if (!fileId || !data) return;
-                const entry = { expires: Date.now() + 60000, data: data };
-                memoryCache.set('info:' + fileId, entry);
-                try { sessionStorage.setItem('mmw-info:' + fileId, JSON.stringify(entry)); } catch (_) {}
-            }
-
-            function getCachedTextPreview(fileId) {
-                if (!fileId) return null;
-                const mem = memoryCache.get('txt:' + fileId);
-                if (mem && mem.expires > Date.now()) return mem.data;
-                try {
-                    const raw = sessionStorage.getItem('mmw-txt:' + fileId);
-                    if (!raw) return null;
-                    const parsed = JSON.parse(raw);
-                    if (parsed && parsed.expires > Date.now()) {
-                        memoryCache.set('txt:' + fileId, parsed);
-                        return parsed.data;
-                    }
-                } catch (_) {}
-                return null;
-            }
-
-            function setCachedTextPreview(fileId, text) {
-                if (!fileId || typeof text !== 'string') return;
-                const entry = { expires: Date.now() + 120000, data: text };
-                memoryCache.set('txt:' + fileId, entry);
-                try { sessionStorage.setItem('mmw-txt:' + fileId, JSON.stringify(entry)); } catch (_) {}
+            function formatSpeed(bytesPerSec) {
+                const v = Number(bytesPerSec) || 0;
+                if (v <= 0) return '0 B/s';
+                const u = ['B/s', 'KB/s', 'MB/s', 'GB/s'];
+                const i = Math.min(u.length - 1, Math.floor(Math.log(v) / Math.log(1024)));
+                return (v / Math.pow(1024, i)).toFixed(i <= 1 ? 0 : 2) + ' ' + u[i];
             }
 
             function notify(message, persistent = false) {
@@ -769,6 +761,83 @@
                 if (!persistent) statusTimer = setTimeout(() => status.classList.add('hidden'), 2600);
             }
 
+            // ============================================================
+            //  LIVE NETWORK SPEED INDICATOR (real measurement + fallback)
+            // ============================================================
+            function updateNetSpeedDisplay(mbps, source) {
+                if (!netSpeedValue) return;
+                if (!Number.isFinite(mbps) || mbps <= 0) {
+                    netSpeedValue.textContent = '--';
+                    netSpeedValue.classList.remove('fast');
+                    return;
+                }
+                netSpeedValue.textContent = mbps.toFixed(2) + ' MB/s';
+                netSpeedValue.classList.toggle('fast', mbps >= 5);
+                netSpeedValue.title = `Source: ${source || 'measured'}`;
+            }
+
+            async function measureNetworkSpeed(force) {
+                const now = Date.now();
+                if (!force && now - lastSpeedCheckTime < 15000) {
+                    if (lastMeasuredSpeedMBps > 0) updateNetSpeedDisplay(lastMeasuredSpeedMBps, 'cached');
+                    return;
+                }
+                lastSpeedCheckTime = now;
+                const sampleBytes = 262144; // 256 KB
+                let measured = 0;
+                try {
+                    const t0 = performance.now();
+                    const resp = await fetch(STREAM_URL, {
+                        headers: { Range: `bytes=0-${sampleBytes - 1}` },
+                        cache: 'no-store',
+                        credentials: 'same-origin'
+                    });
+                    if (resp.ok || resp.status === 206) {
+                        const reader = resp.body.getReader();
+                        let received = 0;
+                        while (received < sampleBytes) {
+                            const { done, value } = await reader.read();
+                            if (done) break;
+                            received += value.byteLength;
+                        }
+                        try { reader.cancel(); } catch (_) {}
+                        const elapsed = Math.max(0.001, (performance.now() - t0) / 1000);
+                        measured = (received / (1024 * 1024)) / elapsed;
+                    }
+                } catch (_) {}
+                if (measured <= 0 && navigator.connection && navigator.connection.downlink) {
+                    measured = navigator.connection.downlink / 8;
+                }
+                if (measured > 0) {
+                    lastMeasuredSpeedMBps = measured;
+                    updateNetSpeedDisplay(measured, 'measured');
+                } else if (lastMeasuredSpeedMBps > 0) {
+                    updateNetSpeedDisplay(lastMeasuredSpeedMBps, 'cached');
+                } else {
+                    updateNetSpeedDisplay(0, 'none');
+                }
+            }
+
+            function startNetworkSpeedMonitor() {
+                measureNetworkSpeed(true);
+                setInterval(() => measureNetworkSpeed(false), 20000);
+                if (navigator.connection) {
+                    try {
+                        navigator.connection.addEventListener('change', () => {
+                            if (navigator.connection.downlink) {
+                                const est = navigator.connection.downlink / 8;
+                                if (est > 0 && lastMeasuredSpeedMBps <= 0) updateNetSpeedDisplay(est, 'navigator');
+                            }
+                            measureNetworkSpeed(true);
+                        });
+                    } catch (_) {}
+                }
+                window.addEventListener('online', () => measureNetworkSpeed(true));
+            }
+
+            // ============================================================
+            //  AUDIO PIPELINE
+            // ============================================================
             function ensureAudioPipeline() {
                 if (!media) return false;
                 try {
@@ -849,16 +918,10 @@
             async function loadInlineTextPreview() {
                 const pre = document.getElementById('inlineTextPreview');
                 if (!pre) return;
-                const cached = getCachedTextPreview(FILE_ID);
-                if (cached !== null) {
-                    pre.textContent = cached;
-                    return;
-                }
                 try {
                     const resp = await fetch(STREAM_URL, { headers: { Range: 'bytes=0-262143' } });
                     if (!resp.ok && resp.status !== 206) throw new Error('HTTP ' + resp.status);
                     const txt = await resp.text();
-                    setCachedTextPreview(FILE_ID, txt);
                     pre.textContent = txt;
                 } catch (e) {
                     pre.textContent = 'Preview unavailable: ' + e;
@@ -1102,6 +1165,75 @@
                 notify(`🔄 ᴀ/ᴠ sʏɴᴄ: ${nextMs >= 0 ? '+' : ''}${nextMs}ms`);
             };
 
+            // ============================================================
+            //  QUALITY SWITCHER
+            // ============================================================
+            function populateQualityOptions() {
+                const sel = document.getElementById('qualitySelect');
+                if (!sel) return;
+                sel.innerHTML = '';
+                const autoOpt = document.createElement('option');
+                autoOpt.value = '';
+                autoOpt.textContent = 'ᴀᴜᴛᴏ · sᴏᴜʀᴄᴇ ǫᴜᴀʟɪᴛʏ';
+                sel.appendChild(autoOpt);
+                if (!Array.isArray(META_QUALITIES) || META_QUALITIES.length === 0) {
+                    sel.disabled = true;
+                    return;
+                }
+                META_QUALITIES.forEach((q, i) => {
+                    const opt = document.createElement('option');
+                    opt.value = String(i);
+                    const parts = [];
+                    if (q.label) parts.push(q.label);
+                    else if (q.height) parts.push(q.height + 'p');
+                    else if (q.name) parts.push(q.name);
+                    if (q.bitrate) parts.push((Number(q.bitrate) / 1000000).toFixed(1) + ' Mbps');
+                    opt.textContent = parts.length ? parts.join(' · ') : ('ǫᴜᴀʟɪᴛʏ #' + (i + 1));
+                    sel.appendChild(opt);
+                });
+                sel.disabled = false;
+            }
+
+            window.switchQuality = (val) => {
+                if (!media) return;
+                if (val === '') return;
+                const idx = Number(val);
+                if (!Number.isFinite(idx) || idx < 0) return;
+                const q = META_QUALITIES[idx];
+                if (!q) return;
+                const newUrl = q.url || q.src;
+                if (!newUrl) {
+                    notify('⚠️ ǫᴜᴀʟɪᴛʏ ᴜʀʟ ᴜɴᴀᴠᴀɪʟᴀʙʟᴇ');
+                    return;
+                }
+                const wasPlaying = !media.paused;
+                const savedTime = media.currentTime || 0;
+                const savedRate = media.playbackRate || 1;
+                const savedVolume = media.volume;
+                if (media.tagName === 'MOVI-PLAYER') {
+                    media.setAttribute('src', newUrl);
+                } else {
+                    const sourceEl = media.querySelector && media.querySelector('source');
+                    if (sourceEl) sourceEl.src = newUrl;
+                    else media.src = newUrl;
+                    try { media.load(); } catch (_) {}
+                }
+                const onLoaded = () => {
+                    try {
+                        if (savedTime > 0 && savedTime < (media.duration || Infinity)) media.currentTime = savedTime;
+                        media.playbackRate = savedRate;
+                        media.volume = savedVolume;
+                        if (wasPlaying) media.play().catch(() => {});
+                    } catch (_) {}
+                    media.removeEventListener('loadedmetadata', onLoaded);
+                };
+                media.addEventListener('loadedmetadata', onLoaded);
+                notify(`▣ ǫᴜᴀʟɪᴛʏ: ${q.label || (q.height ? q.height + 'p' : 'selected')}`);
+            };
+
+            // ============================================================
+            //  SUBTITLES
+            // ============================================================
             function parseVttTime(ts) {
                 const parts = String(ts || '').trim().replace(',', '.').split(':');
                 if (parts.length === 3) return Number(parts[0]) * 3600 + Number(parts[1]) * 60 + Number(parts[2]);
@@ -1186,9 +1318,10 @@
 
             function syncAltAudio(forceSeek = false) {
                 if (!media || !altAudio || !altAudioActive) return;
-                if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
                 const tr = serverAudioTracks[activeAudioTrackIdx];
-                const baseUrl = (tr && tr.url) ? tr.url : `/api/audio/${encodeURIComponent(FILE_ID)}/${activeAudioTrackIdx}`;
+                if (!tr || !tr.url) return;
+                if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+                const baseUrl = tr.url;
                 const targetTime = Math.max(0, (media.currentTime || 0) + avSyncOffsetSec);
                 if (forceSeek) {
                     altAudioOffset = targetTime;
@@ -1213,20 +1346,19 @@
                 }
             }
 
+            // ============================================================
+            //  AUDIO TRACK SWITCHER  (only server metadata, no /api/*)
+            // ============================================================
             window.switchAudioTrack = async (val) => {
                 if (!media || val === '') return;
                 const idx = Number(val);
                 if (!Number.isFinite(idx) || idx < 0) return;
-                if (serverAudioTracks.length > 0 && idx >= serverAudioTracks.length) {
-                    notify('⚠️ ʀᴇǫᴜᴇsᴛᴇᴅ ᴀᴜᴅɪᴏ ᴛʀᴀᴄᴋ ᴜɴᴀᴠᴀɪʟᴀʙʟᴇ');
-                    return;
-                }
                 ensureAudioPipeline();
                 if (audioCtx && audioCtx.state === 'suspended') {
                     try { await audioCtx.resume(); } catch (_) {}
                 }
-                // movi-player native audio track switching (for embedded multi-track MKV etc.)
-                if (typeof media.selectAudioTrack === 'function' && typeof media.getAudioTracks === 'function' && !(serverAudioTracks[idx] && serverAudioTracks[idx].needs_transcode && serverAudioTracks[idx].url)) {
+                // 1) Native movi-player audio track selection (embedded tracks)
+                if (typeof media.selectAudioTrack === 'function' && typeof media.getAudioTracks === 'function' && !(serverAudioTracks[idx] && serverAudioTracks[idx].url)) {
                     try {
                         const mpTracks = media.getAudioTracks() || [];
                         if (idx < mpTracks.length) {
@@ -1240,6 +1372,7 @@
                         }
                     } catch (_) {}
                 }
+                // 2) Native HTMLMediaElement audioTracks
                 if (media.audioTracks && media.audioTracks.length > 1) {
                     stopAltAudio();
                     media.muted = false;
@@ -1251,16 +1384,19 @@
                     notify(`🎧 ᴛʀᴀᴄᴋ #${idx + 1}: ${tr ? (tr.language || 'Audio') : 'Audio'}`);
                     return;
                 }
+                // 3) Server-provided URL (multi-track container transcoded to stereo)
                 const tr = serverAudioTracks[idx];
-                const needsTranscode = Boolean(tr && (tr.needs_transcode || tr.browser_supported === false || Number(tr.channels || 0) > 2));
-                if (idx === 0 && !needsTranscode && Math.abs(avSyncOffsetSec) < 0.01) {
+                if (!tr || !tr.url) {
+                    notify('⚠️ ᴛʀᴀᴄᴋ #' + (idx + 1) + ' ɴᴏ ᴜʀʟ — ᴜsᴇ ᴠʟᴄ / ᴘʟᴀʏɪᴛ');
+                    return;
+                }
+                if (idx === 0 && Math.abs(avSyncOffsetSec) < 0.01) {
                     stopAltAudio();
                     media.muted = false;
                     if (gainNode) gainNode.gain.value = currentGain;
-                    notify(`🎧 ᴛʀᴀᴄᴋ #1: ${tr ? (tr.language || 'Default') : 'Default'}`);
+                    notify(`🎧 ᴛʀᴀᴄᴋ #1: ${tr.language || 'Default'}`);
                     return;
                 }
-                const baseUrl = (tr && tr.url) ? tr.url : `/api/audio/${encodeURIComponent(FILE_ID)}/${idx}`;
                 const el = ensureAltAudioElement();
                 altAudioActive = true;
                 activeAudioTrackIdx = idx;
@@ -1278,9 +1414,9 @@
                         notify('⚠️ ᴀʟᴛᴇʀɴᴀᴛᴇ ᴀᴜᴅɪᴏ ᴜɴᴀᴠᴀɪʟᴀʙʟᴇ — ʀᴇᴠᴇʀᴛᴇᴅ');
                     }
                 };
-                el.src = withSeek(baseUrl, altAudioOffset);
+                el.src = withSeek(tr.url, altAudioOffset);
                 el.playbackRate = media.playbackRate || 1.0;
-                notify(`⏳ sᴡɪᴛᴄʜɪɴɢ ᴀᴜᴅɪᴏ: ${tr ? (tr.language || 'Track #' + (idx + 1)) : 'Track #' + (idx + 1)}...`);
+                notify(`⏳ sᴡɪᴛᴄʜɪɴɢ ᴀᴜᴅɪᴏ: ${tr.language || 'Track #' + (idx + 1)}...`);
                 const wasPlaying = !media.paused;
                 if (wasPlaying) {
                     try { media.pause(); } catch (_) {}
@@ -1290,21 +1426,24 @@
                         started = true;
                         el.play().catch(() => {});
                         media.play().catch(() => {});
-                        notify(`🎧 ᴀᴜᴅɪᴏ sʏɴᴄᴇᴅ: ${tr ? (tr.language || 'Track #' + (idx + 1)) : 'Track #' + (idx + 1)}`);
+                        notify(`🎧 ᴀᴜᴅɪᴏ sʏɴᴄᴇᴅ: ${tr.language || 'Track #' + (idx + 1)}`);
                     };
                     el.addEventListener('canplay', startLockstep, { once: true });
                     setTimeout(startLockstep, 1600);
                 } else {
-                    notify(`🎧 ᴀᴜᴅɪᴏ ʀᴇᴀᴅʏ: ${tr ? (tr.language || 'Track #' + (idx + 1)) : 'Track #' + (idx + 1)}`);
+                    notify(`🎧 ᴀᴜᴅɪᴏ ʀᴇᴀᴅʏ: ${tr.language || 'Track #' + (idx + 1)}`);
                 }
             };
 
+            // ============================================================
+            //  SUBTITLE TRACK SWITCHER  (only server metadata, no /api/*)
+            // ============================================================
             window.switchSubtitleTrack = async (val) => {
                 if (!media) return;
                 const idx = Number(val);
                 activeSubtitleIdx = Number.isFinite(idx) ? idx : -1;
                 activeSubtitleCues = [];
-                // movi-player native subtitle switching (for embedded subtitle tracks without external URL)
+                // 1) Native movi-player subtitle switching when no URL provided
                 if (typeof media.selectSubtitleTrack === 'function' && typeof media.getSubtitleTracks === 'function' && !(activeSubtitleIdx >= 0 && serverSubtitleTracks[activeSubtitleIdx] && serverSubtitleTracks[activeSubtitleIdx].url)) {
                     try {
                         await media.selectSubtitleTrack(activeSubtitleIdx < 0 ? null : activeSubtitleIdx);
@@ -1431,17 +1570,46 @@
 
             window.cancelWatchStream = () => { if (watchAbortController) watchAbortController.abort(); };
 
+            // ============================================================
+            //  PARALLEL MULTI-CONNECTION RANGE DOWNLOAD (ultra fast)
+            // ============================================================
+            async function resolveTotalSize(signal) {
+                if (EXPECTED_BYTES > 0) return EXPECTED_BYTES;
+                try {
+                    const headResp = await fetch(DOWNLOAD_URL || STREAM_URL, { method: 'HEAD', signal });
+                    const cl = Number(headResp.headers.get('Content-Length')) || 0;
+                    if (cl > 0) return cl;
+                } catch (_) {}
+                try {
+                    const r = await fetch(DOWNLOAD_URL || STREAM_URL, {
+                        headers: { Range: 'bytes=0-0' },
+                        signal
+                    });
+                    const cr = r.headers.get('Content-Range');
+                    if (cr) {
+                        const m = cr.match(/\/(\d+)/);
+                        if (m) return Number(m[1]);
+                    }
+                    const cl = Number(r.headers.get('Content-Length')) || 0;
+                    if (cl > 0) return cl;
+                } catch (_) {}
+                return 0;
+            }
+
             window.streamSaveToDisk = async () => {
                 if (watchAbortController) watchAbortController.abort();
                 watchAbortController = new AbortController();
+                const signal = watchAbortController.signal;
                 if (cancelWatchStreamBtn) cancelWatchStreamBtn.classList.remove('hidden');
                 const t0 = performance.now();
+
                 let writable = null;
+                let fileHandle = null;
                 try {
                     if (typeof window.showSaveFilePicker === 'function' && window.isSecureContext) {
                         try {
-                            const handle = await window.showSaveFilePicker({ suggestedName: FILE_NAME });
-                            writable = await handle.createWritable();
+                            fileHandle = await window.showSaveFilePicker({ suggestedName: FILE_NAME });
+                            writable = await fileHandle.createWritable();
                         } catch (pe) {
                             if (pe && pe.name === 'AbortError') {
                                 if (cancelWatchStreamBtn) cancelWatchStreamBtn.classList.add('hidden');
@@ -1450,38 +1618,96 @@
                             }
                         }
                     }
+
                     if (watchStreamStatus) watchStreamStatus.textContent = '⚡ sᴛʀᴇᴀᴍ sᴛᴀᴛᴜs: ᴄᴏɴɴᴇᴄᴛɪɴɢ ʜᴛᴛᴘ 206 sᴛʀᴇᴀᴍ…';
-                    const resp = await fetch(DOWNLOAD_URL || STREAM_URL, { signal: watchAbortController.signal });
+                    const url = DOWNLOAD_URL || STREAM_URL;
+                    const total = await resolveTotalSize(signal);
+
+                    let received = 0;
+                    const onProgress = () => {
+                        const elapsed = Math.max(0.001, (performance.now() - t0) / 1000);
+                        const speed = received / elapsed;
+                        const pct = total > 0 ? Math.min(100, (received / total) * 100) : 0;
+                        if (watchStreamBar) watchStreamBar.style.width = pct.toFixed(1) + '%';
+                        if (watchStreamStats) watchStreamStats.textContent = `${pct.toFixed(1)}% • ${formatBytes(received)}${total > 0 ? ' / ' + formatBytes(total) : ''} • ${formatSpeed(speed)}`;
+                    };
+
+                    // Multi-connection parallel range download
+                    if (total > 4 * 1024 * 1024) {
+                        const MIN_CHUNK = 512 * 1024;
+                        const MAX_CONCURRENCY = 8;
+                        const numChunks = Math.max(1, Math.min(MAX_CONCURRENCY, Math.ceil(total / MIN_CHUNK)));
+                        const chunkSize = Math.ceil(total / numChunks);
+
+                        if (watchStreamStatus) watchStreamStatus.textContent = `💾 sᴛʀᴇᴀᴍ sᴛᴀᴛᴜs: ᴘᴀʀᴀʟʟᴇʟ ᴅᴏᴡɴʟᴏᴀᴅ (${numChunks} ᴄᴏɴɴᴇᴄᴛɪᴏɴs)…`;
+
+                        // Try creating a temp blob storage strategy (avoid huge in-memory buffer if possible)
+                        // We collect as Blob parts via arrayBuffer from each chunk in order
+                        const chunks = new Array(numChunks);
+                        const queue = Array.from({ length: numChunks }, (_, i) => i);
+                        let firstChunkWritten = false;
+
+                        const downloadChunk = async (i) => {
+                            const start = i * chunkSize;
+                            const end = Math.min(start + chunkSize - 1, total - 1);
+                            const resp = await fetch(url, {
+                                headers: { Range: `bytes=${start}-${end}` },
+                                signal
+                            });
+                            if (!resp.ok && resp.status !== 206) throw new Error('HTTP ' + resp.status);
+                            const buf = await resp.arrayBuffer();
+                            if (signal.aborted) throw new DOMException('aborted', 'AbortError');
+                            chunks[i] = buf;
+                            received += buf.byteLength;
+                            onProgress();
+                        };
+
+                        const workers = Array.from({ length: numChunks }, async () => {
+                            while (queue.length > 0) {
+                                const idx = queue.shift();
+                                await downloadChunk(idx);
+                            }
+                        });
+                        await Promise.all(workers);
+
+                        // Write as we go, if writable handle available
+                        if (writable) {
+                            for (let i = 0; i < chunks.length; i++) {
+                                if (signal.aborted) throw new DOMException('aborted', 'AbortError');
+                                await writable.write(new Uint8Array(chunks[i]));
+                                chunks[i] = null;
+                            }
+                            await writable.close();
+                        } else {
+                            const blob = new Blob(chunks, { type: 'application/octet-stream' });
+                            triggerBlobDownload(blob);
+                        }
+
+                        if (watchStreamBar) watchStreamBar.style.width = '100%';
+                        if (watchStreamStats) watchStreamStats.textContent = `100% • ${formatBytes(received)} • ${formatSpeed(received / Math.max(0.001, (performance.now() - t0) / 1000))}`;
+                        if (watchStreamStatus) watchStreamStatus.textContent = `✅ sᴛʀᴇᴀᴍ sᴛᴀᴛᴜs: ᴄᴏᴍᴘʟᴇᴛᴇᴅ (${formatBytes(received)})`;
+                        notify('✅ sᴛʀᴇᴀᴍ sᴀᴠᴇᴅ ᴛᴏ ᴅɪsᴋ!');
+                        return;
+                    }
+
+                    // Single-connection fallback
+                    const resp = await fetch(url, { signal });
                     if (!resp.ok && resp.status !== 206) throw new Error('HTTP ' + resp.status);
-                    const total = Number(resp.headers.get('Content-Length')) || EXPECTED_BYTES;
                     const reader = resp.body.getReader();
                     const chunks = [];
-                    let received = 0;
                     while (true) {
                         const { done, value } = await reader.read();
                         if (done) break;
                         if (writable) await writable.write(value);
                         else chunks.push(value);
                         received += value.byteLength;
-                        const pct = total > 0 ? Math.min(100, (received / total) * 100) : 100;
-                        const elapsed = Math.max(0.001, (performance.now() - t0) / 1000);
-                        const speed = received / elapsed;
-                        if (watchStreamBar) watchStreamBar.style.width = pct.toFixed(1) + '%';
-                        if (watchStreamStats) watchStreamStats.textContent = `${pct.toFixed(1)}% • ${formatBytes(received)} • ${formatBytes(speed)}/s`;
-                        if (watchStreamStatus) watchStreamStatus.textContent = '💾 sᴛʀᴇᴀᴍ sᴛᴀᴛᴜs: sᴛʀᴇᴀᴍɪɴɢ ᴄʜᴜɴᴋs ᴛᴏ ᴅɪsᴋ…';
+                        onProgress();
                     }
                     if (writable) {
                         await writable.close();
                     } else {
                         const blob = new Blob(chunks, { type: resp.headers.get('Content-Type') || 'application/octet-stream' });
-                        const url = URL.createObjectURL(blob);
-                        const a = document.createElement('a');
-                        a.href = url;
-                        a.download = FILE_NAME;
-                        document.body.appendChild(a);
-                        a.click();
-                        a.remove();
-                        setTimeout(() => URL.revokeObjectURL(url), 10000);
+                        triggerBlobDownload(blob);
                     }
                     if (watchStreamBar) watchStreamBar.style.width = '100%';
                     if (watchStreamStatus) watchStreamStatus.textContent = `✅ sᴛʀᴇᴀᴍ sᴛᴀᴛᴜs: ᴄᴏᴍᴘʟᴇᴛᴇᴅ (${formatBytes(received)})`;
@@ -1500,6 +1726,17 @@
                     watchAbortController = null;
                 }
             };
+
+            function triggerBlobDownload(blob) {
+                const blobUrl = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = blobUrl;
+                a.download = FILE_NAME;
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                setTimeout(() => URL.revokeObjectURL(blobUrl), 10000);
+            }
 
             async function copyText(value) {
                 try {
@@ -1607,81 +1844,6 @@
                 }
             }
 
-            function applyMetadataPayload(data) {
-                if (!data || !data.metadata) return false;
-                const m = data.metadata;
-                const durEl = document.getElementById('metaDuration');
-                if (durEl && m.duration > 0) durEl.textContent = formatDuration(m.duration);
-
-                if (Array.isArray(m.audio_tracks) && m.audio_tracks.length > 0) {
-                    serverAudioTracks = m.audio_tracks;
-                    const audSelect = document.getElementById('audioTrackSelect');
-                    if (audSelect) {
-                        const prevVal = audSelect.value;
-                        audSelect.innerHTML = '';
-                        m.audio_tracks.forEach((tr, i) => {
-                            const opt = document.createElement('option');
-                            opt.value = String(i);
-                            const titlePart = (tr.title && !/^Audio\s+\d+$/i.test(tr.title) && !/^Track\s+\d+$/i.test(tr.title)) ? ` · ${tr.title}` : '';
-                            const fixTag = (tr.needs_transcode || tr.browser_supported === false || Number(tr.channels || 0) > 2) ? ' • Auto Stereo' : '';
-                            opt.textContent = `🎧 #${i + 1} ${tr.language || 'Undetermined'}${titlePart} (${tr.codec || 'Audio'}${tr.channels ? ' ' + tr.channels + 'ch' : ''}${fixTag})`;
-                            audSelect.appendChild(opt);
-                        });
-                        const targetIdx = (prevVal !== '' && Number(prevVal) < m.audio_tracks.length) ? Number(prevVal) : (activeAudioTrackIdx < m.audio_tracks.length ? activeAudioTrackIdx : 0);
-                        audSelect.value = String(targetIdx);
-                        const activeTr = m.audio_tracks[targetIdx];
-                        if (!altAudioActive && activeTr && (activeTr.needs_transcode || activeTr.browser_supported === false || Number(activeTr.channels || 0) > 2) && typeof media.selectAudioTrack !== 'function') {
-                            window.switchAudioTrack(String(targetIdx));
-                        }
-                    }
-                }
-                if (Array.isArray(m.subtitle_tracks) && m.subtitle_tracks.length > 0) {
-                    serverSubtitleTracks = m.subtitle_tracks;
-                    const subSelect = document.getElementById('subtitleSelect');
-                    if (subSelect) {
-                        const prevVal = subSelect.value;
-                        subSelect.innerHTML = '<option value="-1">💬 sᴜʙᴛɪᴛʟᴇs: ᴏғғ</option>';
-                        m.subtitle_tracks.forEach((tr, i) => {
-                            const opt = document.createElement('option');
-                            opt.value = String(i);
-                            const fmtTag = tr.is_text_subtitle === false ? ' [Image]' : '';
-                            opt.textContent = `💬 #${i + 1} ${tr.language || 'Undetermined'} (${tr.codec || 'SUB'}${fmtTag})`;
-                            subSelect.appendChild(opt);
-                        });
-                        if (prevVal !== '' && Number(prevVal) >= 0 && Number(prevVal) < m.subtitle_tracks.length) {
-                            subSelect.value = prevVal;
-                        } else if (activeSubtitleIdx < 0) {
-                            const defIdx = m.subtitle_tracks.findIndex(tr => tr.default && tr.is_text_subtitle !== false);
-                            if (defIdx >= 0) {
-                                subSelect.value = String(defIdx);
-                                window.switchSubtitleTrack(String(defIdx));
-                            }
-                        }
-                    }
-                }
-                return Boolean(data.probed || (m.audio_tracks && m.audio_tracks.length > 0) || (m.subtitle_tracks && m.subtitle_tracks.length > 0));
-            }
-
-            async function refreshLiveMetadata(forceFresh = false) {
-                if (!FILE_ID) return;
-                if (!forceFresh) {
-                    const cached = getCachedApiInfo(FILE_ID);
-                    if (cached && applyMetadataPayload(cached)) return;
-                }
-                try {
-                    const r = await fetch('/api/tracks/' + encodeURIComponent(FILE_ID));
-                    if (!r.ok) return;
-                    const data = await r.json();
-                    const resolved = applyMetadataPayload(data);
-                    if (resolved) {
-                        setCachedApiInfo(FILE_ID, data);
-                    } else if (metadataPollCount < 2) {
-                        metadataPollCount += 1;
-                        setTimeout(() => refreshLiveMetadata(true), 2000);
-                    }
-                } catch (_) {}
-            }
-
             function bindMediaEvents() {
                 if (!media) return;
                 restoreState();
@@ -1749,6 +1911,8 @@
             const initialDur = Number({{ metadata.duration | default(0) | tojson }}) || 0;
             const durElInit = document.getElementById('metaDuration');
             if (durElInit && initialDur > 0) durElInit.textContent = formatDuration(initialDur);
+
+            populateQualityOptions();
 
             if (media) {
                 bindMediaEvents();
@@ -1920,10 +2084,6 @@
             window.addEventListener('offline', updateNetwork);
             updateNetwork();
 
-            if (!['image', 'text', 'code', 'pdf'].includes(MEDIA_KIND)) {
-                
-            }
-
             function applySiteTheme(mode) {
                 const isDark = mode === 'dark';
                 document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
@@ -1937,6 +2097,8 @@
                 applySiteTheme(next);
             };
             try { const saved = localStorage.getItem('mmw-theme'); const pref = (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light'; applySiteTheme(saved || pref); } catch (_) { applySiteTheme('light'); }
+
+            startNetworkSpeedMonitor();
         })();
     </script>
 </body>
