@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="color-scheme" content="light dark">
     <title>{{ file_name | default("Watch Media") }} — MULTI TASK BOT – MMW BOTZ ™</title>
+    <script type="module" src="https://cdn.jsdelivr.net/npm/movi-player@0.4.1/dist/element.js" crossorigin="anonymous"></script>
     <style>
         :root {
             --bg: radial-gradient(circle at 12% 10%, #e0f2fe 0%, #f8fafc 42%, #eef2ff 100%);
@@ -126,6 +127,8 @@
         .player-box.is-doc { background: var(--glass); min-height: 220px; }
         .player-box video { width: 100%; height: 100%; display: block; object-fit: contain; background: #000000; }
         .player-box audio { width: 100%; }
+        .player-box movi-player { width: 100%; height: 100%; display: block; background: #000000; }
+        .player-box movi-player video { width: 100%; height: 100%; object-fit: contain; background: #000000; }
         .player-box img.preview-image { width: 100%; max-height: 75vh; object-fit: contain; display: block; background: var(--glass-soft); }
         .player-box iframe.preview-frame { width: 100%; height: 70vh; border: none; display: block; background: #ffffff; }
         .text-preview-wrap { padding: 16px; background: var(--glass); }
@@ -332,10 +335,17 @@
             </audio>
             <button type="button" id="unmuteAutoplayBtn" onclick="unmuteAutoplay()" class="unmute-overlay-btn hidden">🔊 ᴛᴀᴘ ᴛᴏ ᴜɴᴍᴜᴛᴇ</button>
             {% elif metadata.media_kind == 'video' and metadata.browser_supported %}
-            <video id="mediaPlayer" autoplay playsinline crossorigin="anonymous" preload="metadata" fetchpriority="high" controls>
-                <source src="{{ stream_url }}" type="{{ metadata.mime_type | default(mime_type | default('video/mp4')) }}">
-                {% for track in metadata.subtitle_tracks %}{% if track.url %}<track kind="subtitles" src="{{ track.url }}" srclang="{{ track.lang_code | default('und') }}" label="{{ track.language | default('Undetermined') }}">{% endif %}{% endfor %}
-            </video>
+            <movi-player id="mediaPlayer"
+                         src="{{ stream_url }}"
+                         controls
+                         subtitlepicker
+                         preload="metadata"
+                         theme="dark"
+                         crossorigin="anonymous"
+                         autoplay
+                         playsinline
+                         style="width:100%;height:100%;display:block;background:#000;">
+            </movi-player>
             <button type="button" id="unmuteAutoplayBtn" onclick="unmuteAutoplay()" class="unmute-overlay-btn hidden">🔊 ᴛᴀᴘ ᴛᴏ ᴜɴᴍᴜᴛᴇ</button>
             {% elif metadata.media_kind == 'image' or (metadata.mime_type and metadata.mime_type.startswith('image/')) %}
             <img id="imagePreview" src="{{ stream_url }}" alt="{{ file_name | default('Image Preview') }}" class="preview-image" loading="eager">
@@ -819,10 +829,15 @@
 
             function applyMediaTransform() {
                 if (!media) return;
+                let target = media;
+                if (media.tagName !== 'VIDEO') {
+                    const inner = (media.querySelector && media.querySelector('video')) || (media.shadowRoot && media.shadowRoot.querySelector('video'));
+                    if (inner) target = inner;
+                }
                 const parts = [];
                 if (rotateDeg !== 0) parts.push(`rotate(${rotateDeg}deg)`);
                 if (isMirrored) parts.push('scaleX(-1)');
-                media.style.transform = parts.join(' ');
+                target.style.transform = parts.join(' ');
             }
 
             window.zoomImage = (delta) => {
@@ -909,17 +924,24 @@
                 playerContainer.classList.add(isAud ? 'is-audio' : 'is-video');
                 const fb = document.getElementById('fallbackBox');
                 if (fb) fb.remove();
-                const el = document.createElement(isAud ? 'audio' : 'video');
+                const el = document.createElement(isAud ? 'audio' : 'movi-player');
                 el.id = 'mediaPlayer';
                 el.autoplay = true;
                 el.playsInline = true;
                 el.crossOrigin = 'anonymous';
                 el.preload = 'auto';
-                el.controls = true;
-                const src = document.createElement('source');
-                src.src = STREAM_URL;
-                src.type = MIME_TYPE || (isAud ? 'audio/mpeg' : 'video/mp4');
-                el.appendChild(src);
+                if (isAud) {
+                    el.controls = true;
+                    const src = document.createElement('source');
+                    src.src = STREAM_URL;
+                    src.type = MIME_TYPE || 'audio/mpeg';
+                    el.appendChild(src);
+                } else {
+                    el.setAttribute('src', STREAM_URL);
+                    el.setAttribute('controls', '');
+                    el.setAttribute('subtitlepicker', '');
+                    el.setAttribute('theme', 'dark');
+                }
                 playerContainer.insertBefore(el, status);
                 media = el;
                 autoplayAttempted = false;
@@ -981,7 +1003,8 @@
             window.setFitFromSettings = (value) => {
                 if (!media || !fits.includes(value)) return;
                 fitIdx = fits.indexOf(value);
-                media.style.objectFit = value;
+                const target = media.tagName === 'VIDEO' ? media : ((media.querySelector && media.querySelector('video')) || (media.shadowRoot && media.shadowRoot.querySelector('video')) || media);
+                target.style.objectFit = value;
                 const fitBtn = document.getElementById('fitBtn');
                 if (fitBtn) fitBtn.textContent = `▣ ${value.toUpperCase()}`;
                 notify(`▣ ᴀsᴘᴇᴄᴛ: ${value}`);
@@ -1065,7 +1088,8 @@
             window.setBrightness = (val) => {
                 if (!media) return;
                 const pct = Math.max(50, Math.min(150, Number(val) || 100));
-                media.style.filter = `brightness(${pct}%)`;
+                const target = media.tagName === 'VIDEO' ? media : ((media.querySelector && media.querySelector('video')) || (media.shadowRoot && media.shadowRoot.querySelector('video')) || media);
+                target.style.filter = `brightness(${pct}%)`;
                 const el = document.getElementById('brightnessVal');
                 if (el) el.textContent = `${pct}%`;
             };
@@ -1221,6 +1245,21 @@
                 if (audioCtx && audioCtx.state === 'suspended') {
                     try { await audioCtx.resume(); } catch (_) {}
                 }
+                // movi-player native audio track switching (for embedded multi-track MKV etc.)
+                if (typeof media.selectAudioTrack === 'function' && typeof media.getAudioTracks === 'function' && !(serverAudioTracks[idx] && serverAudioTracks[idx].needs_transcode && serverAudioTracks[idx].url)) {
+                    try {
+                        const mpTracks = media.getAudioTracks() || [];
+                        if (idx < mpTracks.length) {
+                            await media.selectAudioTrack(idx);
+                            activeAudioTrackIdx = idx;
+                            stopAltAudio();
+                            media.muted = false;
+                            const tr = serverAudioTracks[idx] || mpTracks[idx];
+                            notify(`🎧 ᴛʀᴀᴄᴋ #${idx + 1}: ${(tr && (tr.language || tr.label)) || 'Audio'}`);
+                            return;
+                        }
+                    } catch (_) {}
+                }
                 if (media.audioTracks && media.audioTracks.length > 1) {
                     stopAltAudio();
                     media.muted = false;
@@ -1285,6 +1324,17 @@
                 const idx = Number(val);
                 activeSubtitleIdx = Number.isFinite(idx) ? idx : -1;
                 activeSubtitleCues = [];
+                // movi-player native subtitle switching (for embedded subtitle tracks without external URL)
+                if (typeof media.selectSubtitleTrack === 'function' && typeof media.getSubtitleTracks === 'function' && !(activeSubtitleIdx >= 0 && serverSubtitleTracks[activeSubtitleIdx] && serverSubtitleTracks[activeSubtitleIdx].url)) {
+                    try {
+                        await media.selectSubtitleTrack(activeSubtitleIdx < 0 ? null : activeSubtitleIdx);
+                        activeSubtitleIdx = -1;
+                        activeSubtitleCues = [];
+                        if (subtitleOverlay) subtitleOverlay.classList.add('hidden');
+                        notify(idx < 0 ? '💬 sᴜʙᴛɪᴛʟᴇs ᴏғғ' : `💬 sᴜʙᴛɪᴛʟᴇ ᴏɴ #${idx + 1}`);
+                        return;
+                    } catch (_) {}
+                }
                 if (media.textTracks) {
                     for (let i = 0; i < media.textTracks.length; i++) {
                         media.textTracks[i].mode = 'disabled';
@@ -1362,7 +1412,7 @@
                     track.srclang = 'und';
                     track.src = url;
                     track.default = true;
-                    media.appendChild(track);
+                    if (media.tagName === 'VIDEO') media.appendChild(track);
                     const newIdx = serverSubtitleTracks.length;
                     serverSubtitleTracks.push({ language: file.name, lang_code: 'und', codec: 'LOCAL', url: url });
                     vttCache.set(url, text);
@@ -1600,7 +1650,7 @@
                         const targetIdx = (prevVal !== '' && Number(prevVal) < m.audio_tracks.length) ? Number(prevVal) : (activeAudioTrackIdx < m.audio_tracks.length ? activeAudioTrackIdx : 0);
                         audSelect.value = String(targetIdx);
                         const activeTr = m.audio_tracks[targetIdx];
-                        if (!altAudioActive && activeTr && (activeTr.needs_transcode || activeTr.browser_supported === false || Number(activeTr.channels || 0) > 2)) {
+                        if (!altAudioActive && activeTr && (activeTr.needs_transcode || activeTr.browser_supported === false || Number(activeTr.channels || 0) > 2) && typeof media.selectAudioTrack !== 'function') {
                             window.switchAudioTrack(String(targetIdx));
                         }
                     }
@@ -1722,7 +1772,11 @@
 
             if (media) {
                 bindMediaEvents();
-                setTimeout(attemptAutoPlay, 100);
+                if (media.tagName === 'MOVI-PLAYER' && typeof customElements !== 'undefined' && !customElements.get('movi-player')) {
+                    customElements.whenDefined('movi-player').then(() => setTimeout(attemptAutoPlay, 120)).catch(() => {});
+                } else {
+                    setTimeout(attemptAutoPlay, 100);
+                }
             }
             if (document.getElementById('inlineTextPreview')) loadInlineTextPreview();
 
@@ -1740,18 +1794,22 @@
             window.togglePiP = async () => {
                 try {
                     if (document.pictureInPictureElement) await document.exitPictureInPicture();
-                    else if (media && document.pictureInPictureEnabled && media.tagName === 'VIDEO') await media.requestPictureInPicture();
-                    else notify('📺 ᴘɪᴘ ɴᴏᴛ sᴜᴘᴘᴏʀᴛᴇᴅ');
+                    else if (media && document.pictureInPictureEnabled) {
+                        const videoEl = media.tagName === 'VIDEO' ? media : ((media.querySelector && media.querySelector('video')) || (media.shadowRoot && media.shadowRoot.querySelector('video')));
+                        if (videoEl) await videoEl.requestPictureInPicture();
+                        else notify('📺 ᴘɪᴘ ɴᴏᴛ sᴜᴘᴘᴏʀᴛᴇᴅ');
+                    } else notify('📺 ᴘɪᴘ ɴᴏᴛ sᴜᴘᴘᴏʀᴛᴇᴅ');
                 } catch (_) { notify('📺 ᴘɪᴘ ɴᴏᴛ ᴀᴠᴀɪʟᴀʙʟᴇ'); }
             };
             window.captureFrame = () => {
-                if (!media || media.tagName !== 'VIDEO') return notify('📸 ғʀᴀᴍᴇ ᴄᴀᴘᴛᴜʀᴇ ɪs ᴏɴʟʏ ғᴏʀ ᴠɪᴅᴇᴏ');
-                if (!media.videoWidth || !media.videoHeight) return notify('⏳ ᴠɪᴅᴇᴏ ғʀᴀᴍᴇ ɴᴏᴛ ʀᴇᴀᴅʏ ʏᴇᴛ');
+                if (!media) return notify('📸 ғʀᴀᴍᴇ ᴄᴀᴘᴛᴜʀᴇ ɪs ᴏɴʟʏ ғᴏʀ ᴠɪᴅᴇᴏ');
+                const videoEl = media.tagName === 'VIDEO' ? media : ((media.querySelector && media.querySelector('video')) || (media.shadowRoot && media.shadowRoot.querySelector('video')));
+                if (!videoEl || !videoEl.videoWidth || !videoEl.videoHeight) return notify('⏳ ᴠɪᴅᴇᴏ ғʀᴀᴍᴇ ɴᴏᴛ ʀᴇᴀᴅʏ ʏᴇᴛ');
                 try {
                     const canvas = document.createElement('canvas');
-                    canvas.width = media.videoWidth;
-                    canvas.height = media.videoHeight;
-                    canvas.getContext('2d').drawImage(media, 0, 0);
+                    canvas.width = videoEl.videoWidth;
+                    canvas.height = videoEl.videoHeight;
+                    canvas.getContext('2d').drawImage(videoEl, 0, 0);
                     const a = document.createElement('a');
                     a.href = canvas.toDataURL('image/jpeg', 0.92);
                     a.download = 'mmw-frame.jpg';
@@ -1815,7 +1873,8 @@
             window.toggleFit = () => {
                 if (!media) return;
                 fitIdx = (fitIdx + 1) % fits.length;
-                media.style.objectFit = fits[fitIdx];
+                const target = media.tagName === 'VIDEO' ? media : ((media.querySelector && media.querySelector('video')) || (media.shadowRoot && media.shadowRoot.querySelector('video')) || media);
+                target.style.objectFit = fits[fitIdx];
                 const btn = document.getElementById('fitBtn');
                 if (btn) btn.textContent = `▣ ${fits[fitIdx].toUpperCase()}`;
                 const settingsFit = document.getElementById('settingsFitSelect');
