@@ -28,7 +28,20 @@ _PACED_RPC_NAMES = {
     "SendMedia",
     "SendMultiMedia",
     "ForwardMessages",
+    "EditMessage",
+    "DeleteMessages",
 }
+
+
+def _extract_peer_chat_id(query) -> int:
+    for attr in ("peer", "to_peer", "channel", "from_peer"):
+        p = getattr(query, attr, None)
+        if p is not None:
+            for id_attr in ("channel_id", "chat_id", "user_id"):
+                val = getattr(p, id_attr, None)
+                if isinstance(val, int) and val:
+                    return val
+    return 0
 
 
 def _wrap_handler_with_auto_cache(callback):
@@ -206,12 +219,13 @@ class MMWProBot(Client):
 
     async def invoke(self, query, retries: int = 4, timeout: float = 20, sleep_threshold: float = None):
         rpc_name = type(query).__name__
+        target_chat_id = _extract_peer_chat_id(query)
 
         if rpc_name in _PACED_RPC_NAMES:
             await rate_limit_manager.wait_for_write_slot(
                 rpc_name=rpc_name,
-                chat_id=0,
-                is_edit=False,
+                chat_id=target_chat_id,
+                is_edit=(rpc_name == "EditMessage"),
                 is_optional_progress=False,
             )
 
@@ -231,17 +245,24 @@ class MMWProBot(Client):
                 raise
             except FloodWait as fw:
                 wait_s = _flood_wait_seconds(fw)
-                await rate_limit_manager.notify_floodwait(rpc_name, wait_s)
+                await rate_limit_manager.notify_floodwait(rpc_name, wait_s, chat_id=target_chat_id)
                 if rpc_name == "EditMessage":
                     raise
                 if attempt >= 4:
                     logger.error(
-                        " [𝐩𝐫𝐨 𝐟𝐥𝐨𝐨𝐝𝐰𝐚𝐢𝐭 s𝐨𝐥𝐯𝐞𝐫] %s exhausted retries after %ss wait",
+                        "❌ [ᴘʀᴏ ғʟᴏᴏᴅᴡᴀɪᴛ sᴏʟᴠᴇʀ] %s exhausted retries after %ss wait (chat=%s)",
                         rpc_name,
                         wait_s,
+                        target_chat_id,
                     )
                     raise
-                await pro_floodwait_sleep(wait_s, f"MMWProBot.invoke({rpc_name})")
+                await pro_floodwait_sleep(wait_s, f"MMWProBot.invoke({rpc_name})", chat_id=target_chat_id, attempt=attempt)
+                continue
+            except (TimeoutError, asyncio.TimeoutError, ConnectionError, OSError) as net_err:
+                if attempt >= 3:
+                    logger.error("❌ [ʀᴘᴄ ɴᴇᴛᴡᴏʀᴋ] %s failed after retries: %s", rpc_name, net_err)
+                    raise
+                await asyncio.sleep(min(3.0, 0.4 * (attempt + 1)))
                 continue
 
     async def send_poll(self, chat_id: Union[int, str], question: str, options: list, *args, **kwargs):
@@ -274,7 +295,7 @@ class MMWProBot(Client):
 
     async def start(self):
         t0 = time.perf_counter()
-        logger.info(f" {to_smallcaps('initializing mmw all-in-one pro client engine (mallu branch)...')}")
+        logger.info(f"🚀 {to_smallcaps('initializing multi task bot – mmw botz ™ client engine...')}")
         await db.ensure_indexes()
         b_users, b_chats = await db.get_banned()
         temp.BANNED_USERS = b_users
@@ -288,9 +309,9 @@ class MMWProBot(Client):
         me = await self.get_me()
         temp.ME, temp.U_NAME, temp.B_NAME = me.id, me.username, me.first_name
         boot_ms = (time.perf_counter() - t0) * 1000.0
-        logger.info(f" {to_smallcaps('bot connected as')} @{me.username} (𝐢𝐝={me.id}) 𝐢𝐧 {boot_ms:.0f}𝐦s")
-        logger.info(f" {to_smallcaps('adaptive range stream & watermark engine')}: {Config.WATERMARK}")
-        logger.info(f" {to_smallcaps('boot configuration summary')}:\n{LOG_STR}")
+        logger.info(f"✅ {to_smallcaps('bot connected as')} @{me.username} (ɪᴅ={me.id}) ɪɴ {boot_ms:.0f}ᴍs")
+        logger.info(f"🎬 {to_smallcaps('adaptive range stream & watermark engine')}: {Config.WATERMARK}")
+        logger.info(f"📋 {to_smallcaps('boot configuration summary')}:\n{LOG_STR}")
 
         try:
             from plugins.seruptime import resume_uptime_monitors
@@ -303,7 +324,7 @@ class MMWProBot(Client):
             try:
                 await self.send_message(
                     int(LOG_CHANNEL),
-                    f" <b>{to_smallcaps('mmw all-in-one pro bot online & ready!')}</b> \n"
+                    f"🚀 <b>{to_smallcaps('multi task bot – mmw botz ™ online & ready!')}</b>\n"
                     f"•  <b>{to_smallcaps('bot')}:</b> @{me.username} (<code>{me.id}</code>)\n"
                     f"•  <b>{to_smallcaps('branch')}:</b> <code>MALLU</code>\n"
                     f"• ⏱ <b>{to_smallcaps('boot latency')}:</b> <code>{boot_ms:.0f} ms</code>\n"
@@ -313,14 +334,14 @@ class MMWProBot(Client):
                 logger.debug(f" {to_smallcaps('log channel startup notify skipped')}: {e}")
 
     async def stop(self, *args):
-        logger.info(f" {to_smallcaps('shutting down mmw pro bot client...')}")
+        logger.info(f"🛑 {to_smallcaps('shutting down multi task bot – mmw botz ™ client...')}")
         try:
             from plugins.compressor import checkpoint_active_tasks_before_shutdown
             await checkpoint_active_tasks_before_shutdown("bot_stop")
         except Exception as e:
             logger.debug(f"Shutdown task checkpoint notice: {e}")
         await super().stop(*args)
-        logger.info(f" {to_smallcaps('bot disconnected gracefully.')}")
+        logger.info(f"✅ {to_smallcaps('bot disconnected gracefully.')}")
 
     async def iter_messages(self, chat_id: Union[int, str], limit: int, offset: int = 0):
         current = offset

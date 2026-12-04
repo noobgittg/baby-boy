@@ -20,12 +20,12 @@ async def auto_save_photo_as_thumb(client: Client, message: Message):
     await user_repo.update_user(user_id, {"thumb_id": thumb_id})
     buttons = [
         [
-            InlineKeyboardButton(f" {to_smallcaps('view thumb')}", callback_data="settings_view_thumb"),
-            InlineKeyboardButton(f" {to_smallcaps('delete thumb')}", callback_data="thumb_del_cb")
+            InlineKeyboardButton(f"🖼️ {to_smallcaps('view thumb')}", callback_data="settings_view_thumb"),
+            InlineKeyboardButton(f"🗑️ {to_smallcaps('delete thumb')}", callback_data="thumb_del_cb")
         ],
         [
-            InlineKeyboardButton(f" {to_smallcaps('settings')}", callback_data="nav_settings"),
-            InlineKeyboardButton(f" {to_smallcaps('home')}", callback_data="nav_home")
+            InlineKeyboardButton(f"⚙️ {to_smallcaps('settings')}", callback_data="nav_settings"),
+            InlineKeyboardButton(f"🏠 {to_smallcaps('home')}", callback_data="nav_home")
         ]
     ]
     await message.reply_text(
@@ -88,11 +88,11 @@ async def view_thumb_handler(client: Client, message: Message):
     if thumb_id:
         buttons = [
             [
-                InlineKeyboardButton(f" {to_smallcaps('delete thumbnail')}", callback_data="thumb_del_cb"),
+                InlineKeyboardButton(f"🗑️ {to_smallcaps('delete thumbnail')}", callback_data="thumb_del_cb"),
             ],
             [
-                InlineKeyboardButton(f" {to_smallcaps('back to settings')}", callback_data="nav_settings"),
-                InlineKeyboardButton(f" {to_smallcaps('home')}", callback_data="nav_home")
+                InlineKeyboardButton(f"🔙 {to_smallcaps('back to settings')}", callback_data="nav_settings"),
+                InlineKeyboardButton(f"🏠 {to_smallcaps('home')}", callback_data="nav_home")
             ]
         ]
         await message.reply_photo(
@@ -109,8 +109,8 @@ async def view_thumb_handler(client: Client, message: Message):
         tham_url = (u.get("tham_url") if u else None) or Config.THAM_URL
         buttons = [
             [
-                InlineKeyboardButton(f" {to_smallcaps('settings')}", callback_data="nav_settings"),
-                InlineKeyboardButton(f" {to_smallcaps('home')}", callback_data="nav_home")
+                InlineKeyboardButton(f"⚙️ {to_smallcaps('settings')}", callback_data="nav_settings"),
+                InlineKeyboardButton(f"🏠 {to_smallcaps('home')}", callback_data="nav_home")
             ]
         ]
         await message.reply_text(
@@ -133,8 +133,8 @@ async def del_thumb_handler(client: Client, message: Message):
         f" **{to_smallcaps('your custom thumbnail has been deleted.')}**"
         f"{format_watermark()}",
         reply_markup=InlineKeyboardMarkup([[
-            InlineKeyboardButton(f" {to_smallcaps('settings')}", callback_data="nav_settings"),
-            InlineKeyboardButton(f" {to_smallcaps('home')}", callback_data="nav_home")
+            InlineKeyboardButton(f"⚙️ {to_smallcaps('settings')}", callback_data="nav_settings"),
+            InlineKeyboardButton(f"🏠 {to_smallcaps('home')}", callback_data="nav_home")
         ]])
     )
 
@@ -145,8 +145,8 @@ async def thumb_del_callback(client: Client, query: CallbackQuery):
     await query.answer(to_smallcaps("thumbnail deleted!"), show_alert=True)
     buttons = InlineKeyboardMarkup([
         [
-            InlineKeyboardButton(f" {to_smallcaps('back to settings')}", callback_data="nav_settings"),
-            InlineKeyboardButton(f" {to_smallcaps('home')}", callback_data="nav_home"),
+            InlineKeyboardButton(f"🔙 {to_smallcaps('back to settings')}", callback_data="nav_settings"),
+            InlineKeyboardButton(f"🏠 {to_smallcaps('home')}", callback_data="nav_home"),
         ]
     ])
     await safe_edit_message(

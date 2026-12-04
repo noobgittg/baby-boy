@@ -15,8 +15,8 @@ async def autodelete_command_handler(client: Client, message: Message):
             f" {to_smallcaps('all new files sent by the bot will automatically be purged after this delay.')}"
             f"{format_watermark()}",
             reply_markup=InlineKeyboardMarkup([[
-                InlineKeyboardButton(f" {to_smallcaps('settings')}", callback_data="nav_settings"),
-                InlineKeyboardButton(f" {to_smallcaps('home')}", callback_data="nav_home")
+                InlineKeyboardButton(f"⚙️ {to_smallcaps('settings')}", callback_data="nav_settings"),
+                InlineKeyboardButton(f"🏠 {to_smallcaps('home')}", callback_data="nav_home")
             ]])
         )
 
@@ -34,11 +34,11 @@ async def autodelete_command_handler(client: Client, message: Message):
         [
             InlineKeyboardButton(f"⏱ 24 {to_smallcaps('hours')}", callback_data="autodel_86400"),
             InlineKeyboardButton(f"⏱ 48 {to_smallcaps('hours')}", callback_data="autodel_172800"),
-            InlineKeyboardButton(f" {to_smallcaps('disable')}", callback_data="autodel_0")
+            InlineKeyboardButton(f"⛔ {to_smallcaps('disable')}", callback_data="autodel_0")
         ],
         [
-            InlineKeyboardButton(f" {to_smallcaps('back to settings')}", callback_data="nav_settings"),
-            InlineKeyboardButton(f" {to_smallcaps('home')}", callback_data="nav_home")
+            InlineKeyboardButton(f"🔙 {to_smallcaps('back to settings')}", callback_data="nav_settings"),
+            InlineKeyboardButton(f"🏠 {to_smallcaps('home')}", callback_data="nav_home")
         ]
     ]
 
@@ -69,11 +69,11 @@ async def timer_callbacks(client: Client, query: CallbackQuery):
             [
                 InlineKeyboardButton(f"⏱ 24 {to_smallcaps('hours')}", callback_data="autodel_86400"),
                 InlineKeyboardButton(f"⏱ 48 {to_smallcaps('hours')}", callback_data="autodel_172800"),
-                InlineKeyboardButton(f" {to_smallcaps('disable')}", callback_data="autodel_0")
+                InlineKeyboardButton(f"⛔ {to_smallcaps('disable')}", callback_data="autodel_0")
             ],
             [
-                InlineKeyboardButton(f" {to_smallcaps('back to settings')}", callback_data="nav_settings"),
-                InlineKeyboardButton(f" {to_smallcaps('home')}", callback_data="nav_home")
+                InlineKeyboardButton(f"🔙 {to_smallcaps('back to settings')}", callback_data="nav_settings"),
+                InlineKeyboardButton(f"🏠 {to_smallcaps('home')}", callback_data="nav_home")
             ]
         ]
         return await safe_edit_text(query.message, 
@@ -103,8 +103,8 @@ async def timer_callbacks(client: Client, query: CallbackQuery):
                 InlineKeyboardButton(f"⏱ {to_smallcaps('change timer')}", callback_data="open_timer_menu"),
             ],
             [
-                InlineKeyboardButton(f" {to_smallcaps('back to settings')}", callback_data="nav_settings"),
-                InlineKeyboardButton(f" {to_smallcaps('home')}", callback_data="nav_home")
+                InlineKeyboardButton(f"🔙 {to_smallcaps('back to settings')}", callback_data="nav_settings"),
+                InlineKeyboardButton(f"🏠 {to_smallcaps('home')}", callback_data="nav_home")
             ]
         ])
     )

@@ -141,8 +141,8 @@ async def generate_mediainfo_response(client: Client, media_msg: Message, target
             f"{format_watermark()}"
         )
         buttons = [
-            [InlineKeyboardButton(f" {to_smallcaps('adaptive stream link')}", callback_data=f"stream_{media_msg.id}")],
-            [InlineKeyboardButton(f" {to_smallcaps('back')}", callback_data=f"back_to_media_{media_msg.id}"), InlineKeyboardButton(f" {to_smallcaps('home')}", callback_data="nav_home"), InlineKeyboardButton(f" {to_smallcaps('close')}", callback_data="close_data")],
+            [InlineKeyboardButton(f"🎬 {to_smallcaps('adaptive stream link')}", callback_data=f"stream_{media_msg.id}")],
+            [InlineKeyboardButton(f"🔙 {to_smallcaps('back')}", callback_data=f"back_to_media_{media_msg.id}"), InlineKeyboardButton(f"🏠 {to_smallcaps('home')}", callback_data="nav_home"), InlineKeyboardButton(f"❌ {to_smallcaps('close')}", callback_data="close_data")],
         ]
         return await safe_reply_text(target_reply, text, reply_markup=InlineKeyboardMarkup(buttons))
 
@@ -215,7 +215,7 @@ async def generate_mediainfo_response(client: Client, media_msg: Message, target
         text += "\n"
 
     text += f" **{to_smallcaps('powered by')}** : [{Config.WATERMARK}]({Config.WATERMARK_URL})"
-    btn = [[InlineKeyboardButton(f" {to_smallcaps('back')}", callback_data=f"back_to_media_{media_msg.id}"), InlineKeyboardButton(f" {to_smallcaps('home')}", callback_data="nav_home"), InlineKeyboardButton(f" {to_smallcaps('close')}", callback_data="close_data")]]
+    btn = [[InlineKeyboardButton(f"🔙 {to_smallcaps('back')}", callback_data=f"back_to_media_{media_msg.id}"), InlineKeyboardButton(f"🏠 {to_smallcaps('home')}", callback_data="nav_home"), InlineKeyboardButton(f"❌ {to_smallcaps('close')}", callback_data="close_data")]]
     await safe_edit_text(status, text, reply_markup=InlineKeyboardMarkup(btn))
 
 
@@ -248,7 +248,7 @@ async def search_command_handler(client: Client, message: Message):
         text += f"{i}.  **{fname}** (`{fsize}`)\n"
         buttons.append([
             InlineKeyboardButton(f" {i}. {to_smallcaps('watch (4 players)')}", url=f"{Config.BASE_URL}/watch/{fid}"),
-            InlineKeyboardButton(f"⬇ {to_smallcaps('download')}", url=f"{Config.BASE_URL}/download/{fid}"),
+            InlineKeyboardButton(f"⬇ {to_smallcaps('download')}", url=f"{Config.BASE_URL}/dl/{fid}?raw=1"),
         ])
 
     text += format_watermark()
@@ -286,7 +286,7 @@ async def render_user_vault_view(client: Client, target_msg: Message, user_id: i
             fname = (f.get("file_name") or "Media.mp4").replace("`", "'")
             fsize = humanbytes(f.get("file_size", 0))
             w_url = f"{Config.BASE_URL}/watch/{fid}"
-            d_url = f"{Config.BASE_URL}/download/{fid}"
+            d_url = f"{Config.BASE_URL}/dl/{fid}?raw=1"
             text += f"`{idx}.`  `{fname[:42]}` (`{fsize}`)\n"
             buttons.append([
                 InlineKeyboardButton(f" #{idx} {to_smallcaps('watch')}", url=w_url),
@@ -298,7 +298,7 @@ async def render_user_vault_view(client: Client, target_msg: Message, user_id: i
     nav_row = []
     if page > 0:
         nav_row.append(InlineKeyboardButton(f"⬅ {to_smallcaps('prev')}", callback_data=f"pvt_vault#page_{page - 1}"))
-    nav_row.append(InlineKeyboardButton(f" {to_smallcaps('refresh')}", callback_data=f"pvt_vault#page_{page}"))
+    nav_row.append(InlineKeyboardButton(f"🔄 {to_smallcaps('refresh')}", callback_data=f"pvt_vault#page_{page}"))
     if skip + per_page < total:
         nav_row.append(InlineKeyboardButton(f"{to_smallcaps('next')} ", callback_data=f"pvt_vault#page_{page + 1}"))
     if nav_row:
@@ -307,12 +307,12 @@ async def render_user_vault_view(client: Client, target_msg: Message, user_id: i
     if total > 0:
         buttons.append([
             InlineKeyboardButton(f" {to_smallcaps('export links (.txt)')}", callback_data="pvt_vault#export"),
-            InlineKeyboardButton(f" {to_smallcaps('clear vault')}", callback_data="pvt_vault#clear_ask"),
+            InlineKeyboardButton(f"🧹 {to_smallcaps('clear vault')}", callback_data="pvt_vault#clear_ask"),
         ])
     buttons.append([
-        InlineKeyboardButton(f" {to_smallcaps('presets & tasks')}", callback_data="pvt_dash#home"),
-        InlineKeyboardButton(f" {to_smallcaps('home')}", callback_data="nav_home"),
-        InlineKeyboardButton(f" {to_smallcaps('close')}", callback_data="close_data"),
+        InlineKeyboardButton(f"📋 {to_smallcaps('presets & tasks')}", callback_data="pvt_dash#home"),
+        InlineKeyboardButton(f"🏠 {to_smallcaps('home')}", callback_data="nav_home"),
+        InlineKeyboardButton(f"❌ {to_smallcaps('close')}", callback_data="close_data"),
     ])
     text += format_watermark()
     if is_edit:
@@ -385,7 +385,7 @@ async def user_vault_callback_handler(client: Client, query: CallbackQuery):
             lines.append(
                 f"{i}. {fname} ({fsize})\n"
                 f"   Watch (4 Players): {Config.BASE_URL}/watch/{fid}\n"
-                f"   Direct Download  : {Config.BASE_URL}/download/{fid}\n"
+                f"   Direct Download  : {Config.BASE_URL}/dl/{fid}?raw=1\n"
             )
         bio = io.BytesIO("\n".join(lines).encode("utf-8"))
         bio.name = f"MMW_Vault_Links_{uid}.txt"
@@ -404,8 +404,8 @@ async def user_vault_callback_handler(client: Client, query: CallbackQuery):
             f"{to_smallcaps('this will revoke all your saved stream links in the vault.')}{format_watermark()}",
             reply_markup=InlineKeyboardMarkup([
                 [
-                    InlineKeyboardButton(f" {to_smallcaps('yes, clear all')}", callback_data="pvt_vault#clear_do"),
-                    InlineKeyboardButton(f" {to_smallcaps('cancel')}", callback_data="pvt_vault#page_0"),
+                    InlineKeyboardButton(f"🧹 {to_smallcaps('yes, clear all')}", callback_data="pvt_vault#clear_do"),
+                    InlineKeyboardButton(f"❌ {to_smallcaps('cancel')}", callback_data="pvt_vault#page_0"),
                 ]
             ]),
         )
@@ -457,13 +457,13 @@ async def render_user_dashboard_view(target_msg: Message, user_id: int, first_na
             InlineKeyboardButton(f"{' ' if res == '1080p' else ''}1080p", callback_data="pvt_res#1080p"),
         ],
         [
-            InlineKeyboardButton(f" {to_smallcaps('open file vault')}", callback_data="pvt_vault#page_0"),
-            InlineKeyboardButton(f" {to_smallcaps('stop my tasks')} ({len(user_tasks)})", callback_data="pvt_dash#cancel_all"),
+            InlineKeyboardButton(f"📂 {to_smallcaps('open file vault')}", callback_data="pvt_vault#page_0"),
+            InlineKeyboardButton(f"📋 {to_smallcaps('stop my tasks')} ({len(user_tasks)})", callback_data="pvt_dash#cancel_all"),
         ],
         [
-            InlineKeyboardButton(f" {to_smallcaps('all settings')}", callback_data="nav_settings"),
-            InlineKeyboardButton(f" {to_smallcaps('home')}", callback_data="nav_home"),
-            InlineKeyboardButton(f" {to_smallcaps('close')}", callback_data="close_data"),
+            InlineKeyboardButton(f"⚙️ {to_smallcaps('all settings')}", callback_data="nav_settings"),
+            InlineKeyboardButton(f"🏠 {to_smallcaps('home')}", callback_data="nav_home"),
+            InlineKeyboardButton(f"❌ {to_smallcaps('close')}", callback_data="close_data"),
         ],
     ]
     if is_edit:

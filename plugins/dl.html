@@ -4,9 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="color-scheme" content="light dark">
-    <title>Download {{ file_name }} — MMW Ultra Max Stream</title>
+    <title>Download {{ file_name }} — MULTI TASK BOT – MMW BOTZ ™</title>
     <style>
-        *, *::before, *::after { animation: none !important; transition: none !important; }
+        body, .card, .theme-fab, button, a { transition: background-color 0.18s ease, color 0.18s ease, border-color 0.18s ease; }
 
         .smallcap-ui { font-variant: small-caps; letter-spacing: 0.015em; }
         .smallcap-ui code, .smallcap-ui input, .smallcap-ui button { font-variant: normal; }
@@ -110,9 +110,9 @@
     </style>
 </head>
 <body class="smallcap-ui">
-    <button type="button" id="themeToggleBtn" class="theme-fab" onclick="toggleSiteTheme()"> ᴅᴀʀᴋ</button>
+    <button type="button" id="themeToggleBtn" class="theme-fab" aria-label="Toggle dark or light theme" onclick="toggleSiteTheme()">🌙 ᴅᴀʀᴋ</button>
     <div class="card">
-        <div class="badge-top"> MMW ULTRA MAX HTTP 206 ZERO-BUFFER DELIVERY</div>
+        <div class="badge-top"> MULTI TASK BOT – MMW BOTZ ™ HTTP 206 ZERO-BUFFER DELIVERY</div>
         <div><span class="icon"></span></div>
         <h1>{{ file_name }}</h1>
 
@@ -353,7 +353,7 @@
                 const isDark = mode === 'dark';
                 document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
                 const btn = document.getElementById('themeToggleBtn');
-                if (btn) btn.textContent = isDark ? ' ʟɪɢʜᴛ' : ' ᴅᴀʀᴋ';
+                if (btn) { btn.textContent = isDark ? '☀️ ʟɪɢʜᴛ' : '🌙 ᴅᴀʀᴋ'; btn.setAttribute('aria-label', isDark ? 'Switch to light theme' : 'Switch to dark theme'); }
             }
             window.toggleSiteTheme = () => {
                 const cur = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
@@ -361,7 +361,7 @@
                 try { localStorage.setItem('mmw-theme', next); } catch (_) {}
                 applySiteTheme(next);
             };
-            try { applySiteTheme(localStorage.getItem('mmw-theme') || 'light'); } catch (_) { applySiteTheme('light'); }
+            try { const saved = localStorage.getItem('mmw-theme'); const pref = (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light'; applySiteTheme(saved || pref); } catch (_) { applySiteTheme('light'); }
     </script>
 </body>
 </html>

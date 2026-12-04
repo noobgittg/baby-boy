@@ -96,9 +96,9 @@ async def ffmpeg_status_cmd(client: Client, message: Message):
         f" {to_smallcaps('use /compress on any video/audio or /autocompress to toggle automatic compression!')}"
         f"{format_watermark()}",
         reply_markup=InlineKeyboardMarkup([[
-            InlineKeyboardButton(f" {to_smallcaps('recovery report')}", callback_data="task_rec#report"),
-            InlineKeyboardButton(f" {to_smallcaps('home')}", callback_data="nav_home"),
-            InlineKeyboardButton(f" {to_smallcaps('close')}", callback_data="close_data")
+            InlineKeyboardButton(f"♻️ {to_smallcaps('recovery report')}", callback_data="task_rec#report"),
+            InlineKeyboardButton(f"🏠 {to_smallcaps('home')}", callback_data="nav_home"),
+            InlineKeyboardButton(f"❌ {to_smallcaps('close')}", callback_data="close_data")
         ]])
     )
 
@@ -107,16 +107,16 @@ def _build_recovery_keyboard() -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup([
         [
             InlineKeyboardButton(f" {to_smallcaps('resume all (auto)')}", callback_data="task_rec#run"),
-            InlineKeyboardButton(f" {to_smallcaps('refresh')}", callback_data="task_rec#report"),
+            InlineKeyboardButton(f"🔄 {to_smallcaps('refresh')}", callback_data="task_rec#report"),
         ],
         [
-            InlineKeyboardButton(f" {to_smallcaps('finish downloads')}", callback_data="task_rec#dl"),
-            InlineKeyboardButton(f" {to_smallcaps('finish compress/rename')}", callback_data="task_rec#proc"),
+            InlineKeyboardButton(f"📥 {to_smallcaps('finish downloads')}", callback_data="task_rec#dl"),
+            InlineKeyboardButton(f"✏️ {to_smallcaps('finish compress/rename')}", callback_data="task_rec#proc"),
         ],
         [
             InlineKeyboardButton(f"📋 {to_smallcaps('task queue')}", callback_data="pvt_dash#home"),
-            InlineKeyboardButton(f" {to_smallcaps('home')}", callback_data="nav_home"),
-            InlineKeyboardButton(f" {to_smallcaps('close')}", callback_data="close_data"),
+            InlineKeyboardButton(f"🏠 {to_smallcaps('home')}", callback_data="nav_home"),
+            InlineKeyboardButton(f"❌ {to_smallcaps('close')}", callback_data="close_data"),
         ],
     ])
 
@@ -215,8 +215,8 @@ async def toggle_autocompress_cmd(client: Client, message: Message):
         f" {to_smallcaps('when enabled, incoming videos <= 2gb are automatically compressed with H.264 + custom thumbnail, caption & 4-player stream links!')}"
         f"{format_watermark()}",
         reply_markup=InlineKeyboardMarkup([[
-            InlineKeyboardButton(f" {to_smallcaps('settings')}", callback_data="nav_settings"),
-            InlineKeyboardButton(f" {to_smallcaps('home')}", callback_data="nav_home")
+            InlineKeyboardButton(f"⚙️ {to_smallcaps('settings')}", callback_data="nav_settings"),
+            InlineKeyboardButton(f"🏠 {to_smallcaps('home')}", callback_data="nav_home")
         ]])
     )
 
@@ -483,12 +483,12 @@ async def show_compression_menu(media_msg: Message, target_msg: Message, is_call
         ])
 
     btn.append([
-        InlineKeyboardButton(f" {to_smallcaps('file stream link')}", callback_data=f"stream_{msg_id}"),
-        InlineKeyboardButton(f" {to_smallcaps('back')}", callback_data=f"back_to_media_{msg_id}"),
+        InlineKeyboardButton(f"🎬 {to_smallcaps('file stream link')}", callback_data=f"stream_{msg_id}"),
+        InlineKeyboardButton(f"🔙 {to_smallcaps('back')}", callback_data=f"back_to_media_{msg_id}"),
     ])
     btn.append([
-        InlineKeyboardButton(f" {to_smallcaps('home')}", callback_data="nav_home"),
-        InlineKeyboardButton(f" {to_smallcaps('close')}", callback_data="close_data")
+        InlineKeyboardButton(f"🏠 {to_smallcaps('home')}", callback_data="nav_home"),
+        InlineKeyboardButton(f"❌ {to_smallcaps('close')}", callback_data="close_data")
     ])
 
     oversize_note = (
@@ -619,9 +619,9 @@ async def show_custom_compress_menu(
             InlineKeyboardButton(" 1-𝐭𝐚𝐩: 500𝐦𝐛 • 480𝐩 (7𝐦)", callback_data=f"custcomp_quick_{msg_id}_500_480_hyper"),
         ],
         [
-            InlineKeyboardButton(f" {to_smallcaps('back to presets')}", callback_data=f"compress_menu_{msg_id}"),
-            InlineKeyboardButton(f" {to_smallcaps('home')}", callback_data="nav_home"),
-            InlineKeyboardButton(f" {to_smallcaps('close')}", callback_data="close_data"),
+            InlineKeyboardButton(f"🔙 {to_smallcaps('back to presets')}", callback_data=f"compress_menu_{msg_id}"),
+            InlineKeyboardButton(f"🏠 {to_smallcaps('home')}", callback_data="nav_home"),
+            InlineKeyboardButton(f"❌ {to_smallcaps('close')}", callback_data="close_data"),
         ],
     ]
 
@@ -742,7 +742,7 @@ async def custom_compress_callback_handler(client: Client, query: CallbackQuery)
         respect_res = bool(cfg.get("has_custom_res") and scale_h > 0)
 
     await query.answer(f" s𝐭𝐚𝐫𝐭𝐢𝐧𝐠 {int(target_mb)}𝐦𝐛 𝐮𝐥𝐭𝐫𝐚-𝐟𝐚s𝐭 𝐜𝐨𝐦𝐩𝐫𝐞ss𝐢𝐨𝐧...")
-    cancel_kb = InlineKeyboardMarkup([[InlineKeyboardButton(f" {to_smallcaps('cancel compression')}", callback_data="cancel_op")]])
+    cancel_kb = InlineKeyboardMarkup([[InlineKeyboardButton(f"❌ {to_smallcaps('cancel compression')}", callback_data="cancel_op")]])
     status = await safe_edit_text(
         query.message,
         f" **{to_smallcaps('initializing custom ultra-fast ffmpeg engine...')}**\n\n"
@@ -807,7 +807,7 @@ async def handle_custom_compress_text_input(client: Client, message: Message, wa
     if parsed.get("target_mb") is None and parsed.get("crf") is not None:
         is_target_mode = False
 
-    cancel_kb = InlineKeyboardMarkup([[InlineKeyboardButton(f" {to_smallcaps('cancel compression')}", callback_data="cancel_op")]])
+    cancel_kb = InlineKeyboardMarkup([[InlineKeyboardButton(f"❌ {to_smallcaps('cancel compression')}", callback_data="cancel_op")]])
     status = await safe_reply_text(
         message,
         f" **{to_smallcaps('starting custom ultra-fast compression...')}**\n\n"
@@ -853,7 +853,7 @@ async def execute_compression(client: Client, query: CallbackQuery):
         return await query.answer(to_smallcaps("original media not found!"), show_alert=True)
 
     await query.answer(" s𝐭𝐚𝐫𝐭𝐢𝐧𝐠 𝐟𝐟𝐦𝐩𝐞𝐠 𝐜𝐨𝐦𝐩𝐫𝐞ss𝐢𝐨𝐧...")
-    cancel_kb = InlineKeyboardMarkup([[InlineKeyboardButton(f" {to_smallcaps('cancel compression')}", callback_data="cancel_op")]])
+    cancel_kb = InlineKeyboardMarkup([[InlineKeyboardButton(f"❌ {to_smallcaps('cancel compression')}", callback_data="cancel_op")]])
     status = await safe_edit_text(query.message, f"⏳ **{to_smallcaps('initializing ffmpeg compression workflow...')}**", reply_markup=cancel_kb)
     await perform_compression_job(
         client=client,
@@ -1274,8 +1274,8 @@ async def perform_compression_job(
                     f" {to_smallcaps('ensure the media is a valid video or audio file.')}"
                     f"{format_watermark()}",
                     reply_markup=InlineKeyboardMarkup([[
-                        InlineKeyboardButton(f" {to_smallcaps('back to media')}", callback_data=f"back_to_media_{msg_id}"),
-                        InlineKeyboardButton(f" {to_smallcaps('home')}", callback_data="nav_home")
+                        InlineKeyboardButton(f"🔙 {to_smallcaps('back to media')}", callback_data=f"back_to_media_{msg_id}"),
+                        InlineKeyboardButton(f"🏠 {to_smallcaps('home')}", callback_data="nav_home")
                     ]])
                 )
                 return await task_repo.get_task(task_id)
@@ -1483,8 +1483,8 @@ async def perform_compression_job(
                             InlineKeyboardButton(f"⬇ {to_smallcaps('fast download')}", url=d_url),
                         ],
                         [
-                            InlineKeyboardButton(f" {to_smallcaps('stream card')}", callback_data=f"stream_{sent_msg.id}"),
-                            InlineKeyboardButton(f" {to_smallcaps('rename')}", callback_data=f"rename_{sent_msg.id}"),
+                            InlineKeyboardButton(f"🎬 {to_smallcaps('stream card')}", callback_data=f"stream_{sent_msg.id}"),
+                            InlineKeyboardButton(f"✏️ {to_smallcaps('rename')}", callback_data=f"rename_{sent_msg.id}"),
                         ]
                     ])
                     await sent_msg.edit_reply_markup(reply_markup=stream_kb)
@@ -1500,10 +1500,10 @@ async def perform_compression_job(
                         asyncio.create_task(_bg_fwd_comp(new_fid, sent_msg, bin_chan))
                 else:
                     on_demand_btns = [
-                        InlineKeyboardButton(f" {to_smallcaps('generate file stream')}", callback_data=f"stream_{sent_msg.id}"),
+                        InlineKeyboardButton(f"🎬 {to_smallcaps('generate file stream')}", callback_data=f"stream_{sent_msg.id}"),
                     ]
                     if comp_size <= MAX_BOT_FILE_SIZE:
-                        on_demand_btns.append(InlineKeyboardButton(f" {to_smallcaps('rename')}", callback_data=f"rename_{sent_msg.id}"))
+                        on_demand_btns.append(InlineKeyboardButton(f"✏️ {to_smallcaps('rename')}", callback_data=f"rename_{sent_msg.id}"))
                     await sent_msg.edit_reply_markup(reply_markup=InlineKeyboardMarkup([on_demand_btns]))
             except Exception:
                 pass
@@ -1921,8 +1921,8 @@ async def _render_tasks_list_view(user_id: int) -> Tuple[str, InlineKeyboardMark
         )
         kb = InlineKeyboardMarkup([
             [
-                InlineKeyboardButton(f" {to_smallcaps('recovery report')}", callback_data="task_rec#report"),
-                InlineKeyboardButton(f" {to_smallcaps('home')}", callback_data="nav_home"),
+                InlineKeyboardButton(f"♻️ {to_smallcaps('recovery report')}", callback_data="task_rec#report"),
+                InlineKeyboardButton(f"🏠 {to_smallcaps('home')}", callback_data="nav_home"),
             ]
         ])
         return text, kb
@@ -1939,21 +1939,21 @@ async def _render_tasks_list_view(user_id: int) -> Tuple[str, InlineKeyboardMark
         fname = str(t.get("file_name", "Media"))[:32]
         lines.append(f"• `{tid}` │ `{ttype}` │ `{st}` │ `{fname}`")
         buttons.append([
-            InlineKeyboardButton(f" {to_smallcaps('delete')} {tid[:18]}", callback_data=f"task_del#{tid}")
+            InlineKeyboardButton(f"🗑️ {to_smallcaps('delete')} {tid[:18]}", callback_data=f"task_del#{tid}")
         ])
 
     lines.append(
         f"\n {to_smallcaps('commands')}: `/delete_task <id>` • `/clear_tasks` • `/recover`"
         f"{format_watermark()}"
     )
-    clear_row = [InlineKeyboardButton(f" {to_smallcaps('clear finished')}", callback_data="task_clear#mine")]
+    clear_row = [InlineKeyboardButton(f"🧹 {to_smallcaps('clear finished')}", callback_data="task_clear#mine")]
     if is_admin:
-        clear_row.append(InlineKeyboardButton(f" {to_smallcaps('clear all global')}", callback_data="task_clear#global"))
+        clear_row.append(InlineKeyboardButton(f"🧹 {to_smallcaps('clear all global')}", callback_data="task_clear#global"))
     buttons.append(clear_row)
     buttons.append([
-        InlineKeyboardButton(f" {to_smallcaps('run recovery')}", callback_data="task_rec#run"),
-        InlineKeyboardButton(f" {to_smallcaps('home')}", callback_data="nav_home"),
-        InlineKeyboardButton(f" {to_smallcaps('close')}", callback_data="close_data"),
+        InlineKeyboardButton(f"♻️ {to_smallcaps('run recovery')}", callback_data="task_rec#run"),
+        InlineKeyboardButton(f"🏠 {to_smallcaps('home')}", callback_data="nav_home"),
+        InlineKeyboardButton(f"❌ {to_smallcaps('close')}", callback_data="close_data"),
     ])
     return "\n".join(lines), InlineKeyboardMarkup(buttons)
 

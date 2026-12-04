@@ -192,20 +192,20 @@ def build_editstudio_home_view() -> Tuple[str, InlineKeyboardMarkup]:
     )
     buttons = InlineKeyboardMarkup([
         [
-            InlineKeyboardButton(f" {to_smallcaps('group feature editor')}", callback_data="gfeat|open"),
-            InlineKeyboardButton(f" {to_smallcaps('channel feature editor')}", callback_data="cfeat|open"),
+            InlineKeyboardButton(f"👥 {to_smallcaps('group feature editor')}", callback_data="gfeat|open"),
+            InlineKeyboardButton(f"📢 {to_smallcaps('channel feature editor')}", callback_data="cfeat|open"),
         ],
         [
-            InlineKeyboardButton(f" {to_smallcaps('group helpdesk')}", callback_data="hdesk|home"),
-            InlineKeyboardButton(f" {to_smallcaps('channel helper')}", callback_data="chdesk|home"),
+            InlineKeyboardButton(f"❓ {to_smallcaps('group helpdesk')}", callback_data="hdesk|home"),
+            InlineKeyboardButton(f"❓ {to_smallcaps('channel helper')}", callback_data="chdesk|home"),
         ],
         [
-            InlineKeyboardButton(f" {to_smallcaps('auto-set wizard')}", callback_data="autoset|home"),
-            InlineKeyboardButton(f" {to_smallcaps('auto-forward')}", callback_data="autofwd|home"),
+            InlineKeyboardButton(f"⚡ {to_smallcaps('auto-set wizard')}", callback_data="autoset|home"),
+            InlineKeyboardButton(f"🔁 {to_smallcaps('auto-forward')}", callback_data="autofwd|home"),
         ],
         [
-            InlineKeyboardButton(f" {to_smallcaps('back to home')}", callback_data="nav_home"),
-            InlineKeyboardButton(f" {to_smallcaps('close')}", callback_data="close_data"),
+            InlineKeyboardButton(f"🔙 {to_smallcaps('back to home')}", callback_data="nav_home"),
+            InlineKeyboardButton(f"❌ {to_smallcaps('close')}", callback_data="close_data"),
         ],
     ])
     return text, buttons
@@ -232,29 +232,29 @@ def build_post_inspector_view(target_msg: Message) -> Tuple[str, InlineKeyboardM
     )
     kb = InlineKeyboardMarkup([
         [
-            InlineKeyboardButton(f" {to_smallcaps('small-caps style')}", callback_data=f"postedit{PE_SEP}fmt{PE_SEP}smallcaps{PE_SEP}{cid}{PE_SEP}{mid}"),
+            InlineKeyboardButton(f"🔹 {to_smallcaps('small-caps style')}", callback_data=f"postedit{PE_SEP}fmt{PE_SEP}smallcaps{PE_SEP}{cid}{PE_SEP}{mid}"),
             InlineKeyboardButton(f"🅱 {to_smallcaps('bold style')}", callback_data=f"postedit{PE_SEP}fmt{PE_SEP}bold{PE_SEP}{cid}{PE_SEP}{mid}"),
         ],
         [
-            InlineKeyboardButton(f" {to_smallcaps('monospace')}", callback_data=f"postedit{PE_SEP}fmt{PE_SEP}mono{PE_SEP}{cid}{PE_SEP}{mid}"),
-            InlineKeyboardButton(f" {to_smallcaps('blockquote')}", callback_data=f"postedit{PE_SEP}fmt{PE_SEP}quote{PE_SEP}{cid}{PE_SEP}{mid}"),
+            InlineKeyboardButton(f"✅ {to_smallcaps('monospace')}", callback_data=f"postedit{PE_SEP}fmt{PE_SEP}mono{PE_SEP}{cid}{PE_SEP}{mid}"),
+            InlineKeyboardButton(f"🔒 {to_smallcaps('blockquote')}", callback_data=f"postedit{PE_SEP}fmt{PE_SEP}quote{PE_SEP}{cid}{PE_SEP}{mid}"),
         ],
         [
-            InlineKeyboardButton(f" {to_smallcaps('rebrand @links')}", callback_data=f"postedit{PE_SEP}rebrand{PE_SEP}{cid}{PE_SEP}{mid}"),
-            InlineKeyboardButton(f" {to_smallcaps('add brand button')}", callback_data=f"postedit{PE_SEP}addwmbtn{PE_SEP}{cid}{PE_SEP}{mid}"),
+            InlineKeyboardButton(f"🔹 {to_smallcaps('rebrand @links')}", callback_data=f"postedit{PE_SEP}rebrand{PE_SEP}{cid}{PE_SEP}{mid}"),
+            InlineKeyboardButton(f"➕ {to_smallcaps('add brand button')}", callback_data=f"postedit{PE_SEP}addwmbtn{PE_SEP}{cid}{PE_SEP}{mid}"),
         ],
         [
-            InlineKeyboardButton(f" {to_smallcaps('strip buttons')}", callback_data=f"postedit{PE_SEP}delbtns{PE_SEP}{cid}{PE_SEP}{mid}"),
-            InlineKeyboardButton(f" {to_smallcaps('pin post')}", callback_data=f"postedit{PE_SEP}pin{PE_SEP}{cid}{PE_SEP}{mid}"),
+            InlineKeyboardButton(f"✅ {to_smallcaps('strip buttons')}", callback_data=f"postedit{PE_SEP}delbtns{PE_SEP}{cid}{PE_SEP}{mid}"),
+            InlineKeyboardButton(f"📌 {to_smallcaps('pin post')}", callback_data=f"postedit{PE_SEP}pin{PE_SEP}{cid}{PE_SEP}{mid}"),
         ],
         [
             InlineKeyboardButton(f" {to_smallcaps('clone (no tag)')}", callback_data=f"postedit{PE_SEP}clone{PE_SEP}{cid}{PE_SEP}{mid}"),
-            InlineKeyboardButton(f" {to_smallcaps('refresh')}", callback_data=f"postedit{PE_SEP}inspect{PE_SEP}{cid}{PE_SEP}{mid}"),
+            InlineKeyboardButton(f"🔄 {to_smallcaps('refresh')}", callback_data=f"postedit{PE_SEP}inspect{PE_SEP}{cid}{PE_SEP}{mid}"),
         ],
         [
-            InlineKeyboardButton(f" {to_smallcaps('studio home')}", callback_data=f"postedit{PE_SEP}home"),
-            InlineKeyboardButton(f" {to_smallcaps('home')}", callback_data="nav_home"),
-            InlineKeyboardButton(f" {to_smallcaps('close')}", callback_data="close_data"),
+            InlineKeyboardButton(f"🏠 {to_smallcaps('studio home')}", callback_data=f"postedit{PE_SEP}home"),
+            InlineKeyboardButton(f"🏠 {to_smallcaps('home')}", callback_data="nav_home"),
+            InlineKeyboardButton(f"❌ {to_smallcaps('close')}", callback_data="close_data"),
         ],
     ])
     return text, kb
@@ -749,12 +749,12 @@ async def gfeat_callback_router(client: Client, query: CallbackQuery):
         )
         guide_kb = InlineKeyboardMarkup([
             [
-                InlineKeyboardButton(f" {to_smallcaps('group helpdesk guide')}", callback_data="hdesk|home"),
-                InlineKeyboardButton(f" {to_smallcaps('auto-set wizard')}", callback_data="autoset|home"),
+                InlineKeyboardButton(f"❓ {to_smallcaps('group helpdesk guide')}", callback_data="hdesk|home"),
+                InlineKeyboardButton(f"⚡ {to_smallcaps('auto-set wizard')}", callback_data="autoset|home"),
             ],
             [
-                InlineKeyboardButton(f" {to_smallcaps('back to home')}", callback_data="nav_home"),
-                InlineKeyboardButton(f" {to_smallcaps('close')}", callback_data="close_data"),
+                InlineKeyboardButton(f"🔙 {to_smallcaps('back to home')}", callback_data="nav_home"),
+                InlineKeyboardButton(f"❌ {to_smallcaps('close')}", callback_data="close_data"),
             ],
         ])
         return await safe_edit_message(query.message, guide_txt, reply_markup=guide_kb, parse_mode=enums.ParseMode.HTML)
@@ -1047,7 +1047,7 @@ async def build_channel_feature_editor_view(channel_id: int, title: str = "") ->
             InlineKeyboardButton(f" 𝐫𝐞𝐚𝐜𝐭: {react_lbl}", callback_data=f"cfeat|cycle_react|{channel_id}"),
         ],
         [
-            InlineKeyboardButton(f" {to_smallcaps('apply pro watermark preset')}", callback_data=f"cfeat|apply_wm|{channel_id}"),
+            InlineKeyboardButton(f"⚡ {to_smallcaps('apply pro watermark preset')}", callback_data=f"cfeat|apply_wm|{channel_id}"),
         ],
         [
             InlineKeyboardButton(" 𝐜𝐡𝐚𝐧𝐧𝐞𝐥 𝐡𝐞𝐥𝐩𝐞𝐫", callback_data="chdesk|home"),

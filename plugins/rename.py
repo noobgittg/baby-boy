@@ -184,17 +184,17 @@ async def render_media_studio_card(
         buttons = [
             [
                 InlineKeyboardButton(f" {to_smallcaps('fast compress (any size)')}", callback_data=f"compress_menu_{media_msg.id}"),
-                InlineKeyboardButton(f" {to_smallcaps('custom compress')}", callback_data=f"custcomp_open_{media_msg.id}"),
+                InlineKeyboardButton(f"🗜️ {to_smallcaps('custom compress')}", callback_data=f"custcomp_open_{media_msg.id}"),
             ],
             [
                 InlineKeyboardButton(f" {to_smallcaps('auto-fit < 2gb (1.85 gb)')}", callback_data=f"do_comptarget_{media_msg.id}_1850"),
             ],
             [
-                InlineKeyboardButton(f" {to_smallcaps('generate file stream')}", callback_data=f"stream_{media_msg.id}"),
-                InlineKeyboardButton(f" {to_smallcaps('mediainfo')}", callback_data=f"pro_mediainfo_{media_msg.id}")
+                InlineKeyboardButton(f"🎬 {to_smallcaps('generate file stream')}", callback_data=f"stream_{media_msg.id}"),
+                InlineKeyboardButton(f"📊 {to_smallcaps('mediainfo')}", callback_data=f"pro_mediainfo_{media_msg.id}")
             ],
             [
-                InlineKeyboardButton(f" {to_smallcaps('rename restricted (> 2gb)')}", callback_data=f"rename_restricted_{media_msg.id}"),
+                InlineKeyboardButton(f"✏️ {to_smallcaps('rename file')}", callback_data=f"rename_{media_msg.id}"),
             ],
         ]
         if watch_url and download_url:
@@ -203,8 +203,8 @@ async def render_media_studio_card(
                 InlineKeyboardButton(f"⬇ {to_smallcaps('fast range download')}", url=download_url)
             ])
         buttons.append([
-            InlineKeyboardButton(f" {to_smallcaps('home')}", callback_data="nav_home"),
-            InlineKeyboardButton(f" {to_smallcaps('close')}", callback_data="close_data")
+            InlineKeyboardButton(f"🏠 {to_smallcaps('home')}", callback_data="nav_home"),
+            InlineKeyboardButton(f"❌ {to_smallcaps('close')}", callback_data="close_data")
         ])
         if is_edit and target_msg:
             return await safe_edit_text(target_msg, text, reply_markup=InlineKeyboardMarkup(buttons), disable_web_page_preview=True)
@@ -233,16 +233,16 @@ async def render_media_studio_card(
 
     buttons = [
         [
-            InlineKeyboardButton(f" {to_smallcaps('fast rename')}", callback_data=f"rename_{media_msg.id}"),
-            InlineKeyboardButton(f" {to_smallcaps('1-tap auto rename')}", callback_data=f"renameto_auto_{media_msg.id}"),
+            InlineKeyboardButton(f"✏️ {to_smallcaps('fast rename')}", callback_data=f"rename_{media_msg.id}"),
+            InlineKeyboardButton(f"✏️ {to_smallcaps('1-tap auto rename')}", callback_data=f"renameto_auto_{media_msg.id}"),
         ],
         [
-            InlineKeyboardButton(f" {to_smallcaps('fast compress')}", callback_data=f"compress_menu_{media_msg.id}"),
-            InlineKeyboardButton(f" {to_smallcaps('file stream')}", callback_data=f"stream_{media_msg.id}")
+            InlineKeyboardButton(f"🗜️ {to_smallcaps('fast compress')}", callback_data=f"compress_menu_{media_msg.id}"),
+            InlineKeyboardButton(f"🎬 {to_smallcaps('file stream')}", callback_data=f"stream_{media_msg.id}")
         ],
         [
-            InlineKeyboardButton(f" {to_smallcaps('custom compress')}", callback_data=f"custcomp_open_{media_msg.id}"),
-            InlineKeyboardButton(f" {to_smallcaps('mediainfo')}", callback_data=f"pro_mediainfo_{media_msg.id}"),
+            InlineKeyboardButton(f"🗜️ {to_smallcaps('custom compress')}", callback_data=f"custcomp_open_{media_msg.id}"),
+            InlineKeyboardButton(f"📊 {to_smallcaps('mediainfo')}", callback_data=f"pro_mediainfo_{media_msg.id}"),
         ],
     ]
     if watch_url and download_url:
@@ -253,14 +253,14 @@ async def render_media_studio_card(
     if is_code:
         buttons.append([
             InlineKeyboardButton(f" {to_smallcaps(f'code pro studio ({code_lang})')}", callback_data=f"codepro_menu_{media_msg.id}"),
-            InlineKeyboardButton(f" {to_smallcaps('minify / optimize')}", callback_data=f"codepro_opt_{media_msg.id}"),
+            InlineKeyboardButton(f"🔹 {to_smallcaps('minify / optimize')}", callback_data=f"codepro_opt_{media_msg.id}"),
         ])
     buttons.append([
-        InlineKeyboardButton(f" {to_smallcaps('file pro advance features')}", callback_data=f"pro_menu_{media_msg.id}")
+        InlineKeyboardButton(f"⚡ {to_smallcaps('file pro advance features')}", callback_data=f"pro_menu_{media_msg.id}")
     ])
     buttons.append([
-        InlineKeyboardButton(f" {to_smallcaps('home')}", callback_data="nav_home"),
-        InlineKeyboardButton(f" {to_smallcaps('close')}", callback_data="close_data")
+        InlineKeyboardButton(f"🏠 {to_smallcaps('home')}", callback_data="nav_home"),
+        InlineKeyboardButton(f"❌ {to_smallcaps('close')}", callback_data="close_data")
     ])
 
     if is_edit and target_msg:
@@ -382,8 +382,8 @@ async def toggle_autorename_cmd(client: Client, message: Message):
         f" {to_smallcaps('when enabled, incoming files <= 2gb are automatically renamed with your prefix/suffix, custom thumbnail & caption!')}"
         f"{format_watermark()}",
         reply_markup=InlineKeyboardMarkup([[
-            InlineKeyboardButton(f" {to_smallcaps('settings')}", callback_data="nav_settings"),
-            InlineKeyboardButton(f" {to_smallcaps('home')}", callback_data="nav_home")
+            InlineKeyboardButton(f"⚙️ {to_smallcaps('settings')}", callback_data="nav_settings"),
+            InlineKeyboardButton(f"🏠 {to_smallcaps('home')}", callback_data="nav_home")
         ]])
     )
 
@@ -685,16 +685,16 @@ async def show_rename_options(message: Message, target_id: int, new_name: str):
             InlineKeyboardButton(f" {to_smallcaps('fast rename (auto)')}", callback_data=f"renameto_auto_{target_id}"),
         ],
         [
-            InlineKeyboardButton(f" {to_smallcaps('upload as document')}", callback_data=f"renameto_doc_{target_id}"),
-            InlineKeyboardButton(f" {to_smallcaps('upload as video')}", callback_data=f"renameto_vid_{target_id}")
+            InlineKeyboardButton(f"🔹 {to_smallcaps('upload as document')}", callback_data=f"renameto_doc_{target_id}"),
+            InlineKeyboardButton(f"🔹 {to_smallcaps('upload as video')}", callback_data=f"renameto_vid_{target_id}")
         ],
         [
-            InlineKeyboardButton(f" {to_smallcaps('upload as audio')}", callback_data=f"renameto_aud_{target_id}"),
-            InlineKeyboardButton(f" {to_smallcaps('back to media')}", callback_data=f"back_to_media_{target_id}"),
+            InlineKeyboardButton(f"🎵 {to_smallcaps('upload as audio')}", callback_data=f"renameto_aud_{target_id}"),
+            InlineKeyboardButton(f"🔙 {to_smallcaps('back to media')}", callback_data=f"back_to_media_{target_id}"),
         ],
         [
-            InlineKeyboardButton(f" {to_smallcaps('home')}", callback_data="nav_home"),
-            InlineKeyboardButton(f" {to_smallcaps('cancel')}", callback_data="cancel_op")
+            InlineKeyboardButton(f"🏠 {to_smallcaps('home')}", callback_data="nav_home"),
+            InlineKeyboardButton(f"❌ {to_smallcaps('cancel')}", callback_data="cancel_op")
         ]
     ]
     await safe_reply_text(
@@ -1087,8 +1087,8 @@ async def run_rename_workflow(
                             InlineKeyboardButton(f"⬇ {to_smallcaps('fast download')}", url=d_url),
                         ],
                         [
-                            InlineKeyboardButton(f" {to_smallcaps('stream card')}", callback_data=f"stream_{sent_msg.id}"),
-                            InlineKeyboardButton(f" {to_smallcaps('compress')}", callback_data=f"compress_menu_{sent_msg.id}"),
+                            InlineKeyboardButton(f"🎬 {to_smallcaps('stream card')}", callback_data=f"stream_{sent_msg.id}"),
+                            InlineKeyboardButton(f"🗜️ {to_smallcaps('compress')}", callback_data=f"compress_menu_{sent_msg.id}"),
                         ]
                     ])
                     await sent_msg.edit_reply_markup(reply_markup=stream_kb)
@@ -1105,8 +1105,8 @@ async def run_rename_workflow(
                 else:
                     on_demand_kb = InlineKeyboardMarkup([
                         [
-                            InlineKeyboardButton(f" {to_smallcaps('generate file stream')}", callback_data=f"stream_{sent_msg.id}"),
-                            InlineKeyboardButton(f" {to_smallcaps('compress')}", callback_data=f"compress_menu_{sent_msg.id}"),
+                            InlineKeyboardButton(f"🎬 {to_smallcaps('generate file stream')}", callback_data=f"stream_{sent_msg.id}"),
+                            InlineKeyboardButton(f"🗜️ {to_smallcaps('compress')}", callback_data=f"compress_menu_{sent_msg.id}"),
                         ]
                     ])
                     await sent_msg.edit_reply_markup(reply_markup=on_demand_kb)

@@ -96,10 +96,10 @@ async def toggle_autostream_cmd(client: Client, message: Message):
         f" {to_smallcaps('when enabled, every file you send or rename automatically gets instant HTTP 206 byte-range stream & 8 external player links + Movi Player!')}"
         f"{format_watermark()}",
         reply_markup=InlineKeyboardMarkup([
-            [InlineKeyboardButton(f" {to_smallcaps('disable auto-stream')}" if new_state else f" {to_smallcaps('enable auto-stream')}", callback_data="autostream_toggle_cb")],
+            [InlineKeyboardButton(f"🎬 {to_smallcaps('disable auto-stream')}" if new_state else f" {to_smallcaps('enable auto-stream')}", callback_data="autostream_toggle_cb")],
             [
-                InlineKeyboardButton(f" {to_smallcaps('settings')}", callback_data="nav_settings"),
-                InlineKeyboardButton(f" {to_smallcaps('home')}", callback_data="nav_home")
+                InlineKeyboardButton(f"⚙️ {to_smallcaps('settings')}", callback_data="nav_settings"),
+                InlineKeyboardButton(f"🏠 {to_smallcaps('home')}", callback_data="nav_home")
             ]
         ])
     )
@@ -126,8 +126,8 @@ async def autostream_toggle_callback(client: Client, query: CallbackQuery):
         reply_markup=InlineKeyboardMarkup([
             [InlineKeyboardButton(tbtn, callback_data="autostream_toggle_cb")],
             [
-                InlineKeyboardButton(f" {to_smallcaps('settings')}", callback_data="nav_settings"),
-                InlineKeyboardButton(f" {to_smallcaps('home')}", callback_data="nav_home")
+                InlineKeyboardButton(f"⚙️ {to_smallcaps('settings')}", callback_data="nav_settings"),
+                InlineKeyboardButton(f"🏠 {to_smallcaps('home')}", callback_data="nav_home")
             ]
         ])
     )
@@ -209,10 +209,10 @@ async def generate_stream_response(client: Client, media_msg: Message, target_re
     await set_cached_stream_file_id(media_msg.chat.id, media_msg.id, file_id)
 
     watch_url = f"{Config.BASE_URL}/watch/{file_id}"
-    stream_url = f"{Config.BASE_URL}/stream/{file_id}"
-    download_url = f"{Config.BASE_URL}/download/{file_id}"
+    stream_url = f"{Config.BASE_URL}/dl/{file_id}?stream=1"
+    download_url = f"{Config.BASE_URL}/dl/{file_id}?raw=1"
     dl_hub_url = f"{Config.BASE_URL}/dl/{file_id}"
-    code_url = f"{Config.BASE_URL}/code/{file_id}" if is_code_file(file_name, mime_type) else ""
+    code_url = f"{Config.BASE_URL}/watch/{file_id}" if is_code_file(file_name, mime_type) else ""
     logger.info(" s𝐭𝐫𝐞𝐚𝐦 𝐥𝐢𝐧𝐤 𝐠𝐞𝐧𝐞𝐫𝐚𝐭𝐞𝐝 (𝐚𝐧𝐲 s𝐢𝐳𝐞) › 𝐟𝐢𝐥𝐞_𝐢𝐝=%s 𝐧𝐚𝐦𝐞=%s s𝐢𝐳𝐞=%s", file_id, file_name, file_size)
 
     text = (
@@ -234,25 +234,25 @@ async def generate_stream_response(client: Client, media_msg: Message, target_re
 
     buttons = [
         [
-            InlineKeyboardButton(f" {to_smallcaps('watch & 8 players')}", url=watch_url),
+            InlineKeyboardButton(f"🎬 {to_smallcaps('watch & 8 players')}", url=watch_url),
             InlineKeyboardButton(f"⬇ {to_smallcaps('fast download')}", url=download_url)
         ],
         [
-            InlineKeyboardButton(f" {to_smallcaps('download hub')}", url=dl_hub_url),
-            InlineKeyboardButton(f" {to_smallcaps('get file')}", callback_data=f"getfile_{file_id}")
+            InlineKeyboardButton(f"📥 {to_smallcaps('download hub')}", url=dl_hub_url),
+            InlineKeyboardButton(f"📦 {to_smallcaps('get file')}", callback_data=f"getfile_{file_id}")
         ],
         [
-            InlineKeyboardButton(f" {to_smallcaps('revoke link')}", callback_data=f"revoke_{file_id}"),
-            InlineKeyboardButton(f" {to_smallcaps('back to media')}", callback_data=f"back_to_media_{media_msg.id}")
+            InlineKeyboardButton(f"🗑️ {to_smallcaps('revoke link')}", callback_data=f"revoke_{file_id}"),
+            InlineKeyboardButton(f"🔙 {to_smallcaps('back to media')}", callback_data=f"back_to_media_{media_msg.id}")
         ],
         [
-            InlineKeyboardButton(f" {to_smallcaps('home')}", callback_data="nav_home"),
-            InlineKeyboardButton(f" {to_smallcaps('close')}", callback_data="close_data")
+            InlineKeyboardButton(f"🏠 {to_smallcaps('home')}", callback_data="nav_home"),
+            InlineKeyboardButton(f"❌ {to_smallcaps('close')}", callback_data="close_data")
         ]
     ]
 
     if code_url:
-        buttons.insert(1, [InlineKeyboardButton(f" {to_smallcaps('live code viewer')}", url=code_url)])
+        buttons.insert(1, [InlineKeyboardButton(f"💻 {to_smallcaps('live code viewer')}", url=code_url)])
     await safe_edit_text(status, text, reply_markup=InlineKeyboardMarkup(buttons), disable_web_page_preview=True)
     cache.auto_clear_after_response_sync(preserve_workflows=True)
 
@@ -360,7 +360,7 @@ async def revoke_callback_entry(client: Client, query: CallbackQuery):
         f" **{to_smallcaps('this stream link has been permanently revoked & disabled.')}**"
         f"{format_watermark()}",
         reply_markup=InlineKeyboardMarkup([[
-            InlineKeyboardButton(f" {to_smallcaps('home')}", callback_data="nav_home"),
-            InlineKeyboardButton(f" {to_smallcaps('close')}", callback_data="close_data")
+            InlineKeyboardButton(f"🏠 {to_smallcaps('home')}", callback_data="nav_home"),
+            InlineKeyboardButton(f"❌ {to_smallcaps('close')}", callback_data="close_data")
         ]])
     )

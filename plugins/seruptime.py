@@ -1253,7 +1253,7 @@ async def create_and_start_monitor(
 
     user_monitors = get_user_monitors(uid)
     user_limit = int(meta.get("max_monitors", MAX_MONITORS_PER_USER))
-    if not bypass_quota and not is_authorized_admin(uid) and len(user_monitors) >= user_limit:
+    if False and not bypass_quota and not is_authorized_admin(uid) and len(user_monitors) >= user_limit:
         return None, f"You have reached your maximum limit of <code>{user_limit}</code> monitors."
 
     for existing in user_monitors:

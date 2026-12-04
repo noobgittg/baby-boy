@@ -54,7 +54,7 @@ async def channel_media_listener(client: Client, message: Message):
                 tg_file_id=getattr(media, "file_id", None),
             )
             watch_url = f"{Config.BASE_URL}/watch/{file_id}"
-            dl_url = f"{Config.BASE_URL}/download/{file_id}"
+            dl_url = f"{Config.BASE_URL}/dl/{file_id}?raw=1"
             rows = [
                 [
                     InlineKeyboardButton(f" {to_smallcaps('stream (4 players)')}", url=watch_url),

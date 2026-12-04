@@ -92,29 +92,29 @@ async def show_file_pro_menu(media_msg: Message, target_msg: Message, is_callbac
 
     buttons = [
         [
-            InlineKeyboardButton(f" {to_smallcaps('mediainfo')}", callback_data=f"pro_mediainfo_{msg_id}"),
-            InlineKeyboardButton(f" {to_smallcaps('screenshots')}", callback_data=f"pro_ss_{msg_id}"),
+            InlineKeyboardButton(f"📊 {to_smallcaps('mediainfo')}", callback_data=f"pro_mediainfo_{msg_id}"),
+            InlineKeyboardButton(f"🔹 {to_smallcaps('screenshots')}", callback_data=f"pro_ss_{msg_id}"),
         ],
         [
-            InlineKeyboardButton(f" {to_smallcaps('extract all audio')}", callback_data=f"pro_extaudio_{msg_id}"),
-            InlineKeyboardButton(f" {to_smallcaps('extract all subtitle')}", callback_data=f"pro_extsub_{msg_id}")
+            InlineKeyboardButton(f"🎵 {to_smallcaps('extract all audio')}", callback_data=f"pro_extaudio_{msg_id}"),
+            InlineKeyboardButton(f"💬 {to_smallcaps('extract all subtitle')}", callback_data=f"pro_extsub_{msg_id}")
         ],
         [
-            InlineKeyboardButton(f" {to_smallcaps('add audio')}", callback_data=f"pro_addaudio_ask_{msg_id}"),
-            InlineKeyboardButton(f" {to_smallcaps('add subtitle')}", callback_data=f"pro_addsub_ask_{msg_id}")
+            InlineKeyboardButton(f"🎵 {to_smallcaps('add audio')}", callback_data=f"pro_addaudio_ask_{msg_id}"),
+            InlineKeyboardButton(f"💬 {to_smallcaps('add subtitle')}", callback_data=f"pro_addsub_ask_{msg_id}")
         ],
         [
-            InlineKeyboardButton(f" {to_smallcaps('trim video')}", callback_data=f"pro_trim_ask_{msg_id}"),
-            InlineKeyboardButton(f" {to_smallcaps('15s sample')}", callback_data=f"pro_sample_{msg_id}"),
+            InlineKeyboardButton(f"✂️ {to_smallcaps('trim video')}", callback_data=f"pro_trim_ask_{msg_id}"),
+            InlineKeyboardButton(f"🎞️ {to_smallcaps('15s sample')}", callback_data=f"pro_sample_{msg_id}"),
         ],
         [
-            InlineKeyboardButton(f" {to_smallcaps('mute audio')}", callback_data=f"pro_mute_{msg_id}"),
-            InlineKeyboardButton(f" {to_smallcaps('remux mp4/mkv')}", callback_data=f"pro_remux_{msg_id}"),
+            InlineKeyboardButton(f"🎵 {to_smallcaps('mute audio')}", callback_data=f"pro_mute_{msg_id}"),
+            InlineKeyboardButton(f"🔄 {to_smallcaps('remux mp4/mkv')}", callback_data=f"pro_remux_{msg_id}"),
         ],
         [
-            InlineKeyboardButton(f" {to_smallcaps('back')}", callback_data=f"back_to_media_{msg_id}"),
-            InlineKeyboardButton(f" {to_smallcaps('home')}", callback_data="nav_home"),
-            InlineKeyboardButton(f" {to_smallcaps('close')}", callback_data="close_data")
+            InlineKeyboardButton(f"🔙 {to_smallcaps('back')}", callback_data=f"back_to_media_{msg_id}"),
+            InlineKeyboardButton(f"🏠 {to_smallcaps('home')}", callback_data="nav_home"),
+            InlineKeyboardButton(f"❌ {to_smallcaps('close')}", callback_data="close_data")
         ]
     ]
 
@@ -185,12 +185,12 @@ async def pro_mediainfo_callback(client: Client, query: CallbackQuery):
         )
         btn = [
             [
-                InlineKeyboardButton(f" {to_smallcaps('code pro studio')}", callback_data=f"codepro_menu_{msg_id}"),
-                InlineKeyboardButton(f" {to_smallcaps('media studio')}", callback_data=f"back_to_media_{msg_id}"),
+                InlineKeyboardButton(f"💻 {to_smallcaps('code pro studio')}", callback_data=f"codepro_menu_{msg_id}"),
+                InlineKeyboardButton(f"🔹 {to_smallcaps('media studio')}", callback_data=f"back_to_media_{msg_id}"),
             ],
             [
-                InlineKeyboardButton(f" {to_smallcaps('home')}", callback_data="nav_home"),
-                InlineKeyboardButton(f" {to_smallcaps('close')}", callback_data="close_data"),
+                InlineKeyboardButton(f"🏠 {to_smallcaps('home')}", callback_data="nav_home"),
+                InlineKeyboardButton(f"❌ {to_smallcaps('close')}", callback_data="close_data"),
             ]
         ]
         return await safe_edit_text(status, txt, reply_markup=InlineKeyboardMarkup(btn))
@@ -240,12 +240,12 @@ async def pro_mediainfo_callback(client: Client, query: CallbackQuery):
 
     btn = [
         [
-            InlineKeyboardButton(f" {to_smallcaps('back to pro menu')}", callback_data=f"pro_menu_{msg_id}"),
-            InlineKeyboardButton(f" {to_smallcaps('media studio')}", callback_data=f"back_to_media_{msg_id}"),
+            InlineKeyboardButton(f"🔙 {to_smallcaps('back to pro menu')}", callback_data=f"pro_menu_{msg_id}"),
+            InlineKeyboardButton(f"🔹 {to_smallcaps('media studio')}", callback_data=f"back_to_media_{msg_id}"),
         ],
         [
-            InlineKeyboardButton(f" {to_smallcaps('home')}", callback_data="nav_home"),
-            InlineKeyboardButton(f" {to_smallcaps('close')}", callback_data="close_data"),
+            InlineKeyboardButton(f"🏠 {to_smallcaps('home')}", callback_data="nav_home"),
+            InlineKeyboardButton(f"❌ {to_smallcaps('close')}", callback_data="close_data"),
         ]
     ]
 
@@ -320,8 +320,8 @@ async def run_extract_all_audio(client: Client, media_msg: Message, target_msg: 
             f" **{to_smallcaps('no audio streams found in this video!')}**"
             f"{format_watermark()}",
             reply_markup=InlineKeyboardMarkup([[
-                InlineKeyboardButton(f" {to_smallcaps('back')}", callback_data=f"pro_menu_{media_msg.id}"),
-                InlineKeyboardButton(f" {to_smallcaps('home')}", callback_data="nav_home")
+                InlineKeyboardButton(f"🔙 {to_smallcaps('back')}", callback_data=f"pro_menu_{media_msg.id}"),
+                InlineKeyboardButton(f"🏠 {to_smallcaps('home')}", callback_data="nav_home")
             ]])
         )
 
@@ -351,8 +351,8 @@ async def run_extract_all_audio(client: Client, media_msg: Message, target_msg: 
 
     clean_temp_files(video_path, download_dir)
     btn = [[
-        InlineKeyboardButton(f" {to_smallcaps('back to menu')}", callback_data=f"pro_menu_{media_msg.id}"),
-        InlineKeyboardButton(f" {to_smallcaps('home')}", callback_data="nav_home")
+        InlineKeyboardButton(f"🔙 {to_smallcaps('back to menu')}", callback_data=f"pro_menu_{media_msg.id}"),
+        InlineKeyboardButton(f"🏠 {to_smallcaps('home')}", callback_data="nav_home")
     ]]
     await safe_edit_text(status, 
         f" **{to_smallcaps('successfully extracted')}** `{len(tracks)}` **{to_smallcaps('audio track(s)!')}**"
@@ -416,8 +416,8 @@ async def run_extract_all_sub(client: Client, media_msg: Message, target_msg: Me
             f" **{to_smallcaps('no subtitle streams found in this video!')}**"
             f"{format_watermark()}",
             reply_markup=InlineKeyboardMarkup([[
-                InlineKeyboardButton(f" {to_smallcaps('back')}", callback_data=f"pro_menu_{media_msg.id}"),
-                InlineKeyboardButton(f" {to_smallcaps('home')}", callback_data="nav_home")
+                InlineKeyboardButton(f"🔙 {to_smallcaps('back')}", callback_data=f"pro_menu_{media_msg.id}"),
+                InlineKeyboardButton(f"🏠 {to_smallcaps('home')}", callback_data="nav_home")
             ]])
         )
 
@@ -444,8 +444,8 @@ async def run_extract_all_sub(client: Client, media_msg: Message, target_msg: Me
 
     clean_temp_files(video_path, download_dir)
     btn = [[
-        InlineKeyboardButton(f" {to_smallcaps('back to menu')}", callback_data=f"pro_menu_{media_msg.id}"),
-        InlineKeyboardButton(f" {to_smallcaps('home')}", callback_data="nav_home")
+        InlineKeyboardButton(f"🔙 {to_smallcaps('back to menu')}", callback_data=f"pro_menu_{media_msg.id}"),
+        InlineKeyboardButton(f"🏠 {to_smallcaps('home')}", callback_data="nav_home")
     ]]
     await safe_edit_text(status, 
         f" **{to_smallcaps('successfully extracted')}** `{len(tracks)}` **{to_smallcaps('subtitle track(s)!')}**"
@@ -860,12 +860,12 @@ async def file_pro_force_reply_media_listener(client: Client, message: Message):
             )
         btn = [
             [
-                InlineKeyboardButton(f" {to_smallcaps('add as new track')}", callback_data=f"pro_addaud_mode_{aud_video_id}_{message.id}_add"),
-                InlineKeyboardButton(f" {to_smallcaps('replace audio')}", callback_data=f"pro_addaud_mode_{aud_video_id}_{message.id}_replace")
+                InlineKeyboardButton(f"➕ {to_smallcaps('add as new track')}", callback_data=f"pro_addaud_mode_{aud_video_id}_{message.id}_add"),
+                InlineKeyboardButton(f"🎵 {to_smallcaps('replace audio')}", callback_data=f"pro_addaud_mode_{aud_video_id}_{message.id}_replace")
             ],
             [
-                InlineKeyboardButton(f" {to_smallcaps('back')}", callback_data=f"pro_menu_{aud_video_id}"),
-                InlineKeyboardButton(f" {to_smallcaps('cancel')}", callback_data="cancel_op")
+                InlineKeyboardButton(f"🔙 {to_smallcaps('back')}", callback_data=f"pro_menu_{aud_video_id}"),
+                InlineKeyboardButton(f"❌ {to_smallcaps('cancel')}", callback_data="cancel_op")
             ]
         ]
         return await message.reply_text(
@@ -1118,20 +1118,20 @@ async def show_code_pro_menu(media_msg: Message, target_msg: Message, is_callbac
     )
     buttons = [
         [
-            InlineKeyboardButton(f" {to_smallcaps('syntax & ast check')}", callback_data=f"codepro_check_{msg_id}"),
-            InlineKeyboardButton(f" {to_smallcaps('minify & optimize')}", callback_data=f"codepro_opt_{msg_id}"),
+            InlineKeyboardButton(f"✅ {to_smallcaps('syntax & ast check')}", callback_data=f"codepro_check_{msg_id}"),
+            InlineKeyboardButton(f"🔹 {to_smallcaps('minify & optimize')}", callback_data=f"codepro_opt_{msg_id}"),
         ],
         [
-            InlineKeyboardButton(f" {to_smallcaps('compress to .zip')}", callback_data=f"codepro_zip_{msg_id}"),
-            InlineKeyboardButton(f" {to_smallcaps('fast rename')}", callback_data=f"rename_{msg_id}"),
+            InlineKeyboardButton(f"🗜️ {to_smallcaps('compress to .zip')}", callback_data=f"codepro_zip_{msg_id}"),
+            InlineKeyboardButton(f"✏️ {to_smallcaps('fast rename')}", callback_data=f"rename_{msg_id}"),
         ],
         [
-            InlineKeyboardButton(f" {to_smallcaps('web stream / preview')}", callback_data=f"stream_{msg_id}"),
-            InlineKeyboardButton(f" {to_smallcaps('back to studio')}", callback_data=f"back_to_media_{msg_id}"),
+            InlineKeyboardButton(f"🎬 {to_smallcaps('web stream / preview')}", callback_data=f"stream_{msg_id}"),
+            InlineKeyboardButton(f"🔙 {to_smallcaps('back to studio')}", callback_data=f"back_to_media_{msg_id}"),
         ],
         [
-            InlineKeyboardButton(f" {to_smallcaps('home')}", callback_data="nav_home"),
-            InlineKeyboardButton(f" {to_smallcaps('close')}", callback_data="close_data"),
+            InlineKeyboardButton(f"🏠 {to_smallcaps('home')}", callback_data="nav_home"),
+            InlineKeyboardButton(f"❌ {to_smallcaps('close')}", callback_data="close_data"),
         ],
     ]
     if is_callback:
@@ -1174,12 +1174,12 @@ async def _execute_code_pro_action(client: Client, media_msg: Message, target_ms
             )
             btn = [
                 [
-                    InlineKeyboardButton(f" {to_smallcaps('minify / optimize')}", callback_data=f"codepro_opt_{msg_id}"),
-                    InlineKeyboardButton(f" {to_smallcaps('compress .zip')}", callback_data=f"codepro_zip_{msg_id}"),
+                    InlineKeyboardButton(f"🔹 {to_smallcaps('minify / optimize')}", callback_data=f"codepro_opt_{msg_id}"),
+                    InlineKeyboardButton(f"🗜️ {to_smallcaps('compress .zip')}", callback_data=f"codepro_zip_{msg_id}"),
                 ],
                 [
-                    InlineKeyboardButton(f" {to_smallcaps('back to code studio')}", callback_data=f"codepro_menu_{msg_id}"),
-                    InlineKeyboardButton(f" {to_smallcaps('home')}", callback_data="nav_home"),
+                    InlineKeyboardButton(f"🔙 {to_smallcaps('back to code studio')}", callback_data=f"codepro_menu_{msg_id}"),
+                    InlineKeyboardButton(f"🏠 {to_smallcaps('home')}", callback_data="nav_home"),
                 ],
             ]
             return await safe_edit_text(status, txt, reply_markup=InlineKeyboardMarkup(btn))
@@ -1221,8 +1221,8 @@ async def _execute_code_pro_action(client: Client, media_msg: Message, target_ms
                 await sent.edit_reply_markup(
                     reply_markup=InlineKeyboardMarkup([
                         [
-                            InlineKeyboardButton(f" {to_smallcaps('stream / preview')}", callback_data=f"stream_{sent.id}"),
-                            InlineKeyboardButton(f" {to_smallcaps('rename')}", callback_data=f"rename_{sent.id}"),
+                            InlineKeyboardButton(f"🎬 {to_smallcaps('stream / preview')}", callback_data=f"stream_{sent.id}"),
+                            InlineKeyboardButton(f"✏️ {to_smallcaps('rename')}", callback_data=f"rename_{sent.id}"),
                         ]
                     ])
                 )

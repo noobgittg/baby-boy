@@ -17,8 +17,8 @@ async def cancel_command_handler(client: Client, message: Message):
     cancelled_tasks = await task_manager.cancel_user_tasks(user_id)
 
     btn = [[
-        InlineKeyboardButton(f" {to_smallcaps('back to home')}", callback_data="nav_home"),
-        InlineKeyboardButton(f" {to_smallcaps('close')}", callback_data="close_data"),
+        InlineKeyboardButton(f"🔙 {to_smallcaps('back to home')}", callback_data="nav_home"),
+        InlineKeyboardButton(f"❌ {to_smallcaps('close')}", callback_data="close_data"),
     ]]
     await message.reply_text(
         f" **{to_smallcaps('operation cancelled')}** \n\n"
@@ -42,8 +42,8 @@ async def cancel_callback_handler(client: Client, query: CallbackQuery):
     await query.answer(to_smallcaps("cancelled!"), show_alert=False)
 
     btn = [[
-        InlineKeyboardButton(f" {to_smallcaps('back to home')}", callback_data="nav_home"),
-        InlineKeyboardButton(f" {to_smallcaps('close')}", callback_data="close_data"),
+        InlineKeyboardButton(f"🔙 {to_smallcaps('back to home')}", callback_data="nav_home"),
+        InlineKeyboardButton(f"❌ {to_smallcaps('close')}", callback_data="close_data"),
     ]]
     await safe_edit_message(
         query.message,

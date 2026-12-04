@@ -8,6 +8,7 @@ import logging
 import os
 import re
 import math
+import random
 import shutil
 import uuid
 from collections import deque, OrderedDict, defaultdict
@@ -78,12 +79,12 @@ to_bold_serif = to_smallcaps
 
 
 def format_watermark() -> str:
-    return f"\n\n **{to_smallcaps('join')}** : [{Config.WATERMARK}]({Config.WATERMARK_URL})"
+    return f"\n\n📢 **{to_smallcaps('join')}** : [{Config.WATERMARK}]({Config.WATERMARK_URL})"
 
 
 def format_watermark_html() -> str:
     import html as _html
-    return f"\n\n <b>{to_smallcaps('join')} : <a href='{Config.WATERMARK_URL}'>{_html.escape(str(Config.WATERMARK))}</a></b>"
+    return f"\n\n📢 <b>{to_smallcaps('join')} : <a href='{Config.WATERMARK_URL}'>{_html.escape(str(Config.WATERMARK))}</a></b>"
 
 
 import logging.config
@@ -184,12 +185,14 @@ def log_action(
     try:
         lg = logging.getLogger("MMW_PRO")
         task_part = f" task_id={safe_extra.get('task_id')}" if safe_extra.get("task_id") else ""
-        msg = f"op={entry['action']} status={entry['status']} uid={entry['user_id']} cid={entry['chat_id']}{task_part}"
+        st = entry["status"]
+        icon = "❌" if st in ("error", "failed", "fatal") else ("⏳" if st == "floodwait" else ("⚠️" if st in ("warn", "warning", "retry") else "✅"))
+        msg = f"{icon} op={entry['action']} status={st} uid={entry['user_id']} cid={entry['chat_id']}{task_part}"
         if safe_detail:
             msg += f" detail={safe_detail}"
-        if entry["status"] in ("error", "failed", "fatal"):
+        if st in ("error", "failed", "fatal"):
             lg.error(msg)
-        elif entry["status"] in ("warn", "warning", "retry", "floodwait"):
+        elif st in ("warn", "warning", "retry", "floodwait"):
             lg.warning(msg)
         else:
             lg.info(msg)
@@ -621,9 +624,29 @@ class TelegramRateLimitManager:
 
         self.last_rpc_success_ts: float = time.time()
         self.last_floodwait_ts: float = 0.0
+        self._adaptive_backoff_factor: float = 1.0
+        self._consecutive_successes: int = 0
+
+    def _prune_stale_state(self) -> None:
+        if len(self._chat_locks) > 2000:
+            now_m = time.monotonic()
+            stale = [cid for cid, ts in list(self._chat_last_write_ts.items()) if (now_m - ts) > 1800 and not self._chat_locks[cid].locked()]
+            for cid in stale[:500]:
+                self._chat_locks.pop(cid, None)
+                self._chat_cooldown_until.pop(cid, None)
+                self._chat_last_write_ts.pop(cid, None)
+                self._chat_last_edit_ts.pop(cid, None)
+        if len(self._msg_locks) > 4000:
+            stale_keys = [k for k, lk in list(self._msg_locks.items()) if not lk.locked() and k not in self._msg_pending_edit]
+            for k in stale_keys[:1000]:
+                self._msg_locks.pop(k, None)
 
     def record_rpc_success(self) -> None:
         self.last_rpc_success_ts = time.time()
+        self._consecutive_successes += 1
+        if self._adaptive_backoff_factor > 1.0 and self._consecutive_successes >= 15:
+            self._adaptive_backoff_factor = max(1.0, round(self._adaptive_backoff_factor - 0.1, 2))
+            self._consecutive_successes = 0
 
     def is_in_cooldown(self, chat_id: int = 0) -> bool:
         now = time.time()
@@ -644,6 +667,9 @@ class TelegramRateLimitManager:
         now = time.time()
         eff_wait = max(1, int(wait_s))
         self.last_floodwait_ts = now
+        self._consecutive_successes = 0
+        if getattr(Config, "ADAPTIVE_SLEEP_ENABLED", True):
+            self._adaptive_backoff_factor = min(3.0, round(self._adaptive_backoff_factor + 0.35, 2))
         self._client_cooldown_until = max(self._client_cooldown_until, now + eff_wait)
         self._progress_block_until = max(self._progress_block_until, now + eff_wait + 2.0)
         if chat_id:
@@ -681,28 +707,32 @@ class TelegramRateLimitManager:
         if chat_id:
             async with self._chat_locks[int(chat_id)]:
                 now_m = time.monotonic()
+                factor = self._adaptive_backoff_factor if getattr(Config, "ADAPTIVE_SLEEP_ENABLED", True) else 1.0
                 if is_edit:
-                    min_chat_gap = getattr(Config, "PER_CHAT_EDIT_INTERVAL_SEC", 1.8)
+                    min_chat_gap = float(getattr(Config, "PER_CHAT_EDIT_INTERVAL_SEC", 3.0)) * factor
                     elapsed = now_m - self._chat_last_edit_ts.get(int(chat_id), 0.0)
                     if elapsed < min_chat_gap:
                         if is_optional_progress:
                             FLOODWAIT_STATS["coalesced_progress_edits"] += 1
                             return False
+                        await asyncio.sleep(min(min_chat_gap - elapsed, 3.0))
                     self._chat_last_edit_ts[int(chat_id)] = time.monotonic()
                 else:
-                    min_chat_gap = 1.0 / max(1.0, float(getattr(Config, "PER_CHAT_RPC_RATE_PER_SEC", 4.0)))
+                    min_chat_gap = (1.0 / max(1.0, float(getattr(Config, "PER_CHAT_RPC_RATE_PER_SEC", 3.0)))) * factor
                     elapsed = now_m - self._chat_last_write_ts.get(int(chat_id), 0.0)
                     if elapsed < min_chat_gap:
-                        await asyncio.sleep(min_chat_gap - elapsed)
+                        await asyncio.sleep(min(min_chat_gap - elapsed, 2.0))
                     self._chat_last_write_ts[int(chat_id)] = time.monotonic()
 
         async with self._global_lock:
             now_m = time.monotonic()
-            global_gap = 1.0 / max(5.0, float(getattr(Config, "GLOBAL_RPC_RATE_PER_SEC", 28.0)))
+            factor = self._adaptive_backoff_factor if getattr(Config, "ADAPTIVE_SLEEP_ENABLED", True) else 1.0
+            global_gap = (1.0 / max(5.0, float(getattr(Config, "GLOBAL_RPC_RATE_PER_SEC", 25.0)))) * factor
             gap = global_gap - (now_m - self._last_global_write_ts)
             if gap > 0:
-                await asyncio.sleep(gap)
+                await asyncio.sleep(min(gap, 1.5))
             self._last_global_write_ts = time.monotonic()
+        self._prune_stale_state()
 
         return True
 
@@ -740,6 +770,7 @@ class TelegramRateLimitManager:
             "active_cooldown_s": self.active_cooldown_seconds(),
             "last_rpc_success_age_s": round(max(0.0, time.time() - self.last_rpc_success_ts), 1),
             "tracked_message_signatures": len(self._msg_last_sig),
+            "adaptive_backoff_factor": self._adaptive_backoff_factor,
         }
 
 
@@ -773,7 +804,9 @@ async def pro_floodwait_sleep(
     attempt: int = 0,
 ) -> None:
     backoff = min(30.0, (2 ** max(0, int(attempt))) * 0.5) if attempt > 0 else 0.0
-    total_wait = max(1.0, float(wait_s)) + backoff
+    jitter = random.uniform(0.15, 0.65)
+    max_cap = float(getattr(Config, "FLOODWAIT_MAX_SLEEP_SEC", 180))
+    total_wait = min(max_cap, max(1.0, float(wait_s)) + backoff + jitter)
     record_floodwait_event(context_label, int(math.ceil(total_wait)))
     await rate_limit_manager.notify_floodwait(context_label, int(math.ceil(total_wait)), chat_id=chat_id)
     remaining = float(total_wait)
@@ -1121,7 +1154,7 @@ async def execute_with_floodwait(
                     fn_label,
                 )
                 raise
-            await pro_floodwait_sleep(wait_s, f"{fn_label}#{attempt+1}/{max_retries}", chat_id=chat_id)
+            await pro_floodwait_sleep(wait_s, f"{fn_label}#{attempt+1}/{max_retries}", chat_id=chat_id, attempt=attempt)
             last_exc = fw
         except MessageNotModified:
             rate_limit_manager.record_rpc_success()
@@ -1287,7 +1320,7 @@ async def safe_edit_text(message: Any, text: Any = "", **kwargs: Any) -> Any:
                     return message
                 if attempt >= 3:
                     return message
-                await pro_floodwait_sleep(min(wait_for, 120), "safe_edit_text", chat_id=chat_id)
+                await pro_floodwait_sleep(min(wait_for, 120), "safe_edit_text", chat_id=chat_id, attempt=attempt)
             except MessageNotModified:
                 rate_limit_manager.record_rpc_success()
                 rate_limit_manager.commit_signature(chat_id, msg_id, sig)
@@ -1328,7 +1361,7 @@ async def safe_reply_text(target: Any, text: Any = "", **kwargs: Any) -> Any:
             wait_for = _flood_wait_seconds(error)
             await _set_write_cooldown(time.time() + min(wait_for, 60))
             if attempt < 3:
-                await pro_floodwait_sleep(wait_for, "safe_reply_text", chat_id=chat_id)
+                await pro_floodwait_sleep(wait_for, "safe_reply_text", chat_id=chat_id, attempt=attempt)
                 continue
             break
         except asyncio.CancelledError:
@@ -1347,9 +1380,42 @@ async def safe_reply_text(target: Any, text: Any = "", **kwargs: Any) -> Any:
     return None
 
 
+async def smart_sleep(base_delay: float = 0.05, chat_id: int = 0) -> None:
+    """Adaptive async sleep scaled by live FloodWait pressure to prevent Telegram rate limits."""
+    factor = rate_limit_manager._adaptive_backoff_factor if getattr(Config, "ADAPTIVE_SLEEP_ENABLED", True) else 1.0
+    rem = rate_limit_manager.active_cooldown_seconds(chat_id)
+    delay = max(float(base_delay) * factor, min(rem, 5.0) if rem > 0 else 0.0)
+    if delay > 0:
+        await asyncio.sleep(min(delay, 10.0))
+
+
+async def safe_answer_callback(query: Any, text: str = "", show_alert: bool = False, **kwargs: Any) -> bool:
+    """Safely answer Telegram callback queries without crashing on expired query IDs or FloodWaits."""
+    if query is None:
+        return False
+    for attempt in range(2):
+        try:
+            await query.answer(text=str(text or "")[:200], show_alert=bool(show_alert), **kwargs)
+            rate_limit_manager.record_rpc_success()
+            return True
+        except FloodWait as fw:
+            wait_s = _flood_wait_seconds(fw)
+            if wait_s <= 10 and attempt == 0:
+                await pro_floodwait_sleep(wait_s, "safe_answer_callback", attempt=attempt)
+                continue
+            return False
+        except Exception:
+            return False
+    return False
+
+
 async def safe_send_message(client: Any, **kwargs: Any) -> Any:
     """Reliable message send with centralized rate-limit pacing, FloodWait retry, and auto post-response cache clear."""
     global _TELEGRAM_WRITE_BLOCK_UNTIL
+    if "text" in kwargs and not isinstance(kwargs["text"], str):
+        kwargs["text"] = get_msg_text(kwargs["text"])
+    if "reply_markup" in kwargs and kwargs["reply_markup"] is not None:
+        kwargs["reply_markup"] = _normalize_reply_markup(kwargs["reply_markup"])
     chat_id = int(kwargs.get("chat_id", 0) or 0)
     for attempt in range(4):
         try:
@@ -1362,7 +1428,7 @@ async def safe_send_message(client: Any, **kwargs: Any) -> Any:
             wait_for = _flood_wait_seconds(error)
             await _set_write_cooldown(time.time() + min(wait_for, 60))
             if attempt < 3:
-                await pro_floodwait_sleep(wait_for, "safe_send_message", chat_id=chat_id)
+                await pro_floodwait_sleep(wait_for, "safe_send_message", chat_id=chat_id, attempt=attempt)
                 continue
             return None
         except asyncio.CancelledError:
@@ -1387,7 +1453,7 @@ async def safe_forward_message(message: Any, chat_id: Any) -> Any:
             wait_for = _flood_wait_seconds(error)
             await _set_write_cooldown(time.time() + min(wait_for, 60))
             if wait_for <= 60 and attempt < 2:
-                await pro_floodwait_sleep(wait_for, "safe_forward_message", chat_id=target_cid)
+                await pro_floodwait_sleep(wait_for, "safe_forward_message", chat_id=target_cid, attempt=attempt)
                 continue
             logger.warning(f" 𝐭𝐞𝐥𝐞𝐠𝐫𝐚𝐦 𝐟𝐨𝐫𝐰𝐚𝐫𝐝 𝐜𝐨𝐨𝐥𝐝𝐨𝐰𝐰𝐧 𝐚𝐜𝐭𝐢𝐯𝐞 𝐟𝐨𝐫 {wait_for}s; 𝐢𝐧𝐝𝐞x𝐢𝐧𝐠 𝐨𝐫𝐢𝐠𝐢𝐧𝐚𝐥 𝐦s𝐠")
             return message
@@ -1413,7 +1479,7 @@ async def safe_delete_messages(client: Any, chat_id: Any, message_ids: Any) -> b
             wait_for = _flood_wait_seconds(error)
             await _set_write_cooldown(time.time() + min(wait_for, 60))
             if wait_for <= 60 and attempt < 2:
-                await pro_floodwait_sleep(wait_for, "safe_delete_messages", chat_id=target_cid)
+                await pro_floodwait_sleep(wait_for, "safe_delete_messages", chat_id=target_cid, attempt=attempt)
                 continue
             logger.warning(f" 𝐭𝐞𝐥𝐞𝐠𝐫𝐚𝐦 𝐝𝐞𝐥𝐞𝐭𝐞 𝐜𝐨𝐨𝐥𝐝𝐨𝐰𝐧 𝐚𝐜𝐭𝐢𝐯𝐞 𝐟𝐨𝐫 {wait_for}s; 𝐝𝐞𝐟𝐞𝐫𝐫𝐢𝐧𝐠 𝐚𝐮𝐭𝐨-𝐝𝐞𝐥𝐞𝐭𝐞 𝐛𝐚𝐭𝐜𝐡")
             return False

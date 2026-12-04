@@ -33,7 +33,7 @@ async def join_request_approver(client: Client, request: ChatJoinRequest):
             f"{to_smallcaps('has been automatically accepted!')} "
             f"{format_watermark()}"
         )
-        btn = [[InlineKeyboardButton(f" {to_smallcaps('official channel')}", url=Config.WATERMARK_URL)]]
+        btn = [[InlineKeyboardButton(f"📢 {to_smallcaps('official channel')}", url=Config.WATERMARK_URL)]]
         try:
             await client.send_message(
                 chat_id=user.id,
@@ -73,8 +73,8 @@ async def auto_approve_command(client: Client, message: Message):
     kb = InlineKeyboardMarkup([
         [InlineKeyboardButton(toggle_lbl, callback_data=f"approve_toggle_{chat_id}")],
         [
-            InlineKeyboardButton(f" {to_smallcaps('home')}", callback_data="nav_home"),
-            InlineKeyboardButton(f" {to_smallcaps('close')}", callback_data="close_data"),
+            InlineKeyboardButton(f"🏠 {to_smallcaps('home')}", callback_data="nav_home"),
+            InlineKeyboardButton(f"❌ {to_smallcaps('close')}", callback_data="close_data"),
         ],
     ])
     await message.reply_text(
@@ -101,8 +101,8 @@ async def approve_toggle_callback(client: Client, query: CallbackQuery):
     kb = InlineKeyboardMarkup([
         [InlineKeyboardButton(toggle_lbl, callback_data=f"approve_toggle_{chat_id}")],
         [
-            InlineKeyboardButton(f" {to_smallcaps('home')}", callback_data="nav_home"),
-            InlineKeyboardButton(f" {to_smallcaps('close')}", callback_data="close_data"),
+            InlineKeyboardButton(f"🏠 {to_smallcaps('home')}", callback_data="nav_home"),
+            InlineKeyboardButton(f"❌ {to_smallcaps('close')}", callback_data="close_data"),
         ],
     ])
     await query.answer(to_smallcaps(f"auto-accept {'enabled' if new_state else 'disabled'}!"))

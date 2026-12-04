@@ -151,16 +151,16 @@ async def build_autoforward_panel(user_id: int) -> Tuple[str, InlineKeyboardMark
     )
 
     buttons.append([
-        InlineKeyboardButton(f" {to_smallcaps('commands guide')}", callback_data=f"autofwd{AF_SEP}help"),
-        InlineKeyboardButton(f" {to_smallcaps('refresh')}", callback_data=f"autofwd{AF_SEP}home"),
+        InlineKeyboardButton(f"🔹 {to_smallcaps('commands guide')}", callback_data=f"autofwd{AF_SEP}help"),
+        InlineKeyboardButton(f"🔄 {to_smallcaps('refresh')}", callback_data=f"autofwd{AF_SEP}home"),
     ])
     if rules:
         buttons.append([
-            InlineKeyboardButton(f" {to_smallcaps('clear all routes')}", callback_data=f"autofwd{AF_SEP}clear"),
+            InlineKeyboardButton(f"🧹 {to_smallcaps('clear all routes')}", callback_data=f"autofwd{AF_SEP}clear"),
         ])
     buttons.append([
-        InlineKeyboardButton(f" {to_smallcaps('back to home')}", callback_data="nav_home"),
-        InlineKeyboardButton(f" {to_smallcaps('close')}", callback_data="close_data"),
+        InlineKeyboardButton(f"🔙 {to_smallcaps('back to home')}", callback_data="nav_home"),
+        InlineKeyboardButton(f"❌ {to_smallcaps('close')}", callback_data="close_data"),
     ])
     return text, InlineKeyboardMarkup(buttons)
 
@@ -221,12 +221,12 @@ async def add_autoforward_cmd(client: Client, message: Message):
 
     btn = InlineKeyboardMarkup([
         [
-            InlineKeyboardButton(f" {to_smallcaps('configure route')}", callback_data=f"autofwd{AF_SEP}view{AF_SEP}{rid}"),
-            InlineKeyboardButton(f" {to_smallcaps('all routes')}", callback_data=f"autofwd{AF_SEP}home"),
+            InlineKeyboardButton(f"⚙️ {to_smallcaps('configure route')}", callback_data=f"autofwd{AF_SEP}view{AF_SEP}{rid}"),
+            InlineKeyboardButton(f"🔹 {to_smallcaps('all routes')}", callback_data=f"autofwd{AF_SEP}home"),
         ],
         [
-            InlineKeyboardButton(f" {to_smallcaps('home')}", callback_data="nav_home"),
-            InlineKeyboardButton(f" {to_smallcaps('close')}", callback_data="close_data"),
+            InlineKeyboardButton(f"🏠 {to_smallcaps('home')}", callback_data="nav_home"),
+            InlineKeyboardButton(f"❌ {to_smallcaps('close')}", callback_data="close_data"),
         ],
     ])
     await message.reply_text(
@@ -483,9 +483,9 @@ async def autoforward_callback_router(client: Client, query: CallbackQuery):
         )
         btn = InlineKeyboardMarkup([
             [
-                InlineKeyboardButton(f" {to_smallcaps('back')}", callback_data=f"autofwd{AF_SEP}home"),
-                InlineKeyboardButton(f" {to_smallcaps('home')}", callback_data="nav_home"),
-                InlineKeyboardButton(f" {to_smallcaps('close')}", callback_data="close_data"),
+                InlineKeyboardButton(f"🔙 {to_smallcaps('back')}", callback_data=f"autofwd{AF_SEP}home"),
+                InlineKeyboardButton(f"🏠 {to_smallcaps('home')}", callback_data="nav_home"),
+                InlineKeyboardButton(f"❌ {to_smallcaps('close')}", callback_data="close_data"),
             ]
         ])
         await safe_edit_message(query.message, help_txt, reply_markup=btn, parse_mode=enums.ParseMode.HTML)
@@ -554,12 +554,12 @@ async def autoforward_callback_router(client: Client, query: CallbackQuery):
                 InlineKeyboardButton(f" {sb}", callback_data=f"autofwd{AF_SEP}strip{AF_SEP}{rid}"),
             ],
             [
-                InlineKeyboardButton(f" {to_smallcaps('delete route')}", callback_data=f"autofwd{AF_SEP}del{AF_SEP}{rid}"),
+                InlineKeyboardButton(f"🗑️ {to_smallcaps('delete route')}", callback_data=f"autofwd{AF_SEP}del{AF_SEP}{rid}"),
             ],
             [
-                InlineKeyboardButton(f" {to_smallcaps('back')}", callback_data=f"autofwd{AF_SEP}home"),
-                InlineKeyboardButton(f" {to_smallcaps('home')}", callback_data="nav_home"),
-                InlineKeyboardButton(f" {to_smallcaps('close')}", callback_data="close_data"),
+                InlineKeyboardButton(f"🔙 {to_smallcaps('back')}", callback_data=f"autofwd{AF_SEP}home"),
+                InlineKeyboardButton(f"🏠 {to_smallcaps('home')}", callback_data="nav_home"),
+                InlineKeyboardButton(f"❌ {to_smallcaps('close')}", callback_data="close_data"),
             ],
         ])
         await safe_edit_message(query.message, detail_txt, reply_markup=kb, parse_mode=enums.ParseMode.HTML)

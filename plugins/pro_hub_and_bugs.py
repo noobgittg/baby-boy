@@ -325,7 +325,7 @@ async def quickhub_command(client: Client, message: Message):
     uid = message.from_user.id if message.from_user else 0
     is_adm = is_admin_sync(uid)
     txt = (
-        f"🚀 <b>{_sc('mmw ultra max quick hub')}</b>\n\n"
+        f"🚀 <b>{_sc('multi task bot – mmw botz ™ quick hub')}</b>\n\n"
         f"✨ {_sc('tap any button below for instant user, group, channel, or admin tools.')}"
         f"{format_watermark_html()}"
     )
@@ -570,7 +570,7 @@ async def hub_pro_callback(client: Client, query: CallbackQuery):
     if act == "home":
         await query.answer()
         txt = (
-            f"🚀 <b>{_sc('mmw ultra max quick hub')}</b>\n\n"
+            f"🚀 <b>{_sc('multi task bot – mmw botz ™ quick hub')}</b>\n\n"
             f"✨ {_sc('tap any button below for instant user, group, channel, or admin tools.')}"
             f"{format_watermark_html()}"
         )

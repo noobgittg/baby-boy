@@ -64,7 +64,7 @@ def build_home_buttons(user_id: int = 0, hide_admin: bool = False) -> InlineKeyb
 
 def build_home_text(mention: str) -> str:
     return (
-        f"🚀 {to_smallcaps('mmw ultra max v8.0 — all-in-one pro engine')} 🚀\n\n"
+        f"🚀 {to_smallcaps('multi task bot – mmw botz ™')} 🚀\n\n"
         f"<blockquote>👋 {to_smallcaps('hello')} {mention} !\n"
         f"⚡ {to_smallcaps('fastest mode active • unlimited concurrency • zero floodwait')}</blockquote>\n\n"
         f"🎯 {to_smallcaps('ultra media, recovery & automation suite')} :\n"
@@ -144,7 +144,7 @@ async def command_start_family(client: Client, message: Message):
         mention = user.mention if user else (message.chat.title or "𝐟𝐫𝐢𝐞𝐧𝐝")
         return await safe_reply_text(
             message,
-            script.START_TXT.format(mention, temp.U_NAME or "MMWProBot", temp.B_NAME or "MMW Ultra Max"),
+            script.START_TXT.format(mention, temp.U_NAME or "MMWProBot", temp.B_NAME or "MULTI TASK BOT – MMW BOTZ ™"),
             reply_markup=InlineKeyboardMarkup(buttons),
             parse_mode=enums.ParseMode.HTML,
             disable_web_page_preview=True,
@@ -285,8 +285,8 @@ async def command_start_family(client: Client, message: Message):
         fwd_rules = len(await db.get_all_autoforward_rules())
         rep = task_manager.get_recovery_report()
         text = (
-            f"📊 {to_smallcaps('mmw ultra max v8.0 — live system telemetry')} 📊\n\n"
-            f"• ⚙️ {to_smallcaps('engine')} : <code>MMW Ultra Max v8.0 (Fastest Mode)</code>\n"
+            f"📊 {to_smallcaps('multi task bot – mmw botz ™ — live system telemetry')} 📊\n\n"
+            f"• ⚙️ {to_smallcaps('engine')} : <code>MULTI TASK BOT – MMW BOTZ ™ (Fastest Mode)</code>\n"
             f"• ⚡ {to_smallcaps('stream mode')} : <code>turbo HTTP 206 byte-range (8 Players + Movi)</code>\n"
             f"• ♻️ {to_smallcaps('task recovery')} : <code>Completed: {rep['completed_tasks']} • Recovered: {rep['recovered_tasks']}</code>\n"
             f"• 👥 {to_smallcaps('registered users')} : <code>{users_count}</code>\n"

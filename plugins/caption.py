@@ -24,8 +24,8 @@ async def toggle_autocaption_cmd(client: Client, message: Message):
         reply_markup=InlineKeyboardMarkup([
             [InlineKeyboardButton(tbtn, callback_data="caption_toggle_cb")],
             [
-                InlineKeyboardButton(f" {to_smallcaps('settings')}", callback_data="nav_settings"),
-                InlineKeyboardButton(f" {to_smallcaps('home')}", callback_data="nav_home")
+                InlineKeyboardButton(f"⚙️ {to_smallcaps('settings')}", callback_data="nav_settings"),
+                InlineKeyboardButton(f"🏠 {to_smallcaps('home')}", callback_data="nav_home")
             ]
         ])
     )
@@ -48,8 +48,8 @@ async def caption_toggle_callback(client: Client, query: CallbackQuery):
         reply_markup=InlineKeyboardMarkup([
             [InlineKeyboardButton(tbtn, callback_data="caption_toggle_cb")],
             [
-                InlineKeyboardButton(f" {to_smallcaps('settings')}", callback_data="nav_settings"),
-                InlineKeyboardButton(f" {to_smallcaps('home')}", callback_data="nav_home")
+                InlineKeyboardButton(f"⚙️ {to_smallcaps('settings')}", callback_data="nav_settings"),
+                InlineKeyboardButton(f"🏠 {to_smallcaps('home')}", callback_data="nav_home")
             ]
         ])
     )
@@ -92,8 +92,8 @@ async def set_caption_handler(client: Client, message: Message):
         f" {to_smallcaps('this caption will be automatically applied to all renamed & compressed files.')}"
         f"{format_watermark()}",
         reply_markup=InlineKeyboardMarkup([[
-            InlineKeyboardButton(f" {to_smallcaps('settings')}", callback_data="nav_settings"),
-            InlineKeyboardButton(f" {to_smallcaps('home')}", callback_data="nav_home")
+            InlineKeyboardButton(f"⚙️ {to_smallcaps('settings')}", callback_data="nav_settings"),
+            InlineKeyboardButton(f"🏠 {to_smallcaps('home')}", callback_data="nav_home")
         ]])
     )
 
@@ -138,11 +138,11 @@ async def view_caption_handler(client: Client, message: Message):
 
     buttons = [
         [
-            InlineKeyboardButton(f" {to_smallcaps('reset captions')}", callback_data="caption_reset_cb"),
+            InlineKeyboardButton(f"📝 {to_smallcaps('reset captions')}", callback_data="caption_reset_cb"),
         ],
         [
-            InlineKeyboardButton(f" {to_smallcaps('back to settings')}", callback_data="nav_settings"),
-            InlineKeyboardButton(f" {to_smallcaps('home')}", callback_data="nav_home")
+            InlineKeyboardButton(f"🔙 {to_smallcaps('back to settings')}", callback_data="nav_settings"),
+            InlineKeyboardButton(f"🏠 {to_smallcaps('home')}", callback_data="nav_home")
         ]
     ]
     await safe_reply_text(message, text, reply_markup=InlineKeyboardMarkup(buttons), disable_web_page_preview=True)
@@ -155,8 +155,8 @@ async def del_caption_handler(client: Client, message: Message):
         f" **{to_smallcaps('all custom captions have been reset to default!')}**"
         f"{format_watermark()}",
         reply_markup=InlineKeyboardMarkup([[
-            InlineKeyboardButton(f" {to_smallcaps('settings')}", callback_data="nav_settings"),
-            InlineKeyboardButton(f" {to_smallcaps('home')}", callback_data="nav_home")
+            InlineKeyboardButton(f"⚙️ {to_smallcaps('settings')}", callback_data="nav_settings"),
+            InlineKeyboardButton(f"🏠 {to_smallcaps('home')}", callback_data="nav_home")
         ]])
     )
 
@@ -169,7 +169,7 @@ async def caption_reset_callback(client: Client, query: CallbackQuery):
         f" **{to_smallcaps('all your custom captions have been reset to default.')}**"
         f"{format_watermark()}",
         reply_markup=InlineKeyboardMarkup([[
-            InlineKeyboardButton(f" {to_smallcaps('back to settings')}", callback_data="nav_settings"),
-            InlineKeyboardButton(f" {to_smallcaps('home')}", callback_data="nav_home")
+            InlineKeyboardButton(f"🔙 {to_smallcaps('back to settings')}", callback_data="nav_settings"),
+            InlineKeyboardButton(f"🏠 {to_smallcaps('home')}", callback_data="nav_home")
         ]])
     )

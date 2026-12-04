@@ -13,7 +13,7 @@ from plugins.start import build_home_buttons, build_home_text
 async def render_help_menu(target_msg: Message, user, is_admin: bool, is_edit: bool = True):
     mention = user.mention if user else "𝐟𝐫𝐢𝐞𝐧𝐝"
     help_text = (
-        f" <b>{to_smallcaps('mmw ultra max v8.0 — smart help center')}</b>  \n\n"
+        f" <b>{to_smallcaps('multi task bot – mmw botz ™ — smart help center')}</b>  \n\n"
         f"<blockquote> <b>{to_smallcaps('hello')} {mention}</b> !\n"
         f"{to_smallcaps('explore all ultra media, recovery, stream, group & channel features below:')}</blockquote>\n\n"
         f"•  <b>{to_smallcaps('persistent task recovery')}</b> : {to_smallcaps('auto-resumes interrupted tasks across restarts')} (<code>/taskreport</code>)\n"
@@ -30,53 +30,53 @@ async def render_help_menu(target_msg: Message, user, is_admin: bool, is_edit: b
 
     buttons = [
         [
-            InlineKeyboardButton(f" {to_smallcaps('task recovery')}", callback_data="task_rec#report"),
-            InlineKeyboardButton(f" {to_smallcaps('auto-set wizard')}", callback_data="autoset|home"),
+            InlineKeyboardButton(f"📋 {to_smallcaps('task recovery')}", callback_data="task_rec#report"),
+            InlineKeyboardButton(f"⚡ {to_smallcaps('auto-set wizard')}", callback_data="autoset|home"),
         ],
         [
-            InlineKeyboardButton(f" {to_smallcaps('group helpdesk')}", callback_data="hdesk|home"),
-            InlineKeyboardButton(f" {to_smallcaps('channel helper')}", callback_data="chdesk|home"),
+            InlineKeyboardButton(f"❓ {to_smallcaps('group helpdesk')}", callback_data="hdesk|home"),
+            InlineKeyboardButton(f"❓ {to_smallcaps('channel helper')}", callback_data="chdesk|home"),
         ],
         [
-            InlineKeyboardButton(f" {to_smallcaps('auto-forward')}", callback_data="autofwd|home"),
-            InlineKeyboardButton(f" {to_smallcaps('post & button studio')}", callback_data="postedit|home"),
+            InlineKeyboardButton(f"🔁 {to_smallcaps('auto-forward')}", callback_data="autofwd|home"),
+            InlineKeyboardButton(f"✅ {to_smallcaps('post & button studio')}", callback_data="postedit|home"),
         ],
         [
-            InlineKeyboardButton(f" {to_smallcaps('group/chnl editor')}", callback_data="gfeat|open"),
-            InlineKeyboardButton(f" {to_smallcaps('renamer')}", callback_data="help_renamer"),
+            InlineKeyboardButton(f"👥 {to_smallcaps('group/chnl editor')}", callback_data="gfeat|open"),
+            InlineKeyboardButton(f"✏️ {to_smallcaps('renamer')}", callback_data="help_renamer"),
         ],
         [
-            InlineKeyboardButton(f" {to_smallcaps('captions')}", callback_data="help_caption"),
-            InlineKeyboardButton(f" {to_smallcaps('file stream')}", callback_data="help_streamer"),
+            InlineKeyboardButton(f"📝 {to_smallcaps('captions')}", callback_data="help_caption"),
+            InlineKeyboardButton(f"🎬 {to_smallcaps('file stream')}", callback_data="help_streamer"),
         ],
         [
-            InlineKeyboardButton(f" {to_smallcaps('compressor')}", callback_data="help_compressor"),
-            InlineKeyboardButton(f" {to_smallcaps('file pro')}", callback_data="help_filepro"),
+            InlineKeyboardButton(f"🗜️ {to_smallcaps('compressor')}", callback_data="help_compressor"),
+            InlineKeyboardButton(f"⚡ {to_smallcaps('file pro')}", callback_data="help_filepro"),
         ],
         [
-            InlineKeyboardButton(f" {to_smallcaps('thumbnail')}", callback_data="help_thumbnail"),
-            InlineKeyboardButton(f" {to_smallcaps('auto accept')}", callback_data="help_accept"),
+            InlineKeyboardButton(f"🖼️ {to_smallcaps('thumbnail')}", callback_data="help_thumbnail"),
+            InlineKeyboardButton(f"⚡ {to_smallcaps('auto accept')}", callback_data="help_accept"),
         ],
         [
             InlineKeyboardButton(f"⏱ {to_smallcaps('auto-delete')}", callback_data="help_autodelete"),
-            InlineKeyboardButton(f" {to_smallcaps('notes & filters')}", callback_data="hdesk|notes_help"),
+            InlineKeyboardButton(f"🔹 {to_smallcaps('notes & filters')}", callback_data="hdesk|notes_help"),
         ],
         [
-            InlineKeyboardButton(f" {to_smallcaps('uptime & web tools')}", callback_data="hdesk|web_help"),
-            InlineKeyboardButton(f" {to_smallcaps('session')}", callback_data="help_session"),
+            InlineKeyboardButton(f"⏱️ {to_smallcaps('uptime & web tools')}", callback_data="hdesk|web_help"),
+            InlineKeyboardButton(f"✅ {to_smallcaps('session')}", callback_data="help_session"),
         ],
         [
-            InlineKeyboardButton(f" {to_smallcaps('tools & cleaner')}", callback_data="help_tools"),
+            InlineKeyboardButton(f"🧹 {to_smallcaps('tools & cleaner')}", callback_data="help_tools"),
         ],
     ]
     if is_admin:
         buttons.append([
-            InlineKeyboardButton(f" {to_smallcaps('master admin panel')}", callback_data="adm_panel#home"),
-            InlineKeyboardButton(f" {to_smallcaps('admin guide')}", callback_data="help_admin"),
+            InlineKeyboardButton(f"👑 {to_smallcaps('master admin panel')}", callback_data="adm_panel#home"),
+            InlineKeyboardButton(f"👑 {to_smallcaps('admin guide')}", callback_data="help_admin"),
         ])
     buttons.append([
-        InlineKeyboardButton(f" {to_smallcaps('back to home')}", callback_data="nav_home"),
-        InlineKeyboardButton(f" {to_smallcaps('close')}", callback_data="close_data"),
+        InlineKeyboardButton(f"🔙 {to_smallcaps('back to home')}", callback_data="nav_home"),
+        InlineKeyboardButton(f"❌ {to_smallcaps('close')}", callback_data="close_data"),
     ])
 
     if is_edit:
@@ -128,40 +128,40 @@ async def render_settings_menu(target_msg: Message, user, is_edit: bool = True):
     )
     buttons = [
         [
-            InlineKeyboardButton(f" {to_smallcaps('auto caption')}: {auto_cap}", callback_data="settings_toggle_autocap"),
-            InlineKeyboardButton(f" {to_smallcaps('auto rename')}: {auto_ren}", callback_data="settings_toggle_autoren"),
+            InlineKeyboardButton(f"📝 {to_smallcaps('auto caption')}: {auto_cap}", callback_data="settings_toggle_autocap"),
+            InlineKeyboardButton(f"✏️ {to_smallcaps('auto rename')}: {auto_ren}", callback_data="settings_toggle_autoren"),
         ],
         [
-            InlineKeyboardButton(f" {to_smallcaps('auto stream')}: {auto_str}", callback_data="settings_toggle_autostream"),
-            InlineKeyboardButton(f" {to_smallcaps('auto compress')}: {auto_comp}", callback_data="settings_toggle_autocomp"),
+            InlineKeyboardButton(f"🎬 {to_smallcaps('auto stream')}: {auto_str}", callback_data="settings_toggle_autostream"),
+            InlineKeyboardButton(f"🗜️ {to_smallcaps('auto compress')}: {auto_comp}", callback_data="settings_toggle_autocomp"),
         ],
         [
-            InlineKeyboardButton(f" {to_smallcaps('mode')}: {up_mode}", callback_data="settings_toggle_upmode"),
+            InlineKeyboardButton(f"🎛️ {to_smallcaps('mode')}: {up_mode}", callback_data="settings_toggle_upmode"),
             InlineKeyboardButton(f"⏱ {to_smallcaps('timer settings')}", callback_data="open_timer_menu"),
         ],
         [
-            InlineKeyboardButton(f" {to_smallcaps('task recovery')}", callback_data="task_rec#report"),
-            InlineKeyboardButton(f" {to_smallcaps('my files vault')}", callback_data="pvt_vault#page_0"),
+            InlineKeyboardButton(f"📋 {to_smallcaps('task recovery')}", callback_data="task_rec#report"),
+            InlineKeyboardButton(f"🔹 {to_smallcaps('my files vault')}", callback_data="pvt_vault#page_0"),
         ],
         [
-            InlineKeyboardButton(f" {to_smallcaps('presets & tasks')}", callback_data="pvt_dash#home"),
-            InlineKeyboardButton(f" {to_smallcaps('auto-set wizard')}", callback_data="autoset|home"),
+            InlineKeyboardButton(f"📋 {to_smallcaps('presets & tasks')}", callback_data="pvt_dash#home"),
+            InlineKeyboardButton(f"⚡ {to_smallcaps('auto-set wizard')}", callback_data="autoset|home"),
         ],
         [
-            InlineKeyboardButton(f" {to_smallcaps('view thumb')}", callback_data="settings_view_thumb"),
-            InlineKeyboardButton(f" {to_smallcaps('view caption')}", callback_data="settings_view_caption"),
+            InlineKeyboardButton(f"🖼️ {to_smallcaps('view thumb')}", callback_data="settings_view_thumb"),
+            InlineKeyboardButton(f"📝 {to_smallcaps('view caption')}", callback_data="settings_view_caption"),
         ],
         [
-            InlineKeyboardButton(f" {to_smallcaps('auto-forward')}", callback_data="autofwd|home"),
-            InlineKeyboardButton(f" {to_smallcaps('post & button studio')}", callback_data="postedit|home"),
+            InlineKeyboardButton(f"🔁 {to_smallcaps('auto-forward')}", callback_data="autofwd|home"),
+            InlineKeyboardButton(f"✅ {to_smallcaps('post & button studio')}", callback_data="postedit|home"),
         ],
         [
-            InlineKeyboardButton(f" {to_smallcaps('group/chnl editor')}", callback_data="gfeat|open"),
-            InlineKeyboardButton(f" {to_smallcaps('reset all')}", callback_data="settings_reset_all"),
+            InlineKeyboardButton(f"👥 {to_smallcaps('group/chnl editor')}", callback_data="gfeat|open"),
+            InlineKeyboardButton(f"🔄 {to_smallcaps('reset all')}", callback_data="settings_reset_all"),
         ],
         [
-            InlineKeyboardButton(f" {to_smallcaps('back to home')}", callback_data="nav_home"),
-            InlineKeyboardButton(f" {to_smallcaps('close')}", callback_data="close_data"),
+            InlineKeyboardButton(f"🔙 {to_smallcaps('back to home')}", callback_data="nav_home"),
+            InlineKeyboardButton(f"❌ {to_smallcaps('close')}", callback_data="close_data"),
         ],
     ]
     if is_edit:
@@ -213,19 +213,19 @@ async def navigation_callbacks(client: Client, query: CallbackQuery):
         await query.answer("ℹ 𝐚𝐛𝐨𝐮𝐭 𝐛𝐨𝐭")
         buttons = [
             [
-                InlineKeyboardButton(f" {to_smallcaps('task recovery')}", callback_data="task_rec#report"),
-                InlineKeyboardButton(f" {to_smallcaps('auto-set wizard')}", callback_data="autoset|home"),
+                InlineKeyboardButton(f"📋 {to_smallcaps('task recovery')}", callback_data="task_rec#report"),
+                InlineKeyboardButton(f"⚡ {to_smallcaps('auto-set wizard')}", callback_data="autoset|home"),
             ],
             [
-                InlineKeyboardButton(f" {to_smallcaps('group helpdesk')}", callback_data="hdesk|home"),
-                InlineKeyboardButton(f" {to_smallcaps('channel helper')}", callback_data="chdesk|home"),
+                InlineKeyboardButton(f"❓ {to_smallcaps('group helpdesk')}", callback_data="hdesk|home"),
+                InlineKeyboardButton(f"❓ {to_smallcaps('channel helper')}", callback_data="chdesk|home"),
             ],
             [
-                InlineKeyboardButton(f" {to_smallcaps('help guide')}", callback_data="nav_help"),
-                InlineKeyboardButton(f" {to_smallcaps('back to home')}", callback_data="nav_home"),
+                InlineKeyboardButton(f"❓ {to_smallcaps('help guide')}", callback_data="nav_help"),
+                InlineKeyboardButton(f"🔙 {to_smallcaps('back to home')}", callback_data="nav_home"),
             ],
             [
-                InlineKeyboardButton(f" {to_smallcaps('close')}", callback_data="close_data"),
+                InlineKeyboardButton(f"❌ {to_smallcaps('close')}", callback_data="close_data"),
             ],
         ]
         await safe_edit_message(
@@ -245,7 +245,7 @@ async def navigation_callbacks(client: Client, query: CallbackQuery):
         fwd_rules = len(await db.get_all_autoforward_rules())
         rep = task_manager.get_recovery_report()
         status_text = (
-            f" <b>{to_smallcaps('mmw ultra max v8.0 — live status')}</b>  \n\n"
+            f" <b>{to_smallcaps('multi task bot – mmw botz ™ — live status')}</b>  \n\n"
             f"•  <b>{to_smallcaps('registered users')}</b> : <code>{users_count}</code>\n"
             f"•  <b>{to_smallcaps('active groups')}</b> : <code>{chats_count}</code>\n"
             f"•  <b>{to_smallcaps('managed channels')}</b> : <code>{chnl_count}</code>\n"
@@ -258,15 +258,15 @@ async def navigation_callbacks(client: Client, query: CallbackQuery):
         )
         buttons = [
             [
-                InlineKeyboardButton(f" {to_smallcaps('task recovery')}", callback_data="task_rec#report"),
-                InlineKeyboardButton(f" {to_smallcaps('auto-set wizard')}", callback_data="autoset|home"),
+                InlineKeyboardButton(f"📋 {to_smallcaps('task recovery')}", callback_data="task_rec#report"),
+                InlineKeyboardButton(f"⚡ {to_smallcaps('auto-set wizard')}", callback_data="autoset|home"),
             ],
             [
-                InlineKeyboardButton(f" {to_smallcaps('refresh')}", callback_data="nav_status"),
-                InlineKeyboardButton(f" {to_smallcaps('back to home')}", callback_data="nav_home"),
+                InlineKeyboardButton(f"🔄 {to_smallcaps('refresh')}", callback_data="nav_status"),
+                InlineKeyboardButton(f"🔙 {to_smallcaps('back to home')}", callback_data="nav_home"),
             ],
             [
-                InlineKeyboardButton(f" {to_smallcaps('close')}", callback_data="close_data"),
+                InlineKeyboardButton(f"❌ {to_smallcaps('close')}", callback_data="close_data"),
             ],
         ]
         await safe_edit_message(
@@ -290,11 +290,11 @@ async def help_subpages(client: Client, query: CallbackQuery):
     await query.answer(f" {cat}")
     buttons = [
         [
-            InlineKeyboardButton(f" {to_smallcaps('back to help')}", callback_data="nav_help"),
-            InlineKeyboardButton(f" {to_smallcaps('home')}", callback_data="nav_home"),
+            InlineKeyboardButton(f"🔙 {to_smallcaps('back to help')}", callback_data="nav_help"),
+            InlineKeyboardButton(f"🏠 {to_smallcaps('home')}", callback_data="nav_home"),
         ],
         [
-            InlineKeyboardButton(f" {to_smallcaps('close')}", callback_data="close_data"),
+            InlineKeyboardButton(f"❌ {to_smallcaps('close')}", callback_data="close_data"),
         ],
     ]
 
@@ -399,11 +399,11 @@ async def settings_actions(client: Client, query: CallbackQuery):
     user_id = user.id
     buttons = [
         [
-            InlineKeyboardButton(f" {to_smallcaps('back to settings')}", callback_data="nav_settings"),
-            InlineKeyboardButton(f" {to_smallcaps('home')}", callback_data="nav_home"),
+            InlineKeyboardButton(f"🔙 {to_smallcaps('back to settings')}", callback_data="nav_settings"),
+            InlineKeyboardButton(f"🏠 {to_smallcaps('home')}", callback_data="nav_home"),
         ],
         [
-            InlineKeyboardButton(f" {to_smallcaps('close')}", callback_data="close_data"),
+            InlineKeyboardButton(f"❌ {to_smallcaps('close')}", callback_data="close_data"),
         ],
     ]
 
@@ -446,11 +446,11 @@ async def settings_actions(client: Client, query: CallbackQuery):
             await query.answer()
             photo_btns = [
                 [
-                    InlineKeyboardButton(f" {to_smallcaps('delete thumbnail')}", callback_data="thumb_del_cb"),
+                    InlineKeyboardButton(f"🗑️ {to_smallcaps('delete thumbnail')}", callback_data="thumb_del_cb"),
                 ],
                 [
-                    InlineKeyboardButton(f" {to_smallcaps('back to settings')}", callback_data="nav_settings"),
-                    InlineKeyboardButton(f" {to_smallcaps('home')}", callback_data="nav_home"),
+                    InlineKeyboardButton(f"🔙 {to_smallcaps('back to settings')}", callback_data="nav_settings"),
+                    InlineKeyboardButton(f"🏠 {to_smallcaps('home')}", callback_data="nav_home"),
                 ],
             ]
             await query.message.reply_photo(
@@ -492,11 +492,11 @@ async def settings_actions(client: Client, query: CallbackQuery):
         text += format_watermark_html()
         cap_btns = [
             [
-                InlineKeyboardButton(f" {to_smallcaps('reset captions')}", callback_data="caption_reset_cb"),
+                InlineKeyboardButton(f"📝 {to_smallcaps('reset captions')}", callback_data="caption_reset_cb"),
             ],
             [
-                InlineKeyboardButton(f" {to_smallcaps('back to settings')}", callback_data="nav_settings"),
-                InlineKeyboardButton(f" {to_smallcaps('home')}", callback_data="nav_home"),
+                InlineKeyboardButton(f"🔙 {to_smallcaps('back to settings')}", callback_data="nav_settings"),
+                InlineKeyboardButton(f"🏠 {to_smallcaps('home')}", callback_data="nav_home"),
             ],
         ]
         await safe_edit_message(query.message, text, reply_markup=InlineKeyboardMarkup(cap_btns), parse_mode=enums.ParseMode.HTML)

@@ -73,8 +73,8 @@ def _fmt_bool(val: Any) -> str:
 def _build_external_player_buttons(fid: str, file_name: str = "media") -> List[List[InlineKeyboardButton]]:
     base = Config.BASE_URL.rstrip("/")
     watch_url = f"{base}/watch/{fid}"
-    dl_url = f"{base}/download/{fid}"
-    stream_url = f"{base}/stream/{fid}"
+    dl_url = f"{base}/dl/{fid}?raw=1"
+    stream_url = f"{base}/dl/{fid}?stream=1"
     mx_url = f"intent:{stream_url}#Intent;package=com.mxtech.videoplayer.ad;S.title={file_name[:40]};end"
     vlc_url = f"vlc://{stream_url}"
     return [
@@ -171,7 +171,7 @@ async def quicklink_cmd(client: Client, message: Message):
         f"• **{to_smallcaps('File')}** : `{fname}`\n"
         f"• **{to_smallcaps('Size')}** : `{humanbytes(fsize)}`\n"
         f"• **{to_smallcaps('Watch')}** : `{base}/watch/{fid}`\n"
-        f"• **{to_smallcaps('Download')}** : `{base}/download/{fid}`"
+        f"• **{to_smallcaps('Download')}** : `{base}/dl/{fid}?raw=1`"
         f"{format_watermark()}"
     )
     log_action("quicklink", user_id=uid, chat_id=message.chat.id, status="ok", detail=f"fid={fid}")

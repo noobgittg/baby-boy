@@ -4,9 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="color-scheme" content="light dark">
-    <title> MMW Ultra Max v8.0 — {{ watermark }}</title>
+    <title>MULTI TASK BOT – MMW BOTZ ™ — {{ watermark }}</title>
     <style>
-        *, *::before, *::after { animation: none !important; transition: none !important; }
+        body, .card, .theme-fab, button, a { transition: background-color 0.18s ease, color 0.18s ease, border-color 0.18s ease; }
 
         .smallcap-ui { font-variant: small-caps; letter-spacing: 0.015em; }
         .smallcap-ui code, .smallcap-ui input, .smallcap-ui button { font-variant: normal; }
@@ -396,14 +396,14 @@
     </style>
 </head>
 <body class="smallcap-ui">
-    <button type="button" id="themeToggleBtn" class="theme-fab" onclick="toggleSiteTheme()"> ᴅᴀʀᴋ</button>
+    <button type="button" id="themeToggleBtn" class="theme-fab" aria-label="Toggle dark or light theme" onclick="toggleSiteTheme()">🌙 ᴅᴀʀᴋ</button>
     <div class="container">
         <div class="header-badge">
             <span class="status-dot"></span>
-            <span>MMW ULTRA MAX v8.0 • PERSISTENT TASK RECOVERY & STREAM ENGINE</span>
+            <span>MULTI TASK BOT – MMW BOTZ ™ • PERSISTENT TASK RECOVERY & STREAM ENGINE</span>
         </div>
 
-        <h1>MMW Ultra Max Pro</h1>
+        <h1>MULTI TASK BOT – MMW BOTZ ™ Pro</h1>
         <p class="subtitle">
             Ultra-Fast Asynchronous Telegram Media, Fault-Tolerant FFmpeg Compressor, Persistent Task Recovery, Auto-Renamer & HTTP 206 4-Player Stream Engine.
         </p>
@@ -508,7 +508,7 @@
         </div>
 
         <footer>
-             Powered by <a href="{{ watermark_url }}" target="_blank" rel="noopener">{{ watermark }}</a> • MMW Ultra Max v8.0 Engine
+             Powered by <a href="{{ watermark_url }}" target="_blank" rel="noopener">{{ watermark }}</a> • MULTI TASK BOT – MMW BOTZ ™ Engine
         </footer>
     </div>
 
@@ -1020,14 +1020,13 @@
         }
 
         detectStreamingCapabilities();
-        fetchLiveMetrics();
-        setInterval(fetchLiveMetrics, 6000);
+        
     
             function applySiteTheme(mode) {
                 const isDark = mode === 'dark';
                 document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
                 const btn = document.getElementById('themeToggleBtn');
-                if (btn) btn.textContent = isDark ? ' ʟɪɢʜᴛ' : ' ᴅᴀʀᴋ';
+                if (btn) { btn.textContent = isDark ? '☀️ ʟɪɢʜᴛ' : '🌙 ᴅᴀʀᴋ'; btn.setAttribute('aria-label', isDark ? 'Switch to light theme' : 'Switch to dark theme'); }
             }
             window.toggleSiteTheme = () => {
                 const cur = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
@@ -1035,7 +1034,7 @@
                 try { localStorage.setItem('mmw-theme', next); } catch (_) {}
                 applySiteTheme(next);
             };
-            try { applySiteTheme(localStorage.getItem('mmw-theme') || 'light'); } catch (_) { applySiteTheme('light'); }
+            try { const saved = localStorage.getItem('mmw-theme'); const pref = (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light'; applySiteTheme(saved || pref); } catch (_) { applySiteTheme('light'); }
     </script>
 </body>
 </html>

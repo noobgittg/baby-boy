@@ -405,12 +405,12 @@ async def render_cache_card(target_msg: Message, is_edit: bool = False):
     )
     buttons = [
         [
-            InlineKeyboardButton(f" {to_smallcaps('clear all cache')}", callback_data="adm_panel#clearcache"),
-            InlineKeyboardButton(f" {to_smallcaps('refresh')}", callback_data="admin_cache_info"),
+            InlineKeyboardButton(f"🧹 {to_smallcaps('clear all cache')}", callback_data="adm_panel#clearcache"),
+            InlineKeyboardButton(f"🔄 {to_smallcaps('refresh')}", callback_data="admin_cache_info"),
         ],
         [
-            InlineKeyboardButton(f" {to_smallcaps('back to panel')}", callback_data="adm_panel#home"),
-            InlineKeyboardButton(f" {to_smallcaps('home')}", callback_data="nav_home"),
+            InlineKeyboardButton(f"🔙 {to_smallcaps('back to panel')}", callback_data="adm_panel#home"),
+            InlineKeyboardButton(f"🏠 {to_smallcaps('home')}", callback_data="nav_home"),
         ],
     ]
     if is_edit:
@@ -472,8 +472,8 @@ async def render_users_page(target_msg: Message, page: int = 1, is_edit: bool = 
             InlineKeyboardButton(" 𝐮s𝐞𝐫s 𝐡𝐮𝐛", callback_data="adm_panel#users_hub"),
         ],
         [
-            InlineKeyboardButton(f" {to_smallcaps('back to panel')}", callback_data="adm_panel#home"),
-            InlineKeyboardButton(f" {to_smallcaps('home')}", callback_data="nav_home"),
+            InlineKeyboardButton(f"🔙 {to_smallcaps('back to panel')}", callback_data="adm_panel#home"),
+            InlineKeyboardButton(f"🏠 {to_smallcaps('home')}", callback_data="nav_home"),
         ],
     ]
 
@@ -518,11 +518,11 @@ async def render_userinfo_card(target_msg: Message, target_id: int, is_edit: boo
     buttons = [
         [
             InlineKeyboardButton(ban_btn_text, callback_data=f"admin_toggle_ban_{target_id}"),
-            InlineKeyboardButton(f" {to_smallcaps('user list')}", callback_data="admin_users_page_1"),
+            InlineKeyboardButton(f"🔹 {to_smallcaps('user list')}", callback_data="admin_users_page_1"),
         ],
         [
-            InlineKeyboardButton(f" {to_smallcaps('back to panel')}", callback_data="adm_panel#home"),
-            InlineKeyboardButton(f" {to_smallcaps('home')}", callback_data="nav_home"),
+            InlineKeyboardButton(f"🔙 {to_smallcaps('back to panel')}", callback_data="adm_panel#home"),
+            InlineKeyboardButton(f"🏠 {to_smallcaps('home')}", callback_data="nav_home"),
         ],
     ]
 
@@ -578,19 +578,19 @@ async def render_dev_console(target_msg: Message, is_edit: bool = False):
     buttons = [
         [
             InlineKeyboardButton(toggle_btn_text, callback_data="dev_toggle"),
-            InlineKeyboardButton(f" {to_smallcaps('force gc')}", callback_data="dev_gc"),
+            InlineKeyboardButton(f"🔹 {to_smallcaps('force gc')}", callback_data="dev_gc"),
         ],
         [
-            InlineKeyboardButton(f" {to_smallcaps('admin stats')}", callback_data="adm_panel#stats"),
-            InlineKeyboardButton(f" {to_smallcaps('global toggles')}", callback_data="adm_panel#global_cfg"),
+            InlineKeyboardButton(f"📊 {to_smallcaps('admin stats')}", callback_data="adm_panel#stats"),
+            InlineKeyboardButton(f"🔀 {to_smallcaps('global toggles')}", callback_data="adm_panel#global_cfg"),
         ],
         [
-            InlineKeyboardButton(f" {to_smallcaps('clear cache')}", callback_data="adm_panel#clearcache"),
-            InlineKeyboardButton(f" {to_smallcaps('admin panel')}", callback_data="adm_panel#home"),
+            InlineKeyboardButton(f"🧹 {to_smallcaps('clear cache')}", callback_data="adm_panel#clearcache"),
+            InlineKeyboardButton(f"👑 {to_smallcaps('admin panel')}", callback_data="adm_panel#home"),
         ],
         [
-            InlineKeyboardButton(f" {to_smallcaps('home')}", callback_data="nav_home"),
-            InlineKeyboardButton(f" {to_smallcaps('close')}", callback_data="close_data"),
+            InlineKeyboardButton(f"🏠 {to_smallcaps('home')}", callback_data="nav_home"),
+            InlineKeyboardButton(f"❌ {to_smallcaps('close')}", callback_data="close_data"),
         ],
     ]
 
@@ -1586,16 +1586,16 @@ async def _render_upannel_home(target_uid: int) -> tuple:
     )
     rows = [
         [
-            InlineKeyboardButton(f" {to_smallcaps('settings & auto')}", callback_data=f"upannel#{target_uid}#settings"),
-            InlineKeyboardButton(f" {to_smallcaps('files vault')}", callback_data=f"upannel#{target_uid}#vault"),
+            InlineKeyboardButton(f"⚙️ {to_smallcaps('settings & auto')}", callback_data=f"upannel#{target_uid}#settings"),
+            InlineKeyboardButton(f"🔹 {to_smallcaps('files vault')}", callback_data=f"upannel#{target_uid}#vault"),
         ],
         [
-            InlineKeyboardButton(f" {to_smallcaps('user tasks')}", callback_data=f"upannel#{target_uid}#tasks"),
-            InlineKeyboardButton(f" {to_smallcaps('help & media tools')}", callback_data=f"upannel#{target_uid}#help"),
+            InlineKeyboardButton(f"📋 {to_smallcaps('user tasks')}", callback_data=f"upannel#{target_uid}#tasks"),
+            InlineKeyboardButton(f"❓ {to_smallcaps('help & media tools')}", callback_data=f"upannel#{target_uid}#help"),
         ],
         [
-            InlineKeyboardButton(f" {to_smallcaps('refresh view')}", callback_data=f"upannel#{target_uid}#home"),
-            InlineKeyboardButton(f" {to_smallcaps('close')}", callback_data=f"upannel#{target_uid}#close"),
+            InlineKeyboardButton(f"🔄 {to_smallcaps('refresh view')}", callback_data=f"upannel#{target_uid}#home"),
+            InlineKeyboardButton(f"❌ {to_smallcaps('close')}", callback_data=f"upannel#{target_uid}#close"),
         ],
     ]
     return header, InlineKeyboardMarkup(rows)
@@ -1632,20 +1632,20 @@ async def _render_upannel_settings(target_uid: int) -> tuple:
     )
     rows = [
         [
-            InlineKeyboardButton(f" {to_smallcaps('auto caption')}: {auto_cap}", callback_data=f"upannel#{target_uid}#toggle_autocap"),
-            InlineKeyboardButton(f" {to_smallcaps('auto rename')}: {auto_ren}", callback_data=f"upannel#{target_uid}#toggle_autoren"),
+            InlineKeyboardButton(f"📝 {to_smallcaps('auto caption')}: {auto_cap}", callback_data=f"upannel#{target_uid}#toggle_autocap"),
+            InlineKeyboardButton(f"✏️ {to_smallcaps('auto rename')}: {auto_ren}", callback_data=f"upannel#{target_uid}#toggle_autoren"),
         ],
         [
-            InlineKeyboardButton(f" {to_smallcaps('auto stream')}: {auto_str}", callback_data=f"upannel#{target_uid}#toggle_autostream"),
-            InlineKeyboardButton(f" {to_smallcaps('auto compress')}: {auto_comp}", callback_data=f"upannel#{target_uid}#toggle_autocomp"),
+            InlineKeyboardButton(f"🎬 {to_smallcaps('auto stream')}: {auto_str}", callback_data=f"upannel#{target_uid}#toggle_autostream"),
+            InlineKeyboardButton(f"🗜️ {to_smallcaps('auto compress')}: {auto_comp}", callback_data=f"upannel#{target_uid}#toggle_autocomp"),
         ],
         [
-            InlineKeyboardButton(f" {to_smallcaps('mode')}: {up_mode}", callback_data=f"upannel#{target_uid}#toggle_upmode"),
-            InlineKeyboardButton(f" {to_smallcaps('reset user')}", callback_data=f"upannel#{target_uid}#reset_user"),
+            InlineKeyboardButton(f"🎛️ {to_smallcaps('mode')}: {up_mode}", callback_data=f"upannel#{target_uid}#toggle_upmode"),
+            InlineKeyboardButton(f"🔄 {to_smallcaps('reset user')}", callback_data=f"upannel#{target_uid}#reset_user"),
         ],
         [
-            InlineKeyboardButton(f" {to_smallcaps('user home')}", callback_data=f"upannel#{target_uid}#home"),
-            InlineKeyboardButton(f" {to_smallcaps('close')}", callback_data=f"upannel#{target_uid}#close"),
+            InlineKeyboardButton(f"🏠 {to_smallcaps('user home')}", callback_data=f"upannel#{target_uid}#home"),
+            InlineKeyboardButton(f"❌ {to_smallcaps('close')}", callback_data=f"upannel#{target_uid}#close"),
         ],
     ]
     return text, InlineKeyboardMarkup(rows)
@@ -1759,8 +1759,8 @@ async def upannel_callback_handler(client: Client, query: CallbackQuery):
                 fid = html.escape(str(fdoc.get("file_id") or ""))
                 lines.append(f"{idx}. <code>{fn}</code> (<code>{fid}</code>)")
         markup = InlineKeyboardMarkup([[
-            InlineKeyboardButton(f" {to_smallcaps('user home')}", callback_data=f"upannel#{target_uid}#home"),
-            InlineKeyboardButton(f" {to_smallcaps('close')}", callback_data=f"upannel#{target_uid}#close"),
+            InlineKeyboardButton(f"🏠 {to_smallcaps('user home')}", callback_data=f"upannel#{target_uid}#home"),
+            InlineKeyboardButton(f"❌ {to_smallcaps('close')}", callback_data=f"upannel#{target_uid}#close"),
         ]])
         return await safe_edit_message(query.message, "\n".join(lines), reply_markup=markup, parse_mode=enums.ParseMode.HTML)
 
@@ -1779,8 +1779,8 @@ async def upannel_callback_handler(client: Client, query: CallbackQuery):
                 stg = html.escape(str(td.get("stage") or "unknown"))
                 lines.append(f"{idx}. <code>{fn}</code> — <b>{st}</b> ({stg})")
         markup = InlineKeyboardMarkup([[
-            InlineKeyboardButton(f" {to_smallcaps('user home')}", callback_data=f"upannel#{target_uid}#home"),
-            InlineKeyboardButton(f" {to_smallcaps('close')}", callback_data=f"upannel#{target_uid}#close"),
+            InlineKeyboardButton(f"🏠 {to_smallcaps('user home')}", callback_data=f"upannel#{target_uid}#home"),
+            InlineKeyboardButton(f"❌ {to_smallcaps('close')}", callback_data=f"upannel#{target_uid}#close"),
         ]])
         return await safe_edit_message(query.message, "\n".join(lines), reply_markup=markup, parse_mode=enums.ParseMode.HTML)
 
@@ -1796,7 +1796,7 @@ async def upannel_callback_handler(client: Client, query: CallbackQuery):
             f"{format_watermark_html()}"
         )
         markup = InlineKeyboardMarkup([[
-            InlineKeyboardButton(f" {to_smallcaps('user home')}", callback_data=f"upannel#{target_uid}#home"),
-            InlineKeyboardButton(f" {to_smallcaps('close')}", callback_data=f"upannel#{target_uid}#close"),
+            InlineKeyboardButton(f"🏠 {to_smallcaps('user home')}", callback_data=f"upannel#{target_uid}#home"),
+            InlineKeyboardButton(f"❌ {to_smallcaps('close')}", callback_data=f"upannel#{target_uid}#close"),
         ]])
         return await safe_edit_message(query.message, help_text, reply_markup=markup, parse_mode=enums.ParseMode.HTML)

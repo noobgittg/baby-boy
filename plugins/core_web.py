@@ -12,7 +12,7 @@ import uvicorn
 from fastapi import FastAPI, APIRouter, Request, HTTPException, Header
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
-from fastapi.responses import StreamingResponse, Response, RedirectResponse
+from fastapi.responses import JSONResponse, StreamingResponse, Response, RedirectResponse
 from fastapi.templating import Jinja2Templates
 
 try:
@@ -978,513 +978,38 @@ def _render_template(request: Request, name: str, context: Dict[str, Any]):
 
 @pages_router.get("/health")
 @pages_router.head("/health")
-async def root_health():
-    return await get_cached_health_payload()
-
-
-@pages_router.get("/stats")
-@pages_router.head("/stats")
-async def root_stats_redirect(request: Request):
-    return await index(request)
-
-
-@pages_router.get("/bridge")
-@pages_router.head("/bridge")
-@api_router.get("/bridge")
-@api_router.head("/bridge")
-async def native_gateway_endpoint(request: Request, action: str = "status", id: str = ""):
-    act = (action or "status").strip().lower()
-    clean_id = re.sub(r"[^a-zA-Z0-9_-]", "", str(id or ""))
-    base_url = str(request.base_url).rstrip("/")
-
-    if act in ("health", "ping"):
-        return {
-            "status": "healthy",
-            "branch": "MALLU",
-            "bridge": "Python-FastAPI-HTTP206-Native",
-            "rename_limit_gb": 2,
-            "compress_any_size": True,
-            "stream_any_size": True,
-            "timestamp": float(time.time()),
-        }
-
-    if act in ("stream", "download", "watch", "dl", "file", "code") and clean_id:
-        return RedirectResponse(url=f"{base_url}/{act}/{clean_id}", status_code=307)
-
-    if act == "info" and clean_id:
-        return RedirectResponse(url=f"{base_url}/api/info/{clean_id}", status_code=307)
-
-    return {
-        "service": "MMW All-In-One Pro Engine (MALLU Branch)",
-        "status": "operational",
-        "bridge": "Python-FastAPI-HTTP206-Native",
-        "backend": base_url,
-        "endpoints": {
-            "health": "?action=health",
-            "stream": "?action=stream&id={file_id}",
-            "download": "?action=download&id={file_id}",
-            "watch": "?action=watch&id={file_id}",
-            "dl": "?action=dl&id={file_id}",
-            "code": "?action=code&id={file_id}",
-            "info": "?action=info&id={file_id}",
+async def health_check(request: Request):
+    if request.method == "HEAD":
+        return Response(status_code=200, headers={"Cache-Control": "no-store"})
+    return JSONResponse(
+        {
+            "status": "ok",
+            "bot": Config.BOT_NAME,
+            "uptime_s": round(max(0.0, time.time() - getattr(request.app.state, "start_time", time.time())), 1),
         },
-    }
+        headers={"Cache-Control": "no-store"},
+    )
 
 
 @pages_router.get("/")
 @pages_router.head("/")
-async def index(request: Request):
-    if request.method == "HEAD":
-        return Response(status_code=200)
-    users_count, chats_count, files_count = await get_cached_home_stats()
-    return _render_template(request, "index.html", {
-        "request": request,
-        "users_count": users_count,
-        "chats_count": chats_count,
-        "files_count": files_count,
-        "watermark": Config.WATERMARK,
-        "watermark_url": Config.WATERMARK_URL,
-    })
-
-
-@pages_router.get("/code/{file_id}")
-@pages_router.head("/code/{file_id}")
-async def code_preview_page(request: Request, file_id: str):
-    import html as _html
-    file_doc = await get_cached_file_doc(file_id)
-    if not file_doc:
-        raise HTTPException(status_code=404, detail="Code file not found or link expired.")
+async def index_page(request: Request):
     if request.method == "HEAD":
         return Response(status_code=200, headers={"Content-Type": "text/html; charset=utf-8"})
-    file_name = file_doc.get("file_name") or "code.py"
-    file_size = _safe_metadata_int(file_doc.get("file_size", 0))
-    lang = detect_code_language(file_name, file_doc.get("mime_type"))
-    base_url = _resolve_public_base_url(request)
-    stream_url = f"{base_url}/stream/{file_id}"
-    download_url = f"{base_url}/download/{file_id}"
-    watch_url = f"{base_url}/watch/{file_id}"
-    html_page = f"""<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="color-scheme" content="light dark">
-<title>{_html.escape(file_name)} — MMW Code Pro Studio</title>
-<style>
-:root {{
-    --bg: #f8fafc;
-    --card-bg: #ffffff;
-    --card-border: rgba(14, 165, 233, 0.28);
-    --accent: #0284c7;
-    --text-main: #0f172a;
-    --text-muted: #475569;
-    --surface-soft: #f1f5f9;
-    --pre-bg: #f8fafc;
-    --badge-bg: #e0f2fe;
-}}
-html[data-theme="dark"] {{
-    --bg: #0b1120;
-    --card-bg: #111827;
-    --card-border: rgba(56, 189, 248, 0.28);
-    --accent: #38bdf8;
-    --text-main: #f8fafc;
-    --text-muted: #94a3b8;
-    --surface-soft: #1e293b;
-    --pre-bg: #0f172a;
-    --badge-bg: rgba(56, 189, 248, 0.16);
-}}
-* {{ box-sizing: border-box; margin: 0; padding: 0; }}
-body.code-studio-body {{
-    background: var(--bg);
-    color: var(--text-main);
-    font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-    min-height: 100vh;
-    padding: 24px 16px;
-}}
-.code-container {{
-    max-width: 1120px;
-    margin: 0 auto;
-    background: var(--card-bg);
-    border: 1px solid var(--card-border);
-    border-radius: 20px;
-    padding: 24px;
-    box-shadow: 0 12px 32px rgba(15, 23, 42, 0.08);
-}}
-.code-header {{
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    align-items: center;
-    gap: 14px;
-    padding-bottom: 16px;
-    border-bottom: 1px solid rgba(15, 23, 42, 0.1);
-    margin-bottom: 16px;
-}}
-.lang-badge {{
-    display: inline-block;
-    padding: 4px 12px;
-    border-radius: 999px;
-    background: var(--badge-bg);
-    color: var(--accent);
-    font-size: 0.75rem;
-    font-weight: 800;
-    margin-bottom: 8px;
-}}
-.code-header h1 {{ font-size: 1.3rem; margin-bottom: 4px; word-break: break-all; color: var(--text-main); }}
-.code-header p {{ color: var(--text-muted); font-size: 0.86rem; }}
-.code-actions {{ display: flex; flex-wrap: wrap; gap: 8px; }}
-.btn-primary, .btn-secondary {{
-    text-decoration: none;
-    padding: 10px 16px;
-    border-radius: 12px;
-    font-weight: 700;
-    font-size: 0.86rem;
-    cursor: pointer;
-    border: none;
-}}
-.btn-primary {{ background: linear-gradient(135deg, #0ea5e9, #4f46e5); color: #ffffff; }}
-.btn-secondary {{ background: var(--surface-soft); color: var(--text-main); border: 1px solid var(--card-border); }}
-.progress-wrap {{
-    margin-bottom: 16px;
-    background: var(--pre-bg);
-    border: 1px solid var(--card-border);
-    border-radius: 12px;
-    padding: 12px 14px;
-}}
-.progress-track {{
-    width: 100%;
-    height: 8px;
-    background: rgba(15, 23, 42, 0.1);
-    border-radius: 999px;
-    overflow: hidden;
-    margin: 8px 0;
-}}
-.progress-fill {{
-    height: 100%;
-    width: 0%;
-    background: linear-gradient(90deg, #0ea5e9, #10b981);
-}}
-.progress-meta {{ display: flex; justify-content: space-between; font-size: 0.8rem; color: var(--text-muted); }}
-.code-pre {{
-    background: var(--pre-bg);
-    border: 1px solid var(--card-border);
-    border-radius: 14px;
-    padding: 18px;
-    overflow-x: auto;
-    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    font-size: 0.86rem;
-    line-height: 1.55;
-    color: var(--text-main);
-    max-height: 75vh;
-}}
-</style>
-</head>
-<body class="code-studio-body">
-<div class="code-container">
-  <div class="code-header">
-    <div>
-      <span class="lang-badge"> {_html.escape(lang.upper())} CODE ENGINE</span>
-      <h1>{_html.escape(file_name)}</h1>
-      <p>Size: {_html.escape(humanbytes(file_size))} • Instant HTTP 206 Zero-Buffer Stream</p>
-    </div>
-    <div class="code-actions">
-      <button type="button" class="btn-primary" onclick="streamCodeDownload()">⬇ Stream Save to Disk</button>
-      <a href="{_html.escape(download_url)}" class="btn-secondary"> Direct Download</a>
-      <button type="button" class="btn-secondary" onclick="copyCodeText()"> Copy Code</button>
-      <button type="button" id="cancelCodeBtn" class="btn-secondary" onclick="cancelCodeStream()" style="display:none;"> Cancel</button>
-      <a href="{_html.escape(watch_url)}" class="btn-secondary"> Watch Studio</a>
-      <button type="button" id="themeToggleBtn" class="btn-secondary" onclick="toggleSiteTheme()"> Dark</button>
-    </div>
-  </div>
-  <div class="progress-wrap">
-    <div class="progress-meta">
-      <span id="codeStatusMsg">Status: Idle</span>
-      <span id="codeProgressPct">0%</span>
-    </div>
-    <div class="progress-track"><div id="codeProgressBar" class="progress-fill"></div></div>
-  </div>
-  <pre id="code-box" class="code-pre">Loading code stream...</pre>
-</div>
-<script>
-function applySiteTheme(theme) {{
-  const t = theme === "dark" ? "dark" : "light";
-  document.documentElement.setAttribute("data-theme", t);
-  try {{ localStorage.setItem("mmw_theme", t); }} catch (e) {{}}
-  const btn = document.getElementById("themeToggleBtn");
-  if (btn) btn.textContent = t === "dark" ? " Light" : " Dark";
-}}
-function toggleSiteTheme() {{
-  const cur = document.documentElement.getAttribute("data-theme") || "light";
-  applySiteTheme(cur === "dark" ? "light" : "dark");
-}}
-(function() {{
-  let saved = "light";
-  try {{ saved = localStorage.getItem("mmw_theme") || "light"; }} catch (e) {{}}
-  applySiteTheme(saved);
-}})();
-let codeAbortCtrl = null;
-const STREAM_URL = {_js_safe_str(stream_url)};
-const FILE_NAME = {_js_safe_str(file_name)};
-const EXPECTED_SIZE = {max(1, file_size)};
-
-async function loadCodePreview() {{
-  const box = document.getElementById("code-box");
-  const statusEl = document.getElementById("codeStatusMsg");
-  const pctEl = document.getElementById("codeProgressPct");
-  const barEl = document.getElementById("codeProgressBar");
-  const cancelBtn = document.getElementById("cancelCodeBtn");
-  codeAbortCtrl = new AbortController();
-  cancelBtn.style.display = "inline-block";
-  statusEl.textContent = "Status: Streaming code preview...";
-  try {{
-    const resp = await fetch(STREAM_URL, {{
-      headers: {{ "Range": "bytes=0-262143" }},
-      signal: codeAbortCtrl.signal
-    }});
-    if (!resp.ok && resp.status !== 206) throw new Error("HTTP " + resp.status);
-    const total = Number(resp.headers.get("Content-Length")) || Math.min(EXPECTED_SIZE, 262144);
-    if (!resp.body || !resp.body.getReader) {{
-      const txt = await resp.text();
-      box.textContent = txt;
-      barEl.style.width = "100%";
-      pctEl.textContent = "100%";
-      statusEl.textContent = "Status: Completed";
-      return;
-    }}
-    const reader = resp.body.getReader();
-    const decoder = new TextDecoder("utf-8");
-    let received = 0;
-    let output = "";
-    while (true) {{
-      const {{ done, value }} = await reader.read();
-      if (done) break;
-      received += value.byteLength;
-      output += decoder.decode(value, {{ stream: true }});
-      const pct = Math.min(100, Math.round((received / Math.max(1, total)) * 100));
-      barEl.style.width = pct + "%";
-      pctEl.textContent = pct + "% (" + received + " B)";
-    }}
-    output += decoder.decode();
-    box.textContent = output;
-    barEl.style.width = "100%";
-    pctEl.textContent = "100%";
-    statusEl.textContent = "Status: Completed (" + received + " bytes streamed)";
-  }} catch (e) {{
-    if (e && e.name === "AbortError") statusEl.textContent = "Status: Cancelled by user";
-    else {{
-      statusEl.textContent = "Status: Error (" + e + ")";
-      box.textContent = "Preview error: " + e;
-    }}
-  }} finally {{
-    cancelBtn.style.display = "none";
-    codeAbortCtrl = null;
-  }}
-}}
-
-function cancelCodeStream() {{ if (codeAbortCtrl) codeAbortCtrl.abort(); }}
-
-function copyCodeText() {{
-  const txt = document.getElementById("code-box").textContent || "";
-  if (navigator.clipboard) navigator.clipboard.writeText(txt);
-  document.getElementById("codeStatusMsg").textContent = "Status: Copied code to clipboard!";
-}}
-
-async function streamCodeDownload() {{
-  const statusEl = document.getElementById("codeStatusMsg");
-  const pctEl = document.getElementById("codeProgressPct");
-  const barEl = document.getElementById("codeProgressBar");
-  const cancelBtn = document.getElementById("cancelCodeBtn");
-  codeAbortCtrl = new AbortController();
-  cancelBtn.style.display = "inline-block";
-  statusEl.textContent = "Status: Connecting stream download...";
-  try {{
-    let writable = null;
-    if (window.showSaveFilePicker) {{
-      const handle = await window.showSaveFilePicker({{ suggestedName: FILE_NAME }});
-      writable = await handle.createWritable();
-    }}
-    const resp = await fetch(STREAM_URL, {{ signal: codeAbortCtrl.signal }});
-    if (!resp.ok && resp.status !== 206) throw new Error("HTTP " + resp.status);
-    const total = Number(resp.headers.get("Content-Length")) || EXPECTED_SIZE;
-    const reader = resp.body.getReader();
-    const chunks = [];
-    let received = 0;
-    const t0 = performance.now();
-    while (true) {{
-      const {{ done, value }} = await reader.read();
-      if (done) break;
-      if (writable) await writable.write(value);
-      else chunks.push(value);
-      received += value.byteLength;
-      const pct = Math.min(100, Math.round((received / Math.max(1, total)) * 100));
-      const elapsed = Math.max(0.001, (performance.now() - t0) / 1000);
-      const speedKbps = ((received / 1024) / elapsed).toFixed(1);
-      barEl.style.width = pct + "%";
-      pctEl.textContent = pct + "% • " + speedKbps + " KB/s";
-      statusEl.textContent = "Status: Streaming to disk...";
-    }}
-    if (writable) {{
-      await writable.close();
-    }} else {{
-      const blob = new Blob(chunks);
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = FILE_NAME;
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(url), 5000);
-    }}
-    statusEl.textContent = "Status: Download completed (" + received + " bytes)";
-  }} catch (e) {{
-    if (e && e.name === "AbortError") statusEl.textContent = "Status: Download cancelled";
-    else statusEl.textContent = "Status: Download error (" + e + ")";
-  }} finally {{
-    cancelBtn.style.display = "none";
-    codeAbortCtrl = null;
-  }}
-}}
-
-loadCodePreview();
-</script>
-</body>
-</html>"""
-    return Response(content=html_page, media_type="text/html; charset=utf-8")
-
-
-@pages_router.get("/watch/{file_id}")
-@pages_router.head("/watch/{file_id}")
-async def watch_page(request: Request, file_id: str):
-    file_doc = await get_cached_file_doc(file_id)
-    if not file_doc:
-        raise HTTPException(status_code=404, detail="Stream link expired or file not found.")
-    if request.method == "HEAD":
-        return Response(status_code=200, headers={"Content-Type": "text/html; charset=utf-8"})
-
-    file_name = file_doc.get("file_name") or file_doc.get("name") or "Media Stream.mp4"
-    file_size = _safe_metadata_int(file_doc.get("file_size") or file_doc.get("size", 0))
-    file_size_str = humanbytes(file_size)
-    mime_type = _guess_mime_from_name(file_name, file_doc.get("mime_type"))
-    file_path = file_doc.get("file_path")
-    raw_meta = file_doc.get("metadata") or {}
-    metadata = await get_cached_metadata_view(file_doc)
-    bot = getattr(request.app.state, "bot", None)
-
-    needs_probe = (
-        metadata.get("media_kind") in ("video", "audio")
-        and (
-            not raw_meta.get("duration")
-            or (not raw_meta.get("audio_streams") and not raw_meta.get("audio_tracks"))
-        )
-    )
-    if bot is not None and needs_probe:
-        async def _bg_probe_update(fid: str, fpath: Optional[str], meta_base: dict):
-            async with _PROBE_SEMAPHORE:
-                try:
-                    from plugins.core_services import get_detailed_mediainfo, probe_stream_url_mediainfo
-                    probed = None
-                    if fpath and os.path.exists(fpath):
-                        probed = await get_detailed_mediainfo(fpath)
-                    else:
-                        local_stream = f"http://127.0.0.1:{Config.PORT}/stream/{fid}"
-                        probed = await probe_stream_url_mediainfo(local_stream, timeout=8.0)
-                    if probed:
-                        meta_base.update({
-                            "duration": probed.get("duration") or meta_base.get("duration", 0),
-                            "audio_tracks": probed.get("audio_streams") or meta_base.get("audio_tracks", []),
-                            "subtitle_tracks": probed.get("subtitle_streams") or meta_base.get("subtitle_tracks", []),
-                            "language": probed.get("language") or meta_base.get("language", "Undetermined"),
-                            "audio_track": probed.get("audio_track") or meta_base.get("audio_track", "Undetermined"),
-                        })
-                        if probed.get("video_streams"):
-                            meta_base["width"] = probed["video_streams"][0].get("width", meta_base.get("width", 0))
-                            meta_base["height"] = probed["video_streams"][0].get("height", meta_base.get("height", 0))
-                        await file_repo.update_file(fid, {"metadata": meta_base})
-                        await invalidate_file_cache(fid)
-                except asyncio.CancelledError:
-                    raise
-                except Exception:
-                    logger.exception("background media probe failed: file_id=%s path=%s", fid, fpath)
-        if not await cache.get(f"probe_lock_{file_id}"):
-            await cache.set(f"probe_lock_{file_id}", True, ttl=25)
-            async def _delayed_probe():
-                if not (file_path and os.path.exists(file_path)):
-                    await asyncio.sleep(0.35)
-                await _bg_probe_update(file_id, file_path, dict(raw_meta))
-            asyncio.create_task(_delayed_probe())
-
-    base_url = _resolve_public_base_url(request)
-    stream_url = f"{base_url}/stream/{file_id}"
-    download_url = f"{base_url}/download/{file_id}"
-    dl_page_url = f"{base_url}/dl/{file_id}"
-    player_links = build_8_external_player_links(stream_url, file_name)
-
-    response = _render_template(request, "watch.html", {
+    stats = await get_cached_home_stats()
+    response = _render_template(request, "index.html", {
         "request": request,
-        "file_id": file_id,
-        "file_name": file_name,
-        "file_size": file_size_str,
-        "file_size_bytes": file_size,
-        "mime_type": mime_type,
-        "metadata": metadata,
-        "stream_url": stream_url,
-        "download_url": download_url,
-        "dl_page_url": dl_page_url,
-        "player_links": player_links,
-        "stream_speed": "ultra-fast HTTP 206 zero-buffer streaming",
+        "stats": stats,
+        "base_url": _resolve_public_base_url(request),
         "watermark": Config.WATERMARK,
         "watermark_url": Config.WATERMARK_URL,
+        "bot_name": Config.BOT_NAME,
     })
     response.headers["Cache-Control"] = "public, max-age=30, stale-while-revalidate=120"
     return response
 
 
-@pages_router.get("/dl/{file_id}")
-@pages_router.head("/dl/{file_id}")
-async def download_page(request: Request, file_id: str):
-    file_doc = await get_cached_file_doc(file_id)
-    if not file_doc:
-        raise HTTPException(status_code=404, detail="File not found or link expired.")
-    if request.method == "HEAD":
-        return Response(status_code=200, headers={"Content-Type": "text/html; charset=utf-8"})
-
-    file_name = file_doc.get("file_name", "download.mp4")
-    metadata = await get_cached_metadata_view(file_doc)
-    file_size_bytes = _safe_metadata_int(file_doc.get("file_size", 0))
-    file_size = humanbytes(file_size_bytes)
-    mime_type = metadata.get("mime_type") or _guess_mime_from_name(file_name, file_doc.get("mime_type"))
-    base_url = _resolve_public_base_url(request)
-    stream_url = f"{base_url}/stream/{file_id}"
-    download_url = f"{base_url}/download/{file_id}"
-    watch_url = f"{base_url}/watch/{file_id}"
-    player_links = build_8_external_player_links(stream_url, file_name)
-
-    response = _render_template(request, "dl.html", {
-        "request": request,
-        "file_id": file_id,
-        "file_name": file_name,
-        "file_size": file_size,
-        "file_size_bytes": file_size_bytes,
-        "mime_type": mime_type,
-        "metadata": metadata,
-        "stream_url": stream_url,
-        "download_url": download_url,
-        "watch_url": watch_url,
-        "player_links": player_links,
-        "stream_speed": "ultra-fast HTTP 206 zero-buffer streaming",
-        "watermark": Config.WATERMARK,
-        "watermark_url": Config.WATERMARK_URL,
-    })
-    response.headers["Cache-Control"] = "public, max-age=30, stale-while-revalidate=120"
-    return response
-
-
-@stream_router.get("/stream/{file_id}")
-@stream_router.head("/stream/{file_id}")
-async def stream_media_endpoint(request: Request, file_id: str, range: str = Header(None)):
-    file_doc = await get_cached_file_doc(file_id)
-    if not file_doc:
-        raise HTTPException(status_code=404, detail="Media file not found or revoked.")
-
+async def _serve_raw_media(request: Request, file_doc: dict, file_id: str, range_header: Optional[str], disposition: str = "inline"):
     file_path = file_doc.get("file_path")
     bot = getattr(request.app.state, "bot", None)
 
@@ -1496,29 +1021,27 @@ async def stream_media_endpoint(request: Request, file_id: str, range: str = Hea
     if file_size <= 0:
         raise HTTPException(status_code=404, detail="File size invalid or source unavailable.")
 
-    file_name = file_doc.get("file_name", "video.mp4")
+    file_name = file_doc.get("file_name", "media.mp4")
     mime_type = _guess_mime_from_name(file_name, file_doc.get("mime_type"))
     etag = compute_etag(file_id, file_size)
 
-    if not range and request.headers.get("if-none-match") == etag:
+    if not range_header and request.headers.get("if-none-match") == etag:
         return Response(status_code=304, headers={"ETag": etag})
 
-    parsed_range = parse_range_header(range, file_size)
+    parsed_range = parse_range_header(range_header, file_size)
     if parsed_range is None:
         return Response(status_code=416, headers={"Content-Range": f"bytes */{file_size}"})
     start, end = parsed_range
-    status_code = 206 if range else 200
+    status_code = 206 if range_header else 200
     content_length = (end - start) + 1
 
     headers = {
         "Accept-Ranges": "bytes",
         "Content-Type": mime_type,
         "Content-Length": str(content_length),
-        "Content-Disposition": content_disposition("inline", file_name),
+        "Content-Disposition": content_disposition(disposition, file_name),
         "ETag": etag,
-        "X-Stream-Mode": "zero-buffer-http-206-byte-range",
-        "X-Stream-Chunk-Size": str(LOCAL_READ_CHUNK),
-        "X-Stream-Target-Speed": "4MB/s",
+        "X-Stream-Mode": "zero-buffer-http-206-unlimited",
         "X-Accel-Buffering": "no",
         "Cache-Control": "public, max-age=86400, no-transform",
         "Connection": "keep-alive",
@@ -1526,8 +1049,7 @@ async def stream_media_endpoint(request: Request, file_id: str, range: str = Hea
         "Access-Control-Allow-Origin": "*",
         "Access-Control-Expose-Headers": "Content-Length, Content-Range, Accept-Ranges, ETag",
     }
-
-    if range:
+    if range_header:
         headers["Content-Range"] = f"bytes {start}-{end}/{file_size}"
 
     if request.method == "HEAD":
@@ -1545,376 +1067,109 @@ async def stream_media_endpoint(request: Request, file_id: str, range: str = Hea
     )
 
 
-@stream_router.get("/download/{file_id}")
-@stream_router.get("/file/{file_id}")
-@stream_router.head("/download/{file_id}")
-@stream_router.head("/file/{file_id}")
-async def download_media_endpoint(request: Request, file_id: str, range: str = Header(None)):
+@pages_router.get("/watch/{file_id}")
+@pages_router.head("/watch/{file_id}")
+async def watch_page(request: Request, file_id: str):
     file_doc = await get_cached_file_doc(file_id)
     if not file_doc:
-        raise HTTPException(status_code=404, detail="File not found or revoked.")
-
-    file_path = file_doc.get("file_path")
-    bot = getattr(request.app.state, "bot", None)
-
-    if file_path and os.path.exists(file_path):
-        file_size = os.path.getsize(file_path)
-    else:
-        file_size = _safe_metadata_int(file_doc.get("file_size", 0))
-
-    if file_size <= 0:
-        raise HTTPException(status_code=404, detail="File missing on server.")
-
-    file_name = file_doc.get("file_name", "download.mp4")
-    dl_mime = _guess_mime_from_name(file_name, file_doc.get("mime_type"))
-    etag = compute_etag(file_id, file_size)
-
-    if not range and request.headers.get("if-none-match") == etag:
-        return Response(status_code=304, headers={"ETag": etag})
-
-    parsed_range = parse_range_header(range, file_size)
-    if parsed_range is None:
-        return Response(status_code=416, headers={"Content-Range": f"bytes */{file_size}"})
-    start, end = parsed_range
-    status_code = 206 if range else 200
-    content_length = (end - start) + 1
-
-    headers = {
-        "Accept-Ranges": "bytes",
-        "Content-Type": dl_mime,
-        "Content-Length": str(content_length),
-        "Content-Disposition": content_disposition("attachment", file_name),
-        "ETag": etag,
-        "X-Stream-Mode": "zero-buffer-http-206-byte-range",
-        "X-Stream-Chunk-Size": str(LOCAL_READ_CHUNK),
-        "X-Stream-Target-Speed": "4MB/s",
-        "X-Accel-Buffering": "no",
-        "Access-Control-Allow-Origin": "*",
-        "Access-Control-Expose-Headers": "Content-Length, Content-Range, Accept-Ranges, ETag",
-        "Cache-Control": "public, max-age=86400, no-transform",
-        "Connection": "keep-alive",
-        "Vary": "Range",
-    }
-
-    if range:
-        headers["Content-Range"] = f"bytes {start}-{end}/{file_size}"
-
+        raise HTTPException(status_code=404, detail="Stream link expired or file not found.")
     if request.method == "HEAD":
-        return Response(status_code=status_code, headers=headers)
+        return Response(status_code=200, headers={"Content-Type": "text/html; charset=utf-8"})
 
-    primed = await _prime_stream_iterator(iter_12mbps_file_stream(file_path, bot, file_doc, start, end, request))
-    if primed is None:
-        raise HTTPException(status_code=503, detail="Upstream download stream temporarily unavailable. Please retry.")
+    file_name = file_doc.get("file_name") or file_doc.get("name") or "Media Stream.mp4"
+    file_size = _safe_metadata_int(file_doc.get("file_size") or file_doc.get("size", 0))
+    file_size_str = humanbytes(file_size)
+    mime_type = _guess_mime_from_name(file_name, file_doc.get("mime_type"))
+    metadata = await get_cached_metadata_view(file_doc)
 
-    return SafeStreamingResponse(
-        primed,
-        status_code=status_code,
-        media_type=dl_mime,
-        headers=headers,
-    )
+    base_url = _resolve_public_base_url(request)
+    stream_url = f"{base_url}/dl/{file_id}?stream=1"
+    download_url = f"{base_url}/dl/{file_id}?raw=1"
+    dl_page_url = f"{base_url}/dl/{file_id}"
+    player_links = build_8_external_player_links(stream_url, file_name)
 
-
-@api_router.get("/status")
-@api_router.head("/status")
-async def api_status(request: Request):
-    (users_count, chats_count, files_count), cache_stats = await asyncio.gather(
-        get_cached_home_stats(),
-        cache.get_stats(),
-    )
-    start_time = getattr(request.app.state, "start_time", float(time.time()))
-    uptime_sec = int(float(time.time()) - start_time)
-
-    return {
-        "status": "operational",
-        "service": "MMW All-In-One Pro Engine",
-        "version": "8.0.0-ultra-max",
-        "stream_speed": "turbo HTTP 206 zero-buffer streaming",
-        "external_players": ["PLAYit", "MX Player", "VLC", "S Player"],
-        "uptime_seconds": uptime_sec,
-        "users": users_count,
-        "chats": chats_count,
-        "files": files_count,
-        "cache": cache_stats,
-        "auto_cache_clear_interval_sec": AUTO_CACHE_CLEAR_INTERVAL,
-        "server_time": float(time.time()),
+    response = _render_template(request, "watch.html", {
+        "request": request,
+        "file_id": file_id,
+        "file_name": file_name,
+        "file_size": file_size_str,
+        "file_size_bytes": file_size,
+        "mime_type": mime_type,
+        "metadata": metadata,
+        "stream_url": stream_url,
+        "download_url": download_url,
+        "dl_page_url": dl_page_url,
+        "player_links": player_links,
+        "stream_speed": "unlimited ultra-fast HTTP 206 streaming",
         "watermark": Config.WATERMARK,
         "watermark_url": Config.WATERMARK_URL,
-    }
+        "bot_name": Config.BOT_NAME,
+    })
+    response.headers["Cache-Control"] = "public, max-age=30, stale-while-revalidate=120"
+    return response
 
 
-@api_router.get("/health")
-@api_router.head("/health")
-async def api_health():
-    return {
-        "status": "healthy",
-        "service": "MMW-BOT-PRO",
-        "engine": "zero-buffer asynchronous HTTP 206 byte-range streamer",
-        "timestamp": float(time.time()),
-        "watermark": Config.WATERMARK,
-    }
-
-
-@api_router.get("/stats")
-async def api_system_stats(request: Request):
-    return await api_status(request)
-
-
-@api_router.get("/ping")
-@api_router.head("/ping")
-async def api_ping():
-    return {
-        "status": "ok",
-        "pong": True,
-        "timestamp": float(time.time()),
-    }
-
-
-@api_router.get("/info/{file_id}")
-@api_router.head("/info/{file_id}")
-async def api_file_info(file_id: str, fresh: int = 0):
-    file_id = _validate_file_id(file_id)
-    payload = await get_cached_api_info(file_id, force_refresh=bool(fresh))
-    if not payload:
-        raise HTTPException(status_code=404, detail="File not found")
-    return payload
-
-
-@api_router.get("/user/{user_id}/files")
-async def api_user_files(user_id: int, skip: int = 0, limit: int = 20):
-    lim = max(1, min(50, int(limit)))
-    sk = max(0, int(skip))
-    return await get_cached_user_files(user_id, sk, lim)
-
-
-@api_router.get("/logs/summary")
-async def api_logs_summary():
-    from utils import get_log_analytics
-    base = dict(get_log_analytics() or {})
-    base["action_logs"] = get_action_logs_summary(limit=50)
-    base["chunk_cache"] = _BOUNDED_CHUNK_CACHE.stats()
-    return base
-
-
-@api_router.get("/tasks/report")
-async def api_tasks_report():
-    from plugins.compressor import generate_task_execution_report
-    return await generate_task_execution_report()
-
-
-@api_router.get("/ratelimit")
-async def api_ratelimit_status():
-    from plugins.core_utils import rate_limit_manager
-    return rate_limit_manager.get_stats()
-
-
-async def probe_and_cache_media_tracks(file_id: str, file_doc: Dict[str, Any], bot: Any) -> Dict[str, Any]:
-    meta = await get_cached_metadata_view(file_doc)
-    raw_meta = dict(file_doc.get("metadata") or {})
-    already_probed = bool(
-        await cache.get(f"tracks_probed_{file_id}")
-        or raw_meta.get("audio_tracks")
-        or raw_meta.get("audio_streams")
-        or raw_meta.get("subtitle_tracks")
-        or raw_meta.get("subtitle_streams")
-    )
-    if already_probed or meta.get("media_kind") in ("image", "text", "code", "pdf"):
-        return {**meta, "probed": True}
-
-    fpath = file_doc.get("file_path")
-    if bot is None and not (fpath and os.path.exists(fpath)):
-        return {**meta, "probed": False}
-
-    async with _PROBE_SEMAPHORE:
-        if await cache.get(f"tracks_probed_{file_id}"):
-            fresh_doc = await get_cached_file_doc(file_id)
-            fresh_meta = await get_cached_metadata_view(fresh_doc or file_doc)
-            return {**fresh_meta, "probed": True}
-        try:
-            from plugins.core_services import get_detailed_mediainfo, probe_stream_url_mediainfo
-            probed = None
-            if fpath and os.path.exists(fpath):
-                probed = await get_detailed_mediainfo(fpath)
-            else:
-                local_stream = f"http://127.0.0.1:{Config.PORT}/stream/{file_id}"
-                probed = await probe_stream_url_mediainfo(local_stream, timeout=14.0)
-            if probed:
-                raw_meta.update({
-                    "duration": probed.get("duration") or raw_meta.get("duration", 0),
-                    "audio_tracks": probed.get("audio_streams") or raw_meta.get("audio_tracks", []),
-                    "subtitle_tracks": probed.get("subtitle_streams") or raw_meta.get("subtitle_tracks", []),
-                    "language": probed.get("language") or raw_meta.get("language", "Undetermined"),
-                    "audio_track": probed.get("audio_track") or raw_meta.get("audio_track", "Undetermined"),
-                })
-                if probed.get("video_streams"):
-                    raw_meta["width"] = probed["video_streams"][0].get("width", raw_meta.get("width", 0))
-                    raw_meta["height"] = probed["video_streams"][0].get("height", raw_meta.get("height", 0))
-                await file_repo.update_file(file_id, {"metadata": raw_meta})
-                await invalidate_file_cache(file_id)
-                updated_doc = {**file_doc, "metadata": raw_meta}
-                await cache.set(f"tracks_probed_{file_id}", True, ttl=180)
-                return {**media_metadata_view(updated_doc), "probed": True}
-        except Exception:
-            pass
-    return {**meta, "probed": False}
-
-
-@api_router.get("/tracks/{file_id}")
-async def api_media_tracks(request: Request, file_id: str):
+@pages_router.get("/dl/{file_id}")
+@pages_router.head("/dl/{file_id}")
+async def download_page(
+    request: Request,
+    file_id: str,
+    raw: Optional[str] = None,
+    stream: Optional[str] = None,
+    download: Optional[str] = None,
+    range: str = Header(None),
+):
     file_doc = await get_cached_file_doc(file_id)
     if not file_doc:
-        raise HTTPException(status_code=404, detail="File not found")
-    bot = getattr(request.app.state, "bot", None)
-    data = await probe_and_cache_media_tracks(file_id, file_doc, bot)
-    return {
+        raise HTTPException(status_code=404, detail="File not found or link expired.")
+
+    is_raw = str(raw or "").lower() in ("1", "true", "yes") or str(download or "").lower() in ("1", "true", "yes")
+    is_stream = str(stream or "").lower() in ("1", "true", "yes") or bool(range)
+    if is_raw or is_stream:
+        disp = "attachment" if is_raw else "inline"
+        return await _serve_raw_media(request, file_doc, file_id, range, disposition=disp)
+
+    if request.method == "HEAD":
+        return Response(status_code=200, headers={"Content-Type": "text/html; charset=utf-8"})
+
+    file_name = file_doc.get("file_name", "download.mp4")
+    metadata = await get_cached_metadata_view(file_doc)
+    file_size_bytes = _safe_metadata_int(file_doc.get("file_size", 0))
+    file_size = humanbytes(file_size_bytes)
+    mime_type = metadata.get("mime_type") or _guess_mime_from_name(file_name, file_doc.get("mime_type"))
+    base_url = _resolve_public_base_url(request)
+    stream_url = f"{base_url}/dl/{file_id}?stream=1"
+    download_url = f"{base_url}/dl/{file_id}?raw=1"
+    watch_url = f"{base_url}/watch/{file_id}"
+    player_links = build_8_external_player_links(stream_url, file_name)
+
+    response = _render_template(request, "dl.html", {
+        "request": request,
         "file_id": file_id,
-        "probed": bool(data.get("probed", False)),
-        "metadata": data,
-    }
-
-
-@api_router.get("/audio/{file_id}/{audio_idx}")
-async def api_audio_track_stream(request: Request, file_id: str, audio_idx: int, t: float = 0.0):
-    file_doc = await get_cached_file_doc(file_id)
-    if not file_doc:
-        raise HTTPException(status_code=404, detail="Audio source not found")
-    from plugins.core_services import FFMPEG_BIN, has_ffmpeg
-    if not has_ffmpeg():
-        raise HTTPException(status_code=503, detail="Audio track switcher unavailable")
-    fpath = file_doc.get("file_path")
-    source = fpath if (fpath and os.path.exists(fpath)) else f"http://127.0.0.1:{Config.PORT}/stream/{file_id}"
-    meta_view = await get_cached_metadata_view(file_doc)
-    a_tracks = meta_view.get("audio_tracks") or []
-    if not a_tracks:
-        try:
-            from plugins.core_services import probe_stream_url_mediainfo
-            probed = await probe_stream_url_mediainfo(source)
-            if probed and probed.get("audio_streams"):
-                a_tracks = probed["audio_streams"]
-        except Exception:
-            pass
-    idx = int(audio_idx)
-    if idx < 0 or (a_tracks and idx >= len(a_tracks)):
-        raise HTTPException(status_code=416, detail="Audio track index is not available")
-    try:
-        seek_sec = max(0.0, float(t or 0.0))
-    except (TypeError, ValueError):
-        seek_sec = 0.0
-    cmd = [
-        FFMPEG_BIN, "-hide_banner", "-loglevel", "error", "-nostdin",
-        "-fflags", "+nobuffer+discardcorrupt", "-flags", "low_delay",
-    ]
-    if str(source).startswith(("http://", "https://")):
-        cmd.extend(["-rw_timeout", "10000000"])
-    if seek_sec > 0.05:
-        cmd.extend(["-ss", f"{seek_sec:.3f}"])
-    trk_channels = int(a_tracks[idx].get("channels", 0)) if (0 <= idx < len(a_tracks)) else 0
-    if trk_channels >= 6:
-        downmix_af = "aresample=async=1:first_pts=0:ochl=stereo"
-    else:
-        downmix_af = "aresample=async=1:first_pts=0"
-    cmd.extend([
-        "-i", source,
-        "-map", f"0:a:{idx}",
-        "-vn", "-sn", "-dn",
-        "-af", downmix_af,
-        "-c:a", "libmp3lame",
-        "-b:a", "192k",
-        "-ar", "48000",
-        "-ac", "2",
-        "-f", "mp3",
-        "pipe:1",
-    ])
-
-    async def _audio_gen():
-        async with _AUDIO_REMUX_SEMAPHORE:
-            proc = await asyncio.create_subprocess_exec(
-                *cmd,
-                stdout=asyncio.subprocess.PIPE,
-                stderr=asyncio.subprocess.DEVNULL,
-            )
-            try:
-                while True:
-                    if await request.is_disconnected():
-                        break
-                    chunk = await proc.stdout.read(65536)
-                    if not chunk:
-                        break
-                    yield chunk
-            finally:
-                if proc.returncode is None:
-                    try:
-                        proc.kill()
-                    except Exception:
-                        pass
-                try:
-                    await proc.wait()
-                except Exception:
-                    pass
-
-    return StreamingResponse(
-        _audio_gen(),
-        media_type="audio/mpeg",
-        headers={
-            "X-Accel-Buffering": "no",
-            "Cache-Control": "no-store",
-            "Access-Control-Allow-Origin": "*",
-        },
-    )
-
-
-@api_router.get("/subtitles/{file_id}/{sub_idx}.vtt")
-async def api_subtitle_vtt(file_id: str, sub_idx: int):
-    file_id = _validate_file_id(file_id)
-    cache_key = f"sub_vtt_{file_id}_{sub_idx}"
-    cached_vtt = await cache.get(cache_key)
-    vtt_headers = {
-        "Access-Control-Allow-Origin": "*",
-        "Cache-Control": "public, max-age=300",
-        "X-Subtitle-Status": "ok",
-    }
-    if cached_vtt is not None:
-        return Response(content=cached_vtt, media_type="text/vtt", headers=vtt_headers)
-    file_doc = await get_cached_file_doc(file_id)
-    if not file_doc:
-        raise HTTPException(status_code=404, detail="Subtitle source not found")
-    meta = await get_cached_metadata_view(file_doc)
-    subs = meta.get("subtitle_tracks") or meta.get("subtitle_streams") or []
-    if 0 <= sub_idx < len(subs) and subs[sub_idx].get("is_text_subtitle") is False:
-        return Response(
-            content="WEBVTT\n\n",
-            media_type="text/vtt",
-            headers={**vtt_headers, "X-Subtitle-Status": "bitmap_unsupported"},
-        )
-    fpath = file_doc.get("file_path")
-    source = fpath if (fpath and os.path.exists(fpath)) else f"http://127.0.0.1:{Config.PORT}/stream/{file_id}"
-    from plugins.core_services import extract_webvtt_subtitle
-    async with _SUB_SEMAPHORE:
-        vtt = await extract_webvtt_subtitle(source, sub_index=sub_idx, timeout=20.0)
-    if vtt and len(vtt.strip()) > 10:
-        await cache.set(cache_key, vtt, ttl=600)
-        return Response(content=vtt, media_type="text/vtt", headers=vtt_headers)
-    empty_vtt = "WEBVTT\n\n"
-    await cache.set(cache_key, empty_vtt, ttl=5, transient=True)
-    return Response(
-        content=empty_vtt,
-        media_type="text/vtt",
-        headers={**vtt_headers, "X-Subtitle-Status": "empty"},
-    )
-
-
-@api_router.get("/search")
-async def api_search_files(q: str = ""):
-    if not q or not q.strip():
-        return {"query": "", "count": 0, "results": []}
-    results = await get_cached_search_results(q.strip())
-    return {"query": q, "count": len(results), "results": results}
+        "file_name": file_name,
+        "file_size": file_size,
+        "file_size_bytes": file_size_bytes,
+        "mime_type": mime_type,
+        "metadata": metadata,
+        "stream_url": stream_url,
+        "download_url": download_url,
+        "watch_url": watch_url,
+        "player_links": player_links,
+        "stream_speed": "unlimited ultra-fast HTTP 206 streaming",
+        "watermark": Config.WATERMARK,
+        "watermark_url": Config.WATERMARK_URL,
+        "bot_name": Config.BOT_NAME,
+    })
+    response.headers["Cache-Control"] = "public, max-age=30, stale-while-revalidate=120"
+    return response
 
 
 def create_app(bot_instance=None) -> FastAPI:
     fastapi_app = FastAPI(
-        title="MMW All-In-One Pro Turbo Stream Server",
+        title="MULTI TASK BOT – MMW BOTZ ™ Turbo Stream Server",
         version="8.0.0",
-        docs_url="/docs",
+        docs_url=None,
+        openapi_url=None,
         redoc_url=None,
     )
     fastapi_app.state.bot = bot_instance
@@ -1944,7 +1199,7 @@ def create_app(bot_instance=None) -> FastAPI:
         async def __call__(self, scope, receive, send):
             if scope["type"] == "http":
                 path = scope.get("path", "")
-                if path.startswith(("/stream/", "/download/", "/file/")):
+                if path.startswith("/dl/") and (b"raw=" in scope.get("query_string", b"") or b"stream=" in scope.get("query_string", b"") or any(k.lower() == b"range" for k, _ in scope.get("headers", []))):
                     return await self.app(scope, receive, send)
             return await self.gzip(scope, receive, send)
 
@@ -1987,9 +1242,7 @@ def create_app(bot_instance=None) -> FastAPI:
     fastapi_app.add_middleware(PureASGICacheHeadersMiddleware)
 
     fastapi_app.include_router(pages_router)
-    fastapi_app.include_router(stream_router)
-    fastapi_app.include_router(api_router)
-
+        
     class MMWHTTPAccessLoggerMiddleware:
         def __init__(self, app):
             self.app = app

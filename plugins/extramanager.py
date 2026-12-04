@@ -464,16 +464,16 @@ def _render_home_panel(channel_id: int, title: str, cfg: Dict[str, Any]) -> Tupl
             )
         rows.append(row)
     rows.append([
-        InlineKeyboardButton(f" {to_smallcaps('movie preset')}", callback_data=f"xmgr{XMGR_SEP}preset{XMGR_SEP}{channel_id}{XMGR_SEP}movie"),
-        InlineKeyboardButton(f" {to_smallcaps('files preset')}", callback_data=f"xmgr{XMGR_SEP}preset{XMGR_SEP}{channel_id}{XMGR_SEP}files"),
+        InlineKeyboardButton(f"🔄 {to_smallcaps('movie preset')}", callback_data=f"xmgr{XMGR_SEP}preset{XMGR_SEP}{channel_id}{XMGR_SEP}movie"),
+        InlineKeyboardButton(f"🔄 {to_smallcaps('files preset')}", callback_data=f"xmgr{XMGR_SEP}preset{XMGR_SEP}{channel_id}{XMGR_SEP}files"),
     ])
     rows.append([
-        InlineKeyboardButton(f" {to_smallcaps('channel stats')}", callback_data=f"xmgr{XMGR_SEP}stats{XMGR_SEP}{channel_id}{XMGR_SEP}0"),
-        InlineKeyboardButton(f" {to_smallcaps('health audit')}", callback_data=f"xmgr{XMGR_SEP}health{XMGR_SEP}{channel_id}{XMGR_SEP}0"),
+        InlineKeyboardButton(f"📊 {to_smallcaps('channel stats')}", callback_data=f"xmgr{XMGR_SEP}stats{XMGR_SEP}{channel_id}{XMGR_SEP}0"),
+        InlineKeyboardButton(f"🔹 {to_smallcaps('health audit')}", callback_data=f"xmgr{XMGR_SEP}health{XMGR_SEP}{channel_id}{XMGR_SEP}0"),
     ])
     rows.append([
-        InlineKeyboardButton(f" {to_smallcaps('reset 220')}", callback_data=f"xmgr{XMGR_SEP}reset{XMGR_SEP}{channel_id}{XMGR_SEP}0"),
-        InlineKeyboardButton(f" {to_smallcaps('close')}", callback_data=f"xmgr{XMGR_SEP}close{XMGR_SEP}{channel_id}{XMGR_SEP}0"),
+        InlineKeyboardButton(f"🔄 {to_smallcaps('reset 220')}", callback_data=f"xmgr{XMGR_SEP}reset{XMGR_SEP}{channel_id}{XMGR_SEP}0"),
+        InlineKeyboardButton(f"❌ {to_smallcaps('close')}", callback_data=f"xmgr{XMGR_SEP}close{XMGR_SEP}{channel_id}{XMGR_SEP}0"),
     ])
     return text, InlineKeyboardMarkup(rows)
 
@@ -519,10 +519,10 @@ def _render_category_panel(
             InlineKeyboardButton("⬅ 𝐩𝐫𝐞𝐯", callback_data=f"xmgr{XMGR_SEP}cat{XMGR_SEP}{channel_id}{XMGR_SEP}{cat_key}:{page - 1}")
         )
     nav_row.append(
-        InlineKeyboardButton(f" {to_smallcaps('all on')}", callback_data=f"xmgr{XMGR_SEP}caton{XMGR_SEP}{channel_id}{XMGR_SEP}{cat_key}:{page}")
+        InlineKeyboardButton(f"✅ {to_smallcaps('all on')}", callback_data=f"xmgr{XMGR_SEP}caton{XMGR_SEP}{channel_id}{XMGR_SEP}{cat_key}:{page}")
     )
     nav_row.append(
-        InlineKeyboardButton(f" {to_smallcaps('all off')}", callback_data=f"xmgr{XMGR_SEP}catoff{XMGR_SEP}{channel_id}{XMGR_SEP}{cat_key}:{page}")
+        InlineKeyboardButton(f"⛔ {to_smallcaps('all off')}", callback_data=f"xmgr{XMGR_SEP}catoff{XMGR_SEP}{channel_id}{XMGR_SEP}{cat_key}:{page}")
     )
     if page + 1 < total_pages:
         nav_row.append(
@@ -530,8 +530,8 @@ def _render_category_panel(
         )
     rows.append(nav_row)
     rows.append([
-        InlineKeyboardButton(f" {to_smallcaps('categories')}", callback_data=f"xmgr{XMGR_SEP}home{XMGR_SEP}{channel_id}{XMGR_SEP}0"),
-        InlineKeyboardButton(f" {to_smallcaps('close')}", callback_data=f"xmgr{XMGR_SEP}close{XMGR_SEP}{channel_id}{XMGR_SEP}0"),
+        InlineKeyboardButton(f"🔹 {to_smallcaps('categories')}", callback_data=f"xmgr{XMGR_SEP}home{XMGR_SEP}{channel_id}{XMGR_SEP}0"),
+        InlineKeyboardButton(f"❌ {to_smallcaps('close')}", callback_data=f"xmgr{XMGR_SEP}close{XMGR_SEP}{channel_id}{XMGR_SEP}0"),
     ])
     return text, InlineKeyboardMarkup(rows)
 
@@ -676,13 +676,13 @@ def build_channel_post_buttons(
     post_url = f"{ch_url}/{message_id}" if (channel_username and message_id) else ch_url
 
     if feats.get("btn_join_channel"):
-        btns.append(InlineKeyboardButton(f" {to_smallcaps('join channel')}", url=ch_url))
+        btns.append(InlineKeyboardButton(f"📢 {to_smallcaps('join channel')}", url=ch_url))
     if feats.get("btn_share_post"):
-        btns.append(InlineKeyboardButton(f" {to_smallcaps('share')}", url=f"https://t.me/share/url?url={post_url}"))
+        btns.append(InlineKeyboardButton(f"🔹 {to_smallcaps('share')}", url=f"https://t.me/share/url?url={post_url}"))
     if feats.get("btn_updates_link"):
-        btns.append(InlineKeyboardButton(f" {to_smallcaps('updates')}", url=Config.WATERMARK_URL))
+        btns.append(InlineKeyboardButton(f"📣 {to_smallcaps('updates')}", url=Config.WATERMARK_URL))
     if feats.get("btn_support_chat") and getattr(Config, "SUPPORT_GROUP_URL", ""):
-        btns.append(InlineKeyboardButton(f" {to_smallcaps('support')}", url=Config.SUPPORT_GROUP_URL))
+        btns.append(InlineKeyboardButton(f"💬 {to_smallcaps('support')}", url=Config.SUPPORT_GROUP_URL))
     if not btns:
         return None
 
@@ -978,8 +978,8 @@ async def extramanager_callback(client: Client, query: CallbackQuery):
             f"{format_watermark_html()}"
         )
         markup = InlineKeyboardMarkup([[
-            InlineKeyboardButton(f" {to_smallcaps('back')}", callback_data=f"xmgr{XMGR_SEP}home{XMGR_SEP}{cid}{XMGR_SEP}0"),
-            InlineKeyboardButton(f" {to_smallcaps('close')}", callback_data=f"xmgr{XMGR_SEP}close{XMGR_SEP}{cid}{XMGR_SEP}0"),
+            InlineKeyboardButton(f"🔙 {to_smallcaps('back')}", callback_data=f"xmgr{XMGR_SEP}home{XMGR_SEP}{cid}{XMGR_SEP}0"),
+            InlineKeyboardButton(f"❌ {to_smallcaps('close')}", callback_data=f"xmgr{XMGR_SEP}close{XMGR_SEP}{cid}{XMGR_SEP}0"),
         ]])
         return await safe_edit_message(query.message, text, reply_markup=markup, parse_mode=enums.ParseMode.HTML)
 
@@ -996,8 +996,8 @@ async def extramanager_callback(client: Client, query: CallbackQuery):
             f"{format_watermark_html()}"
         )
         markup = InlineKeyboardMarkup([[
-            InlineKeyboardButton(f" {to_smallcaps('back')}", callback_data=f"xmgr{XMGR_SEP}home{XMGR_SEP}{cid}{XMGR_SEP}0"),
-            InlineKeyboardButton(f" {to_smallcaps('close')}", callback_data=f"xmgr{XMGR_SEP}close{XMGR_SEP}{cid}{XMGR_SEP}0"),
+            InlineKeyboardButton(f"🔙 {to_smallcaps('back')}", callback_data=f"xmgr{XMGR_SEP}home{XMGR_SEP}{cid}{XMGR_SEP}0"),
+            InlineKeyboardButton(f"❌ {to_smallcaps('close')}", callback_data=f"xmgr{XMGR_SEP}close{XMGR_SEP}{cid}{XMGR_SEP}0"),
         ]])
         return await safe_edit_message(query.message, text, reply_markup=markup, parse_mode=enums.ParseMode.HTML)
 

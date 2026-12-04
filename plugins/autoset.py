@@ -50,19 +50,19 @@ async def build_autoset_view(
         )
         buttons = [
             [
-                InlineKeyboardButton(f" {to_smallcaps('apply pro security shield')}", callback_data=f"autoset{AS_SEP}grp_shield{AS_SEP}{chat_id}"),
+                InlineKeyboardButton(f"⚡ {to_smallcaps('apply pro security shield')}", callback_data=f"autoset{AS_SEP}grp_shield{AS_SEP}{chat_id}"),
             ],
             [
-                InlineKeyboardButton(f" {to_smallcaps('apply clean & welcome preset')}", callback_data=f"autoset{AS_SEP}grp_clean{AS_SEP}{chat_id}"),
-                InlineKeyboardButton(f" {to_smallcaps('toggle night mode')}", callback_data=f"autoset{AS_SEP}grp_night{AS_SEP}{chat_id}"),
+                InlineKeyboardButton(f"🧹 {to_smallcaps('apply clean & welcome preset')}", callback_data=f"autoset{AS_SEP}grp_clean{AS_SEP}{chat_id}"),
+                InlineKeyboardButton(f"🔀 {to_smallcaps('toggle night mode')}", callback_data=f"autoset{AS_SEP}grp_night{AS_SEP}{chat_id}"),
             ],
             [
-                InlineKeyboardButton(f" {to_smallcaps('open group helpdesk')}", callback_data="hdesk|settings"),
-                InlineKeyboardButton(f" {to_smallcaps('reset defaults')}", callback_data=f"autoset{AS_SEP}grp_reset{AS_SEP}{chat_id}"),
+                InlineKeyboardButton(f"❓ {to_smallcaps('open group helpdesk')}", callback_data="hdesk|settings"),
+                InlineKeyboardButton(f"🔄 {to_smallcaps('reset defaults')}", callback_data=f"autoset{AS_SEP}grp_reset{AS_SEP}{chat_id}"),
             ],
             [
-                InlineKeyboardButton(f" {to_smallcaps('home')}", callback_data="nav_home"),
-                InlineKeyboardButton(f" {to_smallcaps('close')}", callback_data="close_data"),
+                InlineKeyboardButton(f"🏠 {to_smallcaps('home')}", callback_data="nav_home"),
+                InlineKeyboardButton(f"❌ {to_smallcaps('close')}", callback_data="close_data"),
             ],
         ]
         return text, InlineKeyboardMarkup(buttons)
@@ -90,33 +90,33 @@ async def build_autoset_view(
 
     buttons = [
         [
-            InlineKeyboardButton(f" {to_smallcaps('1-click enable all auto features')}", callback_data=f"autoset{AS_SEP}user_all_on"),
+            InlineKeyboardButton(f"⚡ {to_smallcaps('1-click enable all auto features')}", callback_data=f"autoset{AS_SEP}user_all_on"),
         ],
         [
-            InlineKeyboardButton(f" {to_smallcaps('auto caption')}: {auto_cap}", callback_data=f"autoset{AS_SEP}t_cap"),
-            InlineKeyboardButton(f" {to_smallcaps('auto rename')}: {auto_ren}", callback_data=f"autoset{AS_SEP}t_ren"),
+            InlineKeyboardButton(f"📝 {to_smallcaps('auto caption')}: {auto_cap}", callback_data=f"autoset{AS_SEP}t_cap"),
+            InlineKeyboardButton(f"✏️ {to_smallcaps('auto rename')}: {auto_ren}", callback_data=f"autoset{AS_SEP}t_ren"),
         ],
         [
-            InlineKeyboardButton(f" {to_smallcaps('auto stream')}: {auto_str}", callback_data=f"autoset{AS_SEP}t_str"),
-            InlineKeyboardButton(f" {to_smallcaps('auto compress')}: {auto_cmp}", callback_data=f"autoset{AS_SEP}t_cmp"),
+            InlineKeyboardButton(f"🎬 {to_smallcaps('auto stream')}: {auto_str}", callback_data=f"autoset{AS_SEP}t_str"),
+            InlineKeyboardButton(f"🗜️ {to_smallcaps('auto compress')}: {auto_cmp}", callback_data=f"autoset{AS_SEP}t_cmp"),
         ],
     ]
     if conn_cid:
         buttons.append([
-            InlineKeyboardButton(f" {to_smallcaps('auto-set connected channel')}", callback_data=f"autoset{AS_SEP}chnl_pro{AS_SEP}{conn_cid}"),
+            InlineKeyboardButton(f"⚡ {to_smallcaps('auto-set connected channel')}", callback_data=f"autoset{AS_SEP}chnl_pro{AS_SEP}{conn_cid}"),
         ])
     buttons.extend([
         [
-            InlineKeyboardButton(f" {to_smallcaps('auto-forward center')}", callback_data="autofwd|home"),
-            InlineKeyboardButton(f" {to_smallcaps('channel helper')}", callback_data="chdesk|home"),
+            InlineKeyboardButton(f"🔁 {to_smallcaps('auto-forward center')}", callback_data="autofwd|home"),
+            InlineKeyboardButton(f"❓ {to_smallcaps('channel helper')}", callback_data="chdesk|home"),
         ],
         [
-            InlineKeyboardButton(f" {to_smallcaps('user settings')}", callback_data="nav_settings"),
-            InlineKeyboardButton(f" {to_smallcaps('reset defaults')}", callback_data=f"autoset{AS_SEP}user_reset"),
+            InlineKeyboardButton(f"⚙️ {to_smallcaps('user settings')}", callback_data="nav_settings"),
+            InlineKeyboardButton(f"🔄 {to_smallcaps('reset defaults')}", callback_data=f"autoset{AS_SEP}user_reset"),
         ],
         [
-            InlineKeyboardButton(f" {to_smallcaps('back to home')}", callback_data="nav_home"),
-            InlineKeyboardButton(f" {to_smallcaps('close')}", callback_data="close_data"),
+            InlineKeyboardButton(f"🔙 {to_smallcaps('back to home')}", callback_data="nav_home"),
+            InlineKeyboardButton(f"❌ {to_smallcaps('close')}", callback_data="close_data"),
         ],
     ])
     return text, InlineKeyboardMarkup(buttons)

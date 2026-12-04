@@ -107,7 +107,7 @@ async def get_connected_user_client(user_id: int) -> Client:
 async def generate_session_command(client: Client, message: Message):
     user_id = message.from_user.id
     await cache.set(f"sess_step_{user_id}", {"lib": "pyro", "step": "phone", "source": "generate"}, ttl=600)
-    buttons = [[InlineKeyboardButton(f" {to_smallcaps('cancel')}", callback_data="cancel_op")]]
+    buttons = [[InlineKeyboardButton(f"❌ {to_smallcaps('cancel')}", callback_data="cancel_op")]]
     await message.reply_text(
         f" **{to_smallcaps('user string session generator')}** \n\n"
         f" **{to_smallcaps('linked telegram id')}** : `{user_id}`\n\n"
@@ -123,11 +123,11 @@ async def generate_session_command(client: Client, message: Message):
 async def session_generator_command(client: Client, message: Message):
     btn = [
         [
-            InlineKeyboardButton(f" {to_smallcaps('pyrogram / pyrofork')}", callback_data="sess_pyro"),
-            InlineKeyboardButton(f" {to_smallcaps('telethon')}", callback_data="sess_tele"),
+            InlineKeyboardButton(f"🔹 {to_smallcaps('pyrogram / pyrofork')}", callback_data="sess_pyro"),
+            InlineKeyboardButton(f"✅ {to_smallcaps('telethon')}", callback_data="sess_tele"),
         ],
         [
-            InlineKeyboardButton(f" {to_smallcaps('back to home')}", callback_data="nav_home"),
+            InlineKeyboardButton(f"🔙 {to_smallcaps('back to home')}", callback_data="nav_home"),
         ],
     ]
 
@@ -153,7 +153,7 @@ async def session_lib_choice(client: Client, query: CallbackQuery):
 
     await cache.set(f"sess_step_{user_id}", {"lib": lib, "step": "phone"}, ttl=600)
 
-    buttons = [[InlineKeyboardButton(f" {to_smallcaps('cancel')}", callback_data="cancel_op")]]
+    buttons = [[InlineKeyboardButton(f"❌ {to_smallcaps('cancel')}", callback_data="cancel_op")]]
     await safe_edit_text(
         query.message,
         f" **{to_smallcaps(f'{lib_name} session generator')}** \n\n"
