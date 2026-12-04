@@ -4,8 +4,10 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="color-scheme" content="light dark">
-    <!-- <script type="module" src="https://cdn.jsdelivr.net/npm/movi-player@0.4.1/dist/element.js" crossorigin="anonymous"></script> -->
     <title>{{ file_name | default("Watch Media") }} — MULTI TASK BOT – MMW BOTZ ™</title>
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+    <link rel="dns-prefetch" href="https://cdn.jsdelivr.net">
+    <script type="module" src="https://cdn.jsdelivr.net/npm/movi-player/dist/element.js" crossorigin="anonymous"></script>
     <style>
         :root {
             --bg: radial-gradient(circle at 12% 10%, #e0f2fe 0%, #f8fafc 42%, #eef2ff 100%);
@@ -214,35 +216,29 @@
         .settings-switches { display: flex; flex-wrap: wrap; gap: 8px; }
         .settings-switches .btn.active { border-color: var(--accent); color: var(--accent); background: var(--pill-hover); }
         .settings-note { grid-column: 1 / -1; color: var(--muted); font-size: .72rem; line-height: 1.35; }
+        .sub-finder-box {
+            display: flex; flex-direction: column; gap: 8px; padding: 10px 12px;
+            border-radius: 14px; background: var(--glass-soft); border: 1px solid var(--border-accent);
+        }
+        .sub-finder-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+        .sub-input {
+            flex: 1; min-width: 160px; padding: 7px 10px; border-radius: 10px;
+            border: 1px solid var(--border-accent); background: var(--pill-bg); color: var(--text);
+            font-size: 0.76rem; font-weight: 600; outline: none;
+        }
+        .sub-input:focus { border-color: var(--accent); }
         @keyframes settings-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: translateY(0); } }
         @media (max-width: 560px) { .player-settings { grid-template-columns: 1fr; } .settings-item-wide, .settings-heading, .settings-note { grid-column: auto; } }
         .track-select {
             background: var(--pill-bg); color: var(--text); border: 1px solid var(--border-accent);
             border-radius: 11px; padding: 7px 10px; font-size: 0.76rem; font-weight: 700; outline: none; cursor: pointer;
         }
-        .track-select:disabled { opacity: 0.65; cursor: not-allowed; }
         .slider-box {
             display: inline-flex; align-items: center; gap: 8px; background: var(--pill-bg);
             border: 1px solid var(--border-accent); border-radius: 11px; padding: 5px 10px;
             font-size: 0.74rem; font-weight: 700; color: var(--text);
         }
         .slider-box input[type="range"] { width: 92px; accent-color: var(--accent); cursor: pointer; }
-
-        .movi-feature-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-            gap: 10px;
-            margin-top: 10px;
-        }
-        .movi-pill-card {
-            background: var(--glass-soft);
-            border: 1px solid var(--border-accent);
-            border-radius: 16px;
-            padding: 12px 14px;
-            font-size: 0.78rem;
-        }
-        .movi-pill-card .title { font-weight: 800; color: var(--accent); margin-bottom: 4px; display: flex; align-items: center; gap: 6px; }
-        .movi-pill-card ul { list-style: none; display: flex; flex-direction: column; gap: 3px; color: var(--text); font-weight: 600; }
 
         .tip-banner {
             margin-top: 12px;
@@ -259,27 +255,28 @@
             flex-wrap: wrap;
             gap: 8px;
         }
-        .net-speed-indicator {
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-            padding: 5px 12px;
-            border-radius: 999px;
-            background: rgba(14, 165, 233, 0.15);
+        .net-speed-banner {
+            margin-top: 8px;
+            padding: 9px 14px;
+            border-radius: 14px;
+            background: var(--glass-soft);
             border: 1px solid var(--border-accent);
             font-size: 0.76rem;
-            font-weight: 800;
-            white-space: nowrap;
+            font-weight: 700;
+            color: var(--text);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 8px;
         }
-        .net-speed-label { color: var(--muted); }
-        .net-speed-value {
-            color: var(--accent);
-            font-family: ui-monospace, monospace;
-            min-width: 82px;
-            display: inline-block;
-            text-align: right;
+        .net-speed-metrics {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
         }
-        .net-speed-value.fast { color: var(--emerald); }
 
         .stream-progress-box { margin-top: 14px; padding: 12px 14px; border-radius: 16px; background: var(--glass-soft); border: 1px solid var(--border-accent); font-size: 0.78rem; }
         .progress-top { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
@@ -352,23 +349,28 @@
     <main id="mainContainer" class="main-container">
         <div id="playerContainer" class="player-box {% if metadata.media_kind == 'audio' %}is-audio{% elif metadata.media_kind == 'video' and metadata.browser_supported %}is-video{% else %}is-doc{% endif %}">
             {% if metadata.media_kind == 'audio' %}
-            <audio id="mediaPlayer" autoplay playsinline crossorigin="anonymous" preload="metadata" controls>
+            <audio id="mediaPlayer" autoplay playsinline crossorigin="anonymous" preload="auto" controls>
                 <source src="{{ stream_url }}" type="{{ metadata.mime_type | default(mime_type | default('audio/mpeg')) }}">
             </audio>
-            <button type="button" id="unmuteAutoplayBtn" onclick="unmuteAutoplay()" class="unmute-overlay-btn hidden">🔊 ᴛᴀᴘ ᴛᴏ ᴜɴᴍᴜᴛᴇ</button>
+            <button type="button" id="unmuteAutoplayBtn" onclick="playWithAudio()" class="unmute-overlay-btn hidden">▶ ᴛᴀᴘ ᴛᴏ ᴘʟᴀʏ ᴡɪᴛʜ ᴀᴜᴅɪᴏ</button>
             {% elif metadata.media_kind == 'video' and metadata.browser_supported %}
             <movi-player id="mediaPlayer"
                          src="{{ stream_url }}"
                          controls
                          subtitlepicker
-                         preload="metadata"
+                         preload="auto"
+                         buffersize="256"
+                         probesize="4mb"
+                         probeduration="8000"
+                         fallback="native"
+                         smoothwarning
                          theme="dark"
                          crossorigin="anonymous"
                          autoplay
                          playsinline
                          style="width:100%;height:100%;display:block;background:#000;">
             </movi-player>
-            <button type="button" id="unmuteAutoplayBtn" onclick="unmuteAutoplay()" class="unmute-overlay-btn hidden">🔊 ᴛᴀᴘ ᴛᴏ ᴜɴᴍᴜᴛᴇ</button>
+            <button type="button" id="unmuteAutoplayBtn" onclick="playWithAudio()" class="unmute-overlay-btn hidden">▶ ᴛᴀᴘ ᴛᴏ ᴘʟᴀʏ ᴡɪᴛʜ ᴀᴜᴅɪᴏ</button>
             {% elif metadata.media_kind == 'image' or (metadata.mime_type and metadata.mime_type.startswith('image/')) %}
             <img id="imagePreview" src="{{ stream_url }}" alt="{{ file_name | default('Image Preview') }}" class="preview-image" loading="eager">
             <div class="controls-row" style="padding: 10px 14px; margin-top: 0; background: var(--glass); border-top: 1px solid var(--border-accent);">
@@ -411,23 +413,29 @@
             <div class="card-head">
                 <h1 class="file-title" title="{{ file_name }}">{{ file_name | default("Streaming Media") }}</h1>
                 <span>{{ metadata.media_kind | default('file') | upper }} • {{ file_size | default("") }}</span>
-                <span class="card-sub">{{ metadata.media_kind | default('document') }} · {{ metadata.mime_type | default(mime_type) }}{% if metadata.width and metadata.height %} · {{ metadata.width }}×{{ metadata.height }}{% endif %} · <span id="metaDuration">{% if metadata.duration and metadata.duration > 0 %}{{ metadata.duration }}s{% else %}Auto{% endif %}</span></span>
+                <span class="card-sub">{{ metadata.media_kind | default('document') }} · {{ metadata.mime_type | default(mime_type) }}{% if metadata.width and metadata.height %} · <span id="metaResolution">{{ metadata.width }}×{{ metadata.height }}</span>{% else %}<span id="metaResolution"></span>{% endif %} · <span id="metaDuration">{% if metadata.duration and metadata.duration > 0 %}{{ metadata.duration }}s{% else %}Auto{% endif %}</span></span>
             </div>
 
             <div class="tip-banner">
                 <span>📱 ᴛɪᴘ: ᴄʜʀᴏᴍᴇ / ᴇᴅɢᴇ / sᴀғᴀʀɪ 16.4+ ʀᴇᴄᴏᴍᴍᴇɴᴅᴇᴅ. ғᴏʀ 4ᴋ ᴏʀ ᴅᴛs ᴀᴜᴅɪᴏ, ᴜsᴇ "ᴏᴘᴇɴ ɪɴ ᴠʟᴄ".</span>
-                <div class="net-speed-indicator" title="Live network download speed (measured on a small range sample)">
-                    <span class="net-speed-label">📶 ɴᴇᴛ sᴘᴇᴇᴅ</span>
-                    <span id="netSpeedValue" class="net-speed-value">ᴍᴇᴀsᴜʀɪɴɢ…</span>
-                </div>
                 <span id="resumeBadge" class="badge-pill hidden">⏱ ʀᴇsᴜᴍᴇᴅ</span>
+            </div>
+
+            <div class="net-speed-banner">
+                <span>🌐 ɴᴇᴛᴡᴏʀᴋ sᴘᴇᴇᴅ: <strong id="liveSpeedLabel">ᴍᴇᴀsᴜʀɪɴɢ…</strong></span>
+                <div class="net-speed-metrics">
+                    <span id="liveSpeedMbps">0.00 Mbps</span>
+                    <span>•</span>
+                    <span id="liveLatency">-- ms</span>
+                    <button type="button" class="btn btn-pill" style="padding: 3px 8px;" onclick="measureNetworkSpeed(true)" title="Re-measure live server speed">↻</button>
+                </div>
             </div>
 
             {% if metadata.media_kind in ['audio', 'video'] %}
             <div class="player-settings-wrap">
                 <div class="controls-row" style="margin-top: 0;">
                     <button type="button" id="settingsBtn" class="btn btn-pill settings-trigger" onclick="togglePlayerSettings()" aria-expanded="false" aria-controls="playerSettings">⚙ sᴇᴛᴛɪɴɢs</button>
-                    <span id="settingsSummary" class="card-sub">🎧 ᴀᴜᴅɪᴏ · 💬 sᴜʙs · ⚡ ʀᴀɴɢᴇ sᴛʀᴇᴀᴍ</span>
+                    <span id="settingsSummary" class="card-sub">🎧 ᴀᴜᴅɪᴏ · 💬 sᴜʙs · ▣ ǫᴜᴀʟɪᴛʏ · 🔍 sᴜʙᴛɪᴛʟᴇ ғɪɴᴅᴇʀ</span>
                 </div>
                 <div id="playerSettings" class="player-settings hidden" aria-label="Player settings">
                     <div class="settings-heading">
@@ -436,8 +444,8 @@
                     </div>
                     <div class="settings-item">
                         <label for="qualitySelect">▣ ǫᴜᴀʟɪᴛʏ</label>
-                        <select id="qualitySelect" class="track-select" onchange="switchQuality(this.value)">
-                            <option value="">ᴀᴜᴛᴏ · sᴏᴜʀᴄᴇ ǫᴜᴀʟɪᴛʏ</option>
+                        <select id="qualitySelect" class="track-select" onchange="switchQualityTrack(this.value)">
+                            <option value="auto">ᴀᴜᴛᴏ · sᴏᴜʀᴄᴇ ǫᴜᴀʟɪᴛʏ</option>
                         </select>
                     </div>
                     <div class="settings-item">
@@ -449,12 +457,12 @@
                     <div class="settings-item">
                         <label for="audioTrackSelect">♫ ᴀᴜᴅɪᴏ ᴛʀᴀᴄᴋ</label>
                         <select id="audioTrackSelect" class="track-select" onchange="switchAudioTrack(this.value)">
-                            <option value="">🎧 {{ metadata.audio_track | default('Track #1') }}</option>
+                            <option value="0">🎧 {{ metadata.audio_track | default('Track #1') }}</option>
                             {% for track in metadata.audio_tracks %}<option value="{{ loop.index0 }}">🎧 #{{ loop.index }} {{ track.language | default('Undetermined') }} ({{ track.codec | default('Audio') }}{% if track.channels %} {{ track.channels }}ch{% endif %})</option>{% endfor %}
                         </select>
                     </div>
                     <div class="settings-item">
-                        <label for="subtitleSelect">▣ sᴜʙᴛɪᴛʟᴇs</label>
+                        <label for="subtitleSelect">▣ sᴜʙᴛɪᴛʟᴇs / ᴄᴀᴘᴛɪᴏɴs</label>
                         <select id="subtitleSelect" class="track-select" onchange="switchSubtitleTrack(this.value)">
                             <option value="-1">💬 ᴏғғ</option>
                             {% for track in metadata.subtitle_tracks %}<option value="{{ loop.index0 }}">💬 #{{ loop.index }} {{ track.language | default('Undetermined') }}</option>{% endfor %}
@@ -480,9 +488,33 @@
                         </div>
                     </div>
                     <div class="settings-item settings-item-wide">
-                        <label class="btn btn-pill" title="Load local SRT or VTT subtitle">📂 ʟᴏᴀᴅ sᴜʙ (.srt/.vtt)<input type="file" id="localSubInput" accept=".vtt,.srt" class="hidden" onchange="loadLocalSubtitle(this)"></label>
+                        <label>🔍 sᴜʙᴛɪᴛʟᴇ ғɪɴᴅᴇʀ &amp; ᴄᴀᴘᴛɪᴏɴ ʟᴏᴀᴅᴇʀ</label>
+                        <div class="sub-finder-box">
+                            <div class="sub-finder-row">
+                                <input type="text" id="subFinderQuery" class="sub-input" placeholder="Movie or episode title...">
+                                <select id="subFinderLang" class="track-select">
+                                    <option value="en">English (EN)</option>
+                                    <option value="ml">Malayalam (ML)</option>
+                                    <option value="hi">Hindi (HI)</option>
+                                    <option value="ta">Tamil (TA)</option>
+                                    <option value="te">Telugu (TE)</option>
+                                    <option value="es">Spanish (ES)</option>
+                                    <option value="ar">Arabic (AR)</option>
+                                    <option value="fr">French (FR)</option>
+                                    <option value="ja">Japanese (JA)</option>
+                                </select>
+                                <button type="button" class="btn btn-pill btn-primary" onclick="searchSubtitlesExternal('opensubtitles')">🔍 ᴏᴘᴇɴsᴜʙs</button>
+                                <button type="button" class="btn btn-pill" onclick="searchSubtitlesExternal('subdl')">🔍 sᴜʙᴅʟ</button>
+                                <button type="button" class="btn btn-pill" onclick="searchSubtitlesExternal('podnapisi')">🔍 ᴘᴏᴅɴᴀᴘɪsɪ</button>
+                            </div>
+                            <div class="sub-finder-row">
+                                <input type="url" id="subUrlInput" class="sub-input" placeholder="Paste .vtt / .srt / .ass subtitle URL...">
+                                <button type="button" class="btn btn-pill btn-emerald" onclick="loadSubtitleFromUrl()">⬇ ʟᴏᴀᴅ ᴜʀʟ</button>
+                                <label class="btn btn-pill" title="Load local SRT, VTT, or ASS subtitle">📂 ʟᴏᴀᴅ ғɪʟᴇ (.srt/.vtt/.ass)<input type="file" id="localSubInput" accept=".vtt,.srt,.ass,.ssa" class="hidden" onchange="loadLocalSubtitle(this)"></label>
+                            </div>
+                        </div>
                     </div>
-                    <div class="settings-note">⚡ ʀᴀɴɢᴇ sᴛʀᴇᴀᴍ ɪs ᴍᴇᴛᴀᴅᴀᴛᴀ-ғɪʀsᴛ &amp; ᴍᴜʟᴛɪ-ᴄᴏɴɴᴇᴄᴛɪᴏɴ — ᴜsᴇs ᴀʟʟ ᴀᴠᴀɪʟᴀʙʟᴇ ʙᴀɴᴅᴡɪᴅᴛʜ ᴡʜᴇɴ sᴇʀᴠᴇʀ sᴜᴘᴘᴏʀᴛs ʜᴛᴛᴘ 206 ʀᴀɴɢᴇ.</div>
+                    <div class="settings-note">⚡ ʜᴛᴛᴘ 206 ʀᴀɴɢᴇ sᴛʀᴇᴀᴍɪɴɢ ᴡɪᴛʜ ᴀᴜᴛᴏᴍᴀᴛɪᴄ ᴍᴜʟᴛɪ-ᴛʀᴀᴄᴋ ᴀᴜᴅɪᴏ, ǫᴜᴀʟɪᴛʏ &amp; ᴄᴀᴘᴛɪᴏɴ ᴅᴇᴛᴇᴄᴛɪᴏɴ.</div>
                 </div>
             </div>
             {% endif %}
@@ -496,9 +528,10 @@
                 <button type="button" class="btn btn-pill" onclick="stepFrame(-1)">◀ -1ғ</button>
                 <button type="button" class="btn btn-pill" onclick="stepFrame(1)">▶ +1ғ</button>
                 <button type="button" class="btn btn-pill" onclick="cycleSpeed()" id="speedBtn">⚡ 1.0x</button>
+                <button type="button" class="btn btn-pill" onclick="toggleSubtitlesQuick()" id="ccBtn">💬 ᴄᴄ</button>
                 <button type="button" class="btn btn-pill" onclick="togglePlayerSettings()">⚙ sᴇᴛᴛɪɴɢs</button>
                 <button type="button" class="btn btn-pill" onclick="cycleAudioBoost()" id="boostBtn">🔊 100%</button>
-                <button type="button" class="btn btn-pill" onclick="toggleMute()" id="muteBtn">🔇 ᴍᴜᴛᴇ</button>
+                <button type="button" class="btn btn-pill" onclick="toggleMute()" id="muteBtn">🔊 ᴍᴜᴛᴇ</button>
                 <select id="eqSelect" class="track-select" onchange="applyEqualizer(this.value)" title="Audio Equalizer">
                     <option value="normal">🎚 ᴇǫ: ɴᴏʀᴍᴀʟ</option>
                     <option value="bass">🎚 ᴇǫ: ʙᴀss ʙᴏᴏsᴛ</option>
@@ -674,7 +707,9 @@
             const watchStreamStats = document.getElementById('watchStreamStats');
             const watchStreamBar = document.getElementById('watchStreamBar');
             const cancelWatchStreamBtn = document.getElementById('cancelWatchStreamBtn');
-            const netSpeedValue = document.getElementById('netSpeedValue');
+            const liveSpeedLabel = document.getElementById('liveSpeedLabel');
+            const liveSpeedMbps = document.getElementById('liveSpeedMbps');
+            const liveLatency = document.getElementById('liveLatency');
             const storageKey = `mmw-playback:${location.pathname}`;
             const speeds = [0.5, 0.75, 1.0, 1.25, 1.5, 2.0, 3.0, 4.0];
             const boosts = [1.0, 1.5, 2.0, 3.0, 4.0, 5.0];
@@ -686,7 +721,7 @@
             const MIME_TYPE = {{ (metadata.mime_type | default(mime_type | default('video/mp4'))) | tojson }};
             const MEDIA_KIND = {{ (metadata.media_kind | default('document')) | tojson }};
             const EXPECTED_BYTES = Number({{ file_size_bytes | default(0) | tojson }}) || 0;
-            const META_QUALITIES = {{ (metadata.qualities | default(metadata.variants | default([]))) | tojson }};
+            const memoryCache = new Map();
 
             let speedIdx = 2;
             let boostIdx = 0;
@@ -710,21 +745,17 @@
             let wakeLock = null;
             let autoplayAttempted = false;
             let lastTapTime = 0;
-            let altAudio = null;
-            let altAudioSourceNode = null;
             let activeAudioTrackIdx = 0;
-            let altAudioActive = false;
-            let altAudioOffset = 0;
             let avSyncOffsetSec = 0;
             let subtitleDelaySec = 0;
             let serverAudioTracks = {{ (metadata.audio_tracks | default([])) | tojson }};
             let serverSubtitleTracks = {{ (metadata.subtitle_tracks | default([])) | tojson }};
+            let detectedQualityTracks = [];
             let activeSubtitleCues = [];
             let activeSubtitleIdx = -1;
+            let speedProbeActive = false;
             const subtitleOverlay = document.getElementById('subtitleOverlay');
             const vttCache = new Map();
-            let lastMeasuredSpeedMBps = 0;
-            let lastSpeedCheckTime = 0;
 
             function formatBytes(bytes) {
                 const v = Number(bytes) || 0;
@@ -745,12 +776,88 @@
                 return `${rem}s`;
             }
 
-            function formatSpeed(bytesPerSec) {
-                const v = Number(bytesPerSec) || 0;
-                if (v <= 0) return '0 B/s';
-                const u = ['B/s', 'KB/s', 'MB/s', 'GB/s'];
-                const i = Math.min(u.length - 1, Math.floor(Math.log(v) / Math.log(1024)));
-                return (v / Math.pow(1024, i)).toFixed(i <= 1 ? 0 : 2) + ' ' + u[i];
+            function updateNetworkSpeedDisplay(bytesPerSec, latencyMs) {
+                const bps = Math.max(0, Number(bytesPerSec) || 0);
+                const mbps = (bps * 8) / 1000000;
+                if (liveSpeedLabel) liveSpeedLabel.textContent = bps > 0 ? `${formatBytes(bps)}/s` : 'ʀᴇᴀᴅʏ';
+                if (liveSpeedMbps) liveSpeedMbps.textContent = `${mbps.toFixed(2)} Mbps`;
+                if (liveLatency && Number.isFinite(latencyMs)) liveLatency.textContent = `${Math.round(latencyMs)} ms`;
+            }
+
+            window.measureNetworkSpeed = async (manual = false) => {
+                if (speedProbeActive || !navigator.onLine) return;
+                const probeUrl = STREAM_URL || DOWNLOAD_URL;
+                if (!probeUrl) return;
+                speedProbeActive = true;
+                if (manual && liveSpeedLabel) liveSpeedLabel.textContent = 'ᴛᴇsᴛɪɴɢ…';
+                const tStart = performance.now();
+                try {
+                    const resp = await fetch(probeUrl, {
+                        headers: { Range: 'bytes=0-524287' },
+                        cache: 'no-store'
+                    });
+                    const tHeaders = performance.now();
+                    if (!resp.ok && resp.status !== 206) throw new Error('HTTP ' + resp.status);
+                    const reader = resp.body ? resp.body.getReader() : null;
+                    let totalBytes = 0;
+                    if (reader) {
+                        while (true) {
+                            const { done, value } = await reader.read();
+                            if (done) break;
+                            totalBytes += value.byteLength;
+                            if (totalBytes >= 524288) {
+                                try { await reader.cancel(); } catch (_) {}
+                                break;
+                            }
+                        }
+                    } else {
+                        const buf = await resp.arrayBuffer();
+                        totalBytes = buf.byteLength;
+                    }
+                    const elapsedSec = Math.max(0.005, (performance.now() - tStart) / 1000);
+                    updateNetworkSpeedDisplay(totalBytes / elapsedSec, tHeaders - tStart);
+                } catch (_) {
+                    if (navigator.connection && Number.isFinite(navigator.connection.downlink)) {
+                        const mbps = navigator.connection.downlink;
+                        const bytesPerSec = (mbps * 1000000) / 8;
+                        updateNetworkSpeedDisplay(bytesPerSec, navigator.connection.rtt || 0);
+                    }
+                } finally {
+                    speedProbeActive = false;
+                }
+            };
+
+            function getCleanTitleFromFileName(name) {
+                return String(name || '')
+                    .replace(/\.[^/.]+$/, '')
+                    .replace(/[\._]+/g, ' ')
+                    .replace(/\b(2160p|1080p|720p|480p|4k|hdr|hevc|x265|x264|h264|h265|av1|web-dl|webrip|bluray|brrip|aac|ac3|dts|ddp5\.1|multi|dual|esub|mmw)\b/gi, ' ')
+                    .replace(/[\[\(\{][^\]\)\}]*[\]\)\}]/g, ' ')
+                    .replace(/\s+/g, ' ')
+                    .trim();
+            }
+
+            function getCachedTextPreview(fileId) {
+                if (!fileId) return null;
+                const mem = memoryCache.get('txt:' + fileId);
+                if (mem && mem.expires > Date.now()) return mem.data;
+                try {
+                    const raw = sessionStorage.getItem('mmw-txt:' + fileId);
+                    if (!raw) return null;
+                    const parsed = JSON.parse(raw);
+                    if (parsed && parsed.expires > Date.now()) {
+                        memoryCache.set('txt:' + fileId, parsed);
+                        return parsed.data;
+                    }
+                } catch (_) {}
+                return null;
+            }
+
+            function setCachedTextPreview(fileId, text) {
+                if (!fileId || typeof text !== 'string') return;
+                const entry = { expires: Date.now() + 120000, data: text };
+                memoryCache.set('txt:' + fileId, entry);
+                try { sessionStorage.setItem('mmw-txt:' + fileId, JSON.stringify(entry)); } catch (_) {}
             }
 
             function notify(message, persistent = false) {
@@ -761,83 +868,6 @@
                 if (!persistent) statusTimer = setTimeout(() => status.classList.add('hidden'), 2600);
             }
 
-            // ============================================================
-            //  LIVE NETWORK SPEED INDICATOR (real measurement + fallback)
-            // ============================================================
-            function updateNetSpeedDisplay(mbps, source) {
-                if (!netSpeedValue) return;
-                if (!Number.isFinite(mbps) || mbps <= 0) {
-                    netSpeedValue.textContent = '--';
-                    netSpeedValue.classList.remove('fast');
-                    return;
-                }
-                netSpeedValue.textContent = mbps.toFixed(2) + ' MB/s';
-                netSpeedValue.classList.toggle('fast', mbps >= 5);
-                netSpeedValue.title = `Source: ${source || 'measured'}`;
-            }
-
-            async function measureNetworkSpeed(force) {
-                const now = Date.now();
-                if (!force && now - lastSpeedCheckTime < 15000) {
-                    if (lastMeasuredSpeedMBps > 0) updateNetSpeedDisplay(lastMeasuredSpeedMBps, 'cached');
-                    return;
-                }
-                lastSpeedCheckTime = now;
-                const sampleBytes = 262144; // 256 KB
-                let measured = 0;
-                try {
-                    const t0 = performance.now();
-                    const resp = await fetch(STREAM_URL, {
-                        headers: { Range: `bytes=0-${sampleBytes - 1}` },
-                        cache: 'no-store',
-                        credentials: 'same-origin'
-                    });
-                    if (resp.ok || resp.status === 206) {
-                        const reader = resp.body.getReader();
-                        let received = 0;
-                        while (received < sampleBytes) {
-                            const { done, value } = await reader.read();
-                            if (done) break;
-                            received += value.byteLength;
-                        }
-                        try { reader.cancel(); } catch (_) {}
-                        const elapsed = Math.max(0.001, (performance.now() - t0) / 1000);
-                        measured = (received / (1024 * 1024)) / elapsed;
-                    }
-                } catch (_) {}
-                if (measured <= 0 && navigator.connection && navigator.connection.downlink) {
-                    measured = navigator.connection.downlink / 8;
-                }
-                if (measured > 0) {
-                    lastMeasuredSpeedMBps = measured;
-                    updateNetSpeedDisplay(measured, 'measured');
-                } else if (lastMeasuredSpeedMBps > 0) {
-                    updateNetSpeedDisplay(lastMeasuredSpeedMBps, 'cached');
-                } else {
-                    updateNetSpeedDisplay(0, 'none');
-                }
-            }
-
-            function startNetworkSpeedMonitor() {
-                measureNetworkSpeed(true);
-                setInterval(() => measureNetworkSpeed(false), 20000);
-                if (navigator.connection) {
-                    try {
-                        navigator.connection.addEventListener('change', () => {
-                            if (navigator.connection.downlink) {
-                                const est = navigator.connection.downlink / 8;
-                                if (est > 0 && lastMeasuredSpeedMBps <= 0) updateNetSpeedDisplay(est, 'navigator');
-                            }
-                            measureNetworkSpeed(true);
-                        });
-                    } catch (_) {}
-                }
-                window.addEventListener('online', () => measureNetworkSpeed(true));
-            }
-
-            // ============================================================
-            //  AUDIO PIPELINE
-            // ============================================================
             function ensureAudioPipeline() {
                 if (!media) return false;
                 try {
@@ -918,10 +948,16 @@
             async function loadInlineTextPreview() {
                 const pre = document.getElementById('inlineTextPreview');
                 if (!pre) return;
+                const cached = getCachedTextPreview(FILE_ID);
+                if (cached !== null) {
+                    pre.textContent = cached;
+                    return;
+                }
                 try {
                     const resp = await fetch(STREAM_URL, { headers: { Range: 'bytes=0-262143' } });
                     if (!resp.ok && resp.status !== 206) throw new Error('HTTP ' + resp.status);
                     const txt = await resp.text();
+                    setCachedTextPreview(FILE_ID, txt);
                     pre.textContent = txt;
                 } catch (e) {
                     pre.textContent = 'Preview unavailable: ' + e;
@@ -931,33 +967,36 @@
             async function attemptAutoPlay() {
                 if (!media || autoplayAttempted) return;
                 autoplayAttempted = true;
+                media.muted = false;
+                if (!Number.isFinite(media.volume) || media.volume <= 0) media.volume = 1.0;
                 try {
                     await media.play();
                     if (unmuteBtn) unmuteBtn.classList.add('hidden');
                 } catch (_) {
-                    try {
-                        media.muted = true;
-                        await media.play();
-                        if (unmuteBtn) unmuteBtn.classList.remove('hidden');
-                        notify('🔇 ᴀᴜᴛᴏ-ᴘʟᴀʏ sᴛᴀʀᴛᴇᴅ ᴍᴜᴛᴇᴅ — ᴛᴀᴘ ᴜɴᴍᴜᴛᴇ');
-                    } catch (_) {}
+                    media.muted = false;
+                    if (unmuteBtn) unmuteBtn.classList.remove('hidden');
+                    notify('▶ ᴛᴀᴘ ᴛᴏ ᴘʟᴀʏ ᴡɪᴛʜ ᴀᴜᴅɪᴏ');
                 }
             }
 
-            window.unmuteAutoplay = () => {
+            window.playWithAudio = async () => {
                 if (!media) return;
                 media.muted = false;
-                if (currentGain > 1) media.volume = 1.0;
+                if (!Number.isFinite(media.volume) || media.volume <= 0) media.volume = 1.0;
                 ensureAudioPipeline();
                 if (gainNode) gainNode.gain.value = currentGain;
-                if (media.paused) media.play().catch(() => {});
-                if (unmuteBtn) unmuteBtn.classList.add('hidden');
-                const mBtn = document.getElementById('muteBtn');
-                if (mBtn) {
-                    mBtn.classList.remove('active');
-                    mBtn.textContent = '🔇 ᴍᴜᴛᴇ';
+                try {
+                    await media.play();
+                    if (unmuteBtn) unmuteBtn.classList.add('hidden');
+                    const mBtn = document.getElementById('muteBtn');
+                    if (mBtn) {
+                        mBtn.classList.remove('active');
+                        mBtn.textContent = '🔊 ᴍᴜᴛᴇ';
+                    }
+                    notify('🔊 ᴘʟᴀʏɪɴɢ ᴡɪᴛʜ ᴀᴜᴅɪᴏ');
+                } catch (_) {
+                    notify('⚠️ ᴘʟᴇᴀsᴇ ᴛᴀᴘ ᴘʟᴀʏ ᴏɴ ᴛʜᴇ ᴘʟᴀʏᴇʀ');
                 }
-                notify('🔊 ᴀᴜᴅɪᴏ ᴜɴᴍᴜᴛᴇᴅ');
             };
 
             window.forceBrowserPlay = () => {
@@ -983,6 +1022,11 @@
                     el.setAttribute('src', STREAM_URL);
                     el.setAttribute('controls', '');
                     el.setAttribute('subtitlepicker', '');
+                    el.setAttribute('buffersize', '256');
+                    el.setAttribute('probesize', '4mb');
+                    el.setAttribute('probeduration', '8000');
+                    el.setAttribute('fallback', 'native');
+                    el.setAttribute('smoothwarning', '');
                     el.setAttribute('theme', 'dark');
                 }
                 playerContainer.insertBefore(el, status);
@@ -994,6 +1038,7 @@
 
             window.togglePlayPause = () => {
                 if (!media) return;
+                media.muted = false;
                 ensureAudioPipeline();
                 if (media.paused) media.play().catch(() => {});
                 else media.pause();
@@ -1031,6 +1076,7 @@
                 const open = typeof force === 'boolean' ? force : panel.classList.contains('hidden');
                 panel.classList.toggle('hidden', !open);
                 if (btn) { btn.setAttribute('aria-expanded', String(open)); btn.classList.toggle('active', open); }
+                if (open) syncPlayerTracksToSettings();
             };
 
             window.setPlaybackRateFromSettings = (value) => {
@@ -1055,6 +1101,7 @@
 
             window.toggleAmbientMode = () => {
                 const active = document.body.classList.toggle('ambient-mode');
+                if (media && 'ambientmode' in media) media.ambientmode = active;
                 const btn = document.getElementById('ambientBtn');
                 if (btn) btn.classList.toggle('active', active);
                 notify(active ? '☼ ᴀᴍʙɪᴇɴᴛ ᴍᴏᴅᴇ ᴏɴ' : '☼ ᴀᴍʙɪᴇɴᴛ ᴍᴏᴅᴇ ᴏғғ');
@@ -1062,6 +1109,7 @@
 
             window.toggleStableVolume = () => {
                 const active = document.body.classList.toggle('stable-volume');
+                if (media && 'stablevolume' in media) media.stablevolume = active;
                 const btn = document.getElementById('stableVolumeBtn');
                 if (btn) btn.classList.toggle('active', active);
                 if (active) { ensureAudioPipeline(); if (compressorNode) compressorNode.ratio.value = 20; }
@@ -1071,6 +1119,7 @@
 
             window.toggleCropBars = () => {
                 const active = document.body.classList.toggle('crop-bars');
+                if (media && 'cropbars' in media) media.cropbars = active;
                 const btn = document.getElementById('cropBarsBtn');
                 if (btn) btn.classList.toggle('active', active);
                 window.setFitFromSettings(active ? 'cover' : 'contain');
@@ -1139,6 +1188,7 @@
 
             window.setSubDelay = (val) => {
                 subtitleDelaySec = Math.max(-5, Math.min(5, Number(val) || 0));
+                if (media && 'subtitledelay' in media) media.subtitledelay = subtitleDelaySec;
                 const sl = document.getElementById('subDelaySlider');
                 const lbl = document.getElementById('subDelayVal');
                 if (sl) sl.value = String(subtitleDelaySec.toFixed(1));
@@ -1157,7 +1207,6 @@
                 const lbl = document.getElementById('avSyncVal');
                 if (sl) sl.value = String(ms);
                 if (lbl) lbl.textContent = `${ms >= 0 ? '+' : ''}${ms}ms`;
-                if (altAudioActive) syncAltAudio(true);
             };
             window.adjustAvSync = (deltaMs) => {
                 const nextMs = Math.round(avSyncOffsetSec * 1000) + deltaMs;
@@ -1165,75 +1214,6 @@
                 notify(`🔄 ᴀ/ᴠ sʏɴᴄ: ${nextMs >= 0 ? '+' : ''}${nextMs}ms`);
             };
 
-            // ============================================================
-            //  QUALITY SWITCHER
-            // ============================================================
-            function populateQualityOptions() {
-                const sel = document.getElementById('qualitySelect');
-                if (!sel) return;
-                sel.innerHTML = '';
-                const autoOpt = document.createElement('option');
-                autoOpt.value = '';
-                autoOpt.textContent = 'ᴀᴜᴛᴏ · sᴏᴜʀᴄᴇ ǫᴜᴀʟɪᴛʏ';
-                sel.appendChild(autoOpt);
-                if (!Array.isArray(META_QUALITIES) || META_QUALITIES.length === 0) {
-                    sel.disabled = true;
-                    return;
-                }
-                META_QUALITIES.forEach((q, i) => {
-                    const opt = document.createElement('option');
-                    opt.value = String(i);
-                    const parts = [];
-                    if (q.label) parts.push(q.label);
-                    else if (q.height) parts.push(q.height + 'p');
-                    else if (q.name) parts.push(q.name);
-                    if (q.bitrate) parts.push((Number(q.bitrate) / 1000000).toFixed(1) + ' Mbps');
-                    opt.textContent = parts.length ? parts.join(' · ') : ('ǫᴜᴀʟɪᴛʏ #' + (i + 1));
-                    sel.appendChild(opt);
-                });
-                sel.disabled = false;
-            }
-
-            window.switchQuality = (val) => {
-                if (!media) return;
-                if (val === '') return;
-                const idx = Number(val);
-                if (!Number.isFinite(idx) || idx < 0) return;
-                const q = META_QUALITIES[idx];
-                if (!q) return;
-                const newUrl = q.url || q.src;
-                if (!newUrl) {
-                    notify('⚠️ ǫᴜᴀʟɪᴛʏ ᴜʀʟ ᴜɴᴀᴠᴀɪʟᴀʙʟᴇ');
-                    return;
-                }
-                const wasPlaying = !media.paused;
-                const savedTime = media.currentTime || 0;
-                const savedRate = media.playbackRate || 1;
-                const savedVolume = media.volume;
-                if (media.tagName === 'MOVI-PLAYER') {
-                    media.setAttribute('src', newUrl);
-                } else {
-                    const sourceEl = media.querySelector && media.querySelector('source');
-                    if (sourceEl) sourceEl.src = newUrl;
-                    else media.src = newUrl;
-                    try { media.load(); } catch (_) {}
-                }
-                const onLoaded = () => {
-                    try {
-                        if (savedTime > 0 && savedTime < (media.duration || Infinity)) media.currentTime = savedTime;
-                        media.playbackRate = savedRate;
-                        media.volume = savedVolume;
-                        if (wasPlaying) media.play().catch(() => {});
-                    } catch (_) {}
-                    media.removeEventListener('loadedmetadata', onLoaded);
-                };
-                media.addEventListener('loadedmetadata', onLoaded);
-                notify(`▣ ǫᴜᴀʟɪᴛʏ: ${q.label || (q.height ? q.height + 'p' : 'selected')}`);
-            };
-
-            // ============================================================
-            //  SUBTITLES
-            // ============================================================
             function parseVttTime(ts) {
                 const parts = String(ts || '').trim().replace(',', '.').split(':');
                 if (parts.length === 3) return Number(parts[0]) * 3600 + Number(parts[1]) * 60 + Number(parts[2]);
@@ -1257,6 +1237,30 @@
                 return cues;
             }
 
+            function convertSubtitleToVtt(rawText, nameHint = '') {
+                const lower = String(nameHint || '').toLowerCase();
+                let text = String(rawText || '').replace(/\r+/g, '');
+                if (lower.endsWith('.srt') || (!text.trim().startsWith('WEBVTT') && /\d{2}:\d{2}:\d{2},\d{3}/.test(text))) {
+                    return 'WEBVTT\n\n' + text.replace(/(\d{2}:\d{2}:\d{2}),(\d{3})/g, '$1.$2');
+                }
+                if (lower.endsWith('.ass') || lower.endsWith('.ssa') || /^\[Script Info\]/im.test(text)) {
+                    const lines = text.split('\n');
+                    const out = ['WEBVTT', ''];
+                    for (const line of lines) {
+                        if (!/^Dialogue:/i.test(line)) continue;
+                        const parts = line.split(',');
+                        if (parts.length < 10) continue;
+                        const start = parts[1].trim().replace(/^(\d):/, '0$1:') + '0';
+                        const end = parts[2].trim().replace(/^(\d):/, '0$1:') + '0';
+                        const body = parts.slice(9).join(',').replace(/\{[^}]*\}/g, '').replace(/\\N/gi, '\n').trim();
+                        if (body) out.push(`${start} --> ${end}\n${body}\n`);
+                    }
+                    return out.join('\n');
+                }
+                if (!text.trim().startsWith('WEBVTT')) return 'WEBVTT\n\n' + text;
+                return text;
+            }
+
             function renderSubtitleOverlay() {
                 if (!subtitleOverlay || !media) return;
                 if (activeSubtitleIdx < 0 || activeSubtitleCues.length === 0) {
@@ -1277,78 +1281,126 @@
                 subtitleOverlay.classList.remove('hidden');
             }
 
-            function stopAltAudio() {
-                if (altAudio) {
-                    try { altAudio.pause(); altAudio.removeAttribute('src'); altAudio.load(); } catch (_) {}
+            function syncPlayerTracksToSettings() {
+                if (!media) return;
+                const qSelect = document.getElementById('qualitySelect');
+                if (qSelect) {
+                    let qList = [];
+                    if (typeof media.getVideoTracks === 'function') {
+                        try { qList = media.getVideoTracks() || []; } catch (_) {}
+                    } else if (media.videoTracks && media.videoTracks.length > 0) {
+                        qList = Array.from(media.videoTracks);
+                    }
+                    if (typeof media.getQualityLevels === 'function') {
+                        try {
+                            const levels = media.getQualityLevels() || [];
+                            if (levels.length > 0) qList = levels;
+                        } catch (_) {}
+                    }
+                    detectedQualityTracks = qList;
+                    const prevQ = qSelect.value;
+                    qSelect.innerHTML = '<option value="auto">ᴀᴜᴛᴏ · sᴏᴜʀᴄᴇ ǫᴜᴀʟɪᴛʏ</option>';
+                    if (qList.length > 0) {
+                        qList.forEach((qt, i) => {
+                            const opt = document.createElement('option');
+                            opt.value = String(qt.id !== undefined ? qt.id : i);
+                            const h = qt.height || (qt.videoHeight);
+                            const w = qt.width || (qt.videoWidth);
+                            const res = (w && h) ? `${w}×${h}` : (h ? `${h}p` : `Stream #${i + 1}`);
+                            const codec = qt.codec ? ` · ${qt.codec}` : '';
+                            opt.textContent = `▣ ${qt.label || res}${codec}`;
+                            qSelect.appendChild(opt);
+                        });
+                        qSelect.disabled = false;
+                        if (prevQ && Array.from(qSelect.options).some(o => o.value === prevQ)) qSelect.value = prevQ;
+                    } else {
+                        const vw = media.videoWidth || Number({{ metadata.width | default(0) | tojson }}) || 0;
+                        const vh = media.videoHeight || Number({{ metadata.height | default(0) | tojson }}) || 0;
+                        if (vw > 0 && vh > 0) {
+                            const opt = document.createElement('option');
+                            opt.value = 'source';
+                            opt.textContent = `▣ ${vw}×${vh} (${vh}p Source)`;
+                            qSelect.appendChild(opt);
+                            const resEl = document.getElementById('metaResolution');
+                            if (resEl) resEl.textContent = `${vw}×${vh}`;
+                        }
+                    }
                 }
-                altAudioActive = false;
-                activeAudioTrackIdx = 0;
-                altAudioOffset = 0;
-            }
 
-            function withSeek(url, seconds) {
-                const raw = String(url || '');
-                const safeSeconds = Math.max(0, Number(seconds) || 0).toFixed(2);
-                try {
-                    const parsed = new URL(raw, window.location.href);
-                    parsed.searchParams.set('t', safeSeconds);
-                    return parsed.toString();
-                } catch (_) {
-                    return raw + (raw.includes('?') ? '&' : '?') + 't=' + safeSeconds;
+                const audSelect = document.getElementById('audioTrackSelect');
+                if (audSelect) {
+                    let mpAudio = [];
+                    if (typeof media.getAudioTracks === 'function') {
+                        try { mpAudio = media.getAudioTracks() || []; } catch (_) {}
+                    } else if (media.audioTracks && media.audioTracks.length > 0) {
+                        mpAudio = Array.from(media.audioTracks);
+                    }
+                    const combinedAudio = mpAudio.length > 0 ? mpAudio : serverAudioTracks;
+                    if (combinedAudio.length > 0) {
+                        const prevA = audSelect.value;
+                        audSelect.innerHTML = '';
+                        combinedAudio.forEach((tr, i) => {
+                            const opt = document.createElement('option');
+                            opt.value = String(i);
+                            const lang = tr.language || tr.lang || tr.label || 'Undetermined';
+                            const codec = tr.codec ? ` (${tr.codec}${tr.channels ? ' ' + tr.channels + 'ch' : ''})` : '';
+                            opt.textContent = `🎧 #${i + 1} ${lang}${codec}`;
+                            audSelect.appendChild(opt);
+                        });
+                        if (prevA !== '' && Number(prevA) < combinedAudio.length) audSelect.value = prevA;
+                    }
                 }
-            }
 
-            function ensureAltAudioElement() {
-                if (!altAudio) {
-                    altAudio = document.createElement('audio');
-                    altAudio.id = 'altAudioPlayer';
-                    altAudio.crossOrigin = 'anonymous';
-                    altAudio.preload = 'auto';
-                    altAudio.style.display = 'none';
-                    document.body.appendChild(altAudio);
-                }
-                if (ensureAudioPipeline() && audioCtx && eqLow && !altAudioSourceNode) {
-                    try {
-                        altAudioSourceNode = audioCtx.createMediaElementSource(altAudio);
-                        altAudioSourceNode.connect(eqLow);
-                    } catch (_) {}
-                }
-                return altAudio;
-            }
-
-            function syncAltAudio(forceSeek = false) {
-                if (!media || !altAudio || !altAudioActive) return;
-                const tr = serverAudioTracks[activeAudioTrackIdx];
-                if (!tr || !tr.url) return;
-                if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
-                const baseUrl = tr.url;
-                const targetTime = Math.max(0, (media.currentTime || 0) + avSyncOffsetSec);
-                if (forceSeek) {
-                    altAudioOffset = targetTime;
-                    altAudio.src = withSeek(baseUrl, altAudioOffset);
-                    altAudio.playbackRate = media.playbackRate || 1.0;
-                    if (!media.paused) altAudio.play().catch(() => {});
-                    return;
-                }
-                altAudio.playbackRate = media.playbackRate || 1.0;
-                if (media.paused && !altAudio.paused) {
-                    altAudio.pause();
-                } else if (!media.paused && altAudio.paused) {
-                    altAudio.play().catch(() => {});
-                } else if (!media.paused && !altAudio.paused && altAudio.readyState >= 2) {
-                    const expectedAltTime = Math.max(0, targetTime - altAudioOffset);
-                    const drift = Math.abs((altAudio.currentTime || 0) - expectedAltTime);
-                    if (drift > 0.25) {
-                        altAudioOffset = targetTime;
-                        altAudio.src = withSeek(baseUrl, altAudioOffset);
-                        altAudio.play().catch(() => {});
+                const subSelect = document.getElementById('subtitleSelect');
+                if (subSelect) {
+                    let mpSubs = [];
+                    if (typeof media.getSubtitleTracks === 'function') {
+                        try { mpSubs = media.getSubtitleTracks() || []; } catch (_) {}
+                    }
+                    const domSubs = media.textTracks ? Array.from(media.textTracks) : [];
+                    const merged = mpSubs.length > 0 ? mpSubs : (domSubs.length > 0 ? domSubs : serverSubtitleTracks);
+                    if (merged.length > 0) {
+                        const prevS = subSelect.value;
+                        subSelect.innerHTML = '<option value="-1">💬 ᴏғғ</option>';
+                        merged.forEach((tr, i) => {
+                            const opt = document.createElement('option');
+                            opt.value = String(i);
+                            const label = tr.label || tr.language || tr.srclang || `Track #${i + 1}`;
+                            const codec = tr.codec ? ` (${tr.codec})` : '';
+                            opt.textContent = `💬 #${i + 1} ${label}${codec}`;
+                            subSelect.appendChild(opt);
+                        });
+                        if (prevS !== '' && Number(prevS) >= -1 && Number(prevS) < merged.length) subSelect.value = prevS;
                     }
                 }
             }
 
-            // ============================================================
-            //  AUDIO TRACK SWITCHER  (only server metadata, no /api/*)
-            // ============================================================
+            window.switchQualityTrack = async (val) => {
+                if (!media) return;
+                if (val === 'auto' || val === 'source') {
+                    if (typeof media.selectQuality === 'function') {
+                        try { await media.selectQuality('auto'); } catch (_) {}
+                    }
+                    notify('▣ ǫᴜᴀʟɪᴛʏ: ᴀᴜᴛᴏ');
+                    return;
+                }
+                if (typeof media.selectQuality === 'function') {
+                    try {
+                        await media.selectQuality(val);
+                        notify('▣ ǫᴜᴀʟɪᴛʏ sᴡɪᴛᴄʜᴇᴅ');
+                        return;
+                    } catch (_) {}
+                }
+                if (typeof media.selectVideoTrack === 'function') {
+                    try {
+                        await media.selectVideoTrack(Number(val));
+                        notify('▣ ᴠɪᴅᴇᴏ ᴛʀᴀᴄᴋ sᴡɪᴛᴄʜᴇᴅ');
+                        return;
+                    } catch (_) {}
+                }
+                notify('▣ sᴏᴜʀᴄᴇ ǫᴜᴀʟɪᴛʏ ᴀᴄᴛɪᴠᴇ');
+            };
+
             window.switchAudioTrack = async (val) => {
                 if (!media || val === '') return;
                 const idx = Number(val);
@@ -1357,109 +1409,53 @@
                 if (audioCtx && audioCtx.state === 'suspended') {
                     try { await audioCtx.resume(); } catch (_) {}
                 }
-                // 1) Native movi-player audio track selection (embedded tracks)
-                if (typeof media.selectAudioTrack === 'function' && typeof media.getAudioTracks === 'function' && !(serverAudioTracks[idx] && serverAudioTracks[idx].url)) {
+                if (typeof media.selectAudioTrack === 'function') {
                     try {
-                        const mpTracks = media.getAudioTracks() || [];
-                        if (idx < mpTracks.length) {
-                            await media.selectAudioTrack(idx);
-                            activeAudioTrackIdx = idx;
-                            stopAltAudio();
-                            media.muted = false;
-                            const tr = serverAudioTracks[idx] || mpTracks[idx];
-                            notify(`🎧 ᴛʀᴀᴄᴋ #${idx + 1}: ${(tr && (tr.language || tr.label)) || 'Audio'}`);
-                            return;
-                        }
+                        await media.selectAudioTrack(idx);
+                        activeAudioTrackIdx = idx;
+                        media.muted = false;
+                        const mpTracks = (typeof media.getAudioTracks === 'function' ? media.getAudioTracks() : []) || [];
+                        const tr = mpTracks[idx] || serverAudioTracks[idx];
+                        notify(`🎧 ᴛʀᴀᴄᴋ #${idx + 1}: ${(tr && (tr.language || tr.label)) || 'Audio'}`);
+                        return;
                     } catch (_) {}
                 }
-                // 2) Native HTMLMediaElement audioTracks
-                if (media.audioTracks && media.audioTracks.length > 1) {
-                    stopAltAudio();
+                if (media.audioTracks && media.audioTracks.length > 0) {
                     media.muted = false;
                     for (let i = 0; i < media.audioTracks.length; i++) {
                         media.audioTracks[i].enabled = (i === idx);
                     }
                     activeAudioTrackIdx = idx;
-                    const tr = serverAudioTracks[idx];
-                    notify(`🎧 ᴛʀᴀᴄᴋ #${idx + 1}: ${tr ? (tr.language || 'Audio') : 'Audio'}`);
+                    const tr = serverAudioTracks[idx] || media.audioTracks[idx];
+                    notify(`🎧 ᴛʀᴀᴄᴋ #${idx + 1}: ${(tr && (tr.language || tr.label)) || 'Audio'}`);
                     return;
                 }
-                // 3) Server-provided URL (multi-track container transcoded to stereo)
-                const tr = serverAudioTracks[idx];
-                if (!tr || !tr.url) {
-                    notify('⚠️ ᴛʀᴀᴄᴋ #' + (idx + 1) + ' ɴᴏ ᴜʀʟ — ᴜsᴇ ᴠʟᴄ / ᴘʟᴀʏɪᴛ');
-                    return;
-                }
-                if (idx === 0 && Math.abs(avSyncOffsetSec) < 0.01) {
-                    stopAltAudio();
-                    media.muted = false;
-                    if (gainNode) gainNode.gain.value = currentGain;
-                    notify(`🎧 ᴛʀᴀᴄᴋ #1: ${tr.language || 'Default'}`);
-                    return;
-                }
-                const el = ensureAltAudioElement();
-                altAudioActive = true;
-                activeAudioTrackIdx = idx;
-                altAudioOffset = Math.max(0, (media.currentTime || 0) + avSyncOffsetSec);
-                media.muted = true;
-                el.muted = false;
-                el.volume = 1.0;
-                if (gainNode) gainNode.gain.value = currentGain;
-                el.onerror = () => {
-                    if (activeAudioTrackIdx === idx) {
-                        stopAltAudio();
-                        media.muted = false;
-                        const sel = document.getElementById('audioTrackSelect');
-                        if (sel) sel.value = '0';
-                        notify('⚠️ ᴀʟᴛᴇʀɴᴀᴛᴇ ᴀᴜᴅɪᴏ ᴜɴᴀᴠᴀɪʟᴀʙʟᴇ — ʀᴇᴠᴇʀᴛᴇᴅ');
-                    }
-                };
-                el.src = withSeek(tr.url, altAudioOffset);
-                el.playbackRate = media.playbackRate || 1.0;
-                notify(`⏳ sᴡɪᴛᴄʜɪɴɢ ᴀᴜᴅɪᴏ: ${tr.language || 'Track #' + (idx + 1)}...`);
-                const wasPlaying = !media.paused;
-                if (wasPlaying) {
-                    try { media.pause(); } catch (_) {}
-                    let started = false;
-                    const startLockstep = () => {
-                        if (started || activeAudioTrackIdx !== idx) return;
-                        started = true;
-                        el.play().catch(() => {});
-                        media.play().catch(() => {});
-                        notify(`🎧 ᴀᴜᴅɪᴏ sʏɴᴄᴇᴅ: ${tr.language || 'Track #' + (idx + 1)}`);
-                    };
-                    el.addEventListener('canplay', startLockstep, { once: true });
-                    setTimeout(startLockstep, 1600);
-                } else {
-                    notify(`🎧 ᴀᴜᴅɪᴏ ʀᴇᴀᴅʏ: ${tr.language || 'Track #' + (idx + 1)}`);
-                }
+                notify('🎧 ᴅᴇғᴀᴜʟᴛ ᴀᴜᴅɪᴏ ᴛʀᴀᴄᴋ ᴀᴄᴛɪᴠᴇ');
             };
 
-            // ============================================================
-            //  SUBTITLE TRACK SWITCHER  (only server metadata, no /api/*)
-            // ============================================================
             window.switchSubtitleTrack = async (val) => {
                 if (!media) return;
                 const idx = Number(val);
                 activeSubtitleIdx = Number.isFinite(idx) ? idx : -1;
                 activeSubtitleCues = [];
-                // 1) Native movi-player subtitle switching when no URL provided
-                if (typeof media.selectSubtitleTrack === 'function' && typeof media.getSubtitleTracks === 'function' && !(activeSubtitleIdx >= 0 && serverSubtitleTracks[activeSubtitleIdx] && serverSubtitleTracks[activeSubtitleIdx].url)) {
+                const ccBtn = document.getElementById('ccBtn');
+                if (typeof media.selectSubtitleTrack === 'function' && typeof media.getSubtitleTracks === 'function') {
                     try {
-                        await media.selectSubtitleTrack(activeSubtitleIdx < 0 ? null : activeSubtitleIdx);
-                        activeSubtitleIdx = -1;
-                        activeSubtitleCues = [];
-                        if (subtitleOverlay) subtitleOverlay.classList.add('hidden');
-                        notify(idx < 0 ? '💬 sᴜʙᴛɪᴛʟᴇs ᴏғғ' : `💬 sᴜʙᴛɪᴛʟᴇ ᴏɴ #${idx + 1}`);
-                        return;
+                        const mpSubs = media.getSubtitleTracks() || [];
+                        if (activeSubtitleIdx < 0 || activeSubtitleIdx < mpSubs.length) {
+                            await media.selectSubtitleTrack(activeSubtitleIdx < 0 ? null : activeSubtitleIdx);
+                            if (subtitleOverlay) subtitleOverlay.classList.add('hidden');
+                            if (ccBtn) ccBtn.classList.toggle('active', activeSubtitleIdx >= 0);
+                            notify(activeSubtitleIdx < 0 ? '💬 sᴜʙᴛɪᴛʟᴇs ᴏғғ' : `💬 sᴜʙᴛɪᴛʟᴇ ᴏɴ #${activeSubtitleIdx + 1}`);
+                            return;
+                        }
                     } catch (_) {}
                 }
                 if (media.textTracks) {
                     for (let i = 0; i < media.textTracks.length; i++) {
-                        media.textTracks[i].mode = 'disabled';
+                        media.textTracks[i].mode = (i === activeSubtitleIdx) ? 'showing' : 'disabled';
                     }
                 }
-                const ccBtn = document.getElementById('ccBtn');
                 if (activeSubtitleIdx < 0) {
                     renderSubtitleOverlay();
                     if (ccBtn) ccBtn.classList.remove('active');
@@ -1468,35 +1464,13 @@
                 }
                 if (ccBtn) ccBtn.classList.add('active');
                 const serverTrack = serverSubtitleTracks[activeSubtitleIdx];
-                if (serverTrack && serverTrack.url) {
-                    notify(`⏳ ʟᴏᴀᴅɪɴɢ sᴜʙᴛɪᴛʟᴇ #${activeSubtitleIdx + 1}...`);
-                    try {
-                        let vttText = vttCache.get(serverTrack.url);
-                        if (serverTrack.is_text_subtitle === false) {
-                            notify('⚠️ ɪᴍᴀɢᴇ sᴜʙᴛɪᴛʟᴇ (ᴘɢs/ᴠᴏʙsᴜʙ) — ᴜsᴇ ᴠʟᴄ / ᴘʟᴀʏɪᴛ ᴏʀ ʟᴏᴀᴅ .sʀᴛ/.ᴠᴛᴛ');
-                            if (ccBtn) ccBtn.classList.remove('active');
-                            return;
-                        }
-                        if (!vttText) {
-                            const r = await fetch(serverTrack.url);
-                            if (r.ok) {
-                                const subStatus = r.headers.get('X-Subtitle-Status') || '';
-                                if (subStatus === 'bitmap_unsupported') {
-                                    notify('⚠️ ɪᴍᴀɢᴇ sᴜʙᴛɪᴛʟᴇ (ᴘɢs/ᴠᴏʙsᴜʙ) — ʟᴏᴀᴅ .sʀᴛ/.ᴠᴛᴛ ᴏʀ ᴏᴘᴇɴ ɪɴ ᴠʟᴄ');
-                                    if (ccBtn) ccBtn.classList.remove('active');
-                                    return;
-                                }
-                                vttText = await r.text();
-                                if (vttText.trim().length > 10) vttCache.set(serverTrack.url, vttText);
-                            }
-                        }
-                        activeSubtitleCues = parseWebVtt(vttText || '');
-                        if (activeSubtitleCues.length > 0) {
-                            renderSubtitleOverlay();
-                            notify(`💬 sᴜʙᴛɪᴛʟᴇ ᴏɴ: ${serverTrack.language || 'Active'}`);
-                            return;
-                        }
-                    } catch (_) {}
+                if (serverTrack && serverTrack.url && vttCache.has(serverTrack.url)) {
+                    activeSubtitleCues = parseWebVtt(vttCache.get(serverTrack.url));
+                    if (activeSubtitleCues.length > 0) {
+                        renderSubtitleOverlay();
+                        notify(`💬 sᴜʙᴛɪᴛʟᴇ ᴏɴ: ${serverTrack.language || 'Active'}`);
+                        return;
+                    }
                 }
                 if (media.textTracks && media.textTracks[activeSubtitleIdx]) {
                     media.textTracks[activeSubtitleIdx].mode = 'showing';
@@ -1508,46 +1482,96 @@
 
             window.toggleSubtitlesQuick = () => {
                 const sel = document.getElementById('subtitleSelect');
-                const total = Math.max(serverSubtitleTracks.length, (media && media.textTracks) ? media.textTracks.length : 0);
-                if (!media || total === 0) return notify('💬 ɴᴏ ᴇᴍʙᴇᴅᴅᴇᴅ sᴜʙs — ʟᴏᴀᴅ .sʀᴛ/.ᴠᴛᴛ');
+                const mpLen = (media && typeof media.getSubtitleTracks === 'function') ? (media.getSubtitleTracks() || []).length : 0;
+                const total = Math.max(mpLen, serverSubtitleTracks.length, (media && media.textTracks) ? media.textTracks.length : 0);
+                if (!media || total === 0) {
+                    togglePlayerSettings(true);
+                    return notify('💬 ɴᴏ ᴇᴍʙᴇᴅᴅᴇᴅ sᴜʙs — ᴜsᴇ sᴜʙᴛɪᴛʟᴇ ғɪɴᴅᴇʀ');
+                }
                 const nextIdx = (activeSubtitleIdx + 1 < total) ? activeSubtitleIdx + 1 : -1;
                 if (sel) sel.value = String(nextIdx);
                 window.switchSubtitleTrack(String(nextIdx));
             };
 
+            function attachSubtitleText(vttText, label, langCode = 'und') {
+                const blob = new Blob([vttText], { type: 'text/vtt' });
+                const url = URL.createObjectURL(blob);
+                vttCache.set(url, vttText);
+                const newIdx = serverSubtitleTracks.length;
+                serverSubtitleTracks.push({ language: label, lang_code: langCode, codec: 'VTT', url: url });
+                if (media) {
+                    if (typeof media.addSubtitleFile === 'function') {
+                        try { media.addSubtitleFile(new File([blob], label + '.vtt', { type: 'text/vtt' })); } catch (_) {}
+                    }
+                    const track = document.createElement('track');
+                    track.kind = 'subtitles';
+                    track.label = label;
+                    track.srclang = langCode;
+                    track.src = url;
+                    track.default = true;
+                    media.appendChild(track);
+                }
+                const sel = document.getElementById('subtitleSelect');
+                if (sel) {
+                    const opt = document.createElement('option');
+                    opt.value = String(newIdx);
+                    opt.textContent = '💬 ' + label;
+                    sel.appendChild(opt);
+                    sel.value = String(newIdx);
+                }
+                activeSubtitleIdx = newIdx;
+                activeSubtitleCues = parseWebVtt(vttText);
+                renderSubtitleOverlay();
+                const ccBtn = document.getElementById('ccBtn');
+                if (ccBtn) ccBtn.classList.add('active');
+                notify('💬 ʟᴏᴀᴅᴇᴅ sᴜʙᴛɪᴛʟᴇ: ' + label);
+            }
+
             window.loadLocalSubtitle = async (inputEl) => {
                 if (!media || !inputEl || !inputEl.files || !inputEl.files[0]) return;
                 const file = inputEl.files[0];
                 try {
-                    let text = await file.text();
-                    if (file.name.toLowerCase().endsWith('.srt')) {
-                        text = 'WEBVTT\n\n' + text.replace(/\r+/g, '').replace(/(\d{2}:\d{2}:\d{2}),(\d{3})/g, '$1.$2');
-                    }
-                    const blob = new Blob([text], { type: 'text/vtt' });
-                    const url = URL.createObjectURL(blob);
-                    const track = document.createElement('track');
-                    track.kind = 'subtitles';
-                    track.label = file.name;
-                    track.srclang = 'und';
-                    track.src = url;
-                    track.default = true;
-                    if (media.tagName === 'VIDEO') media.appendChild(track);
-                    const newIdx = serverSubtitleTracks.length;
-                    serverSubtitleTracks.push({ language: file.name, lang_code: 'und', codec: 'LOCAL', url: url });
-                    vttCache.set(url, text);
-                    const sel = document.getElementById('subtitleSelect');
-                    if (sel) {
-                        const opt = document.createElement('option');
-                        opt.value = String(newIdx);
-                        opt.textContent = '💬 ' + file.name;
-                        sel.appendChild(opt);
-                        sel.value = String(newIdx);
-                    }
-                    window.switchSubtitleTrack(String(newIdx));
-                    notify('💬 ʟᴏᴀᴅᴇᴅ sᴜʙᴛɪᴛʟᴇ: ' + file.name);
+                    const raw = await file.text();
+                    const vtt = convertSubtitleToVtt(raw, file.name);
+                    attachSubtitleText(vtt, file.name);
                 } catch (_) {
                     notify('⚠️ ᴄᴏᴜʟᴅ ɴᴏᴛ ʟᴏᴀᴅ sᴜʙᴛɪᴛʟᴇ');
                 }
+            };
+
+            window.loadSubtitleFromUrl = async () => {
+                const input = document.getElementById('subUrlInput');
+                const url = input ? input.value.trim() : '';
+                if (!url) return notify('⚠️ ᴇɴᴛᴇʀ ᴀ sᴜʙᴛɪᴛʟᴇ ᴜʀʟ');
+                try {
+                    notify('⏳ ғᴇᴛᴄʜɪɴɢ sᴜʙᴛɪᴛʟᴇ…');
+                    const resp = await fetch(url);
+                    if (!resp.ok) throw new Error('HTTP ' + resp.status);
+                    const raw = await resp.text();
+                    const name = url.split('/').pop().split('?')[0] || 'Remote Subtitle';
+                    const vtt = convertSubtitleToVtt(raw, name);
+                    attachSubtitleText(vtt, name);
+                } catch (err) {
+                    notify('⚠️ ᴄᴏʀs/ғᴇᴛᴄʜ ʙʟᴏᴄᴋᴇᴅ — ᴅᴏᴡɴʟᴏᴀᴅ & ᴜsᴇ ʟᴏᴀᴅ ғɪʟᴇ');
+                }
+            };
+
+            window.searchSubtitlesExternal = (provider) => {
+                const qInput = document.getElementById('subFinderQuery');
+                const langSel = document.getElementById('subFinderLang');
+                const query = (qInput && qInput.value.trim()) || getCleanTitleFromFileName(FILE_NAME) || FILE_NAME;
+                const lang = (langSel && langSel.value) || 'en';
+                const qEnc = encodeURIComponent(query);
+                let targetUrl = '';
+                if (provider === 'opensubtitles') {
+                    targetUrl = `https://www.opensubtitles.com/en/search-all/q-${qEnc}/hearing_impaired-include/machine_translated-/trusted_sources-`;
+                } else if (provider === 'subdl') {
+                    targetUrl = `https://subdl.com/search/${qEnc}`;
+                } else {
+                    targetUrl = `https://www.podnapisi.net/subtitles/search/?keywords=${qEnc}&language=${encodeURIComponent(lang)}`;
+                }
+                window.open(targetUrl, '_blank', 'noopener,noreferrer');
+                notify(`🔍 sᴇᴀʀᴄʜɪɴɢ ${provider} (${lang.toUpperCase()})`);
             };
 
             window.toggleTheatre = () => {
@@ -1570,46 +1594,17 @@
 
             window.cancelWatchStream = () => { if (watchAbortController) watchAbortController.abort(); };
 
-            // ============================================================
-            //  PARALLEL MULTI-CONNECTION RANGE DOWNLOAD (ultra fast)
-            // ============================================================
-            async function resolveTotalSize(signal) {
-                if (EXPECTED_BYTES > 0) return EXPECTED_BYTES;
-                try {
-                    const headResp = await fetch(DOWNLOAD_URL || STREAM_URL, { method: 'HEAD', signal });
-                    const cl = Number(headResp.headers.get('Content-Length')) || 0;
-                    if (cl > 0) return cl;
-                } catch (_) {}
-                try {
-                    const r = await fetch(DOWNLOAD_URL || STREAM_URL, {
-                        headers: { Range: 'bytes=0-0' },
-                        signal
-                    });
-                    const cr = r.headers.get('Content-Range');
-                    if (cr) {
-                        const m = cr.match(/\/(\d+)/);
-                        if (m) return Number(m[1]);
-                    }
-                    const cl = Number(r.headers.get('Content-Length')) || 0;
-                    if (cl > 0) return cl;
-                } catch (_) {}
-                return 0;
-            }
-
             window.streamSaveToDisk = async () => {
                 if (watchAbortController) watchAbortController.abort();
                 watchAbortController = new AbortController();
-                const signal = watchAbortController.signal;
                 if (cancelWatchStreamBtn) cancelWatchStreamBtn.classList.remove('hidden');
                 const t0 = performance.now();
-
                 let writable = null;
-                let fileHandle = null;
                 try {
                     if (typeof window.showSaveFilePicker === 'function' && window.isSecureContext) {
                         try {
-                            fileHandle = await window.showSaveFilePicker({ suggestedName: FILE_NAME });
-                            writable = await fileHandle.createWritable();
+                            const handle = await window.showSaveFilePicker({ suggestedName: FILE_NAME });
+                            writable = await handle.createWritable();
                         } catch (pe) {
                             if (pe && pe.name === 'AbortError') {
                                 if (cancelWatchStreamBtn) cancelWatchStreamBtn.classList.add('hidden');
@@ -1618,97 +1613,118 @@
                             }
                         }
                     }
-
-                    if (watchStreamStatus) watchStreamStatus.textContent = '⚡ sᴛʀᴇᴀᴍ sᴛᴀᴛᴜs: ᴄᴏɴɴᴇᴄᴛɪɴɢ ʜᴛᴛᴘ 206 sᴛʀᴇᴀᴍ…';
-                    const url = DOWNLOAD_URL || STREAM_URL;
-                    const total = await resolveTotalSize(signal);
-
+                    const targetUrl = DOWNLOAD_URL || STREAM_URL;
+                    if (watchStreamStatus) watchStreamStatus.textContent = '⚡ sᴛʀᴇᴀᴍ sᴛᴀᴛᴜs: ᴄᴏɴɴᴇᴄᴛɪɴɢ ʜɪɢʜ-sᴘᴇᴇᴅ ʜᴛᴛᴘ 206…';
                     let received = 0;
-                    const onProgress = () => {
-                        const elapsed = Math.max(0.001, (performance.now() - t0) / 1000);
-                        const speed = received / elapsed;
-                        const pct = total > 0 ? Math.min(100, (received / total) * 100) : 0;
-                        if (watchStreamBar) watchStreamBar.style.width = pct.toFixed(1) + '%';
-                        if (watchStreamStats) watchStreamStats.textContent = `${pct.toFixed(1)}% • ${formatBytes(received)}${total > 0 ? ' / ' + formatBytes(total) : ''} • ${formatSpeed(speed)}`;
-                    };
-
-                    // Multi-connection parallel range download
-                    if (total > 4 * 1024 * 1024) {
-                        const MIN_CHUNK = 512 * 1024;
-                        const MAX_CONCURRENCY = 8;
-                        const numChunks = Math.max(1, Math.min(MAX_CONCURRENCY, Math.ceil(total / MIN_CHUNK)));
-                        const chunkSize = Math.ceil(total / numChunks);
-
-                        if (watchStreamStatus) watchStreamStatus.textContent = `💾 sᴛʀᴇᴀᴍ sᴛᴀᴛᴜs: ᴘᴀʀᴀʟʟᴇʟ ᴅᴏᴡɴʟᴏᴀᴅ (${numChunks} ᴄᴏɴɴᴇᴄᴛɪᴏɴs)…`;
-
-                        // Try creating a temp blob storage strategy (avoid huge in-memory buffer if possible)
-                        // We collect as Blob parts via arrayBuffer from each chunk in order
-                        const chunks = new Array(numChunks);
-                        const queue = Array.from({ length: numChunks }, (_, i) => i);
-                        let firstChunkWritten = false;
-
-                        const downloadChunk = async (i) => {
-                            const start = i * chunkSize;
-                            const end = Math.min(start + chunkSize - 1, total - 1);
-                            const resp = await fetch(url, {
-                                headers: { Range: `bytes=${start}-${end}` },
-                                signal
+                    const chunkSize = 4 * 1024 * 1024;
+                    let usedParallel = false;
+                    if (EXPECTED_BYTES > chunkSize && targetUrl) {
+                        try {
+                            const headProbe = await fetch(targetUrl, {
+                                headers: { Range: `bytes=0-${chunkSize - 1}` },
+                                signal: watchAbortController.signal
                             });
-                            if (!resp.ok && resp.status !== 206) throw new Error('HTTP ' + resp.status);
-                            const buf = await resp.arrayBuffer();
-                            if (signal.aborted) throw new DOMException('aborted', 'AbortError');
-                            chunks[i] = buf;
-                            received += buf.byteLength;
-                            onProgress();
-                        };
-
-                        const workers = Array.from({ length: numChunks }, async () => {
-                            while (queue.length > 0) {
-                                const idx = queue.shift();
-                                await downloadChunk(idx);
+                            if (headProbe.status === 206) {
+                                usedParallel = true;
+                                const firstBuf = new Uint8Array(await headProbe.arrayBuffer());
+                                received += firstBuf.byteLength;
+                                if (writable) await writable.write(firstBuf);
+                                const parts = writable ? null : [firstBuf];
+                                const totalRanges = Math.ceil(EXPECTED_BYTES / chunkSize);
+                                const concurrency = 4;
+                                let nextRange = 1;
+                                const pendingBuffers = new Map();
+                                let nextWriteIdx = 1;
+                                const flushOrdered = async () => {
+                                    while (pendingBuffers.has(nextWriteIdx)) {
+                                        const buf = pendingBuffers.get(nextWriteIdx);
+                                        pendingBuffers.delete(nextWriteIdx);
+                                        if (writable) await writable.write(buf);
+                                        else parts.push(buf);
+                                        nextWriteIdx += 1;
+                                    }
+                                };
+                                const worker = async () => {
+                                    while (nextRange < totalRanges) {
+                                        const idx = nextRange++;
+                                        const start = idx * chunkSize;
+                                        const end = Math.min(EXPECTED_BYTES - 1, start + chunkSize - 1);
+                                        const r = await fetch(targetUrl, {
+                                            headers: { Range: `bytes=${start}-${end}` },
+                                            signal: watchAbortController.signal
+                                        });
+                                        if (!r.ok && r.status !== 206) throw new Error('HTTP ' + r.status);
+                                        const arr = new Uint8Array(await r.arrayBuffer());
+                                        pendingBuffers.set(idx, arr);
+                                        received += arr.byteLength;
+                                        const elapsed = Math.max(0.001, (performance.now() - t0) / 1000);
+                                        const speed = received / elapsed;
+                                        const pct = Math.min(100, (received / EXPECTED_BYTES) * 100);
+                                        updateNetworkSpeedDisplay(speed);
+                                        if (watchStreamBar) watchStreamBar.style.width = pct.toFixed(1) + '%';
+                                        if (watchStreamStats) watchStreamStats.textContent = `${pct.toFixed(1)}% • ${formatBytes(received)} • ${formatBytes(speed)}/s`;
+                                        if (watchStreamStatus) watchStreamStatus.textContent = '💾 sᴛʀᴇᴀᴍ sᴛᴀᴛᴜs: ᴍᴜʟᴛɪ-ᴛʜʀᴇᴀᴅ 206 sᴛʀᴇᴀᴍɪɴɢ…';
+                                        await flushOrdered();
+                                    }
+                                };
+                                await Promise.all(Array.from({ length: concurrency }, () => worker()));
+                                await flushOrdered();
+                                if (writable) {
+                                    await writable.close();
+                                } else {
+                                    const blob = new Blob(parts, { type: headProbe.headers.get('Content-Type') || 'application/octet-stream' });
+                                    const url = URL.createObjectURL(blob);
+                                    const a = document.createElement('a');
+                                    a.href = url;
+                                    a.download = FILE_NAME;
+                                    document.body.appendChild(a);
+                                    a.click();
+                                    a.remove();
+                                    setTimeout(() => URL.revokeObjectURL(url), 10000);
+                                }
                             }
-                        });
-                        await Promise.all(workers);
+                        } catch (pe) {
+                            if (pe && pe.name === 'AbortError') throw pe;
+                            usedParallel = false;
+                            received = 0;
+                        }
+                    }
 
-                        // Write as we go, if writable handle available
+                    if (!usedParallel) {
+                        const resp = await fetch(targetUrl, { signal: watchAbortController.signal });
+                        if (!resp.ok && resp.status !== 206) throw new Error('HTTP ' + resp.status);
+                        const total = Number(resp.headers.get('Content-Length')) || EXPECTED_BYTES;
+                        const reader = resp.body.getReader();
+                        const chunks = [];
+                        while (true) {
+                            const { done, value } = await reader.read();
+                            if (done) break;
+                            if (writable) await writable.write(value);
+                            else chunks.push(value);
+                            received += value.byteLength;
+                            const pct = total > 0 ? Math.min(100, (received / total) * 100) : 100;
+                            const elapsed = Math.max(0.001, (performance.now() - t0) / 1000);
+                            const speed = received / elapsed;
+                            updateNetworkSpeedDisplay(speed);
+                            if (watchStreamBar) watchStreamBar.style.width = pct.toFixed(1) + '%';
+                            if (watchStreamStats) watchStreamStats.textContent = `${pct.toFixed(1)}% • ${formatBytes(received)} • ${formatBytes(speed)}/s`;
+                            if (watchStreamStatus) watchStreamStatus.textContent = '💾 sᴛʀᴇᴀᴍ sᴛᴀᴛᴜs: sᴛʀᴇᴀᴍɪɴɢ ᴄʜᴜɴᴋs ᴛᴏ ᴅɪsᴋ…';
+                        }
                         if (writable) {
-                            for (let i = 0; i < chunks.length; i++) {
-                                if (signal.aborted) throw new DOMException('aborted', 'AbortError');
-                                await writable.write(new Uint8Array(chunks[i]));
-                                chunks[i] = null;
-                            }
                             await writable.close();
                         } else {
-                            const blob = new Blob(chunks, { type: 'application/octet-stream' });
-                            triggerBlobDownload(blob);
+                            const blob = new Blob(chunks, { type: resp.headers.get('Content-Type') || 'application/octet-stream' });
+                            const url = URL.createObjectURL(blob);
+                            const a = document.createElement('a');
+                            a.href = url;
+                            a.download = FILE_NAME;
+                            document.body.appendChild(a);
+                            a.click();
+                            a.remove();
+                            setTimeout(() => URL.revokeObjectURL(url), 10000);
                         }
-
-                        if (watchStreamBar) watchStreamBar.style.width = '100%';
-                        if (watchStreamStats) watchStreamStats.textContent = `100% • ${formatBytes(received)} • ${formatSpeed(received / Math.max(0.001, (performance.now() - t0) / 1000))}`;
-                        if (watchStreamStatus) watchStreamStatus.textContent = `✅ sᴛʀᴇᴀᴍ sᴛᴀᴛᴜs: ᴄᴏᴍᴘʟᴇᴛᴇᴅ (${formatBytes(received)})`;
-                        notify('✅ sᴛʀᴇᴀᴍ sᴀᴠᴇᴅ ᴛᴏ ᴅɪsᴋ!');
-                        return;
                     }
 
-                    // Single-connection fallback
-                    const resp = await fetch(url, { signal });
-                    if (!resp.ok && resp.status !== 206) throw new Error('HTTP ' + resp.status);
-                    const reader = resp.body.getReader();
-                    const chunks = [];
-                    while (true) {
-                        const { done, value } = await reader.read();
-                        if (done) break;
-                        if (writable) await writable.write(value);
-                        else chunks.push(value);
-                        received += value.byteLength;
-                        onProgress();
-                    }
-                    if (writable) {
-                        await writable.close();
-                    } else {
-                        const blob = new Blob(chunks, { type: resp.headers.get('Content-Type') || 'application/octet-stream' });
-                        triggerBlobDownload(blob);
-                    }
                     if (watchStreamBar) watchStreamBar.style.width = '100%';
                     if (watchStreamStatus) watchStreamStatus.textContent = `✅ sᴛʀᴇᴀᴍ sᴛᴀᴛᴜs: ᴄᴏᴍᴘʟᴇᴛᴇᴅ (${formatBytes(received)})`;
                     notify('✅ sᴛʀᴇᴀᴍ sᴀᴠᴇᴅ ᴛᴏ ᴅɪsᴋ!');
@@ -1726,17 +1742,6 @@
                     watchAbortController = null;
                 }
             };
-
-            function triggerBlobDownload(blob) {
-                const blobUrl = URL.createObjectURL(blob);
-                const a = document.createElement('a');
-                a.href = blobUrl;
-                a.download = FILE_NAME;
-                document.body.appendChild(a);
-                a.click();
-                a.remove();
-                setTimeout(() => URL.revokeObjectURL(blobUrl), 10000);
-            }
 
             async function copyText(value) {
                 try {
@@ -1817,7 +1822,7 @@
                 if (!media) return;
                 try {
                     const saved = JSON.parse(localStorage.getItem(storageKey) || '{}');
-                    if (Number.isFinite(saved.volume)) media.volume = Math.max(0, Math.min(1, saved.volume));
+                    if (Number.isFinite(saved.volume) && saved.volume > 0) media.volume = Math.max(0.1, Math.min(1, saved.volume));
                     if (Number.isFinite(saved.position) && saved.position > 2) {
                         media.addEventListener('loadedmetadata', () => {
                             if (saved.position < media.duration) {
@@ -1846,18 +1851,22 @@
 
             function bindMediaEvents() {
                 if (!media) return;
+                media.muted = false;
                 restoreState();
                 media.addEventListener('timeupdate', saveState, { passive: true });
                 media.addEventListener('volumechange', saveState, { passive: true });
                 media.addEventListener('canplay', attemptAutoPlay, { once: true });
+                media.addEventListener('trackschange', syncPlayerTracksToSettings);
+                media.addEventListener('audiotrackchange', syncPlayerTracksToSettings);
+                media.addEventListener('subtitletrackchange', syncPlayerTracksToSettings);
+                media.addEventListener('qualitychange', syncPlayerTracksToSettings);
                 media.addEventListener('waiting', () => {
-                    if (altAudioActive && altAudio && !altAudio.paused) { try { altAudio.pause(); } catch (_) {} }
                     notify('⏳ ʙᴜғғᴇʀɪɴɢ sᴍᴏᴏᴛʜ sᴛʀᴇᴀᴍ…', true);
                     if (watchStreamStatus && !watchAbortController) watchStreamStatus.textContent = '⏳ sᴛʀᴇᴀᴍ sᴛᴀᴛᴜs: ʟᴏᴀᴅɪɴɢ ʜᴛᴛᴘ 206 ʀᴀɴɢᴇ…';
                 });
                 media.addEventListener('playing', () => {
-                    if (altAudioActive) syncAltAudio(false);
                     if (status) status.classList.add('hidden');
+                    if (unmuteBtn) unmuteBtn.classList.add('hidden');
                     ensureAudioPipeline();
                     if (watchStreamStatus && !watchAbortController) watchStreamStatus.textContent = '⚡ sᴛʀᴇᴀᴍ sᴛᴀᴛᴜs: ᴍᴏᴠɪ ʟɪᴠᴇ sᴛʀᴇᴀᴍɪɴɢ';
                     const playBtn = document.getElementById('playPauseBtn');
@@ -1869,7 +1878,6 @@
                     if (playBtn) playBtn.classList.remove('active');
                 });
                 media.addEventListener('ended', () => {
-                    if (altAudio && !altAudio.paused) { try { altAudio.pause(); } catch (_) {} }
                     if (watchStreamStatus && !watchAbortController) watchStreamStatus.textContent = '✅ sᴛʀᴇᴀᴍ sᴛᴀᴛᴜs: ᴘʟᴀʏʙᴀᴄᴋ ᴄᴏᴍᴘʟᴇᴛᴇᴅ';
                 });
                 media.addEventListener('error', () => {
@@ -1881,19 +1889,15 @@
                     if (watchStreamStatus && !watchAbortController) watchStreamStatus.textContent = '⚡ sᴛʀᴇᴀᴍ sᴛᴀᴛᴜs: ᴍᴏᴠɪ ʀᴀɴɢᴇ ʀᴇᴀᴅʏ';
                     const durEl = document.getElementById('metaDuration');
                     if (durEl && media.duration > 0) durEl.textContent = formatDuration(media.duration);
+                    syncPlayerTracksToSettings();
                     attemptAutoPlay();
                 });
                 media.addEventListener('timeupdate', () => {
                     if (abStart !== null && abEnd !== null && media.currentTime >= abEnd) media.currentTime = abStart;
                     renderSubtitleOverlay();
-                    if (altAudioActive) syncAltAudio(false);
                 });
-                media.addEventListener('play', () => syncAltAudio(false));
-                media.addEventListener('pause', () => syncAltAudio(false));
-                media.addEventListener('ratechange', () => syncAltAudio(false));
                 media.addEventListener('seeked', () => {
                     renderSubtitleOverlay();
-                    syncAltAudio(true);
                 });
                 media.addEventListener('touchend', (ev) => {
                     const now = Date.now();
@@ -1908,11 +1912,12 @@
                 }, { passive: true });
             }
 
+            const subQueryEl = document.getElementById('subFinderQuery');
+            if (subQueryEl) subQueryEl.value = getCleanTitleFromFileName(FILE_NAME) || FILE_NAME;
+
             const initialDur = Number({{ metadata.duration | default(0) | tojson }}) || 0;
             const durElInit = document.getElementById('metaDuration');
             if (durElInit && initialDur > 0) durElInit.textContent = formatDuration(initialDur);
-
-            populateQualityOptions();
 
             if (media) {
                 bindMediaEvents();
@@ -1941,6 +1946,7 @@
                     else if (media && document.pictureInPictureEnabled) {
                         const videoEl = media.tagName === 'VIDEO' ? media : ((media.querySelector && media.querySelector('video')) || (media.shadowRoot && media.shadowRoot.querySelector('video')));
                         if (videoEl) await videoEl.requestPictureInPicture();
+                        else if (typeof media.requestPictureInPicture === 'function') await media.requestPictureInPicture();
                         else notify('📺 ᴘɪᴘ ɴᴏᴛ sᴜᴘᴘᴏʀᴛᴇᴅ');
                     } else notify('📺 ᴘɪᴘ ɴᴏᴛ sᴜᴘᴘᴏʀᴛᴇᴅ');
                 } catch (_) { notify('📺 ᴘɪᴘ ɴᴏᴛ ᴀᴠᴀɪʟᴀʙʟᴇ'); }
@@ -2007,6 +2013,7 @@
             window.retryMedia = () => {
                 if (!media) return;
                 const position = media.currentTime || 0;
+                media.muted = false;
                 media.load();
                 media.addEventListener('loadedmetadata', () => {
                     media.currentTime = position;
@@ -2079,10 +2086,14 @@
                 else if (event.key.toLowerCase() === 'c') window.toggleSubtitlesQuick();
             });
 
-            function updateNetwork() { if (network) network.textContent = navigator.onLine ? '🟢 ᴏɴʟɪɴᴇ' : '🔴 ᴏғғʟɪɴᴇ'; }
+            function updateNetwork() {
+                if (network) network.textContent = navigator.onLine ? '🟢 ᴏɴʟɪɴᴇ' : '🔴 ᴏғғʟɪɴᴇ';
+                if (navigator.onLine) setTimeout(() => window.measureNetworkSpeed(false), 300);
+            }
             window.addEventListener('online', updateNetwork);
             window.addEventListener('offline', updateNetwork);
             updateNetwork();
+            setInterval(() => { if (navigator.onLine && !document.hidden) window.measureNetworkSpeed(false); }, 15000);
 
             function applySiteTheme(mode) {
                 const isDark = mode === 'dark';
@@ -2097,8 +2108,6 @@
                 applySiteTheme(next);
             };
             try { const saved = localStorage.getItem('mmw-theme'); const pref = (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light'; applySiteTheme(saved || pref); } catch (_) { applySiteTheme('light'); }
-
-            startNetworkSpeedMonitor();
         })();
     </script>
 </body>
