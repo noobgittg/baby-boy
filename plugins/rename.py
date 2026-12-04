@@ -167,7 +167,7 @@ async def render_media_studio_card(
         download_url = f"{Config.BASE_URL}/download/{cached_fid}"
 
     if file_size_bytes > MAX_BOT_FILE_SIZE:
-        stream_line = f"\n **{to_smallcaps('instant 4-player stream link')}** :\n{watch_url}\n" if watch_url else ""
+        stream_line = f"\n **{to_smallcaps('instant 8-player stream link')}** :\n{watch_url}\n" if watch_url else ""
         text = (
             f" **{to_smallcaps('large file (> 2gb) — compress or file stream')}**  \n\n"
             f"•  **{to_smallcaps('file name')}** : `{file_name}`\n"
@@ -176,7 +176,7 @@ async def render_media_studio_card(
             f"•  **{to_smallcaps('mime type')}** : `{mime_type}`\n"
             f"•  **{to_smallcaps('file rename')}** : `{to_smallcaps('restricted for files above 2 gb')}`\n"
             f"•  **{to_smallcaps('file compressor')}** : `{to_smallcaps('supported (any file size)')}`\n"
-            f"•  **{to_smallcaps('file stream')}** : `{to_smallcaps('supported (any file size • 4 players)')}`"
+            f"•  **{to_smallcaps('file stream')}** : `{to_smallcaps('supported (any file size • 8 players)')}`"
             f"{stream_line}\n"
             f" **{to_smallcaps('rename is restricted above 2 gb. tap below to compress or generate a stream link:')}**"
             f"{format_watermark()}"
@@ -199,7 +199,7 @@ async def render_media_studio_card(
         ]
         if watch_url and download_url:
             buttons.append([
-                InlineKeyboardButton(f" {to_smallcaps('watch (4 players)')}", url=watch_url),
+                InlineKeyboardButton(f" {to_smallcaps('watch (8 players)')}", url=watch_url),
                 InlineKeyboardButton(f"⬇ {to_smallcaps('fast range download')}", url=download_url)
             ])
         buttons.append([
@@ -216,7 +216,7 @@ async def render_media_studio_card(
     auto_comp_status = " 𝐨𝐧" if u.get("auto_compress") else " 𝐨𝐟𝐟"
     auto_str_status = " 𝐨𝐧" if u.get("auto_stream") else " 𝐨𝐧-𝐝𝐞𝐦𝐚𝐧𝐝"
     code_badge = f"\n•  **{to_smallcaps('code engine')}** : `{code_lang} Fast Mode Active`" if is_code else ""
-    stream_line = f"\n **{to_smallcaps('instant 4-player watch link')}** :\n{watch_url}\n" if watch_url else ""
+    stream_line = f"\n **{to_smallcaps('instant 8-player watch link')}** :\n{watch_url}\n" if watch_url else ""
 
     text = (
         f" **{to_smallcaps('smart media & file studio (pro max)')}**  \n\n"
@@ -247,7 +247,7 @@ async def render_media_studio_card(
     ]
     if watch_url and download_url:
         buttons.append([
-            InlineKeyboardButton(f" {to_smallcaps('watch (4 players)')}", url=watch_url),
+            InlineKeyboardButton(f" {to_smallcaps('watch (8 players)')}", url=watch_url),
             InlineKeyboardButton(f"⬇ {to_smallcaps('adaptive range download')}", url=download_url)
         ])
     if is_code:
@@ -1083,7 +1083,7 @@ async def run_rename_workflow(
                     )
                     stream_kb = InlineKeyboardMarkup([
                         [
-                            InlineKeyboardButton(f" {to_smallcaps('watch (4 players)')}", url=w_url),
+                            InlineKeyboardButton(f" {to_smallcaps('watch (8 players)')}", url=w_url),
                             InlineKeyboardButton(f"⬇ {to_smallcaps('fast download')}", url=d_url),
                         ],
                         [

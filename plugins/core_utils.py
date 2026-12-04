@@ -1295,7 +1295,7 @@ async def safe_edit_text(message: Any, text: Any = "", **kwargs: Any) -> Any:
             except asyncio.CancelledError:
                 raise
             except Exception as error:
-                logger.debug(f" 𝐨𝐩𝐭𝐢𝐨𝐧𝐚𝐥 𝐭𝐞𝐥𝐞𝐠𝐫𝐚𝐦 s𝐭𝐚𝐭𝐮s 𝐞𝐝𝐢𝐭 s𝐤𝐢𝐩𝐩𝐞𝐝: {error}")
+                logger.warning("telegram status edit failed", exc_info=True, extra={"error_detail": str(error)})
                 return message
         return message
 
@@ -1334,7 +1334,7 @@ async def safe_reply_text(target: Any, text: Any = "", **kwargs: Any) -> Any:
         except asyncio.CancelledError:
             raise
         except Exception as error:
-            logger.debug(f" 𝐭𝐞𝐥𝐞𝐠𝐫𝐚𝐦 𝐫𝐞𝐩𝐥𝐲 𝐟𝐚𝐥𝐥𝐛𝐚𝐜𝐤: {error}")
+            logger.warning("telegram reply failed", exc_info=True, extra={"error_detail": str(error)})
             break
     client = getattr(target, "_client", None)
     chat = getattr(target, "chat", None)
@@ -1368,7 +1368,7 @@ async def safe_send_message(client: Any, **kwargs: Any) -> Any:
         except asyncio.CancelledError:
             raise
         except Exception as error:
-            logger.debug(f" 𝐭𝐞𝐥𝐞𝐠𝐫𝐚𝐦 𝐦𝐞ss𝐚𝐠𝐞 s𝐞𝐧𝐝 s𝐤𝐢𝐩𝐩𝐞𝐝: {error}")
+            logger.warning("telegram message send failed", exc_info=True, extra={"error_detail": str(error)})
             return None
     return None
 
@@ -1394,7 +1394,7 @@ async def safe_forward_message(message: Any, chat_id: Any) -> Any:
         except asyncio.CancelledError:
             raise
         except Exception as error:
-            logger.debug(f" 𝐨𝐩𝐭𝐢𝐨𝐧𝐚𝐥 𝐭𝐞𝐥𝐞𝐠𝐫𝐚𝐦 𝐟𝐨𝐫𝐰𝐚𝐫𝐝 s𝐤𝐢𝐩𝐩𝐞𝐝: {error}")
+            logger.warning("telegram forward failed", exc_info=True, extra={"error_detail": str(error)})
             return message
     return message
 
@@ -1405,6 +1405,7 @@ async def safe_delete_messages(client: Any, chat_id: Any, message_ids: Any) -> b
     target_cid = int(chat_id) if str(chat_id).lstrip("-").isdigit() else 0
     for attempt in range(3):
         try:
+            await rate_limit_manager.wait_for_write_slot(rpc_name="DeleteMessages", chat_id=target_cid)
             await client.delete_messages(chat_id=chat_id, message_ids=message_ids)
             rate_limit_manager.record_rpc_success()
             return True
@@ -1419,7 +1420,7 @@ async def safe_delete_messages(client: Any, chat_id: Any, message_ids: Any) -> b
         except asyncio.CancelledError:
             raise
         except Exception as error:
-            logger.debug(f" 𝐨𝐩𝐭𝐢𝐨𝐧𝐚𝐥 𝐭𝐞𝐥𝐞𝐠𝐫𝐚𝐦 𝐝𝐞𝐥𝐞𝐭𝐞 s𝐤𝐢𝐩𝐩𝐞𝐝: {error}")
+            logger.warning("telegram delete failed", exc_info=True, extra={"error_detail": str(error)})
             return False
     return False
 

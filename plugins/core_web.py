@@ -1400,8 +1400,10 @@ async def watch_page(request: Request, file_id: str):
                             meta_base["height"] = probed["video_streams"][0].get("height", meta_base.get("height", 0))
                         await file_repo.update_file(fid, {"metadata": meta_base})
                         await invalidate_file_cache(fid)
+                except asyncio.CancelledError:
+                    raise
                 except Exception:
-                    pass
+                    logger.exception("background media probe failed: file_id=%s path=%s", fid, fpath)
         if not await cache.get(f"probe_lock_{file_id}"):
             await cache.set(f"probe_lock_{file_id}", True, ttl=25)
             async def _delayed_probe():
@@ -1414,7 +1416,7 @@ async def watch_page(request: Request, file_id: str):
     stream_url = f"{base_url}/stream/{file_id}"
     download_url = f"{base_url}/download/{file_id}"
     dl_page_url = f"{base_url}/dl/{file_id}"
-    player_links = build_4_external_player_links(stream_url, file_name)
+    player_links = build_8_external_player_links(stream_url, file_name)
 
     response = _render_template(request, "watch.html", {
         "request": request,
@@ -1454,7 +1456,7 @@ async def download_page(request: Request, file_id: str):
     stream_url = f"{base_url}/stream/{file_id}"
     download_url = f"{base_url}/download/{file_id}"
     watch_url = f"{base_url}/watch/{file_id}"
-    player_links = build_4_external_player_links(stream_url, file_name)
+    player_links = build_8_external_player_links(stream_url, file_name)
 
     response = _render_template(request, "dl.html", {
         "request": request,
