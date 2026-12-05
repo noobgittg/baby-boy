@@ -51,7 +51,7 @@
             display: flex;
             flex-direction: column;
             line-height: 1.45;
-            transition: background 0.25s ease, color 0.25s ease;
+            transition: background 0.15s ease, color 0.15s ease;
         }
         .smallcap-ui { font-variant: small-caps; letter-spacing: 0.02em; }
         .smallcap-ui code, .smallcap-ui input, .smallcap-ui button, .smallcap-ui select, .smallcap-ui pre { font-variant: normal; }
@@ -105,7 +105,7 @@
             font-weight: 800;
             cursor: pointer;
             white-space: nowrap;
-            transition: transform 0.15s ease, border-color 0.15s ease;
+            transition: transform 0.1s ease, border-color 0.1s ease;
         }
         .theme-toggle-btn:hover { border-color: var(--accent); color: var(--accent); transform: translateY(-1px); }
 
@@ -179,7 +179,7 @@
             padding: 9px 14px; border-radius: 13px; font-size: 0.8rem; font-weight: 700;
             text-decoration: none; cursor: pointer; border: 1px solid var(--border-accent);
             background: var(--pill-bg); color: var(--text);
-            transition: transform 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+            transition: transform 0.1s ease, background 0.1s ease, border-color 0.1s ease;
         }
         .btn:hover { border-color: var(--accent); background: var(--pill-hover); transform: translateY(-1px); }
         .btn-primary { background: linear-gradient(135deg, #0ea5e9, #4f46e5); color: #ffffff; border-color: transparent; font-weight: 800; }
@@ -199,7 +199,7 @@
             background: var(--glass-strong); backdrop-filter: blur(22px) saturate(170%);
             -webkit-backdrop-filter: blur(22px) saturate(170%); box-shadow: var(--shadow);
             margin-top: 10px;
-            animation: settings-in .16s ease-out;
+            animation: settings-in .1s ease-out;
         }
         .player-settings.hidden { display: none; }
         .settings-heading { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
@@ -223,7 +223,7 @@
             font-size: 0.76rem; font-weight: 600; outline: none;
         }
         .sub-input:focus { border-color: var(--accent); }
-        @keyframes settings-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes settings-in { from { opacity: 0; transform: translateY(-2px); } to { opacity: 1; transform: translateY(0); } }
         @media (max-width: 560px) { .player-settings { grid-template-columns: 1fr; } .settings-item-wide, .settings-heading, .settings-note { grid-column: auto; } }
         .track-select {
             background: var(--pill-bg); color: var(--text); border: 1px solid var(--border-accent);
@@ -277,14 +277,14 @@
         .stream-progress-box { margin-top: 14px; padding: 12px 14px; border-radius: 16px; background: var(--glass-soft); border: 1px solid var(--border-accent); font-size: 0.78rem; }
         .progress-top { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
         .stream-progress-track { width: 100%; height: 8px; background: rgba(148, 163, 184, 0.22); border-radius: 999px; overflow: hidden; margin-top: 8px; }
-        .stream-progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #0ea5e9, #10b981); transition: width 0.2s ease; }
+        .stream-progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #0ea5e9, #10b981); transition: width 0.08s linear; }
 
         .players-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
         .player-card {
             display: flex; align-items: center; justify-content: space-between; gap: 10px;
             padding: 12px 14px; border-radius: 16px; text-decoration: none; color: var(--text);
             border: 1px solid var(--border-accent); background: var(--glass-soft);
-            transition: transform 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+            transition: transform 0.1s ease, border-color 0.1s ease, background 0.1s ease;
         }
         .player-card:hover { border-color: var(--accent); background: var(--pill-hover); transform: translateY(-2px); }
         .player-card-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
@@ -352,6 +352,7 @@
             {% elif metadata.media_kind == 'video' %}
             <movi-player id="mediaPlayer"
                    controls
+                   autoplay
                    preload="auto"
                    playsinline
                    webkit-playsinline
@@ -361,7 +362,7 @@
             </movi-player>
             <button type="button" id="unmuteAutoplayBtn" onclick="playWithAudio()" class="unmute-overlay-btn hidden">▶ ᴛᴀᴘ ᴛᴏ ᴘʟᴀʏ ᴡɪᴛʜ ᴀᴜᴅɪᴏ</button>
             {% elif metadata.media_kind == 'image' or (metadata.mime_type and metadata.mime_type.startswith('image/')) %}
-            <img id="imagePreview" src="{{ stream_url }}" alt="{{ file_name | default('Image Preview') }}" class="preview-image" loading="eager">
+            <img id="imagePreview" src="{{ stream_url }}" alt="{{ file_name | default('Image Preview') }}" class="preview-image" loading="eager" decoding="sync">
             <div class="controls-row" style="padding: 10px 14px; margin-top: 0; background: var(--glass); border-top: 1px solid var(--border-accent);">
                 <button type="button" onclick="zoomImage(0.25)" class="btn btn-pill">🔍 +</button>
                 <button type="button" onclick="zoomImage(-0.25)" class="btn btn-pill">🔍 -</button>
@@ -407,7 +408,7 @@
             </div>
 
             <div class="net-speed-banner">
-                <span>🌐 ɴᴇᴛᴡᴏʀᴋ sᴘᴇᴇᴅ: <strong id="liveSpeedLabel">ᴍᴇᴀsᴜʀɪɴɢ…</strong></span>
+                <span>🌐 ɴᴇᴛᴡᴏʀᴋ sᴘᴇᴇᴅ: <strong id="liveSpeedLabel">ʀᴇᴀᴅʏ</strong></span>
                 <div class="net-speed-metrics">
                     <span id="liveSpeedMbps">0.00 Mbps</span>
                     <span>•</span>
@@ -808,7 +809,7 @@
                 speedProbeActive = true;
                 initialSpeedProbed = true;
                 if (manual && liveSpeedLabel) liveSpeedLabel.textContent = 'ᴛᴇsᴛɪɴɢ…';
-                const probeEnd = EXPECTED_BYTES > 0 ? Math.min(131071, Math.max(0, EXPECTED_BYTES - 1)) : 131071;
+                const probeEnd = EXPECTED_BYTES > 0 ? Math.min(65535, Math.max(0, EXPECTED_BYTES - 1)) : 65535;
                 const tStart = performance.now();
                 try {
                     const resp = await fetch(probeUrl, {
@@ -819,7 +820,7 @@
                     if (!resp.ok && resp.status !== 206) throw new Error('HTTP ' + resp.status);
                     const buf = await resp.arrayBuffer();
                     const totalBytes = buf.byteLength;
-                    const elapsedSec = Math.max(0.005, (performance.now() - tStart) / 1000);
+                    const elapsedSec = Math.max(0.001, (performance.now() - tStart) / 1000);
                     updateNetworkSpeedDisplay(totalBytes / elapsedSec, tHeaders - tStart);
                 } catch (_) {
                     if (navigator.connection && Number.isFinite(navigator.connection.downlink) && navigator.connection.downlink > 0) {
@@ -869,7 +870,7 @@
                 status.textContent = message;
                 status.classList.remove('hidden');
                 clearTimeout(statusTimer);
-                if (!persistent) statusTimer = setTimeout(() => status.classList.add('hidden'), 2600);
+                if (!persistent) statusTimer = setTimeout(() => status.classList.add('hidden'), 1200);
             }
 
             function ensureAudioPipeline() {
@@ -1023,6 +1024,7 @@
                 const el = document.createElement(isAud ? 'audio' : 'video');
                 el.id = 'mediaPlayer';
                 el.controls = true;
+                el.autoplay = true;
                 el.playsInline = true;
                 el.preload = 'auto';
                 el.crossOrigin = 'anonymous';
@@ -1163,7 +1165,7 @@
                 }
                 ensureAudioPipeline();
                 if (gainNode && audioCtx) {
-                    gainNode.gain.setTargetAtTime(currentGain, audioCtx.currentTime, 0.02);
+                    gainNode.gain.setTargetAtTime(currentGain, audioCtx.currentTime, 0.005);
                 }
                 const slider = document.getElementById('boostSlider');
                 const sliderVal = document.getElementById('boostSliderVal');
@@ -1212,9 +1214,9 @@
                 if (sl) sl.value = String(ms);
                 if (lbl) lbl.textContent = `${ms >= 0 ? '+' : ''}${ms}ms`;
                 if (avSyncOffsetSec > 0 && ensureAudioPipeline() && delayNode && audioCtx) {
-                    delayNode.delayTime.setTargetAtTime(avSyncOffsetSec, audioCtx.currentTime, 0.02);
+                    delayNode.delayTime.setTargetAtTime(avSyncOffsetSec, audioCtx.currentTime, 0.005);
                 } else if (delayNode && audioCtx) {
-                    delayNode.delayTime.setTargetAtTime(0, audioCtx.currentTime, 0.02);
+                    delayNode.delayTime.setTargetAtTime(0, audioCtx.currentTime, 0.005);
                 }
                 renderSubtitleOverlay();
             };
@@ -1687,7 +1689,7 @@
                     const t0 = performance.now();
                     if (watchStreamStatus) watchStreamStatus.textContent = '⚡ sᴛʀᴇᴀᴍ sᴛᴀᴛᴜs: ᴄᴏɴɴᴇᴄᴛɪɴɢ ʜɪɢʜ-sᴘᴇᴇᴅ ʜᴛᴛᴘ 206…';
                     let received = 0;
-                    const chunkSize = 4 * 1024 * 1024;
+                    const chunkSize = 8 * 1024 * 1024;
                     let usedParallel = false;
                     if (EXPECTED_BYTES > chunkSize && targetUrl) {
                         try {
@@ -1702,7 +1704,7 @@
                                 if (writable) await writable.write(firstBuf);
                                 const parts = writable ? null : [firstBuf];
                                 const totalRanges = Math.ceil(EXPECTED_BYTES / chunkSize);
-                                const concurrency = 4;
+                                const concurrency = 6;
                                 let nextRange = 1;
                                 const pendingBuffers = new Map();
                                 let nextWriteIdx = 1;
@@ -1751,7 +1753,7 @@
                                     document.body.appendChild(a);
                                     a.click();
                                     a.remove();
-                                    setTimeout(() => URL.revokeObjectURL(url), 10000);
+                                    URL.revokeObjectURL(url);
                                 }
                             }
                         } catch (pe) {
@@ -1792,7 +1794,7 @@
                             document.body.appendChild(a);
                             a.click();
                             a.remove();
-                            setTimeout(() => URL.revokeObjectURL(url), 10000);
+                            URL.revokeObjectURL(url);
                         }
                     }
 
@@ -1828,7 +1830,7 @@
                         input.remove();
                     }
                     const el = document.getElementById('copyBtnText');
-                    if (el) { el.textContent = '✅ ᴄᴏᴘɪᴇᴅ'; setTimeout(() => { el.textContent = '📋 ᴄᴏᴘʏ sᴛʀᴇᴀᴍ ᴜʀʟ'; }, 2500); }
+                    if (el) { el.textContent = '✅ ᴄᴏᴘɪᴇᴅ'; el.textContent = '📋 ᴄᴏᴘʏ sᴛʀᴇᴀᴍ ᴜʀʟ'; }
                     notify('📋 sᴛʀᴇᴀᴍ ᴜʀʟ ᴄᴏᴘɪᴇᴅ');
                 } catch (_) { notify('⚠️ ᴄᴏᴘʏ ɴᴏᴛ ᴀᴠᴀɪʟᴀʙʟᴇ'); }
             }
@@ -1878,9 +1880,7 @@
                 if (event) event.preventDefault();
                 if (isAndroid && cfg.intent) {
                     window.location.href = cfg.intent;
-                    if (cfg.fallback) {
-                        setTimeout(() => { if (!document.hidden) window.location.href = cfg.fallback; }, 1100);
-                    }
+                    if (cfg.fallback && !document.hidden) window.location.href = cfg.fallback;
                 } else if (isApple && key === 'mpv' && cfg.fallback) {
                     window.location.href = cfg.fallback;
                 } else if (cfg.scheme) {
@@ -1938,8 +1938,8 @@
                 media.addEventListener('subtitletrackchange', syncPlayerTracksToSettings);
                 media.addEventListener('qualitychange', syncPlayerTracksToSettings);
                 media.addEventListener('waiting', () => {
-                    notify('⏳ ʙᴜғғᴇʀɪɴɢ sᴍᴏᴏᴛʜ sᴛʀᴇᴀᴍ…', true);
-                    if (watchStreamStatus && !watchAbortController) watchStreamStatus.textContent = '⏳ sᴛʀᴇᴀᴍ sᴛᴀᴛᴜs: ʟᴏᴀᴅɪɴɢ ʜᴛᴛᴘ 206 ʀᴀɴɢᴇ…';
+                    notify('⚡ sᴛʀᴇᴀᴍɪɴɢ ʜᴛᴛᴘ 206 ʀᴀɴɢᴇ…', true);
+                    if (watchStreamStatus && !watchAbortController) watchStreamStatus.textContent = '⚡ sᴛʀᴇᴀᴍ sᴛᴀᴛᴜs: ʟᴏᴀᴅɪɴɢ ʜᴛᴛᴘ 206 ʀᴀɴɢᴇ…';
                 });
                 media.addEventListener('playing', () => {
                     if (status) status.classList.add('hidden');
@@ -2019,20 +2019,16 @@
                 syncPlayerTracksToSettings();
                 if (media.tagName === 'MOVI-PLAYER' && typeof customElements !== 'undefined') {
                     if (!customElements.get('movi-player')) {
-                        const moviFallbackTimer = setTimeout(() => {
-                            if (media && media.tagName === 'MOVI-PLAYER' && !customElements.get('movi-player')) {
-                                window.forceBrowserPlay();
-                            }
-                        }, 3500);
                         customElements.whenDefined('movi-player').then(() => {
-                            clearTimeout(moviFallbackTimer);
-                            setTimeout(attemptAutoPlay, 120);
-                        }).catch(() => {});
+                            attemptAutoPlay();
+                        }).catch(() => {
+                            window.forceBrowserPlay();
+                        });
                     } else {
-                        setTimeout(attemptAutoPlay, 100);
+                        attemptAutoPlay();
                     }
                 } else {
-                    setTimeout(attemptAutoPlay, 100);
+                    attemptAutoPlay();
                 }
             }
             if (document.getElementById('inlineTextPreview')) loadInlineTextPreview();
@@ -2185,7 +2181,7 @@
 
             function updateNetwork() {
                 if (network) network.textContent = navigator.onLine ? '🟢 ᴏɴʟɪɴᴇ' : '🔴 ᴏғғʟɪɴᴇ';
-                if (navigator.onLine && !initialSpeedProbed) setTimeout(() => window.measureNetworkSpeed(false), 1800);
+                if (navigator.onLine && !initialSpeedProbed) window.measureNetworkSpeed(false);
             }
             window.addEventListener('online', updateNetwork);
             window.addEventListener('offline', updateNetwork);
