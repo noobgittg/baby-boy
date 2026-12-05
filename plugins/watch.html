@@ -964,24 +964,16 @@
                     await media.play();
                     if (unmuteBtn) unmuteBtn.classList.add('hidden');
                 } catch (_) {
-                    try {
-                        media.muted = true;
-                        await media.play();
-                        if (unmuteBtn) {
-                            unmuteBtn.textContent = '🔊 ᴛᴀᴘ ᴛᴏ ᴜɴᴍᴜᴛᴇ';
-                            unmuteBtn.classList.remove('hidden');
-                        }
-                        notify('🔇 ᴘʟᴀʏɪɴɢ ᴍᴜᴛᴇᴅ — ᴛᴀᴘ ᴛᴏ ᴜɴᴍᴜᴛᴇ');
-                    } catch (_e2) {
-                        media.muted = false;
-                        if (unmuteBtn) {
-                            unmuteBtn.textContent = '▶ ᴛᴀᴘ ᴛᴏ ᴘʟᴀʏ ᴡɪᴛʜ ᴀᴜᴅɪᴏ';
-                            unmuteBtn.classList.remove('hidden');
-                        }
-                        notify('▶ ᴛᴀᴘ ᴛᴏ ᴘʟᴀʏ ᴡɪᴛʜ ᴀᴜᴅɪᴏ');
+                    media.muted = false;
+                    media.volume = 1.0;
+                    if (unmuteBtn) {
+                        unmuteBtn.textContent = '▶ ᴛᴀᴘ ᴛᴏ ᴘʟᴀʏ ᴡɪᴛʜ ᴀᴜᴅɪᴏ';
+                        unmuteBtn.classList.remove('hidden');
                     }
-                }
-            }
+                    notify('▶ ᴛᴀᴘ ᴛᴏ ᴘʟᴀʏ ᴡɪᴛʜ ᴀᴜᴅɪᴏ');
+                }}
+
+        
 
             window.playWithAudio = async () => {
                 if (!media) return;
