@@ -2668,7 +2668,6 @@ MIME_LANGUAGE_MAP = {
 def normalize_mime(value: str | None) -> str:
     return (value or "application/octet-stream").split(";", 1)[0].strip().lower()
 
-def is_audio_mime(value: str | None```python
 def is_audio_mime(value: str | None) -> bool:
     mime = normalize_mime(value)
     return mime.startswith("audio/") or mime in AUDIO_MIME_TYPES
