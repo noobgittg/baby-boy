@@ -26,11 +26,11 @@ from plugins.core_db import user_repo, chat_repo, file_repo, FileRepository
 from plugins.media_types import media_kind, normalize_mime, browser_media_supported, is_code_file, detect_code_language
 
 CHUNK_SIZE = 1024 * 1024
-FIRST_FRAME_SLICE = 512 * 1024
-STREAM_PREFETCH_CHUNKS = max(4, min(16, int(getattr(Config, "STREAM_PREFETCH_CHUNKS", 8) or 8)))
-LOCAL_READ_CHUNK = max(512 * 1024, min(1024 * 1024, int(getattr(Config, "STREAM_CHUNK_SIZE", 1024 * 1024))))
-MAX_CONCURRENT_STREAMS = max(16, min(96, int(getattr(Config, "WORKERS", 64))))
-AUTO_CACHE_CLEAR_INTERVAL = 1.0
+FIRST_FRAME_SLICE = 256 * 1024  # smaller first slice = faster player start / less initial buffer
+STREAM_PREFETCH_CHUNKS = max(8, min(32, int(getattr(Config, "STREAM_PREFETCH_CHUNKS", 16) or 16)))  # deeper prefetch = less lag
+LOCAL_READ_CHUNK = max(512 * 1024, min(2 * 1024 * 1024, int(getattr(Config, "STREAM_CHUNK_SIZE", 1024 * 1024))))
+MAX_CONCURRENT_STREAMS = max(32, min(128, int(getattr(Config, "WORKERS", 64))))
+AUTO_CACHE_CLEAR_INTERVAL = 2.0
 MAX_LOCK_ENTRIES = 512
 
 _MSG_RESOLVE_LOCKS: Dict[str, asyncio.Lock] = defaultdict(asyncio.Lock)
@@ -123,10 +123,6 @@ async def auto_sweep_stream_cache_once() -> int:
     removed = 0
     try:
         removed += cache.auto_clear_after_response_sync(preserve_workflows=True)
-    except Exception:
-        pass
-    try:
-        removed += await _BOUNDED_CHUNK_CACHE.sweep_expired()
     except Exception:
         pass
     removed += _trim_unlocked_locks(_FILE_DOC_LOCKS)
@@ -442,97 +438,6 @@ async def get_cached_metadata_view(file_doc: Dict[str, Any]) -> Dict[str, Any]:
     return view
 
 
-class BoundedChunkCache:
-    """Memory-bounded LRU + TTL byte-chunk cache for HTTP 206 streaming (Koyeb/Heroku safe)."""
-
-    def __init__(self, max_items: int = 64, max_bytes: int = 48 * 1024 * 1024):
-        self.max_items = max(4, int(max_items))
-        self.max_bytes = max(4 * 1024 * 1024, int(max_bytes))
-        self._store: OrderedDict = OrderedDict()
-        self._total_bytes: int = 0
-        self._hits: int = 0
-        self._misses: int = 0
-        self._evictions: int = 0
-        self._lock = asyncio.Lock()
-
-    async def get(self, key: str) -> Optional[bytes]:
-        async with self._lock:
-            item = self._store.get(key)
-            if item is None:
-                self._misses += 1
-                return None
-            data, exp = item
-            if time.monotonic() > exp:
-                self._store.pop(key, None)
-                self._total_bytes = max(0, self._total_bytes - len(data))
-                self._misses += 1
-                return None
-            self._store.move_to_end(key)
-            self._hits += 1
-            return data
-
-    async def set(self, key: str, data: bytes, ttl: float = 60.0) -> bool:
-        if not data or len(data) > self.max_bytes:
-            return False
-        async with self._lock:
-            now_m = time.monotonic()
-            if key in self._store:
-                old_data, _ = self._store.pop(key)
-                self._total_bytes = max(0, self._total_bytes - len(old_data))
-            self._sweep_expired_locked(now_m)
-            while self._store and (
-                len(self._store) >= self.max_items
-                or (self._total_bytes + len(data)) > self.max_bytes
-            ):
-                _, (ev_data, _) = self._store.popitem(last=False)
-                self._total_bytes = max(0, self._total_bytes - len(ev_data))
-                self._evictions += 1
-            self._store[key] = (data, now_m + max(1.0, float(ttl)))
-            self._total_bytes += len(data)
-            return True
-
-    def _sweep_expired_locked(self, now_m: float) -> int:
-        removed = 0
-        for k in list(self._store.keys()):
-            data, exp = self._store[k]
-            if now_m > exp:
-                self._store.pop(k, None)
-                self._total_bytes = max(0, self._total_bytes - len(data))
-                removed += 1
-        return removed
-
-    async def sweep_expired(self) -> int:
-        async with self._lock:
-            return self._sweep_expired_locked(time.monotonic())
-
-    def stats(self) -> Dict[str, Any]:
-        return {
-            "items": len(self._store),
-            "max_items": self.max_items,
-            "bytes": self._total_bytes,
-            "max_bytes": self.max_bytes,
-            "hits": self._hits,
-            "misses": self._misses,
-            "evictions": self._evictions,
-        }
-
-
-_BOUNDED_CHUNK_CACHE = BoundedChunkCache(
-    max_items=int(getattr(Config, "STREAM_CACHE_MAX_ITEMS", 32) or 32),
-    max_bytes=int(getattr(Config, "STREAM_CACHE_MAX_BYTES", 24 * 1024 * 1024) or (24 * 1024 * 1024)),
-)
-STREAM_CHUNK_CACHE = _BOUNDED_CHUNK_CACHE
-
-
-async def get_cached_chunk(file_id: str, chunk_idx: int) -> Optional[bytes]:
-    return await _BOUNDED_CHUNK_CACHE.get(f"chunk_{file_id}_{chunk_idx}")
-
-
-async def set_cached_chunk(file_id: str, chunk_idx: int, chunk: bytes, is_boundary: bool = False) -> None:
-    ttl = 60.0 if is_boundary else 10.0
-    await _BOUNDED_CHUNK_CACHE.set(f"chunk_{file_id}_{chunk_idx}", chunk, ttl=ttl)
-
-
 async def get_cached_health_payload() -> Dict[str, Any]:
     cached_val = await cache.get("web_health_payload")
     if cached_val is not None:
@@ -765,30 +670,6 @@ async def iter_12mbps_file_stream(
 
         current_part = 1
         remaining_bytes = content_length
-        while current_part <= part_count and remaining_bytes > 0:
-            abs_idx = offset_chunks + current_part - 1
-            cached_raw = await get_cached_chunk(file_id, abs_idx)
-            if cached_raw is None:
-                break
-            sliced = _slice_chunk(cached_raw, current_part, part_count, first_part_cut, last_part_cut)
-            if len(sliced) > remaining_bytes:
-                sliced = sliced[:remaining_bytes]
-            if request is not None and await request.is_disconnected():
-                return
-            if current_part == 1 and len(sliced) > FIRST_FRAME_SLICE:
-                yield sliced[:FIRST_FRAME_SLICE]
-                remaining_bytes -= FIRST_FRAME_SLICE
-                rest = sliced[FIRST_FRAME_SLICE:]
-                if rest:
-                    yield rest
-                    remaining_bytes -= len(rest)
-            else:
-                yield sliced
-                remaining_bytes -= len(sliced)
-            current_part += 1
-
-        if current_part > part_count or remaining_bytes <= 0:
-            return
 
         msg = await resolve_telegram_message(bot, file_doc)
         if not msg:
@@ -796,6 +677,9 @@ async def iter_12mbps_file_stream(
 
         active_msg = msg
         retried_refresh = False
+        max_flood_retries = 5
+        flood_retries = 0
+
         while current_part <= part_count and remaining_bytes > 0:
             prefetch_q: asyncio.Queue = asyncio.Queue(maxsize=STREAM_PREFETCH_CHUNKS)
             _SENTINEL = object()
@@ -831,15 +715,12 @@ async def iter_12mbps_file_stream(
                     if item is _SENTINEL or not item:
                         break
                     chunk = item
-                    abs_chunk_idx = offset_chunks + current_part - 1
-                    is_boundary = abs_chunk_idx in (0, 1, max(0, last_chunk_index - 1), last_chunk_index)
-                    if is_boundary and len(chunk) <= CHUNK_SIZE:
-                        await set_cached_chunk(file_id, abs_chunk_idx, chunk, is_boundary=True)
 
                     sliced = _slice_chunk(chunk, current_part, part_count, first_part_cut, last_part_cut)
                     if len(sliced) > remaining_bytes:
                         sliced = sliced[:remaining_bytes]
 
+                    # Fast first-byte delivery for instant player start
                     if current_part == 1 and len(sliced) > FIRST_FRAME_SLICE:
                         yield sliced[:FIRST_FRAME_SLICE]
                         remaining_bytes -= FIRST_FRAME_SLICE
@@ -859,19 +740,26 @@ async def iter_12mbps_file_stream(
                 err_txt = f"{type(inner_err).__name__} {inner_err}".upper()
                 if "FLOOD" in err_txt:
                     from plugins.core_utils import _flood_wait_seconds, pro_floodwait_sleep
-                    wait_s = min(30, _flood_wait_seconds(inner_err))
+                    wait_s = min(45, max(1, _flood_wait_seconds(inner_err)))
+                    flood_retries += 1
+                    if flood_retries > max_flood_retries:
+                        logger.error(f"Telegram Stream FloodWait exhausted ({file_id})")
+                        raise RuntimeError("Telegram media stream flood limit reached") from inner_err
                     await pro_floodwait_sleep(wait_s, f"stream_media({file_id})")
                     continue
                 if not retried_refresh:
                     retried_refresh = True
-                    if "AUTH_BYTES_INVALID" in err_txt or "AUTHBYTESINVALID" in err_txt or "AUTH_KEY_UNREGISTERED" in err_txt:
+                    if any(x in err_txt for x in ("AUTH_BYTES_INVALID", "AUTHBYTESINVALID", "AUTH_KEY_UNREGISTERED", "FILE_REFERENCE")):
                         reset_fn = getattr(bot, "reset_media_sessions", None)
                         if callable(reset_fn):
                             await reset_fn()
                         else:
-                            from plugins.core_services import _clear_stale_media_sessions
-                            await _clear_stale_media_sessions(bot)
-                        await asyncio.sleep(0.2)
+                            try:
+                                from plugins.core_services import _clear_stale_media_sessions
+                                await _clear_stale_media_sessions(bot)
+                            except Exception:
+                                pass
+                        await asyncio.sleep(0.15)
                     refreshed = await resolve_telegram_message(bot, file_doc, force_refresh=True)
                     if refreshed is not None:
                         active_msg = refreshed
