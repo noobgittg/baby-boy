@@ -1,3 +1,4 @@
+"""Admin-confirmed, throttled MongoDB catalog-to-channel distribution for MMW Pro Bot."""
 import asyncio
 from dataclasses import dataclass, field
 import html
@@ -7,22 +8,37 @@ import time
 from typing import Any, Dict, List, Optional, Tuple
 
 from pyrogram import Client, enums, filters
-from pyrogram.errors import FloodWait, MediaEmpty, FileIdInvalid, MessageNotModified
+from pyrogram.errors import FloodWait, MediaEmpty, FileIdInvalid
 from pyrogram.types import CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup, Message
 
-from info import ADMINS, COMMAND_PREFIXES, OWNER_ID
+from info import ADMINS, COMMAND_PREFIXES, LOG_CHANNEL, OWNER_ID
 from plugins.core_db import mongo
-from plugins.core_utils import humanbytes, safe_edit_text, safe_reply_text, to_smallcaps
-from utils import format_watermark_html
+from plugins.core_utils import (
+    humanbytes,
+    log_action,
+    safe_edit_text,
+    safe_reply_text,
+    to_smallcaps,
+)
+from utils import format_watermark_html, is_admin_sync
 
-logger = logging.getLogger(__name__)
-
-_ADMIN_IDS = tuple(dict.fromkeys(([OWNER_ID] if OWNER_ID else []) + list(ADMINS or [])))
-_admins = filters.user(_ADMIN_IDS)
+logger = logging.getLogger("MMWMongoSender")
 
 _job: Optional["SendJob"] = None
 _task: Optional[asyncio.Task] = None
 _SEND_INTERVAL = 1.5  # Safe pacing interval between sends (seconds)
+
+
+def _is_mongo_admin(user_id: Optional[int]) -> bool:
+    if not user_id:
+        return False
+    try:
+        uid = int(user_id)
+    except (ValueError, TypeError):
+        return False
+    if OWNER_ID and uid == int(OWNER_ID):
+        return True
+    return bool(is_admin_sync(uid))
 
 
 @dataclass
@@ -49,6 +65,67 @@ class SendJob:
 def _sc(text: str) -> str:
     """Apply MMW stylish smallcaps while preserving HTML tags, numbers, and commands."""
     return to_smallcaps(str(text))
+
+
+async def _emit_log(
+    client: Client,
+    event: str,
+    job: Optional[SendJob] = None,
+    user_id: int = 0,
+    detail: str = "",
+    to_channel: bool = False,
+) -> None:
+    """Write structured logs to MMW action log, Python logger, and optionally LOG_CHANNEL."""
+    uid = int(user_id or (job.owner if job else 0) or 0)
+    clean_detail = str(detail or "").strip()
+    extra: Dict[str, Any] = {}
+    if job:
+        extra = {
+            "job_token": job.token,
+            "col": job.source_col,
+            "sent": job.sent,
+            "failed": job.failed,
+            "attempted": job.attempted,
+        }
+    log_action(
+        action=f"mongo_sender:{event}",
+        user_id=uid,
+        chat_id=int(LOG_CHANNEL or 0),
+        status="error" if "fail" in event or "error" in event else "ok",
+        detail=clean_detail,
+        extra=extra,
+    )
+    logger.info("[mongo_sender:%s] owner=%s %s", event, uid, clean_detail)
+
+    if to_channel and LOG_CHANNEL:
+        try:
+            target_ch = int(LOG_CHANNEL)
+            summary = ""
+            if job:
+                dest_summary = ", ".join(
+                    f"<code>{cid}</code>:{job.counts.get(cid, 0)}" for cid, _ in job.targets
+                )
+                summary = (
+                    f"\n• 🗄️ <b>{_sc('collection')}:</b> <code>{html.escape(job.source_col)}</code>"
+                    f"\n• ✅ <b>{_sc('sent')}:</b> <code>{job.sent}</code>"
+                    f" | ❌ <b>{_sc('failed')}:</b> <code>{job.failed}</code>"
+                    f" | ⏭️ <b>{_sc('skipped')}:</b> <code>{job.skipped}</code>"
+                    f"\n• 🎯 <b>{_sc('channels')}:</b> {dest_summary}"
+                )
+            msg = (
+                f"📜 <b>{_sc('mongo sender log')} › {_sc(event)}</b>"
+                f"\n• 👤 <b>{_sc('admin')}:</b> <code>{uid}</code>"
+                f"{summary}"
+                + (f"\n• 📝 <b>{_sc('detail')}:</b> <code>{_sc(html.escape(clean_detail[:300]))}</code>" if clean_detail else "")
+            )
+            await client.send_message(
+                target_ch,
+                msg,
+                parse_mode=enums.ParseMode.HTML,
+                disable_notification=True,
+            )
+        except Exception as log_exc:
+            logger.debug("Failed sending /mongo log to LOG_CHANNEL %s: %s", LOG_CHANNEL, log_exc)
 
 
 def _parse_args(command: List[str]) -> Tuple[Tuple[Tuple[int, Optional[int]], ...], Optional[int], Optional[str]]:
@@ -311,6 +388,7 @@ async def _run_send_worker(client: Client, status_msg: Message, job: SendJob) ->
         _, total_avail = await _detect_catalog_collection(job.source_col)
         job.total_available = total_avail
         await _save_checkpoint(job)
+        await _emit_log(client, "started", job=job, user_id=job.owner, detail=f"targets={job.targets}", to_channel=True)
 
         consecutive_errors = 0
         last_ui_update = time.monotonic()
@@ -348,6 +426,7 @@ async def _run_send_worker(client: Client, status_msg: Message, job: SendJob) ->
                 except FloodWait as fw:
                     wait_sec = max(1, int(getattr(fw, "value", 5)))
                     job.errors = f"telegram floodwait: pausing {wait_sec}s..."
+                    await _emit_log(client, "floodwait", job=job, user_id=job.owner, detail=f"sleep {wait_sec}s on {chosen_chat}")
                     await _wait_or_stop(job, wait_sec)
                     job.errors = ""
                 except Exception as exc:
@@ -355,6 +434,13 @@ async def _run_send_worker(client: Client, status_msg: Message, job: SendJob) ->
                     job.failed += 1
                     resolved = True
                     consecutive_errors += 1
+                    await _emit_log(
+                        client,
+                        "send_error",
+                        job=job,
+                        user_id=job.owner,
+                        detail=f"chat={chosen_chat} doc={doc.get('file_id') or doc.get('_id')} err={type(exc).__name__}: {exc}",
+                    )
                     if consecutive_errors >= 5:
                         job.errors = f"stopped after 5 consecutive errors ({type(exc).__name__}). check bot admin rights."
                         job.stop.set()
@@ -384,11 +470,13 @@ async def _run_send_worker(client: Client, status_msg: Message, job: SendJob) ->
 
         job.phase = "stopped" if job.stop.is_set() else "complete"
         await _save_checkpoint(job)
+        await _emit_log(client, job.phase, job=job, user_id=job.owner, detail=job.errors or "finished", to_channel=True)
 
     except Exception as fatal:
         logger.exception("/mongo background worker crashed")
         job.phase = "failed"
         job.errors = f"{type(fatal).__name__}: {fatal}"
+        await _emit_log(client, "worker_failed", job=job, user_id=job.owner, detail=job.errors, to_channel=True)
 
     try:
         await safe_edit_text(
@@ -401,9 +489,16 @@ async def _run_send_worker(client: Client, status_msg: Message, job: SendJob) ->
         logger.exception("Could not edit final /mongo status message")
 
 
-@Client.on_message(filters.command("mongo", prefixes=COMMAND_PREFIXES) & filters.private & filters.incoming & _admins)
+@Client.on_message(filters.command("mongo", prefixes=COMMAND_PREFIXES) & filters.private & filters.incoming)
 async def mongo_send_command(client: Client, message: Message):
     global _job
+
+    if not message.from_user or not _is_mongo_admin(message.from_user.id):
+        return await safe_reply_text(
+            message,
+            f"⛔ <b>{_sc('admins only!')}</b>{format_watermark_html()}",
+            parse_mode=enums.ParseMode.HTML,
+        )
 
     if _job and (
         _job.phase in ("running", "stopping")
@@ -417,6 +512,7 @@ async def mongo_send_command(client: Client, message: Message):
         )
 
     if _get_active_db() is None:
+        await _emit_log(client, "db_disconnected", user_id=message.from_user.id, detail="MONGO_URI not connected")
         return await safe_reply_text(
             message,
             f"❌ <b>{_sc('mongodb is not connected.')}</b> {_sc('set a valid')} <code>MONGO_URI</code> {_sc('to use')} <code>/mongo</code>.{format_watermark_html()}",
@@ -425,8 +521,9 @@ async def mongo_send_command(client: Client, message: Message):
 
     try:
         checkpoint = await _checkpoint_col().find_one({"_id": "active"})
-    except Exception:
+    except Exception as exc:
         logger.exception("Could not read /mongo checkpoint")
+        await _emit_log(client, "checkpoint_error", user_id=message.from_user.id, detail=str(exc))
         return await safe_reply_text(
             message,
             f"❌ <b>{_sc('could not read the /mongo checkpoint from mongodb.')}</b>{format_watermark_html()}",
@@ -444,6 +541,7 @@ async def mongo_send_command(client: Client, message: Message):
             )
         if sub_args == ["discard"]:
             await _checkpoint_col().delete_one({"_id": "active"})
+            await _emit_log(client, "discarded", user_id=message.from_user.id, detail="checkpoint removed", to_channel=True)
             return await safe_reply_text(
                 message,
                 f"🗑️ <b>{_sc('saved /mongo checkpoint discarded.')}</b> {_sc('already-sent channel posts were kept.')}{format_watermark_html()}",
@@ -460,6 +558,7 @@ async def mongo_send_command(client: Client, message: Message):
         _job = _restore_job(checkpoint)
         _, total_avail = await _detect_catalog_collection(_job.source_col)
         _job.total_available = total_avail
+        await _emit_log(client, "resume_preview", job=_job, user_id=message.from_user.id)
         intro = f"🔄 <b>{_sc('resume preview')}:</b> {_sc('continuing from last saved mongodb checkpoint.')}\n"
     else:
         if sub_args in (["resume"], ["discard"]):
@@ -500,6 +599,7 @@ async def mongo_send_command(client: Client, message: Message):
             source_col=col_name,
             total_available=total_avail,
         )
+        await _emit_log(client, "preview", job=_job, user_id=message.from_user.id, detail=f"targets={targets} limit={limit}")
         intro = f"📋 <b>{_sc('distribution preview')}:</b> {_sc('files are sent once each in round-robin order across channels.')}\n"
 
     return await safe_reply_text(
@@ -524,8 +624,8 @@ async def handle_mongo_callback(client: Client, query: CallbackQuery):
         or not query.message
         or query.message.chat.type != enums.ChatType.PRIVATE
         or not query.from_user
+        or not _is_mongo_admin(query.from_user.id)
         or query.from_user.id != job.owner
-        or not await _admins(client, query)
         or parts[2] != job.token
     ):
         return await query.answer(f"⛔ {_sc('this /mongo session is invalid or belongs to another admin.')}", show_alert=True)
@@ -545,6 +645,7 @@ async def handle_mongo_callback(client: Client, query: CallbackQuery):
         if job.phase == "running":
             job.phase = "stopping"
             job.stop.set()
+            await _emit_log(client, "stop_requested", job=job, user_id=query.from_user.id)
         return await query.answer(f"🛑 {_sc('stopping job after current file...')}", show_alert=True)
 
     if job.phase != "awaiting confirmation" or time.monotonic() - job.created >= 600:
@@ -552,6 +653,7 @@ async def handle_mongo_callback(client: Client, query: CallbackQuery):
 
     if action == "cancel":
         job.phase = "canceled"
+        await _emit_log(client, "canceled", job=job, user_id=query.from_user.id, to_channel=True)
         await query.answer(f"❌ {_sc('canceled!')}")
         return await safe_edit_text(
             query.message,
