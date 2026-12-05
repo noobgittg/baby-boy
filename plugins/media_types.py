@@ -34,12 +34,10 @@ AUDIO_MIME_TYPES = {
     "audio/x-aiff",
     "audio/annodex",
     "audio/x-ape",
-    "audio/ape",
     "audio/atrac",
     "audio/atrac3",
     "audio/au",
     "audio/x-au",
-    "audio/basic",
     "audio/bv16",
     "audio/bv32",
     "audio/caf",
@@ -55,8 +53,6 @@ AUDIO_MIME_TYPES = {
     "audio/vnd.dolby.pl2z",
     "audio/vnd.dolby.pulse.1",
     "audio/vnd.dra",
-    "audio/vnd.dts",
-    "audio/vnd.dts.hd",
     "audio/vnd.lucent.voice",
     "audio/vnd.ms-playready.media.pya",
     "audio/vnd.nuera.ecelp4800",
@@ -131,7 +127,6 @@ AUDIO_MIME_TYPES = {
     "audio/x-realaudio",
     "audio/vnd.rn-realmedia",
     "audio/x-gsm",
-    "audio/gsm",
     "audio/x-pn-realaudio-plugin",
     "audio/x-nist",
     "audio/x-nist-sec",
@@ -142,8 +137,6 @@ AUDIO_MIME_TYPES = {
     "audio/x-mka",
     "audio/mka",
     "audio/x-matroska-3d",
-    "audio/x-pn-realaudio",
-    "audio/x-pn-realaudio-plugin",
     "audio/x-pn-realaudio-secure",
     "audio/x-pn-realaudio-drm",
     "audio/x-scpls",
@@ -157,7 +150,6 @@ AUDIO_MIME_TYPES = {
     "audio/x-m4r",
     "audio/x-aac",
     "audio/x-adts",
-    "audio/aiff",
     "audio/x-aif",
     "audio/x-aifc",
     "audio/aif",
@@ -176,14 +168,12 @@ AUDIO_MIME_TYPES = {
     "audio/x-raw-u32le",
     "audio/x-raw-f32le",
     "audio/x-raw-f64le",
-    "audio/x-ape",
     "audio/x-wavpack",
     "audio/wavpack",
     "audio/x-dsd",
     "audio/x-dsf",
     "audio/x-dff",
     "audio/x-tak",
-    "audio/x-tta",
     "audio/x-mpc",
     "audio/x-musepack",
     "audio/x-monkey",
@@ -211,8 +201,6 @@ AUDIO_MIME_TYPES = {
     "audio/x-ulaw",
     "audio/x-adpcm",
     "audio/x-aacp",
-    "audio/x-mpegurl",
-    "audio/x-scpls",
     "application/x-ape",
     "application/x-flac",
     "application/x-wav",
@@ -365,7 +353,6 @@ VIDEO_MIME_TYPES = {
     "video/hls",
     "video/mpegurl",
     "video/iso",
-    "video/mp2t",
     "video/x-mpegurl",
     "video/vnd.apple.mpegurl",
     "application/x-matroska",
@@ -386,8 +373,6 @@ VIDEO_MIME_TYPES = {
     "application/vnd.oma.drm.message",
     "application/vnd.oma.drm.rights+xml",
     "application/vnd.oma.drm.rights+wbxml",
-    "application/vnd.rn-realmedia",
-    "application/vnd.rn-realmedia-vbr",
     "application/x-flash-video",
     "application/x-ms-wmp",
     "application/x-ms-asf",
@@ -734,7 +719,6 @@ CODE_MIME_TYPES = {
     "text/x-xml",
     "application/atom+xml",
     "application/rss+xml",
-    "application/xhtml+xml",
     "application/xslt+xml",
     "application/xml-dtd",
     "application/xml-external-parsed-entity",
@@ -866,7 +850,6 @@ CODE_MIME_TYPES = {
     "text/wasm",
     "application/wasm-text",
     "text/x-webassembly",
-    "application/x-httpd-php",
     "application/x-perl",
     "application/x-ruby",
     "application/x-java",
@@ -985,51 +968,38 @@ def is_video_mime(value: str | None) -> bool:
 
 def is_code_file(file_name: str | None = None, mime_type: str | None = None) -> bool:
     ext = os.path.splitext(str(file_name or "").strip().lower())[1]
-
     if ext == ".ts" and is_video_mime(mime_type):
         return False
-
     if ext in CODE_EXTENSIONS:
         return True
-
     mime = normalize_mime(mime_type)
     return mime in CODE_MIME_TYPES
 
 def detect_code_language(file_name: str | None = None, mime_type: str | None = None) -> str:
     ext = os.path.splitext(str(file_name or "").strip().lower())[1]
-
     if ext == ".ts" and is_video_mime(mime_type):
         return "text"
-
     if ext in CODE_EXTENSIONS:
         return CODE_EXTENSIONS[ext][0]
-
     mime = normalize_mime(mime_type)
     return MIME_LANGUAGE_MAP.get(mime, "text")
 
 def media_kind(value: str | None, file_name: str | None = None) -> str:
     mime = normalize_mime(value)
-
     if is_video_mime(mime):
         return "video"
-
     if is_audio_mime(mime):
         return "audio"
-
     if mime.startswith("image/"):
         return "image"
-
     if is_code_file(file_name, mime):
         return "code"
-
     return "document"
 
 def browser_media_supported(value: str | None, file_name: str | None = None) -> bool:
     mime = normalize_mime(value)
-
     if is_code_file(file_name, mime):
         return True
-
     return (
         mime.startswith(("audio/", "video/"))
         or mime in {
@@ -1050,7 +1020,6 @@ def browser_media_supported(value: str | None, file_name: str | None = None) -> 
 def extract_message_media(message):
     if not message:
         return None, "unknown.bin", 0, "application/octet-stream", 0
-
     media_attributes = (
         ("document", "document.bin", "application/octet-stream"),
         ("video", "video.mp4", "video/mp4"),
@@ -1060,27 +1029,19 @@ def extract_message_media(message):
         ("video_note", "video_note.mp4", "video/mp4"),
         ("sticker", "sticker.webp", "image/webp"),
     )
-
     for attr, default_name, default_mime in media_attributes:
         obj = getattr(message, attr, None)
-
         if obj is not None:
             fname = getattr(obj, "file_name", None) or default_name
             fsize = int(getattr(obj, "file_size", 0) or 0)
             mime = getattr(obj, "mime_type", None) or default_mime
             dur = int(getattr(obj, "duration", 0) or 0)
-
             return obj, fname, fsize, normalize_mime(mime), dur
-
     photo = getattr(message, "photo", None)
-
     if photo is not None:
         if isinstance(photo, (list, tuple)) and photo:
             photo = photo[-1]
-
         fname = f"photo_{getattr(message, 'id', 0)}.jpg"
         fsize = int(getattr(photo, "file_size", 0) or 0)
-
         return photo, fname, fsize, "image/jpeg", 0
-
     return None, "unknown.bin", 0, "application/octet-stream", 0
