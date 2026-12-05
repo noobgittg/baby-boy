@@ -756,19 +756,22 @@ class TelegramRateLimitManager:
                 now_m = time.monotonic()
                 factor = self._adaptive_backoff_factor if getattr(Config, "ADAPTIVE_SLEEP_ENABLED", True) else 1.0
                 if is_edit:
-                    min_chat_gap = float(getattr(Config, "PER_CHAT_EDIT_INTERVAL_SEC", 3.0)) * factor
+                    if is_optional_progress:
+                        min_chat_gap = float(getattr(Config, "PER_CHAT_EDIT_INTERVAL_SEC", 3.5)) * factor
+                    else:
+                        min_chat_gap = 0.30 * factor
                     elapsed = now_m - self._chat_last_edit_ts.get(int(chat_id), 0.0)
                     if elapsed < min_chat_gap:
                         if is_optional_progress:
                             FLOODWAIT_STATS["coalesced_progress_edits"] += 1
                             return False
-                        await asyncio.sleep(min(min_chat_gap - elapsed, 3.0))
+                        await asyncio.sleep(min(min_chat_gap - elapsed, 1.0))
                     self._chat_last_edit_ts[int(chat_id)] = time.monotonic()
                 else:
                     min_chat_gap = (1.0 / max(1.0, float(getattr(Config, "PER_CHAT_RPC_RATE_PER_SEC", 3.0)))) * factor
                     elapsed = now_m - self._chat_last_write_ts.get(int(chat_id), 0.0)
                     if elapsed < min_chat_gap:
-                        await asyncio.sleep(min(min_chat_gap - elapsed, 2.0))
+                        await asyncio.sleep(min(min_chat_gap - elapsed, 1.2))
                     self._chat_last_write_ts[int(chat_id)] = time.monotonic()
 
         async with self._global_lock:

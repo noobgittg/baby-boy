@@ -681,7 +681,12 @@ async def pro_toolkit_callbacks(client: Client, query: CallbackQuery):
         sub = parts[2] if len(parts) > 2 else "refresh"
         if sub == "clearcache":
             await cache.clear()
-            await query.answer(to_smallcaps("Memory cache cleared"))
+            try:
+                from plugins.core_web import STREAM_CHUNK_CACHE
+                STREAM_CHUNK_CACHE.clear()
+            except Exception:
+                pass
+            await query.answer(to_smallcaps("Memory & stream cache cleared"))
         elif sub == "checkpoint":
             try:
                 from plugins.compressor import checkpoint_active_tasks_before_shutdown

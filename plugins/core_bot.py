@@ -76,6 +76,11 @@ def _wrap_handler_with_auto_cache(callback):
                     tb_text=traceback.format_exc(),
                 )
                 logger.exception("Handler %s failed: %s", h_name, handler_exc)
+                if update is not None and hasattr(update, "answer") and hasattr(update, "data"):
+                    try:
+                        await update.answer(f"⚠️ {to_smallcaps('an error occurred. please try again.')}", show_alert=False)
+                    except Exception:
+                        pass
                 raise
             finally:
                 if not propagated:
@@ -236,7 +241,7 @@ class MMWProBot(Client):
                     query,
                     retries=retries,
                     timeout=timeout,
-                    sleep_threshold=eff_threshold,
+                    sleep_threshold=0,
                 )
                 rate_limit_manager.record_rpc_success()
                 return res
@@ -256,7 +261,10 @@ class MMWProBot(Client):
                         target_chat_id,
                     )
                     raise
-                await pro_floodwait_sleep(min(wait_s, 180), f"MMWProBot.invoke({rpc_name})", chat_id=target_chat_id, attempt=attempt)
+                max_sleep = min(int(eff_threshold), int(getattr(Config, "FLOODWAIT_MAX_SLEEP_SEC", 180)))
+                if wait_s > max_sleep and max_sleep > 0:
+                    raise
+                await pro_floodwait_sleep(min(wait_s, max(1, max_sleep)), f"MMWProBot.invoke({rpc_name})", chat_id=target_chat_id, attempt=attempt)
                 continue
             except (TimeoutError, asyncio.TimeoutError, ConnectionError, OSError) as net_err:
                 if attempt >= 3:

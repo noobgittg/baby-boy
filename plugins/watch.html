@@ -2185,7 +2185,7 @@
 
             function updateNetwork() {
                 if (network) network.textContent = navigator.onLine ? '🟢 ᴏɴʟɪɴᴇ' : '🔴 ᴏғғʟɪɴᴇ';
-                if (navigator.onLine && !initialSpeedProbed) setTimeout(() => window.measureNetworkSpeed(false), 300);
+                if (navigator.onLine && !initialSpeedProbed) setTimeout(() => window.measureNetworkSpeed(false), 1800);
             }
             window.addEventListener('online', updateNetwork);
             window.addEventListener('offline', updateNetwork);
