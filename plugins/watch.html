@@ -345,24 +345,22 @@
     </header>
 
     <main id="mainContainer" class="main-container">
-        <div id="playerContainer" class="player-box {% if metadata.media_kind == 'audio' %}is-audio{% elif metadata.media_kind == 'video' and metadata.browser_supported %}is-video{% else %}is-doc{% endif %}">
+        <div id="playerContainer" class="player-box {% if metadata.media_kind == 'audio' %}is-audio{% elif metadata.media_kind == 'video' %}is-video{% else %}is-doc{% endif %}">
             {% if metadata.media_kind == 'audio' %}
             <audio id="mediaPlayer" autoplay playsinline crossorigin="anonymous" preload="auto" controls>
                 <source src="{{ stream_url }}" type="{{ metadata.mime_type | default(mime_type | default('audio/mpeg')) }}">
             </audio>
             <button type="button" id="unmuteAutoplayBtn" onclick="playWithAudio()" class="unmute-overlay-btn hidden">▶ ᴛᴀᴘ ᴛᴏ ᴘʟᴀʏ ᴡɪᴛʜ ᴀᴜᴅɪᴏ</button>
             {% elif metadata.media_kind == 'video' %}
-            <video id="mediaPlayer"
+            <movi-player id="mediaPlayer"
                    controls
-                   preload="metadata"
+                   preload="auto"
                    playsinline
                    webkit-playsinline
                    crossorigin="anonymous"
-                   style="width:100%;height:100%;display:block;background:#000;object-fit:contain;">
-                <source src="{{ stream_url }}" type="{{ metadata.mime_type | default(mime_type | default('video/mp4')) }}">
-                <source src="{{ stream_url }}" type="video/mp4">
-                <source src="{{ stream_url }}">
-            </video>
+                   style="width:100%;height:100%;display:block;background:#000;object-fit:contain;"
+                   src="{{ stream_url }}">
+            </movi-player>
             <button type="button" id="unmuteAutoplayBtn" onclick="playWithAudio()" class="unmute-overlay-btn hidden">▶ ᴛᴀᴘ ᴛᴏ ᴘʟᴀʏ ᴡɪᴛʜ ᴀᴜᴅɪᴏ</button>
             {% elif metadata.media_kind == 'image' or (metadata.mime_type and metadata.mime_type.startswith('image/')) %}
             <img id="imagePreview" src="{{ stream_url }}" alt="{{ file_name | default('Image Preview') }}" class="preview-image" loading="eager">
@@ -902,7 +900,7 @@
             function applyMediaTransform() {
                 if (!media) return;
                 let target = media;
-                if (media.tagName !== 'VIDEO') {
+                if (media.tagName !== 'VIDEO' && media.tagName !== 'MOVI-PLAYER') {
                     const inner = (media.querySelector && media.querySelector('video')) || (media.shadowRoot && media.shadowRoot.querySelector('video'));
                     if (inner) target = inner;
                 }
@@ -1094,7 +1092,7 @@
             window.setFitFromSettings = (value) => {
                 if (!media || !fits.includes(value)) return;
                 fitIdx = fits.indexOf(value);
-                const target = media.tagName === 'VIDEO' ? media : ((media.querySelector && media.querySelector('video')) || (media.shadowRoot && media.shadowRoot.querySelector('video')) || media);
+                const target = (media.tagName === 'VIDEO' || media.tagName === 'MOVI-PLAYER') ? media : ((media.querySelector && media.querySelector('video')) || (media.shadowRoot && media.shadowRoot.querySelector('video')) || media);
                 target.style.objectFit = value;
                 const fitBtn = document.getElementById('fitBtn');
                 if (fitBtn) fitBtn.textContent = `▣ ${value.toUpperCase()}`;
@@ -1182,7 +1180,7 @@
             window.setBrightness = (val) => {
                 if (!media) return;
                 const pct = Math.max(50, Math.min(150, Number(val) || 100));
-                const target = media.tagName === 'VIDEO' ? media : ((media.querySelector && media.querySelector('video')) || (media.shadowRoot && media.shadowRoot.querySelector('video')) || media);
+                const target = (media.tagName === 'VIDEO' || media.tagName === 'MOVI-PLAYER') ? media : ((media.querySelector && media.querySelector('video')) || (media.shadowRoot && media.shadowRoot.querySelector('video')) || media);
                 target.style.filter = `brightness(${pct}%)`;
                 const el = document.getElementById('brightnessVal');
                 if (el) el.textContent = `${pct}%`;
@@ -1285,17 +1283,18 @@
 
             function syncPlayerTracksToSettings() {
                 if (!media) return;
+                const api = media.player || media;
                 const qSelect = document.getElementById('qualitySelect');
                 if (qSelect) {
                     let qList = [];
-                    if (typeof media.getVideoTracks === 'function') {
-                        try { qList = media.getVideoTracks() || []; } catch (_) {}
+                    if (typeof api.getVideoTracks === 'function') {
+                        try { qList = api.getVideoTracks() || []; } catch (_) {}
                     } else if (media.videoTracks && media.videoTracks.length > 0) {
                         qList = Array.from(media.videoTracks);
                     }
-                    if (typeof media.getQualityLevels === 'function') {
+                    if (typeof api.getQualityLevels === 'function') {
                         try {
-                            const levels = media.getQualityLevels() || [];
+                            const levels = api.getQualityLevels() || [];
                             if (levels.length > 0) qList = levels;
                         } catch (_) {}
                     }
@@ -1332,8 +1331,8 @@
                 const audSelect = document.getElementById('audioTrackSelect');
                 if (audSelect) {
                     let mpAudio = [];
-                    if (typeof media.getAudioTracks === 'function') {
-                        try { mpAudio = media.getAudioTracks() || []; } catch (_) {}
+                    if (typeof api.getAudioTracks === 'function') {
+                        try { mpAudio = api.getAudioTracks() || []; } catch (_) {}
                     } else if (media.audioTracks && media.audioTracks.length > 0) {
                         mpAudio = Array.from(media.audioTracks);
                     }
@@ -1356,8 +1355,8 @@
                 const subSelect = document.getElementById('subtitleSelect');
                 if (subSelect) {
                     let mpSubs = [];
-                    if (typeof media.getSubtitleTracks === 'function') {
-                        try { mpSubs = media.getSubtitleTracks() || []; } catch (_) {}
+                    if (typeof api.getSubtitleTracks === 'function') {
+                        try { mpSubs = api.getSubtitleTracks() || []; } catch (_) {}
                     }
                     const domSubs = media.textTracks ? Array.from(media.textTracks) : [];
                     const merged = mpSubs.length > 0 ? mpSubs : (domSubs.length > 0 ? domSubs : serverSubtitleTracks);
@@ -1379,23 +1378,24 @@
 
             window.switchQualityTrack = async (val) => {
                 if (!media) return;
+                const api = media.player || media;
                 if (val === 'auto' || val === 'source') {
-                    if (typeof media.selectQuality === 'function') {
-                        try { await media.selectQuality('auto'); } catch (_) {}
+                    if (typeof api.selectQuality === 'function') {
+                        try { await api.selectQuality('auto'); } catch (_) {}
                     }
                     notify('▣ ǫᴜᴀʟɪᴛʏ: ᴀᴜᴛᴏ');
                     return;
                 }
-                if (typeof media.selectQuality === 'function') {
+                if (typeof api.selectQuality === 'function') {
                     try {
-                        await media.selectQuality(val);
+                        await api.selectQuality(val);
                         notify('▣ ǫᴜᴀʟɪᴛʏ sᴡɪᴛᴄʜᴇᴅ');
                         return;
                     } catch (_) {}
                 }
-                if (typeof media.selectVideoTrack === 'function') {
+                if (typeof api.selectVideoTrack === 'function') {
                     try {
-                        await media.selectVideoTrack(Number(val));
+                        await api.selectVideoTrack(Number(val));
                         notify('▣ ᴠɪᴅᴇᴏ ᴛʀᴀᴄᴋ sᴡɪᴛᴄʜᴇᴅ');
                         return;
                     } catch (_) {}
@@ -1411,12 +1411,13 @@
                 if (audioCtx && audioCtx.state === 'suspended') {
                     try { await audioCtx.resume(); } catch (_) {}
                 }
-                if (typeof media.selectAudioTrack === 'function') {
+                const api = media.player || media;
+                if (typeof api.selectAudioTrack === 'function') {
                     try {
-                        await media.selectAudioTrack(idx);
+                        await api.selectAudioTrack(idx);
                         activeAudioTrackIdx = idx;
                         media.muted = false;
-                        const mpTracks = (typeof media.getAudioTracks === 'function' ? media.getAudioTracks() : []) || [];
+                        const mpTracks = (typeof api.getAudioTracks === 'function' ? api.getAudioTracks() : []) || [];
                         const tr = mpTracks[idx] || serverAudioTracks[idx];
                         notify(`🎧 ᴛʀᴀᴄᴋ #${idx + 1}: ${(tr && (tr.language || tr.label)) || 'Audio'}`);
                         return;
@@ -1441,11 +1442,12 @@
                 activeSubtitleIdx = Number.isFinite(idx) ? idx : -1;
                 activeSubtitleCues = [];
                 const ccBtn = document.getElementById('ccBtn');
-                if (typeof media.selectSubtitleTrack === 'function' && typeof media.getSubtitleTracks === 'function') {
+                const api = media.player || media;
+                if (typeof api.selectSubtitleTrack === 'function' && typeof api.getSubtitleTracks === 'function') {
                     try {
-                        const mpSubs = media.getSubtitleTracks() || [];
+                        const mpSubs = api.getSubtitleTracks() || [];
                         if (activeSubtitleIdx < 0 || activeSubtitleIdx < mpSubs.length) {
-                            await media.selectSubtitleTrack(activeSubtitleIdx < 0 ? null : activeSubtitleIdx);
+                            await api.selectSubtitleTrack(activeSubtitleIdx < 0 ? null : activeSubtitleIdx);
                             if (subtitleOverlay) subtitleOverlay.classList.add('hidden');
                             if (ccBtn) ccBtn.classList.toggle('active', activeSubtitleIdx >= 0);
                             notify(activeSubtitleIdx < 0 ? '💬 sᴜʙᴛɪᴛʟᴇs ᴏғғ' : `💬 sᴜʙᴛɪᴛʟᴇ ᴏɴ #${activeSubtitleIdx + 1}`);
@@ -1502,8 +1504,9 @@
                 const newIdx = serverSubtitleTracks.length;
                 serverSubtitleTracks.push({ language: label, lang_code: langCode, codec: 'VTT', url: url });
                 if (media) {
-                    if (typeof media.addSubtitleFile === 'function') {
-                        try { media.addSubtitleFile(new File([blob], label + '.vtt', { type: 'text/vtt' })); } catch (_) {}
+                    const api = media.player || media;
+                    if (typeof api.addSubtitleFile === 'function') {
+                        try { api.addSubtitleFile(new File([blob], label + '.vtt', { type: 'text/vtt' })); } catch (_) {}
                     }
                     const track = document.createElement('track');
                     track.kind = 'subtitles';
@@ -1960,8 +1963,8 @@
                 try {
                     if (document.pictureInPictureElement) await document.exitPictureInPicture();
                     else if (media && document.pictureInPictureEnabled) {
-                        const videoEl = media.tagName === 'VIDEO' ? media : ((media.querySelector && media.querySelector('video')) || (media.shadowRoot && media.shadowRoot.querySelector('video')));
-                        if (videoEl) await videoEl.requestPictureInPicture();
+                        const videoEl = (media.tagName === 'VIDEO' || media.tagName === 'MOVI-PLAYER') ? media : ((media.querySelector && media.querySelector('video')) || (media.shadowRoot && media.shadowRoot.querySelector('video')));
+                        if (videoEl && typeof videoEl.requestPictureInPicture === 'function') await videoEl.requestPictureInPicture();
                         else if (typeof media.requestPictureInPicture === 'function') await media.requestPictureInPicture();
                         else notify('📺 ᴘɪᴘ ɴᴏᴛ sᴜᴘᴘᴏʀᴛᴇᴅ');
                     } else notify('📺 ᴘɪᴘ ɴᴏᴛ sᴜᴘᴘᴏʀᴛᴇᴅ');
@@ -1969,8 +1972,8 @@
             };
             window.captureFrame = () => {
                 if (!media) return notify('📸 ғʀᴀᴍᴇ ᴄᴀᴘᴛᴜʀᴇ ɪs ᴏɴʟʏ ғᴏʀ ᴠɪᴅᴇᴏ');
-                const videoEl = media.tagName === 'VIDEO' ? media : ((media.querySelector && media.querySelector('video')) || (media.shadowRoot && media.shadowRoot.querySelector('video')));
-                if (!videoEl || !videoEl.videoWidth || !videoEl.videoHeight) return notify('⏳ ᴠɪᴅᴇᴏ ғʀᴀᴍᴇ ɴᴏᴛ ʀᴇᴀᴅʏ ʏᴇᴛ');
+                const videoEl = (media.tagName === 'VIDEO' || media.tagName === 'MOVI-PLAYER') ? media : ((media.querySelector && media.querySelector('video')) || (media.shadowRoot && media.shadowRoot.querySelector('video')));
+                if (!videoEl || !(videoEl.videoWidth || videoEl.width) || !(videoEl.videoHeight || videoEl.height)) return notify('⏳ ᴠɪᴅᴇᴏ ғʀᴀᴍᴇ ɴᴏᴛ ʀᴇᴀᴅʏ ʏᴇᴛ');
                 try {
                     const canvas = document.createElement('canvas');
                     canvas.width = videoEl.videoWidth;
@@ -2040,7 +2043,7 @@
             window.toggleFit = () => {
                 if (!media) return;
                 fitIdx = (fitIdx + 1) % fits.length;
-                const target = media.tagName === 'VIDEO' ? media : ((media.querySelector && media.querySelector('video')) || (media.shadowRoot && media.shadowRoot.querySelector('video')) || media);
+                const target = (media.tagName === 'VIDEO' || media.tagName === 'MOVI-PLAYER') ? media : ((media.querySelector && media.querySelector('video')) || (media.shadowRoot && media.shadowRoot.querySelector('video')) || media);
                 target.style.objectFit = fits[fitIdx];
                 const btn = document.getElementById('fitBtn');
                 if (btn) btn.textContent = `▣ ${fits[fitIdx].toUpperCase()}`;
@@ -2109,7 +2112,7 @@
             window.addEventListener('online', updateNetwork);
             window.addEventListener('offline', updateNetwork);
             updateNetwork();
-            setInterval(() => { if (navigator.onLine && !document.hidden) window.measureNetworkSpeed(false); }, 15000);
+            setInterval(() => { if (navigator.onLine && !document.hidden) window.measureNetworkSpeed(false); }, 30000);
 
             function applySiteTheme(mode) {
                 const isDark = mode === 'dark';
