@@ -13,18 +13,28 @@ import time as _time
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional, Tuple
 from urllib.parse import urlparse
-
 import motor.motor_asyncio
 from pymongo import ASCENDING, DESCENDING, UpdateOne
 from pymongo.errors import BulkWriteError
 from pyrogram import Client, enums, filters
-from pyrogram.errors import FileIdInvalid, FloodWait, MediaEmpty, MessageNotModified
+from pyrogram.errors import (
+    FileIdInvalid,
+    FloodWait,
+    MediaEmpty,
+    MessageNotModified,
+    QueryIdInvalid,
+)
 from pyrogram.types import (
     CallbackQuery,
     InlineKeyboardButton,
     InlineKeyboardMarkup,
     Message,
 )
+
+try:
+    from bson import ObjectId
+except ImportError:
+    ObjectId = None
 
 try:
     import info as _info
@@ -390,6 +400,8 @@ async def export_collection_to_csv(coll) -> bytes:
         doc["_id"] = str(doc["_id"])
         keys.update(doc.keys())
         docs.append(doc)
+    if not docs or not keys:
+        return b"empty\n"
     output = io.StringIO()
     fieldnames = sorted(keys)
     writer = csv.DictWriter(output, fieldnames=fieldnames)
@@ -535,10 +547,11 @@ def build_collection_detail_keyboard(h: str, ch: str) -> InlineKeyboardMarkup:
         [
             InlineKeyboardButton("🔎 " + to_small_caps("Search Data"), callback_data=f"{CALLBACK_PREFIX}:SR:{h}:{ch}"),
             InlineKeyboardButton("🧹 " + to_small_caps("Find Dupes"), callback_data=f"{CALLBACK_PREFIX}:FD:{h}:{ch}"),
-            InlineKeyboardButton("🗑️ " + to_small_caps("Clean Data"), callback_data=f"{CALLBACK_PREFIX}:DE:{h}:{ch}"),
+            InlineKeyboardButton("➕ " + to_small_caps("Add Index"), callback_data=f"{CALLBACK_PREFIX}:CI:{h}:{ch}"),
         ],
         [
-            InlineKeyboardButton("◀️ " + to_small_caps("Back to Overview"), callback_data=f"{CALLBACK_PREFIX}:OV:{h}:0")
+            InlineKeyboardButton("🗑️ " + to_small_caps("Clean Data"), callback_data=f"{CALLBACK_PREFIX}:DE:{h}:{ch}"),
+            InlineKeyboardButton("◀️ " + to_small_caps("Back to Overview"), callback_data=f"{CALLBACK_PREFIX}:OV:{h}:0"),
         ],
     ])
 
@@ -587,74 +600,38 @@ async def cmd_help(client: Client, message: Message):
         f"📖 <b>{to_small_caps('MongoDB Pro Engine - Full Command Suite')}</b>\n"
         f"━━━━━━━━━━━━━━━━━━━━━━━\n"
         f"🧭 <b>{to_small_caps('Core Management')}</b>\n"
-        f"• <code>/mongo [uri]</code> - {to_small_caps('Interactive Database Dashboard')}\n"
-        f"• <code>/mongo -100id [opts]</code> - {to_small_caps('Channel File Distributor')}\n"
-        f"• <code>/mongo resume | discard</code> - {to_small_caps('Manage Distributor Checkpoint')}\n"
-        f"• <code>/status</code> - {to_small_caps('Engine Status & Cache Stats')}\n"
-        f"• <code>/myid</code> - {to_small_caps('User ID & Admin Role Status')}\n"
-        f"• <code>/scan [uri]</code> - {to_small_caps('Scan Storage & Collections')}\n"
-        f"• <code>/dbstats [target]</code> - {to_small_caps('Storage & Free Space Stats')}\n"
-        f"• <code>/collstats [target] [coll]</code> - {to_small_caps('Detailed Collection Stats')}\n"
-        f"• <code>/listdbs [target]</code> - {to_small_caps('List Databases & Sizes')}\n"
-        f"• <code>/listcolls [target]</code> - {to_small_caps('List All Collections')}\n\n"
+        f"• <code>/mongo [uri]</code> | <code>/mongo -100id</code> | <code>resume</code> | <code>discard</code>\n"
+        f"• <code>/helpdb</code> | <code>/status</code> | <code>/cachestats</code> | <code>/myid</code>\n"
+        f"• <code>/scan [uri]</code> | <code>/dbstats [t]</code> | <code>/collstats [t] [c]</code>\n"
+        f"• <code>/listdbs [t]</code> | <code>/listcolls [t]</code> | <code>/countdocs [t] [c]</code>\n\n"
         f"🔄 <b>{to_small_caps('Copy & Transfer Suite')}</b>\n"
-        f"• <code>/copydb [from] [to]</code> - {to_small_caps('Full Database Copy')}\n"
-        f"• <code>/copyto [from] [to]</code> - {to_small_caps('Alias for Copy Database')}\n"
-        f"• <code>/copysingle [from] [to] [coll]</code> - {to_small_caps('Copy Single Collection')}\n"
-        f"• <code>/movesingle [from] [to] [coll]</code> - {to_small_caps('Move Collection (Copy & Drop)')}\n"
-        f"• <code>/transferdb [from] [to]</code> - {to_small_caps('Full Database Transfer')}\n"
-        f"• <code>/transferdbpro [src] [dst] [coll]</code> - {to_small_caps('Transfer with Custom URIs')}\n"
-        f"• <code>/clonestructure [from] [to]</code> - {to_small_caps('Clone Collections without Docs')}\n"
-        f"• <code>/syncmedia [from] [to]</code> - {to_small_caps('Synchronize Databases')}\n\n"
+        f"• <code>/copydb [from] [to]</code> | <code>/copyto [from] [to]</code>\n"
+        f"• <code>/copysingle [from] [to] [c]</code> | <code>/movesingle [from] [to] [c]</code>\n"
+        f"• <code>/transferdb [from] [to]</code> | <code>/transferdbpro [s] [d] [c]</code>\n"
+        f"• <code>/clonestructure [from] [to]</code> | <code>/syncmedia [from] [to]</code>\n\n"
         f"📦 <b>{to_small_caps('Backup & Import / Export')}</b>\n"
-        f"• <code>/backuppro [target]</code> - {to_small_caps('Full Cluster JSON Backup')}\n"
-        f"• <code>/restorepro [target]</code> - {to_small_caps('Restore Cluster from JSON File')}\n"
-        f"• <code>/export [target] [coll]</code> - {to_small_caps('Export Collection to JSON')}\n"
-        f"• <code>/exportcsv [target] [coll]</code> - {to_small_caps('Export Collection to CSV')}\n"
-        f"• <code>/import [target] [coll]</code> - {to_small_caps('Import JSON to Collection')}\n"
-        f"• <code>/importcsv [target] [coll]</code> - {to_small_caps('Import CSV to Collection')}\n"
-        f"• <code>/exportindexes [target] [coll]</code> - {to_small_caps('Export Index Metadata')}\n"
-        f"• <code>/restoreindexes [target] [coll]</code> - {to_small_caps('Restore Index Metadata')}\n\n"
+        f"• <code>/backuppro [t]</code> | <code>/restorepro [t]</code>\n"
+        f"• <code>/export [t] [c]</code> | <code>/download [t] [c]</code> | <code>/exportcsv [t] [c]</code>\n"
+        f"• <code>/import [t] [c]</code> | <code>/readdbpro [t] [c]</code> | <code>/readddb [t] [c]</code>\n"
+        f"• <code>/importcsv [t] [c]</code> | <code>/exportindexes [t] [c]</code> | <code>/restoreindexes [t] [c]</code>\n\n"
         f"🧹 <b>{to_small_caps('Data Cleaning & Maintenance')}</b>\n"
-        f"• <code>/cleandb [target]</code> - {to_small_caps('Clean Documents in DB')}\n"
-        f"• <code>/cleandbpro [uri]</code> - {to_small_caps('Clean Custom URI DB')}\n"
-        f"• <code>/delete [target] [coll]</code> - {to_small_caps('Clear Specific Collection')}\n"
-        f"• <code>/emptycolls [target]</code> - {to_small_caps('List Empty Collections')}\n"
-        f"• <code>/dropempty [target]</code> - {to_small_caps('Drop Empty Collections')}\n"
-        f"• <code>/duplicates [target] [coll] [field]</code> - {to_small_caps('Find Duplicates by Key')}\n"
-        f"• <code>/removedupes [target] [coll] [field]</code> - {to_small_caps('Remove Duplicate Docs')}\n"
-        f"• <code>/compactdb [target]</code> - {to_small_caps('Reclaim Unused Disk Space')}\n"
-        f"• <code>/validatecoll [target] [coll]</code> - {to_small_caps('Run Integrity Verification')}\n\n"
+        f"• <code>/cleandb [t]</code> | <code>/cleandbpro [uri]</code> | <code>/delete [t] [c]</code>\n"
+        f"• <code>/bulkdelete [t] [c] [f] [v]</code> | <code>/emptycolls [t]</code> | <code>/dropempty [t]</code>\n"
+        f"• <code>/duplicates [t] [c] [f]</code> | <code>/removedupes [t] [c] [f]</code>\n"
+        f"• <code>/compactdb [t]</code> | <code>/validatecoll [t] [c]</code>\n\n"
         f"🔍 <b>{to_small_caps('Inspection & Document Operations')}</b>\n"
-        f"• <code>/findone [target] [coll]</code> - {to_small_caps('View Latest Sample Document')}\n"
-        f"• <code>/findbyid [target] [coll] [id]</code> - {to_small_caps('Find Document by _id')}\n"
-        f"• <code>/deletedoc [target] [coll] [id]</code> - {to_small_caps('Delete Document by _id')}\n"
-        f"• <code>/searchdocs [target] [coll] [regex]</code> - {to_small_caps('Regex Text Search')}\n"
-        f"• <code>/schema [target] [coll]</code> - {to_small_caps('Analyze Document Schema')}\n"
-        f"• <code>/docsize [target] [coll]</code> - {to_small_caps('Doc Size Calculations')}\n"
-        f"• <code>/largestcolls [target]</code> - {to_small_caps('Top 10 Largest Collections')}\n"
-        f"• <code>/diffcolls [target] [c1] [c2]</code> - {to_small_caps('Compare 2 Collections')}\n\n"
+        f"• <code>/findone [t] [c]</code> | <code>/findbyid [t] [c] [id]</code> | <code>/deletedoc [t] [c] [id]</code>\n"
+        f"• <code>/searchdocs [t] [c] [q]</code> | <code>/schema [t] [c]</code> | <code>/docsize [t] [c]</code>\n"
+        f"• <code>/largestcolls [t]</code> | <code>/diffcolls [t] [c1] [c2]</code>\n\n"
         f"🏷️ <b>{to_small_caps('Indexing & Field Control')}</b>\n"
-        f"• <code>/indexes [target] [coll]</code> - {to_small_caps('List Collection Indexes')}\n"
-        f"• <code>/createindex [target] [coll] [field]</code> - {to_small_caps('Create Ascending Index')}\n"
-        f"• <code>/dropindex [target] [coll] [name]</code> - {to_small_caps('Drop Specific Index')}\n"
-        f"• <code>/renamepro [target] [old] [new]</code> - {to_small_caps('Rename Collection')}\n"
-        f"• <code>/renamefield [target] [coll] [old] [new]</code> - {to_small_caps('Rename Document Field')}\n"
-        f"• <code>/removefield [target] [coll] [field]</code> - {to_small_caps('Unset Document Field')}\n"
-        f"• <code>/setfield [target] [coll] [key] [val]</code> - {to_small_caps('Set Field on All Docs')}\n"
-        f"• <code>/replacetext [target] [c] [f] [old] [new]</code> - {to_small_caps('Bulk Replace String')}\n\n"
+        f"• <code>/indexes [t] [c]</code> | <code>/createindex [t] [c] [f]</code> | <code>/dropindex [t] [c] [n]</code>\n"
+        f"• <code>/renamepro [t] [old] [new]</code> | <code>/editname [t] [old] [new]</code>\n"
+        f"• <code>/renamefield [t] [c] [o] [n]</code> | <code>/removefield [t] [c] [f]</code>\n"
+        f"• <code>/setfield [t] [c] [k] [v]</code> | <code>/replacetext [t] [c] [f] [o] [n]</code>\n\n"
         f"⚡ <b>{to_small_caps('Performance, Network & Admin')}</b>\n"
-        f"• <code>/pingdb [target]</code> - {to_small_caps('Ping Target MongoDB')}\n"
-        f"• <code>/pingall</code> - {to_small_caps('Ping Active Clusters')}\n"
-        f"• <code>/mediastats</code> - {to_small_caps('Active Clusters Storage Stats')}\n"
-        f"• <code>/serverinfo [target]</code> - {to_small_caps('MongoDB Engine & Host Info')}\n"
-        f"• <code>/connpool</code> - {to_small_caps('Active Client Pool Status')}\n"
-        f"• <code>/closepool</code> - {to_small_caps('Flush Connection Pool')}\n"
-        f"• <code>/clearcache</code> - {to_small_caps('Flush System FastCache')}\n"
-        f"• <code>/resetsessions</code> - {to_small_caps('Clear Session Hashes & Prompts')}\n"
-        f"• <code>/healthcheck</code> - {to_small_caps('Run Full System Diagnostic')}\n"
-        f"• <code>/dropall [target]</code> - {to_small_caps('Drop All DBs (Admin Only)')}\n"
-        f"• <code>/clearurl [target]</code> - {to_small_caps('Clear Whole MongoDB URL')}"
+        f"• <code>/pingdb [t]</code> | <code>/pingall</code> | <code>/mediastats</code> | <code>/serverinfo [t]</code>\n"
+        f"• <code>/connpool</code> | <code>/closepool</code> | <code>/clearcache</code> | <code>/healthcheck</code>\n"
+        f"• <code>/sessioninfo</code> | <code>/resetsessions</code> | <code>/dropall [t]</code> | <code>/clearurl [t]</code>"
     )
     await message.reply(text, parse_mode=enums.ParseMode.HTML)
 
@@ -782,6 +759,10 @@ async def cmd_transferdb(client: Client, message: Message):
         src_uri, src_db_n, _, src_is_raw = _ses_get(h_src)
         dst_uri, dst_db_n, _, _ = _ses_get(h_dst)
 
+        if src_uri == dst_uri and src_db_n == dst_db_n:
+            await safe_edit_message(wait, f"⚠️ <b>{to_small_caps('Source and destination are identical. Aborted.')}</b>")
+            return
+
         src_client = get_mongo_client(src_uri)
         dst_client = get_mongo_client(dst_uri)
 
@@ -797,6 +778,8 @@ async def cmd_transferdb(client: Client, message: Message):
             colls = await src_client[dbn].list_collection_names()
             target_dbn = dbn if src_is_raw and len(dbs) > 1 else dst_db_n
             for c in colls:
+                if src_uri == dst_uri and dbn == target_dbn:
+                    continue
                 s_coll = src_client[dbn][c]
                 d_coll = dst_client[target_dbn][c]
                 _, ins, _ = await copy_collection_data(s_coll, d_coll)
@@ -832,6 +815,10 @@ async def cmd_transferdbpro(client: Client, message: Message):
 
         s_uri, s_db, _, _ = _ses_get(h_src)
         d_uri, d_db, _, _ = _ses_get(h_dst)
+
+        if s_uri == d_uri and s_db == d_db:
+            await safe_edit_message(wait, f"⚠️ <b>{to_small_caps('Source and destination are identical. Aborted.')}</b>")
+            return
 
         sc = get_mongo_client(s_uri)
         dc = get_mongo_client(d_uri)
@@ -900,6 +887,10 @@ async def cmd_movesingle(client: Client, message: Message):
 
         s_uri, s_db, _, _ = _ses_get(h_src)
         d_uri, d_db, _, _ = _ses_get(h_dst)
+
+        if s_uri == d_uri and s_db == d_db:
+            await safe_edit_message(wait, f"⚠️ <b>{to_small_caps('Source and destination are identical. Aborted.')}</b>")
+            return
 
         sc = get_mongo_client(s_uri)
         dc = get_mongo_client(d_uri)
@@ -1592,8 +1583,12 @@ async def cmd_listdbs(client: Client, message: Message):
         cursor = await client_m.list_databases()
 
         lines = [f"🗄️ <b>{to_small_caps('Databases on')} {display}</b>\n━━━━━━━━━━━━━━━━━━━━━━━\n"]
-        async for db in cursor:
-            lines.append(f"• <b>{html.escape(str(db['name']))}</b> : {format_bytes(db.get('sizeOnDisk', 0))}\n")
+        if hasattr(cursor, "__aiter__"):
+            async for db in cursor:
+                lines.append(f"• <b>{html.escape(str(db['name']))}</b> : {format_bytes(db.get('sizeOnDisk', 0))}\n")
+        else:
+            for db in cursor:
+                lines.append(f"• <b>{html.escape(str(db['name']))}</b> : {format_bytes(db.get('sizeOnDisk', 0))}\n")
 
         await message.reply("".join(lines)[:4000], parse_mode=enums.ParseMode.HTML)
     except Exception as e:
@@ -1846,9 +1841,10 @@ async def cmd_findbyid(client: Client, message: Message):
 
         coll = client_m[db_name][coll_name]
         doc = await coll.find_one({"_id": doc_id})
-        if not doc:
+        if not doc and doc_id.lstrip("-").isdigit():
+            doc = await coll.find_one({"_id": int(doc_id)})
+        if not doc and ObjectId is not None:
             try:
-                from bson import ObjectId
                 doc = await coll.find_one({"_id": ObjectId(doc_id)})
             except Exception:
                 pass
@@ -1883,9 +1879,10 @@ async def cmd_deletedoc(client: Client, message: Message):
         coll = client_m[db_name][coll_name]
 
         res = await coll.delete_one({"_id": doc_id})
-        if res.deleted_count == 0:
+        if res.deleted_count == 0 and doc_id.lstrip("-").isdigit():
+            res = await coll.delete_one({"_id": int(doc_id)})
+        if res.deleted_count == 0 and ObjectId is not None:
             try:
-                from bson import ObjectId
                 res = await coll.delete_one({"_id": ObjectId(doc_id)})
             except Exception:
                 pass
@@ -1987,7 +1984,7 @@ async def cmd_largestcolls(client: Client, message: Message):
                 except Exception:
                     pass
 
-        all_stats.sort(key=lambda x: x[1], reverse=True)
+        all_stats.sort(key=lambda item: item[1], reverse=True)
         top10 = all_stats[:10]
 
         lines = [f"🏆 <b>{to_small_caps('Top 10 Largest Collections')} ({display}):</b>\n━━━━━━━━━━━━━━━━━━━━━━━\n"]
@@ -2505,7 +2502,9 @@ async def cmd_sessioninfo(client: Client, message: Message):
         f"• {to_small_caps('Collection Sessions')} : <code>{len(_CSES)}</code>\n"
         f"• {to_small_caps('Pending Transfers')} : <code>{len(pending_transfer)}</code>\n"
         f"• {to_small_caps('Pending Renames')} : <code>{len(pending_rename)}</code>\n"
-        f"• {to_small_caps('Pending Imports')} : <code>{len(pending_import)}</code>"
+        f"• {to_small_caps('Pending Imports')} : <code>{len(pending_import)}</code>\n"
+        f"• {to_small_caps('Pending Indexes')} : <code>{len(pending_create_index)}</code>\n"
+        f"• {to_small_caps('Pending Searches')} : <code>{len(pending_search)}</code>"
     )
     await message.reply(text, parse_mode=enums.ParseMode.HTML)
 
@@ -2592,12 +2591,18 @@ async def handle_user_replies(client: Client, message: Message):
             src_uri, src_db, _, src_is_raw = _ses_get(h_src)
             dst_uri, dst_db, _, _ = _ses_get(h_dst)
 
+            if src_uri == dst_uri and src_db == dst_db:
+                await message.reply(f"⚠️ <b>{to_small_caps('Source and destination are identical. Aborted.')}</b>", parse_mode=enums.ParseMode.HTML)
+                return
+
             sc = get_mongo_client(src_uri)
             dc = get_mongo_client(dst_uri)
 
             targets = await get_target_collections(src_uri, src_db, src_is_raw, ch)
             tot_ins = 0
             for dbn, c in targets:
+                if src_uri == dst_uri and dbn == dst_db:
+                    continue
                 _, ins, _ = await copy_collection_data(sc[dbn][c], dc[dst_db][c])
                 await sc[dbn][c].drop()
                 tot_ins += ins
@@ -2667,14 +2672,17 @@ async def handle_user_replies(client: Client, message: Message):
 
 @Client.on_callback_query(filters.regex(rf"^{CALLBACK_PREFIX}:"))
 async def handle_callback_query(client: Client, cb: CallbackQuery):
-    if not cb.from_user:
+    if not cb.from_user or not cb.message:
         return
     user_id = cb.from_user.id
     parts = (cb.data or "").split(":")
     action = parts[1] if len(parts) > 1 else ""
 
     if action == "CL":
-        await cb.answer(to_small_caps("Closed"))
+        try:
+            await cb.answer(to_small_caps("Closed"))
+        except QueryIdInvalid:
+            pass
         try:
             await cb.message.delete()
         except Exception:
@@ -2682,32 +2690,44 @@ async def handle_callback_query(client: Client, cb: CallbackQuery):
         return
 
     if len(parts) < 3:
-        await cb.answer(to_small_caps("Invalid callback"), show_alert=True)
+        try:
+            await cb.answer(to_small_caps("Invalid callback"), show_alert=True)
+        except QueryIdInvalid:
+            pass
         return
 
     h = parts[2]
     ch = parts[3] if len(parts) > 3 else "ALL"
 
     if is_admin_section(h) and not is_admin(user_id):
-        await cb.answer(ADMIN_ONLY_MSG, show_alert=True)
+        try:
+            await cb.answer(ADMIN_ONLY_MSG, show_alert=True)
+        except QueryIdInvalid:
+            pass
         return
 
     try:
         uri, db_name, display, is_raw = _ses_get(h)
     except Exception as e:
-        await cb.answer(str(e), show_alert=True)
+        try:
+            await cb.answer(str(e), show_alert=True)
+        except QueryIdInvalid:
+            pass
         return
 
-    if action in ("OV", "RF"):
-        page = int(parts[3]) if len(parts) > 3 and parts[3].isdigit() else 0
-        if action == "RF":
-            SYSTEM_CACHE.invalidate(f"stats::{h}")
-        text, kb = await render_overview_panel(h, page)
-        await safe_edit_message(cb.message, text, kb)
-        await cb.answer(to_small_caps("Refreshed") if action == "RF" else "")
+    try:
+        if action in ("OV", "RF"):
+            page = int(parts[3]) if len(parts) > 3 and parts[3].isdigit() else 0
+            if action == "RF":
+                SYSTEM_CACHE.invalidate(f"stats::{h}")
+            text, kb = await render_overview_panel(h, page)
+            await safe_edit_message(cb.message, text, kb)
+            try:
+                await cb.answer(to_small_caps("Refreshed") if action == "RF" else "")
+            except QueryIdInvalid:
+                pass
 
-    elif action == "IN":
-        try:
+        elif action == "IN":
             dbn, coll = _cses_get(ch)
             text = (
                 f"📂 <b>{to_small_caps('Collection Inspector')}:</b> <code>{html.escape(dbn)}.{html.escape(coll)}</code>\n"
@@ -2716,235 +2736,321 @@ async def handle_callback_query(client: Client, cb: CallbackQuery):
                 f"{to_small_caps('Choose an action below to manage this collection:')}"
             )
             await safe_edit_message(cb.message, text, build_collection_detail_keyboard(h, ch))
-            await cb.answer()
-        except Exception as e:
-            await cb.answer(str(e), show_alert=True)
-
-    elif action == "DL":
-        await cb.answer(to_small_caps("Preparing JSON export..."))
-        client_m = get_mongo_client(uri)
-        targets = await get_target_collections(uri, db_name, is_raw, ch)
-        for dbn, coll in targets:
-            data = await export_collection_to_json(client_m[dbn][coll])
-            bio = io.BytesIO(data)
-            bio.name = f"{dbn}_{coll}.json"
             try:
-                await client.send_document(
-                    cb.message.chat.id,
-                    bio,
-                    caption=f"📥 <b>{to_small_caps('Export Success')}</b>\n📂 <code>{html.escape(dbn)}.{html.escape(coll)}</code>",
-                    parse_mode=enums.ParseMode.HTML,
-                )
-            except FloodWait as fw:
-                await asyncio.sleep(max(1, int(getattr(fw, "value", 1))))
-                bio.seek(0)
-                await client.send_document(
-                    cb.message.chat.id,
-                    bio,
-                    caption=f"📥 <b>{to_small_caps('Export Success')}</b>\n📂 <code>{html.escape(dbn)}.{html.escape(coll)}</code>",
-                    parse_mode=enums.ParseMode.HTML,
-                )
+                await cb.answer()
+            except QueryIdInvalid:
+                pass
 
-    elif action == "CSV":
-        await cb.answer(to_small_caps("Preparing CSV export..."))
-        client_m = get_mongo_client(uri)
-        targets = await get_target_collections(uri, db_name, is_raw, ch)
-        for dbn, coll in targets:
-            data = await export_collection_to_csv(client_m[dbn][coll])
-            bio = io.BytesIO(data)
-            bio.name = f"{dbn}_{coll}.csv"
+        elif action == "DL":
             try:
-                await client.send_document(
-                    cb.message.chat.id,
-                    bio,
-                    caption=f"📊 <b>{to_small_caps('CSV Export Success')}</b>\n📂 <code>{html.escape(dbn)}.{html.escape(coll)}</code>",
-                    parse_mode=enums.ParseMode.HTML,
-                )
-            except FloodWait as fw:
-                await asyncio.sleep(max(1, int(getattr(fw, "value", 1))))
-                bio.seek(0)
-                await client.send_document(
-                    cb.message.chat.id,
-                    bio,
-                    caption=f"📊 <b>{to_small_caps('CSV Export Success')}</b>\n📂 <code>{html.escape(dbn)}.{html.escape(coll)}</code>",
-                    parse_mode=enums.ParseMode.HTML,
-                )
+                await cb.answer(to_small_caps("Preparing JSON export..."))
+            except QueryIdInvalid:
+                pass
+            client_m = get_mongo_client(uri)
+            targets = await get_target_collections(uri, db_name, is_raw, ch)
+            for dbn, coll in targets:
+                data = await export_collection_to_json(client_m[dbn][coll])
+                bio = io.BytesIO(data)
+                bio.name = f"{dbn}_{coll}.json"
+                try:
+                    await client.send_document(
+                        cb.message.chat.id,
+                        bio,
+                        caption=f"📥 <b>{to_small_caps('Export Success')}</b>\n📂 <code>{html.escape(dbn)}.{html.escape(coll)}</code>",
+                        parse_mode=enums.ParseMode.HTML,
+                    )
+                except FloodWait as fw:
+                    await asyncio.sleep(max(1, int(getattr(fw, "value", 1))))
+                    bio.seek(0)
+                    await client.send_document(
+                        cb.message.chat.id,
+                        bio,
+                        caption=f"📥 <b>{to_small_caps('Export Success')}</b>\n📂 <code>{html.escape(dbn)}.{html.escape(coll)}</code>",
+                        parse_mode=enums.ParseMode.HTML,
+                    )
 
-    elif action == "SD":
-        await cb.answer()
-        dbn, coll = _cses_get(ch)
-        client_m = get_mongo_client(uri)
-        doc = await client_m[dbn][coll].find_one({}, sort=[("_id", DESCENDING)])
-        if not doc:
-            await safe_edit_message(cb.message, f"ℹ️ {to_small_caps('Collection is empty.')}", build_collection_detail_keyboard(h, ch))
-            return
-        doc["_id"] = str(doc["_id"])
-        formatted = html.escape(json.dumps(doc, indent=2, ensure_ascii=False, default=str)[:3500])
-        text = f"🔍 <b>{to_small_caps('Sample Document')} (<code>{html.escape(coll)}</code>):</b>\n<pre><code class=\"language-json\">{formatted}</code></pre>"
-        await safe_edit_message(cb.message, text, build_collection_detail_keyboard(h, ch))
+        elif action == "CSV":
+            try:
+                await cb.answer(to_small_caps("Preparing CSV export..."))
+            except QueryIdInvalid:
+                pass
+            client_m = get_mongo_client(uri)
+            targets = await get_target_collections(uri, db_name, is_raw, ch)
+            for dbn, coll in targets:
+                data = await export_collection_to_csv(client_m[dbn][coll])
+                bio = io.BytesIO(data)
+                bio.name = f"{dbn}_{coll}.csv"
+                try:
+                    await client.send_document(
+                        cb.message.chat.id,
+                        bio,
+                        caption=f"📊 <b>{to_small_caps('CSV Export Success')}</b>\n📂 <code>{html.escape(dbn)}.{html.escape(coll)}</code>",
+                        parse_mode=enums.ParseMode.HTML,
+                    )
+                except FloodWait as fw:
+                    await asyncio.sleep(max(1, int(getattr(fw, "value", 1))))
+                    bio.seek(0)
+                    await client.send_document(
+                        cb.message.chat.id,
+                        bio,
+                        caption=f"📊 <b>{to_small_caps('CSV Export Success')}</b>\n📂 <code>{html.escape(dbn)}.{html.escape(coll)}</code>",
+                        parse_mode=enums.ParseMode.HTML,
+                    )
 
-    elif action == "CS":
-        await cb.answer()
-        dbn, coll = _cses_get(ch)
-        client_m = get_mongo_client(uri)
-        st = await client_m[dbn].command("collStats", coll)
-        text = (
-            f"📊 <b>{to_small_caps('Collection Stats')}: <code>{html.escape(coll)}</code></b>\n"
-            f"━━━━━━━━━━━━━━━━━━━━━━━\n"
-            f"📄 <b>{to_small_caps('Documents')} :</b> {st.get('count', 0):,}\n"
-            f"💾 <b>{to_small_caps('Data Size')} :</b> {format_bytes(st.get('size', 0))}\n"
-            f"📦 <b>{to_small_caps('Storage Size')} :</b> {format_bytes(st.get('storageSize', 0))}\n"
-            f"📐 <b>{to_small_caps('Avg Doc Size')} :</b> {format_bytes(st.get('avgObjSize', 0))}\n"
-            f"📑 <b>{to_small_caps('Indexes Count')} :</b> {st.get('nindexes', 0)}"
-        )
-        await safe_edit_message(cb.message, text, build_collection_detail_keyboard(h, ch))
+        elif action == "SD":
+            try:
+                await cb.answer()
+            except QueryIdInvalid:
+                pass
+            dbn, coll = _cses_get(ch)
+            client_m = get_mongo_client(uri)
+            doc = await client_m[dbn][coll].find_one({}, sort=[("_id", DESCENDING)])
+            if not doc:
+                await safe_edit_message(cb.message, f"ℹ️ {to_small_caps('Collection is empty.')}", build_collection_detail_keyboard(h, ch))
+                return
+            doc["_id"] = str(doc["_id"])
+            formatted = html.escape(json.dumps(doc, indent=2, ensure_ascii=False, default=str)[:3500])
+            text = f"🔍 <b>{to_small_caps('Sample Document')} (<code>{html.escape(coll)}</code>):</b>\n<pre><code class=\"language-json\">{formatted}</code></pre>"
+            await safe_edit_message(cb.message, text, build_collection_detail_keyboard(h, ch))
 
-    elif action == "IX":
-        await cb.answer()
-        dbn, coll = _cses_get(ch)
-        client_m = get_mongo_client(uri)
-        indexes = await client_m[dbn][coll].index_information()
-        lines = [f"📑 <b>{to_small_caps('Indexes on')} <code>{html.escape(coll)}</code>:</b>\n\n"]
-        for name, info in indexes.items():
-            keys = ", ".join([f"{k}:{v}" for k, v in info.get("key", [])])
-            uniq = " (Unique)" if info.get("unique") else ""
-            lines.append(f"• <b>{html.escape(name)}</b>{uniq}: <code>[{html.escape(keys)}]</code>\n")
-        await safe_edit_message(cb.message, "".join(lines)[:4000], build_collection_detail_keyboard(h, ch))
+        elif action == "CS":
+            try:
+                await cb.answer()
+            except QueryIdInvalid:
+                pass
+            dbn, coll = _cses_get(ch)
+            client_m = get_mongo_client(uri)
+            st = await client_m[dbn].command("collStats", coll)
+            text = (
+                f"📊 <b>{to_small_caps('Collection Stats')}: <code>{html.escape(coll)}</code></b>\n"
+                f"━━━━━━━━━━━━━━━━━━━━━━━\n"
+                f"📄 <b>{to_small_caps('Documents')} :</b> {st.get('count', 0):,}\n"
+                f"💾 <b>{to_small_caps('Data Size')} :</b> {format_bytes(st.get('size', 0))}\n"
+                f"📦 <b>{to_small_caps('Storage Size')} :</b> {format_bytes(st.get('storageSize', 0))}\n"
+                f"📐 <b>{to_small_caps('Avg Doc Size')} :</b> {format_bytes(st.get('avgObjSize', 0))}\n"
+                f"📑 <b>{to_small_caps('Indexes Count')} :</b> {st.get('nindexes', 0)}"
+            )
+            await safe_edit_message(cb.message, text, build_collection_detail_keyboard(h, ch))
 
-    elif action == "SR":
-        await cb.answer(to_small_caps("Send search text in chat"))
-        pending_search[user_id] = (h, ch)
-        await safe_edit_message(cb.message, f"🔎 <b>{to_small_caps('Send search keyword in next message')}</b>", build_collection_detail_keyboard(h, ch))
+        elif action == "IX":
+            try:
+                await cb.answer()
+            except QueryIdInvalid:
+                pass
+            dbn, coll = _cses_get(ch)
+            client_m = get_mongo_client(uri)
+            indexes = await client_m[dbn][coll].index_information()
+            lines = [f"📑 <b>{to_small_caps('Indexes on')} <code>{html.escape(coll)}</code>:</b>\n\n"]
+            for name, info in indexes.items():
+                keys = ", ".join([f"{k}:{v}" for k, v in info.get("key", [])])
+                uniq = " (Unique)" if info.get("unique") else ""
+                lines.append(f"• <b>{html.escape(name)}</b>{uniq}: <code>[{html.escape(keys)}]</code>\n")
+            await safe_edit_message(cb.message, "".join(lines)[:4000], build_collection_detail_keyboard(h, ch))
 
-    elif action == "FD":
-        await cb.answer(to_small_caps("Scanning duplicates..."))
-        dbn, coll = _cses_get(ch)
-        client_m = get_mongo_client(uri)
-        pipeline = [
-            {"$group": {"_id": "$file_name", "count": {"$sum": 1}}},
-            {"$match": {"count": {"$gt": 1}}},
-            {"$limit": 15},
-        ]
-        dupes = await client_m[dbn][coll].aggregate(pipeline).to_list(15)
-        if not dupes:
-            await safe_edit_message(cb.message, f"✅ <b>{to_small_caps('No duplicates on file_name in')} <code>{html.escape(coll)}</code></b>", build_collection_detail_keyboard(h, ch))
-            return
-        lines = [f"⚠️ <b>{to_small_caps('Duplicates on file_name')}:</b>\n\n"]
-        for d in dupes:
-            lines.append(f"• <code>{html.escape(str(d['_id']))}</code>: {d['count']} times\n")
-        await safe_edit_message(cb.message, "".join(lines)[:4000], build_collection_detail_keyboard(h, ch))
+        elif action == "CI":
+            try:
+                await cb.answer(to_small_caps("Enter Field Name for Index"))
+            except QueryIdInvalid:
+                pass
+            pending_create_index[user_id] = (h, ch)
+            await safe_edit_message(cb.message, f"➕ <b>{to_small_caps('Send Field Name to Index in next message')}</b>", build_collection_detail_keyboard(h, ch))
 
-    elif action == "PG":
-        try:
+        elif action == "SR":
+            try:
+                await cb.answer(to_small_caps("Send search text in chat"))
+            except QueryIdInvalid:
+                pass
+            pending_search[user_id] = (h, ch)
+            await safe_edit_message(cb.message, f"🔎 <b>{to_small_caps('Send search keyword in next message')}</b>", build_collection_detail_keyboard(h, ch))
+
+        elif action == "FD":
+            try:
+                await cb.answer(to_small_caps("Scanning duplicates..."))
+            except QueryIdInvalid:
+                pass
+            dbn, coll = _cses_get(ch)
+            client_m = get_mongo_client(uri)
+            pipeline = [
+                {"$group": {"_id": "$file_name", "count": {"$sum": 1}}},
+                {"$match": {"count": {"$gt": 1}}},
+                {"$limit": 15},
+            ]
+            dupes = await client_m[dbn][coll].aggregate(pipeline).to_list(15)
+            if not dupes:
+                await safe_edit_message(cb.message, f"✅ <b>{to_small_caps('No duplicates on file_name in')} <code>{html.escape(coll)}</code></b>", build_collection_detail_keyboard(h, ch))
+                return
+            lines = [f"⚠️ <b>{to_small_caps('Duplicates on file_name')}:</b>\n\n"]
+            for d in dupes:
+                lines.append(f"• <code>{html.escape(str(d['_id']))}</code>: {d['count']} times\n")
+            await safe_edit_message(cb.message, "".join(lines)[:4000], build_collection_detail_keyboard(h, ch))
+
+        elif action == "PG":
             latency = await measure_ping(uri)
-            await cb.answer(f"⚡ Ping: {latency} ms", show_alert=True)
-        except Exception as e:
-            await cb.answer(f"❌ Ping Error: {str(e)[:150]}", show_alert=True)
+            try:
+                await cb.answer(f"⚡ Ping: {latency} ms", show_alert=True)
+            except QueryIdInvalid:
+                pass
 
-    elif action == "SI":
-        await cb.answer()
-        client_m = get_mongo_client(uri)
-        info = await client_m.server_info()
-        text = (
-            f"ℹ️ <b>{to_small_caps('Server Diagnostics')}</b>\n"
-            f"• {to_small_caps('Version')}: <code>{html.escape(str(info.get('version', 'Unknown')))}</code>\n"
-            f"• {to_small_caps('Max BSON')}: <code>{format_bytes(info.get('maxBsonObjectSize', 16777216))}</code>"
-        )
-        await safe_edit_message(cb.message, text, build_back_button(h))
+        elif action == "SI":
+            try:
+                await cb.answer()
+            except QueryIdInvalid:
+                pass
+            client_m = get_mongo_client(uri)
+            info = await client_m.server_info()
+            text = (
+                f"ℹ️ <b>{to_small_caps('Server Diagnostics')}</b>\n"
+                f"• {to_small_caps('Version')}: <code>{html.escape(str(info.get('version', 'Unknown')))}</code>\n"
+                f"• {to_small_caps('Max BSON')}: <code>{format_bytes(info.get('maxBsonObjectSize', 16777216))}</code>"
+            )
+            await safe_edit_message(cb.message, text, build_back_button(h))
 
-    elif action == "FE":
-        client_m = get_mongo_client(uri)
-        dbs = await list_working_databases(client_m, db_name, is_raw)
-        empty = []
-        for dbn in dbs:
-            for c in await client_m[dbn].list_collection_names():
-                cnt = await client_m[dbn][c].estimated_document_count()
-                if cnt == 0:
-                    empty.append(c)
-        if not empty:
-            await cb.answer(to_small_caps("No empty collections found!"), show_alert=True)
-            return
-        await cb.answer()
-        msg_text = f"🧹 <b>{to_small_caps('Empty Collections')} ({len(empty)}):</b>\n" + "\n".join([f"• <code>{html.escape(c)}</code>" for c in empty[:30]])
-        await safe_edit_message(cb.message, msg_text, build_back_button(h))
+        elif action == "FE":
+            client_m = get_mongo_client(uri)
+            dbs = await list_working_databases(client_m, db_name, is_raw)
+            empty = []
+            for dbn in dbs:
+                for c in await client_m[dbn].list_collection_names():
+                    cnt = await client_m[dbn][c].estimated_document_count()
+                    if cnt == 0:
+                        empty.append(c)
+            if not empty:
+                try:
+                    await cb.answer(to_small_caps("No empty collections found!"), show_alert=True)
+                except QueryIdInvalid:
+                    pass
+                return
+            try:
+                await cb.answer()
+            except QueryIdInvalid:
+                pass
+            msg_text = f"🧹 <b>{to_small_caps('Empty Collections')} ({len(empty)}):</b>\n" + "\n".join([f"• <code>{html.escape(c)}</code>" for c in empty[:30]])
+            await safe_edit_message(cb.message, msg_text, build_back_button(h))
 
-    elif action == "DE":
-        await cb.answer(to_small_caps("Confirm Deletion"), show_alert=True)
-        if ch == "ALL":
-            target_label = "ALL"
+        elif action == "DE":
+            try:
+                await cb.answer(to_small_caps("Confirm Deletion"), show_alert=True)
+            except QueryIdInvalid:
+                pass
+            if ch == "ALL":
+                target_label = "ALL"
+            else:
+                try:
+                    _, coll_label = _cses_get(ch)
+                    target_label = coll_label
+                except Exception:
+                    target_label = ch
+            text = f"⚠️ <b>{to_small_caps('Confirm Deletion')}</b>\n\n{to_small_caps('Are you sure you want to delete documents in')} <code>{html.escape(target_label)}</code>?"
+            kb = build_yes_no_keyboard(f"{CALLBACK_PREFIX}:DC:{h}:{ch}", f"{CALLBACK_PREFIX}:OV:{h}:0", "🗑️ " + to_small_caps("Delete"))
+            await safe_edit_message(cb.message, text, kb)
+
+        elif action == "DC":
+            try:
+                await cb.answer(to_small_caps("Deleting..."))
+            except QueryIdInvalid:
+                pass
+            client_m = get_mongo_client(uri)
+            targets = await get_target_collections(uri, db_name, is_raw, ch)
+            deleted = 0
+            for dbn, coll in targets:
+                deleted += await clean_collection_data(client_m[dbn][coll])
+            SYSTEM_CACHE.invalidate()
+            text = f"✅ <b>{to_small_caps('Deleted')} {deleted:,} {to_small_caps('documents')}</b>"
+            await safe_edit_message(cb.message, text, build_back_button(h))
+
+        elif action == "XF":
+            try:
+                await cb.answer(to_small_caps("Enter Destination URI"))
+            except QueryIdInvalid:
+                pass
+            pending_transfer[user_id] = (h, ch)
+            await safe_edit_message(cb.message, f"🔄 <b>{to_small_caps('Send Destination MongoDB URI in next message')}</b>", build_back_button(h))
+
+        elif action == "RN":
+            try:
+                await cb.answer(to_small_caps("Enter New Collection Name"))
+            except QueryIdInvalid:
+                pass
+            pending_rename[user_id] = (h, ch)
+            await safe_edit_message(cb.message, f"✏️ <b>{to_small_caps('Send New Collection Name in next message')}</b>", build_back_button(h))
+
+        elif action == "DD":
+            if not is_admin(user_id):
+                try:
+                    await cb.answer(ADMIN_ONLY_MSG, show_alert=True)
+                except QueryIdInvalid:
+                    pass
+                return
+            try:
+                await cb.answer(to_small_caps("Confirm Drop All"), show_alert=True)
+            except QueryIdInvalid:
+                pass
+            text = f"💥 <b>{to_small_caps('Confirm Dropping All Databases on')} {display}</b>"
+            kb = build_yes_no_keyboard(f"{CALLBACK_PREFIX}:DX:{h}:{ch}", f"{CALLBACK_PREFIX}:OV:{h}:0", "💥 " + to_small_caps("Drop All"))
+            await safe_edit_message(cb.message, text, kb)
+
+        elif action == "DX":
+            if not is_admin(user_id):
+                try:
+                    await cb.answer(ADMIN_ONLY_MSG, show_alert=True)
+                except QueryIdInvalid:
+                    pass
+                return
+            try:
+                await cb.answer(to_small_caps("Dropping databases..."))
+            except QueryIdInvalid:
+                pass
+            client_m = get_mongo_client(uri)
+            dbs = await list_working_databases(client_m, db_name, is_raw)
+            for dbn in dbs:
+                await client_m.drop_database(dbn)
+            SYSTEM_CACHE.invalidate()
+            await safe_edit_message(cb.message, f"💥 <b>{to_small_caps('All databases dropped successfully!')}</b>", build_back_button(h))
+
+        elif action == "CW":
+            if not is_admin(user_id):
+                try:
+                    await cb.answer(ADMIN_ONLY_MSG, show_alert=True)
+                except QueryIdInvalid:
+                    pass
+                return
+            try:
+                await cb.answer(to_small_caps("Confirm Clear Whole URL"), show_alert=True)
+            except QueryIdInvalid:
+                pass
+            text = f"🖊️ <b>{to_small_caps('Confirm clearing all collections on')} {display}</b>"
+            kb = build_yes_no_keyboard(f"{CALLBACK_PREFIX}:CX:{h}:{ch}", f"{CALLBACK_PREFIX}:OV:{h}:0", "🖊️ " + to_small_caps("Clear"))
+            await safe_edit_message(cb.message, text, kb)
+
+        elif action == "CX":
+            if not is_admin(user_id):
+                try:
+                    await cb.answer(ADMIN_ONLY_MSG, show_alert=True)
+                except QueryIdInvalid:
+                    pass
+                return
+            try:
+                await cb.answer(to_small_caps("Clearing collections..."))
+            except QueryIdInvalid:
+                pass
+            client_m = get_mongo_client(uri)
+            targets = await get_target_collections(uri, db_name, is_raw, "ALL")
+            deleted = 0
+            for dbn, coll in targets:
+                deleted += await clean_collection_data(client_m[dbn][coll])
+            SYSTEM_CACHE.invalidate()
+            await safe_edit_message(cb.message, f"🖊️ <b>{to_small_caps('Cleared')} {deleted:,} {to_small_caps('documents!')}</b>", build_back_button(h))
+
         else:
             try:
-                _, coll_label = _cses_get(ch)
-                target_label = coll_label
-            except Exception:
-                target_label = ch
-        text = f"⚠️ <b>{to_small_caps('Confirm Deletion')}</b>\n\n{to_small_caps('Are you sure you want to delete documents in')} <code>{html.escape(target_label)}</code>?"
-        kb = build_yes_no_keyboard(f"{CALLBACK_PREFIX}:DC:{h}:{ch}", f"{CALLBACK_PREFIX}:OV:{h}:0", "🗑️ " + to_small_caps("Delete"))
-        await safe_edit_message(cb.message, text, kb)
-
-    elif action == "DC":
-        await cb.answer(to_small_caps("Deleting..."))
-        client_m = get_mongo_client(uri)
-        targets = await get_target_collections(uri, db_name, is_raw, ch)
-        deleted = 0
-        for dbn, coll in targets:
-            deleted += await clean_collection_data(client_m[dbn][coll])
-        SYSTEM_CACHE.invalidate()
-        text = f"✅ <b>{to_small_caps('Deleted')} {deleted:,} {to_small_caps('documents')}</b>"
-        await safe_edit_message(cb.message, text, build_back_button(h))
-
-    elif action == "XF":
-        await cb.answer(to_small_caps("Enter Destination URI"))
-        pending_transfer[user_id] = (h, ch)
-        await safe_edit_message(cb.message, f"🔄 <b>{to_small_caps('Send Destination MongoDB URI in next message')}</b>", build_back_button(h))
-
-    elif action == "RN":
-        await cb.answer(to_small_caps("Enter New Collection Name"))
-        pending_rename[user_id] = (h, ch)
-        await safe_edit_message(cb.message, f"✏️ <b>{to_small_caps('Send New Collection Name in next message')}</b>", build_back_button(h))
-
-    elif action == "DD":
-        if not is_admin(user_id):
-            await cb.answer(ADMIN_ONLY_MSG, show_alert=True)
-            return
-        await cb.answer(to_small_caps("Confirm Drop All"), show_alert=True)
-        text = f"💥 <b>{to_small_caps('Confirm Dropping All Databases on')} {display}</b>"
-        kb = build_yes_no_keyboard(f"{CALLBACK_PREFIX}:DX:{h}:{ch}", f"{CALLBACK_PREFIX}:OV:{h}:0", "💥 " + to_small_caps("Drop All"))
-        await safe_edit_message(cb.message, text, kb)
-
-    elif action == "DX":
-        if not is_admin(user_id):
-            await cb.answer(ADMIN_ONLY_MSG, show_alert=True)
-            return
-        await cb.answer(to_small_caps("Dropping databases..."))
-        client_m = get_mongo_client(uri)
-        dbs = await list_working_databases(client_m, db_name, is_raw)
-        for dbn in dbs:
-            await client_m.drop_database(dbn)
-        SYSTEM_CACHE.invalidate()
-        await safe_edit_message(cb.message, f"💥 <b>{to_small_caps('All databases dropped successfully!')}</b>", build_back_button(h))
-
-    elif action == "CW":
-        if not is_admin(user_id):
-            await cb.answer(ADMIN_ONLY_MSG, show_alert=True)
-            return
-        await cb.answer(to_small_caps("Confirm Clear Whole URL"), show_alert=True)
-        text = f"🖊️ <b>{to_small_caps('Confirm clearing all collections on')} {display}</b>"
-        kb = build_yes_no_keyboard(f"{CALLBACK_PREFIX}:CX:{h}:{ch}", f"{CALLBACK_PREFIX}:OV:{h}:0", "🖊️ " + to_small_caps("Clear"))
-        await safe_edit_message(cb.message, text, kb)
-
-    elif action == "CX":
-        if not is_admin(user_id):
-            await cb.answer(ADMIN_ONLY_MSG, show_alert=True)
-            return
-        await cb.answer(to_small_caps("Clearing collections..."))
-        client_m = get_mongo_client(uri)
-        targets = await get_target_collections(uri, db_name, is_raw, "ALL")
-        deleted = 0
-        for dbn, coll in targets:
-            deleted += await clean_collection_data(client_m[dbn][coll])
-        SYSTEM_CACHE.invalidate()
-        await safe_edit_message(cb.message, f"🖊️ <b>{to_small_caps('Cleared')} {deleted:,} {to_small_caps('documents!')}</b>", build_back_button(h))
+                await cb.answer(to_small_caps("Unknown action"), show_alert=True)
+            except QueryIdInvalid:
+                pass
+    except Exception as e:
+        try:
+            await cb.answer(f"❌ {str(e)[:150]}", show_alert=True)
+        except Exception:
+            await safe_edit_message(cb.message, f"❌ {to_small_caps('Error')}: {html.escape(str(e))}", build_back_button(h))
 
 
 _job: Optional["SendJob"] = None
@@ -3198,10 +3304,12 @@ async def _iter_mongo_catalog(col_name: str, after_oid: str = ""):
 
     query: Dict[str, Any] = {"is_revoked": {"$ne": True}}
     if after_oid:
-        try:
-            from bson import ObjectId
-            query["_id"] = {"$gt": ObjectId(after_oid)}
-        except Exception:
+        if ObjectId is not None:
+            try:
+                query["_id"] = {"$gt": ObjectId(after_oid)}
+            except Exception:
+                query["_id"] = {"$gt": after_oid}
+        else:
             query["_id"] = {"$gt": after_oid}
 
     seen_media_keys = set()
@@ -3486,12 +3594,18 @@ async def handle_mongo_callback(client: Client, query: CallbackQuery):
         or query.from_user.id != job.owner
         or parts[2] != job.token
     ):
-        return await query.answer(f"⛔ {_sc('this /mongo session is invalid or belongs to another admin.')}", show_alert=True)
+        try:
+            return await query.answer(f"⛔ {_sc('this /mongo session is invalid or belongs to another admin.')}", show_alert=True)
+        except QueryIdInvalid:
+            return
 
     action = parts[1]
 
     if action == "status":
-        await query.answer(f"📊 {_sc('fetching live status...')}")
+        try:
+            await query.answer(f"📊 {_sc('fetching live status...')}")
+        except QueryIdInvalid:
+            pass
         return await safe_edit_message(
             query.message,
             _stats(job),
@@ -3503,15 +3617,24 @@ async def handle_mongo_callback(client: Client, query: CallbackQuery):
             job.phase = "stopping"
             job.stop.set()
             await _emit_log(client, "stop_requested", job=job, user_id=query.from_user.id)
-        return await query.answer(f"🛑 {_sc('stopping job after current file...')}", show_alert=True)
+        try:
+            return await query.answer(f"🛑 {_sc('stopping job after current file...')}", show_alert=True)
+        except QueryIdInvalid:
+            return
 
     if job.phase != "awaiting confirmation" or _time.monotonic() - job.created >= 600:
-        return await query.answer(f"⏳ {_sc('preview expired or already started. run /mongo again.')}", show_alert=True)
+        try:
+            return await query.answer(f"⏳ {_sc('preview expired or already started. run /mongo again.')}", show_alert=True)
+        except QueryIdInvalid:
+            return
 
     if action == "cancel":
         job.phase = "canceled"
         await _emit_log(client, "canceled", job=job, user_id=query.from_user.id, to_channel=True)
-        await query.answer(f"❌ {_sc('canceled!')}")
+        try:
+            await query.answer(f"❌ {_sc('canceled!')}")
+        except QueryIdInvalid:
+            pass
         return await safe_edit_message(
             query.message,
             f"❌ <b>{_sc('/mongo job canceled. no files were sent.')}</b>",
@@ -3519,7 +3642,10 @@ async def handle_mongo_callback(client: Client, query: CallbackQuery):
 
     job.phase = "running"
     try:
-        await query.answer(f"🚀 {_sc('sending started!')}")
+        try:
+            await query.answer(f"🚀 {_sc('sending started!')}")
+        except QueryIdInvalid:
+            pass
         await safe_edit_message(
             query.message,
             _stats(job),
