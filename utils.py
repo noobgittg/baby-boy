@@ -229,7 +229,7 @@ async def safe_edit_message(
                     parse_mode = enums.ParseMode.DEFAULT
                     continue
                 if attempt < 2:
-                    await asyncio.sleep(1.0)
+                    await asyncio.sleep(0.25)
                     continue
                 break
         return False
@@ -518,7 +518,7 @@ class temp(object):
 async def auto_clean_expired_cache_job() -> None:
     while True:
         try:
-            await asyncio.sleep(1.0)
+            await asyncio.sleep(30.0)
             USER_CACHE._purge_expired()
             await cache.auto_clear_after_response(preserve_workflows=True)
         except asyncio.CancelledError:
