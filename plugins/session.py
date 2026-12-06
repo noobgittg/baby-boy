@@ -22,12 +22,19 @@ ACTIVE_SESS_CLIENTS = {}
 USER_SESSION_CLIENTS = {}
 USER_SESSION_LOCKS = {}
 
+
 def _get_user_lock(user_id: int) -> asyncio.Lock:
     lock = USER_SESSION_LOCKS.get(user_id)
     if lock is None:
         lock = asyncio.Lock()
         USER_SESSION_LOCKS[user_id] = lock
     return lock
+
+
+def _is_command_text(text: str) -> bool:
+    prefixes = COMMAND_PREFIXES if isinstance(COMMAND_PREFIXES, (list, tuple)) else [COMMAND_PREFIXES]
+    return any(text.startswith(p) for p in prefixes)
+
 
 async def _save_user_session(user_id: int, session_str: str):
     await cache.set(f"user_string_session_{user_id}", session_str, ttl=86400 * 30)
@@ -38,6 +45,7 @@ async def _save_user_session(user_id: int, session_str: str):
         )
     except Exception as e:
         logger.warning(f"Failed to persist string session for user {user_id} in DB: {e}")
+
 
 async def _get_user_session_string(user_id: int) -> str:
     cached = await cache.get(f"user_string_session_{user_id}")
@@ -54,6 +62,7 @@ async def _get_user_session_string(user_id: int) -> str:
         logger.warning(f"Failed to load string session for user {user_id} from DB: {e}")
     return ""
 
+
 async def _clear_user_session_record(user_id: int):
     await cache.delete(f"user_string_session_{user_id}")
     old_cli = USER_SESSION_CLIENTS.pop(user_id, None)
@@ -66,6 +75,7 @@ async def _clear_user_session_record(user_id: int):
         await user_repo.update_user(user_id, {"string_session": None})
     except Exception:
         pass
+
 
 async def get_connected_user_client(user_id: int) -> Client:
     existing = USER_SESSION_CLIENTS.get(user_id)
@@ -103,10 +113,19 @@ async def get_connected_user_client(user_id: int) -> Client:
     USER_SESSION_CLIENTS[user_id] = user_cli
     return user_cli
 
+
+# --------------------------------------------------------------------
+# Session generator entry points
+# --------------------------------------------------------------------
+
 @Client.on_message(filters.private & filters.command("generate", prefixes=COMMAND_PREFIXES))
 async def generate_session_command(client: Client, message: Message):
     user_id = message.from_user.id
-    await cache.set(f"sess_step_{user_id}", {"lib": "pyro", "step": "phone", "source": "generate"}, ttl=600)
+    await cache.set(
+        f"sess_step_{user_id}",
+        {"lib": "pyro", "step": "phone", "source": "generate"},
+        ttl=600,
+    )
     buttons = [[InlineKeyboardButton(f"❌ {to_smallcaps('cancel')}", callback_data="cancel_op")]]
     await message.reply_text(
         f" **{to_smallcaps('user string session generator')}** \n\n"
@@ -118,6 +137,7 @@ async def generate_session_command(client: Client, message: Message):
         f"{format_watermark()}",
         reply_markup=InlineKeyboardMarkup(buttons),
     )
+
 
 @Client.on_message(filters.private & filters.command("session", prefixes=COMMAND_PREFIXES))
 async def session_generator_command(client: Client, message: Message):
@@ -144,7 +164,8 @@ async def session_generator_command(client: Client, message: Message):
         reply_markup=InlineKeyboardMarkup(btn),
     )
 
-@Client.on_callback_query(filters.regex(r"^sess_(pyro|tele)"))
+
+@Client.on_callback_query(filters.regex(r"^sess_(pyro|tele)$"))
 async def session_lib_choice(client: Client, query: CallbackQuery):
     lib = query.matches[0].group(1)
     await query.answer(" ꜱᴇꜱꜱɪᴏɴ ɢᴇɴᴇʀᴀᴛᴏʀ")
@@ -165,7 +186,46 @@ async def session_lib_choice(client: Client, query: CallbackQuery):
         reply_markup=InlineKeyboardMarkup(buttons),
     )
 
+
+# --------------------------------------------------------------------
+# Cancel handlers
+# --------------------------------------------------------------------
+
+@Client.on_message(filters.private & filters.command("cancel", prefixes=COMMAND_PREFIXES))
+async def cancel_command_handler(client: Client, message: Message):
+    user_id = message.from_user.id
+    await cleanup_sess_client(user_id)
+    await cache.delete(f"sess_step_{user_id}")
+    await message.reply_text(f"❌ **{to_smallcaps('operation cancelled.')}**")
+
+
+@Client.on_callback_query(filters.regex(r"^cancel_op$"))
+async def cancel_op_callback(client: Client, query: CallbackQuery):
+    user_id = query.from_user.id
+    await cleanup_sess_client(user_id)
+    await cache.delete(f"sess_step_{user_id}")
+    await query.answer("Cancelled")
+    if query.message:
+        try:
+            await safe_edit_text(
+                query.message,
+                f"❌ **{to_smallcaps('operation cancelled.')}**",
+            )
+        except Exception:
+            pass
+
+
+# --------------------------------------------------------------------
+# Multi-step session input handler — THIS WAS MISSING A DECORATOR
+# --------------------------------------------------------------------
+
+@Client.on_message(filters.private & filters.text)
 async def handle_session_text_step(client: Client, message: Message):
+    # Skip command messages — let dedicated command handlers deal with them.
+    raw_text = (message.text or "").strip()
+    if _is_command_text(raw_text):
+        return
+
     user_id = message.from_user.id
     state = await cache.get(f"sess_step_{user_id}")
     if not state:
@@ -173,8 +233,9 @@ async def handle_session_text_step(client: Client, message: Message):
 
     step = state.get("step")
     lib = state.get("lib", "pyro")
-    text = (message.text or "").strip()
+    text = raw_text
 
+    # ---------------- PHONE ----------------
     if step == "phone":
         phone = text.replace(" ", "")
         if not phone.startswith("+") or len(phone) < 8:
@@ -183,7 +244,9 @@ async def handle_session_text_step(client: Client, message: Message):
                 f"• {to_smallcaps('please include country code, e.g.')} `+919876543210`"
                 f"{format_watermark()}"
             )
+
         status = await message.reply_text(f"⏳ **{to_smallcaps('sending login otp code...')}**")
+        temp_client = None
         try:
             temp_client = Client(
                 name=f"sess_{user_id}",
@@ -206,14 +269,24 @@ async def handle_session_text_step(client: Client, message: Message):
             )
         except Exception as e:
             await cache.delete(f"sess_step_{user_id}")
-            return await status.edit_text(f" **{to_smallcaps('failed to send otp')}** : `{e}`{format_watermark()}")
+            if temp_client is not None:
+                try:
+                    await temp_client.disconnect()
+                except Exception:
+                    pass
+            return await status.edit_text(
+                f" **{to_smallcaps('failed to send otp')}** : `{e}`{format_watermark()}"
+            )
 
+    # ---------------- OTP ----------------
     elif step == "otp":
         otp_code = text.replace(" ", "").replace("-", "")
         temp_client = ACTIVE_SESS_CLIENTS.get(user_id)
         if not temp_client:
             await cache.delete(f"sess_step_{user_id}")
-            return await message.reply_text(f" **{to_smallcaps('session expired! start again with')}** `/generate`")
+            return await message.reply_text(
+                f" **{to_smallcaps('session expired! start again with')}** `/generate`"
+            )
 
         try:
             await temp_client.sign_in(state["phone"], state["phone_code_hash"], otp_code)
@@ -227,24 +300,36 @@ async def handle_session_text_step(client: Client, message: Message):
                 f"{format_watermark()}"
             )
         except (PhoneCodeInvalid, PhoneCodeExpired) as e:
-            return await message.reply_text(f" **{to_smallcaps('invalid or expired otp code')}** : `{e}`")
+            return await message.reply_text(
+                f" **{to_smallcaps('invalid or expired otp code')}** : `{e}`"
+            )
         except Exception as e:
             await cleanup_sess_client(user_id)
-            return await message.reply_text(f" **{to_smallcaps('sign-in error')}** : `{e}`")
+            return await message.reply_text(
+                f" **{to_smallcaps('sign-in error')}** : `{e}`"
+            )
 
+    # ---------------- 2FA ----------------
     elif step == "2fa":
         temp_client = ACTIVE_SESS_CLIENTS.get(user_id)
         if not temp_client:
             await cache.delete(f"sess_step_{user_id}")
-            return await message.reply_text(f" **{to_smallcaps('session expired! start again with')}** `/generate`")
+            return await message.reply_text(
+                f" **{to_smallcaps('session expired! start again with')}** `/generate`"
+            )
         try:
             await temp_client.check_password(password=text)
             await finalize_session_export(temp_client, message, user_id, lib)
         except PasswordHashInvalid:
-            return await message.reply_text(f" **{to_smallcaps('invalid 2fa password! please try again.')}**")
+            return await message.reply_text(
+                f" **{to_smallcaps('invalid 2fa password! please try again.')}**"
+            )
         except Exception as e:
             await cleanup_sess_client(user_id)
-            return await message.reply_text(f" **{to_smallcaps('2fa error')}** : `{e}`")
+            return await message.reply_text(
+                f" **{to_smallcaps('2fa error')}** : `{e}`"
+            )
+
 
 async def finalize_session_export(temp_client: Client, message: Message, user_id: int, lib: str):
     try:
@@ -261,9 +346,14 @@ async def finalize_session_export(temp_client: Client, message: Message, user_id
         ACTIVE_SESS_CLIENTS.pop(user_id, None)
         await cache.delete(f"sess_step_{user_id}")
 
+        # NOTE: Both branches generate a Pyrogram/Pyrofork session string.
+        # The "Telethon" choice is currently a cosmetic option; the exported
+        # string is a Pyrogram session string.
+        lib_label = "Pyrogram / Pyrofork"
+
         caption_txt = (
             f" **{to_smallcaps('string session generated')}** \n\n"
-            f" **{to_smallcaps('library')}** : `{'Pyrogram / Pyrofork' if lib == 'pyro' else 'Telethon / Pyrogram'}`\n"
+            f" **{to_smallcaps('library')}** : `{lib_label}`\n"
             f" **{to_smallcaps('linked user id')}** : `{user_id}`\n\n"
             f"`{session_str}`\n\n"
             f" **{to_smallcaps('session linked and active for')}** `/approval -100xxxx`\n"
@@ -277,7 +367,10 @@ async def finalize_session_export(temp_client: Client, message: Message, user_id
         await message.reply_text(caption_txt)
     except Exception as e:
         await cleanup_sess_client(user_id)
-        await message.reply_text(f" **{to_smallcaps('session export failed')}** : `{e}`{format_watermark()}")
+        await message.reply_text(
+            f" **{to_smallcaps('session export failed')}** : `{e}`{format_watermark()}"
+        )
+
 
 async def cleanup_sess_client(user_id: int):
     await cache.delete(f"sess_step_{user_id}")
@@ -287,6 +380,11 @@ async def cleanup_sess_client(user_id: int):
             await cli.disconnect()
         except Exception:
             pass
+
+
+# --------------------------------------------------------------------
+# Bulk join-request approval
+# --------------------------------------------------------------------
 
 @Client.on_message(filters.command("approval", prefixes=COMMAND_PREFIXES))
 async def approval_command_handler(client: Client, message: Message):
