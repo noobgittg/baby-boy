@@ -11,7 +11,7 @@ from pyrogram.types import (
     InlineKeyboardMarkup,
     InlineKeyboardButton,
     CallbackQuery,
-    ForceReply
+    ForceReply,
 )
 from config import Config
 from info import COMMAND_PREFIXES
@@ -40,12 +40,11 @@ from plugins.core_utils import (
     make_link_preview_options,
 )
 from plugins.core_services import (
-    get_media_attributes,
     telegram_media_metadata,
     resolve_thumbnail,
     extract_and_format_caption,
     schedule_deletion,
-    download_media_with_auth_recovery
+    download_media_with_auth_recovery,
 )
 from plugins.media_types import (
     is_audio_mime,
@@ -79,7 +78,10 @@ async def resolve_target_media_message(client: Client, message: Message, user_id
             for r in rows:
                 for b in r:
                     cb = getattr(b, "callback_data", "") or ""
-                    m = re.search(r"(?:rename|rename_restricted|stream|compress_menu|pro_menu|codepro_menu|custcomp_open|back_to_media)_(\d+)", cb)
+                    m = re.search(
+                        r"(?:rename|rename_restricted|stream|compress_menu|pro_menu|codepro_menu|custcomp_open|back_to_media)_(\d+)",
+                        cb,
+                    )
                     if m and client and chat_id:
                         try:
                             fetched = await client.get_messages(chat_id, int(m.group(1)))
@@ -100,6 +102,37 @@ async def resolve_target_media_message(client: Client, message: Message, user_id
             except Exception:
                 pass
     return None
+
+
+async def _prompt_rename_input(
+    client: Client,
+    chat_id: int,
+    user_id: int,
+    target_msg_id: int,
+    old_name: str,
+    size_text: str = "",
+    delete_first_msg: Message = None,
+):
+    await cache.set(f"waiting_rename_{user_id}", target_msg_id, ttl=900)
+    await cache.set(f"last_media_{user_id}", target_msg_id, ttl=3600)
+    if delete_first_msg:
+        try:
+            await delete_first_msg.delete()
+        except Exception:
+            pass
+    size_line = f"\n📦 **{to_smallcaps('size')}** : `{size_text}`" if size_text else ""
+    return await safe_send_message(
+        client,
+        chat_id=chat_id,
+        text=(
+            f"✏️ **{to_smallcaps('enter new file name')}** 📝\n\n"
+            f"📄 **{to_smallcaps('current')}** : `{old_name}`{size_line}\n\n"
+            f"💡 {to_smallcaps('reply to this message or send your new filename directly.')}\n"
+            f"🚫 {to_smallcaps('send')} `/cancel` {to_smallcaps('to abort.')}"
+            f"{format_watermark()}"
+        ),
+        reply_markup=ForceReply(placeholder=to_smallcaps("enter new file name...")),
+    )
 
 
 async def render_media_studio_card(
@@ -150,48 +183,54 @@ async def render_media_studio_card(
                 mime_type=mime_type,
                 user_id=user_id,
                 metadata=media_metadata,
-                tg_file_id=getattr(media, "file_id", None)
+                tg_file_id=getattr(media, "file_id", None),
             )
             await cache.set(f"media_fid_{media_msg.chat.id}_{media_msg.id}", cached_fid, ttl=3600)
             bin_chan = Config.BIN_CHANNEL if Config.BIN_CHANNEL != 0 else media_msg.chat.id
             if bin_chan != media_msg.chat.id:
+
                 async def _bg_archive_to_bin(fid: str, m_obj: Message, b_ch: int):
                     try:
                         fwd = await safe_forward_message(m_obj, b_ch)
                         if fwd and getattr(fwd, "chat", None) and getattr(fwd, "id", None):
                             await file_repo.update_file(fid, {"chat_id": fwd.chat.id, "message_id": fwd.id})
                     except Exception as exc:
-                        logger.debug(" ʙɢ ʙɪɴ_ᴄʜᴀɴɴᴇʟ ꜰᴏʀᴡᴀʀᴅ ꜱᴋɪᴘᴘᴇᴅ › %s", exc)
+                        logger.debug(" 🗂 ʙɢ ʙɪɴ_ᴄʜᴀɴɴᴇʟ ꜰᴏʀᴡᴀʀᴅ ꜱᴋɪᴘᴘᴇᴅ › %s", exc)
+
                 asyncio.create_task(_bg_archive_to_bin(cached_fid, media_msg, bin_chan))
         watch_url = f"{Config.BASE_URL}/watch/{cached_fid}"
         download_url = f"{Config.BASE_URL}/download/{cached_fid}"
 
     if file_size_bytes > MAX_BOT_FILE_SIZE:
-        stream_line = f"\n **{to_smallcaps('instant 8-player stream link')}** :\n{watch_url}\n" if watch_url else ""
+        stream_line = (
+            f"\n🎬 **{to_smallcaps('instant 8-player stream link')}** :\n{watch_url}\n"
+            if watch_url
+            else ""
+        )
         text = (
-            f" **{to_smallcaps('large file (> 2gb) — compress or file stream')}**  \n\n"
-            f"•  **{to_smallcaps('file name')}** : `{file_name}`\n"
-            f"•  **{to_smallcaps('file size')}** : `{file_size}` (`> 2 GB`)\n"
-            f"• ⏱ **{to_smallcaps('duration')}** : `{duration}`\n"
-            f"•  **{to_smallcaps('mime type')}** : `{mime_type}`\n"
-            f"•  **{to_smallcaps('file rename')}** : `{to_smallcaps('restricted for files above 2 gb')}`\n"
-            f"•  **{to_smallcaps('file compressor')}** : `{to_smallcaps('supported (any file size)')}`\n"
-            f"•  **{to_smallcaps('file stream')}** : `{to_smallcaps('supported (any file size • 8 players)')}`"
+            f"⚠️ **{to_smallcaps('large file (> 2gb) — compress or file stream')}**  \n\n"
+            f"📄 **{to_smallcaps('file name')}** : `{file_name}`\n"
+            f"📦 **{to_smallcaps('file size')}** : `{file_size}` (`> 2 GB`)\n"
+            f"⏱ **{to_smallcaps('duration')}** : `{duration}`\n"
+            f"🧾 **{to_smallcaps('mime type')}** : `{mime_type}`\n"
+            f"🔒 **{to_smallcaps('file rename')}** : `{to_smallcaps('restricted for files above 2 gb')}`\n"
+            f"🗜 **{to_smallcaps('file compressor')}** : `{to_smallcaps('supported (any file size)')}`\n"
+            f"🎬 **{to_smallcaps('file stream')}** : `{to_smallcaps('supported (any file size • 8 players)')}`"
             f"{stream_line}\n"
-            f" **{to_smallcaps('rename is restricted above 2 gb. tap below to compress or generate a stream link:')}**"
+            f"🚫 {to_smallcaps('rename is restricted above 2 gb. tap below to compress or generate a stream link:')}"
             f"{format_watermark()}"
         )
         buttons = [
             [
-                InlineKeyboardButton(f" {to_smallcaps('fast compress (any size)')}", callback_data=f"compress_menu_{media_msg.id}"),
+                InlineKeyboardButton(f"⚡ {to_smallcaps('fast compress (any size)')}", callback_data=f"compress_menu_{media_msg.id}"),
                 InlineKeyboardButton(f"🗜️ {to_smallcaps('custom compress')}", callback_data=f"custcomp_open_{media_msg.id}"),
             ],
             [
-                InlineKeyboardButton(f" {to_smallcaps('auto-fit < 2gb (1.85 gb)')}", callback_data=f"do_comptarget_{media_msg.id}_1850"),
+                InlineKeyboardButton(f"🎯 {to_smallcaps('auto-fit < 2gb (1.85 gb)')}", callback_data=f"do_comptarget_{media_msg.id}_1850"),
             ],
             [
                 InlineKeyboardButton(f"🎬 {to_smallcaps('generate file stream')}", callback_data=f"stream_{media_msg.id}"),
-                InlineKeyboardButton(f"📊 {to_smallcaps('mediainfo')}", callback_data=f"pro_mediainfo_{media_msg.id}")
+                InlineKeyboardButton(f"📊 {to_smallcaps('mediainfo')}", callback_data=f"pro_mediainfo_{media_msg.id}"),
             ],
             [
                 InlineKeyboardButton(f"✏️ {to_smallcaps('rename file')}", callback_data=f"rename_{media_msg.id}"),
@@ -199,60 +238,71 @@ async def render_media_studio_card(
         ]
         if watch_url and download_url:
             buttons.append([
-                InlineKeyboardButton(f" {to_smallcaps('watch (8 players)')}", url=watch_url),
-                InlineKeyboardButton(f"⬇ {to_smallcaps('fast range download')}", url=download_url)
+                InlineKeyboardButton(f"🎥 {to_smallcaps('watch (8 players)')}", url=watch_url),
+                InlineKeyboardButton(f"⬇ {to_smallcaps('fast range download')}", url=download_url),
             ])
         buttons.append([
             InlineKeyboardButton(f"🏠 {to_smallcaps('home')}", callback_data="nav_home"),
-            InlineKeyboardButton(f"❌ {to_smallcaps('close')}", callback_data="close_data")
+            InlineKeyboardButton(f"❌ {to_smallcaps('close')}", callback_data="close_data"),
         ])
         if is_edit and target_msg:
-            return await safe_edit_text(target_msg, text, reply_markup=InlineKeyboardMarkup(buttons), link_preview_options=make_link_preview_options(True))
-        return await safe_reply_text(media_msg, text, reply_markup=InlineKeyboardMarkup(buttons), quote=True, link_preview_options=make_link_preview_options(True))
+            return await safe_edit_text(
+                target_msg,
+                text,
+                reply_markup=InlineKeyboardMarkup(buttons),
+                link_preview_options=make_link_preview_options(True),
+            )
+        return await safe_reply_text(
+            media_msg,
+            text,
+            reply_markup=InlineKeyboardMarkup(buttons),
+            quote=True,
+            link_preview_options=make_link_preview_options(True),
+        )
 
-    has_thumb = "" if u and u.get("thumb_id") else " ᴛʜᴀᴍ_ᴜʀʟ"
-    has_caption = "" if u and (u.get("custom_caption") or u.get("captions_list")) else " ᴀᴜᴛᴏ"
+    has_thumb = "" if u and u.get("thumb_id") else " 🖼️ ᴛʜᴀᴍ_ᴜʀʟ"
+    has_caption = "" if u and (u.get("custom_caption") or u.get("captions_list")) else " ✍️ ᴀᴜᴛᴏ"
     auto_ren_status = " ᴏɴ" if u.get("auto_rename") else " ᴏꜰꜰ"
     auto_comp_status = " ᴏɴ" if u.get("auto_compress") else " ᴏꜰꜰ"
     auto_str_status = " ᴏɴ" if u.get("auto_stream") else " ᴏɴ-ᴅᴇᴍᴀɴᴅ"
-    code_badge = f"\n•  **{to_smallcaps('code engine')}** : `{code_lang} Fast Mode Active`" if is_code else ""
-    stream_line = f"\n **{to_smallcaps('instant 8-player watch link')}** :\n{watch_url}\n" if watch_url else ""
+    code_badge = f"\n💻 **{to_smallcaps('code engine')}** : `{code_lang} Fast Mode Active`" if is_code else ""
+    stream_line = f"\n🎬 **{to_smallcaps('instant 8-player watch link')}** :\n{watch_url}\n" if watch_url else ""
 
     text = (
-        f" **{to_smallcaps('smart media & file studio (pro max)')}**  \n\n"
-        f"•  **{to_smallcaps('file name')}** : `{file_name}`\n"
-        f"•  **{to_smallcaps('file size')}** : `{file_size}` (`<= 2 GB` )\n"
-        f"•  **{to_smallcaps('mime type')}** : `{mime_type}`\n"
-        f"• ⏱ **{to_smallcaps('duration')}** : `{duration}`{code_badge}\n"
-        f"•  **{to_smallcaps('thumbnail')}** : `{has_thumb}` |  **{to_smallcaps('caption')}** : `{has_caption}`\n"
-        f"•  **{to_smallcaps('auto modes')}** : `Rename: {auto_ren_status} • Compress: {auto_comp_status} • Stream: {auto_str_status}`"
+        f"🎛 **{to_smallcaps('smart media & file studio (pro max)')}**  \n\n"
+        f"📄 **{to_smallcaps('file name')}** : `{file_name}`\n"
+        f"📦 **{to_smallcaps('file size')}** : `{file_size}` (`<= 2 GB`)\n"
+        f"🧾 **{to_smallcaps('mime type')}** : `{mime_type}`\n"
+        f"⏱ **{to_smallcaps('duration')}** : `{duration}`{code_badge}\n"
+        f"🖼 **{to_smallcaps('thumbnail')}** : `{has_thumb}` | ✍️ **{to_smallcaps('caption')}** : `{has_caption}`\n"
+        f"⚙️ **{to_smallcaps('auto modes')}** : `Rename: {auto_ren_status} • Compress: {auto_comp_status} • Stream: {auto_str_status}`"
         f"{stream_line}\n"
-        f" **{to_smallcaps('choose your action below (rename, compress, or stream on request):')}**"
+        f"👇 {to_smallcaps('choose your action below (rename, compress, or stream on request):')}"
         f"{format_watermark()}"
     )
 
     buttons = [
         [
             InlineKeyboardButton(f"✏️ {to_smallcaps('fast rename')}", callback_data=f"rename_{media_msg.id}"),
-            InlineKeyboardButton(f"✏️ {to_smallcaps('1-tap auto rename')}", callback_data=f"renameto_auto_{media_msg.id}"),
+            InlineKeyboardButton(f"⚡ {to_smallcaps('1-tap auto rename')}", callback_data=f"renameto_auto_{media_msg.id}"),
         ],
         [
             InlineKeyboardButton(f"🗜️ {to_smallcaps('fast compress')}", callback_data=f"compress_menu_{media_msg.id}"),
-            InlineKeyboardButton(f"🎬 {to_smallcaps('file stream')}", callback_data=f"stream_{media_msg.id}")
+            InlineKeyboardButton(f"🎬 {to_smallcaps('file stream')}", callback_data=f"stream_{media_msg.id}"),
         ],
         [
-            InlineKeyboardButton(f"🗜️ {to_smallcaps('custom compress')}", callback_data=f"custcomp_open_{media_msg.id}"),
+            InlineKeyboardButton(f"🧪 {to_smallcaps('custom compress')}", callback_data=f"custcomp_open_{media_msg.id}"),
             InlineKeyboardButton(f"📊 {to_smallcaps('mediainfo')}", callback_data=f"pro_mediainfo_{media_msg.id}"),
         ],
     ]
     if watch_url and download_url:
         buttons.append([
-            InlineKeyboardButton(f" {to_smallcaps('watch (8 players)')}", url=watch_url),
-            InlineKeyboardButton(f"⬇ {to_smallcaps('adaptive range download')}", url=download_url)
+            InlineKeyboardButton(f"🎥 {to_smallcaps('watch (8 players)')}", url=watch_url),
+            InlineKeyboardButton(f"⬇ {to_smallcaps('adaptive range download')}", url=download_url),
         ])
     if is_code:
         buttons.append([
-            InlineKeyboardButton(f" {to_smallcaps(f'code pro studio ({code_lang})')}", callback_data=f"codepro_menu_{media_msg.id}"),
+            InlineKeyboardButton(f"💻 {to_smallcaps(f'code pro studio ({code_lang})')}", callback_data=f"codepro_menu_{media_msg.id}"),
             InlineKeyboardButton(f"🔹 {to_smallcaps('minify / optimize')}", callback_data=f"codepro_opt_{media_msg.id}"),
         ])
     buttons.append([
@@ -260,20 +310,46 @@ async def render_media_studio_card(
     ])
     buttons.append([
         InlineKeyboardButton(f"🏠 {to_smallcaps('home')}", callback_data="nav_home"),
-        InlineKeyboardButton(f"❌ {to_smallcaps('close')}", callback_data="close_data")
+        InlineKeyboardButton(f"❌ {to_smallcaps('close')}", callback_data="close_data"),
     ])
 
     if is_edit and target_msg:
-        return await safe_edit_text(target_msg, text, reply_markup=InlineKeyboardMarkup(buttons), link_preview_options=make_link_preview_options(True))
-    return await safe_reply_text(media_msg, text, reply_markup=InlineKeyboardMarkup(buttons), quote=True, link_preview_options=make_link_preview_options(True))
+        return await safe_edit_text(
+            target_msg,
+            text,
+            reply_markup=InlineKeyboardMarkup(buttons),
+            link_preview_options=make_link_preview_options(True),
+        )
+    return await safe_reply_text(
+        media_msg,
+        text,
+        reply_markup=InlineKeyboardMarkup(buttons),
+        quote=True,
+        link_preview_options=make_link_preview_options(True),
+    )
 
 
 @Client.on_callback_query(filters.regex(r"^rename_restricted_(\d+)$"))
 async def rename_restricted_alert_cb(client: Client, query: CallbackQuery):
     await query.answer(
-        " ʀᴇɴᴀᴍᴇ ɪꜱ ʀᴇꜱᴛʀɪᴄᴛᴇᴅ ꜰᴏʀ ꜰɪʟᴇꜱ ᴀʙᴏᴠᴇ 2 ɢʙ! ᴜꜱᴇ  ꜰᴀꜱᴛ ᴄᴏᴍᴘʀᴇꜱs ᴏʀ  ꜰɪʟᴇ ꜱᴛʀᴇᴀᴍ (ꜱᴜᴘᴘᴏʀᴛꜱ ᴀɴʏ ꜱɪᴢᴇ).",
+        f"🚫 {to_smallcaps('rename is restricted for files above 2 gb! use fast compress or file stream (supports any size).')}",
         show_alert=True,
     )
+
+
+@Client.on_callback_query(filters.regex(r"^back_to_media_(\d+)$"))
+async def back_to_media_cb(client: Client, query: CallbackQuery):
+    target_id = int(query.matches[0].group(1))
+    user_id = query.from_user.id if query.from_user else query.message.chat.id
+    original = await client.get_messages(query.message.chat.id, target_id)
+    if not original or not original.media:
+        await query.answer(f"❌ {to_smallcaps('media not found!')}", show_alert=True)
+        return await safe_edit_text(
+            query.message,
+            f"❌ **{to_smallcaps('media no longer exists!')}**{format_watermark()}",
+        )
+    await query.answer(f"🔙 {to_smallcaps('back to media')}")
+    return await render_media_studio_card(client, original, user_id, target_msg=query.message, is_edit=True)
 
 
 @Client.on_message(filters.private & (filters.document | filters.video | filters.audio | filters.animation | filters.voice | filters.video_note))
@@ -283,8 +359,8 @@ async def incoming_file_entry(client: Client, message: Message):
     if user and await user_repo.is_banned(uid):
         return await safe_reply_text(
             message,
-            f" **{to_smallcaps('you are banned from using this bot!')}**"
-            f"{format_watermark()}"
+            f"🚫 **{to_smallcaps('you are banned from using this bot!')}**"
+            f"{format_watermark()}",
         )
     if len(_USER_MEDIA_LOCKS) > 1000:
         _USER_MEDIA_LOCKS.clear()
@@ -322,7 +398,7 @@ async def _process_incoming_file(client: Client, message: Message, user):
     is_compressible = is_video or is_audio or is_code_file(raw_file_name, normalized_mime)
 
     logger.info(
-        " ɪɴᴄᴏᴍɪɴɢ ᴍᴇᴅɪᴀ › ᴜꜱᴇʀ=%s ᴍꜱɢ=%s ɴᴀᴍᴇ='%s' ꜱɪᴢᴇ=%s (%s) ᴍɪᴍᴇ=%s",
+        "📥 ɪɴᴄᴏᴍɪɴɢ ᴍᴇᴅɪᴀ › ᴜꜱᴇʀ=%s ᴍꜱɢ=%s ɴᴀᴍᴇ='%s' ꜱɪᴢᴇ=%s (%s) ᴍɪᴍᴇ=%s",
         uid,
         message.id,
         raw_file_name,
@@ -340,7 +416,10 @@ async def _process_incoming_file(client: Client, message: Message, user):
         return
 
     if file_size_bytes > MAX_BOT_FILE_SIZE:
-        logger.info(" >2ɢʙ ᴍᴇᴅɪᴀ ᴅᴇᴛᴇᴄᴛᴇᴅ (%s ʙʏᴛᴇꜱ) › ʀᴇɴᴀᴍᴇ ʀᴇꜱᴛʀɪᴄᴛᴇᴅ; ᴘʀᴏᴍᴘᴛɪɴɢ ᴄᴏᴍᴘʀᴇꜱs / ꜰɪʟᴇ ꜱᴛʀᴇᴀᴍ", file_size_bytes)
+        logger.info(
+            "⚠️ >2ɢʙ ᴍᴇᴅɪᴀ ᴅᴇᴛᴇᴄᴛᴇᴅ (%s ʙʏᴛᴇꜱ) › ʀᴇɴᴀᴍᴇ ʀᴇꜱᴛʀɪᴄᴛᴇᴅ; ᴘʀᴏᴍᴘᴛɪɴɢ ᴄᴏᴍᴘʀᴇꜱs / ꜰɪʟᴇ ꜱᴛʀᴇᴀᴍ",
+            file_size_bytes,
+        )
         return await render_media_studio_card(client, message, uid, is_edit=False)
 
     if u.get("auto_rename"):
@@ -371,20 +450,20 @@ async def toggle_autorename_cmd(client: Client, message: Message):
         arg = message.command[1].strip().lower()
         new_state = arg in ("on", "true", "1", "yes", "enable")
     await user_repo.update_user(user_id, {"auto_rename": new_state})
-    state_txt = " ᴇɴᴀʙʟᴇᴅ" if new_state else " ᴅɪꜱᴀʙʟᴇᴅ"
+    state_txt = "✅ ᴇɴᴀʙʟᴇᴅ" if new_state else "❌ ᴅɪꜱᴀʙʟᴇᴅ"
     await safe_reply_text(
         message,
-        f" **{to_smallcaps('auto-rename mode')}**  \n\n"
-        f"•  **{to_smallcaps('status')}** : `{state_txt}`\n"
-        f"•  **{to_smallcaps('size limit')}** : `<= 2 GB (Restricted above 2 GB)`\n"
-        f"•  **{to_smallcaps('prefix')}** : `{u.get('prefix') or 'None'}`\n"
-        f"•  **{to_smallcaps('suffix')}** : `{u.get('suffix') or 'None'}`\n\n"
-        f" {to_smallcaps('when enabled, incoming files <= 2gb are automatically renamed with your prefix/suffix, custom thumbnail & caption!')}"
+        f"⚙️ **{to_smallcaps('auto-rename mode')}**  \n\n"
+        f"🔹 **{to_smallcaps('status')}** : `{state_txt}`\n"
+        f"📦 **{to_smallcaps('size limit')}** : `<= 2 GB (Restricted above 2 GB)`\n"
+        f"🏷 **{to_smallcaps('prefix')}** : `{u.get('prefix') or 'None'}`\n"
+        f"🏷 **{to_smallcaps('suffix')}** : `{u.get('suffix') or 'None'}`\n\n"
+        f"💡 {to_smallcaps('when enabled, incoming files <= 2gb are automatically renamed with your prefix/suffix, custom thumbnail & caption!')}"
         f"{format_watermark()}",
         reply_markup=InlineKeyboardMarkup([[
             InlineKeyboardButton(f"⚙️ {to_smallcaps('settings')}", callback_data="nav_settings"),
-            InlineKeyboardButton(f"🏠 {to_smallcaps('home')}", callback_data="nav_home")
-        ]])
+            InlineKeyboardButton(f"🏠 {to_smallcaps('home')}", callback_data="nav_home"),
+        ]]),
     )
 
 
@@ -396,7 +475,8 @@ def apply_rename_template(
     name_parts = os.path.splitext(raw_name or "file.mp4")
     base_name = name_parts[0]
     ext = name_parts[1] or ".mp4"
-    is_code = is_code_file(raw_name)
+    mime_hint = getattr(media_obj, "mime_type", "") or "" if media_obj is not None else ""
+    is_code = is_code_file(raw_name, mime_hint)
     clean_base = base_name if is_code else (re.sub(r"[._]+", " ", base_name).strip() or base_name)
     tpl = (user_doc.get("rename_format") if user_doc else None) or ""
     if tpl:
@@ -431,26 +511,29 @@ async def set_rename_format_handler(client: Client, message: Message):
     cmd = message.command[0].lower()
     if cmd == "delformat" or (len(message.command) > 1 and message.command[1].lower() in ("off", "clear", "reset", "none")):
         await user_repo.update_user(message.from_user.id, {"rename_format": None})
-        return await safe_reply_text(message, f" **{to_smallcaps('custom rename format template cleared!')}**{format_watermark()}")
+        return await safe_reply_text(
+            message,
+            f"🗑 **{to_smallcaps('custom rename format template cleared!')}**{format_watermark()}",
+        )
     if len(message.command) < 2:
         u = await user_repo.get_user(message.from_user.id)
         curr = (u.get("rename_format") if u else None) or "Default ({prefix}{filename}{suffix}.{ext})"
         return await safe_reply_text(
             message,
-            f" **{to_smallcaps('custom filename template engine')}**  \n\n"
-            f"•  **{to_smallcaps('current template')}** : `{curr}`\n"
-            f"•  **{to_smallcaps('usage')}** : `/setformat [template]` (or `/delformat`)\n"
-            f"•  **{to_smallcaps('variables')}** : `{{filename}}`, `{{resolution}}`, `{{duration}}`, `{{filesize}}`, `{{ext}}`\n"
-            f"•  **{to_smallcaps('example')}** : `/setformat [MMW] {{filename}} [{{resolution}}]`"
-            f"{format_watermark()}"
+            f"🧩 **{to_smallcaps('custom filename template engine')}**  \n\n"
+            f"📄 **{to_smallcaps('current template')}** : `{curr}`\n"
+            f"💡 **{to_smallcaps('usage')}** : `/setformat [template]` (or `/delformat`)\n"
+            f"🔤 **{to_smallcaps('variables')}** : `{{filename}}`, `{{resolution}}`, `{{duration}}`, `{{filesize}}`, `{{ext}}`\n"
+            f"✨ **{to_smallcaps('example')}** : `/setformat [MMW] {{filename}} [{{resolution}}]`"
+            f"{format_watermark()}",
         )
     tpl = message.text.split(None, 1)[1].strip()[:180]
     await user_repo.update_user(message.from_user.id, {"rename_format": tpl})
     await safe_reply_text(
         message,
-        f" **{to_smallcaps('custom rename format saved!')}**\n\n"
-        f"•  **{to_smallcaps('template')}** : `{tpl}`"
-        f"{format_watermark()}"
+        f"✅ **{to_smallcaps('custom rename format saved!')}**\n\n"
+        f"🧩 **{to_smallcaps('template')}** : `{tpl}`"
+        f"{format_watermark()}",
     )
 
 
@@ -459,18 +542,18 @@ async def set_prefix_handler(client: Client, message: Message):
     if len(message.command) < 2:
         return await safe_reply_text(
             message,
-            f" **{to_smallcaps('usage')}** : `/setprefix [prefix_text]`\n\n"
-            f"• **{to_smallcaps('example')}** : `/setprefix [MMW] `\n\n"
-            f" {to_smallcaps('this prefix will be prepended to every renamed file.')}"
-            f"{format_watermark()}"
+            f"💡 **{to_smallcaps('usage')}** : `/setprefix [prefix_text]`\n\n"
+            f"✨ **{to_smallcaps('example')}** : `/setprefix [MMW] `\n\n"
+            f"🏷 {to_smallcaps('this prefix will be prepended to every renamed file.')}"
+            f"{format_watermark()}",
         )
     prefix = message.text.split(None, 1)[1]
     await user_repo.update_user(message.from_user.id, {"prefix": prefix})
     await safe_reply_text(
         message,
-        f" **{to_smallcaps('file prefix saved!')}**\n\n"
-        f"•  **{to_smallcaps('new prefix')}** : `{prefix}`"
-        f"{format_watermark()}"
+        f"✅ **{to_smallcaps('file prefix saved!')}**\n\n"
+        f"🏷 **{to_smallcaps('new prefix')}** : `{prefix}`"
+        f"{format_watermark()}",
     )
 
 
@@ -479,18 +562,18 @@ async def set_suffix_handler(client: Client, message: Message):
     if len(message.command) < 2:
         return await safe_reply_text(
             message,
-            f" **{to_smallcaps('usage')}** : `/setsuffix [suffix_text]`\n\n"
-            f"• **{to_smallcaps('example')}** : `/setsuffix @mallumovieworldmain2`\n\n"
-            f" {to_smallcaps('this suffix will be inserted before the file extension.')}"
-            f"{format_watermark()}"
+            f"💡 **{to_smallcaps('usage')}** : `/setsuffix [suffix_text]`\n\n"
+            f"✨ **{to_smallcaps('example')}** : `/setsuffix @mallumovieworldmain2`\n\n"
+            f"🏷 {to_smallcaps('this suffix will be inserted before the file extension.')}"
+            f"{format_watermark()}",
         )
     suffix = message.text.split(None, 1)[1]
     await user_repo.update_user(message.from_user.id, {"suffix": suffix})
     await safe_reply_text(
         message,
-        f" **{to_smallcaps('file suffix saved!')}**\n\n"
-        f"•  **{to_smallcaps('new suffix')}** : `{suffix}`"
-        f"{format_watermark()}"
+        f"✅ **{to_smallcaps('file suffix saved!')}**\n\n"
+        f"🏷 **{to_smallcaps('new suffix')}** : `{suffix}`"
+        f"{format_watermark()}",
     )
 
 
@@ -499,10 +582,16 @@ async def del_prefix_suffix(client: Client, message: Message):
     cmd = message.command[0].lower()
     if "prefix" in cmd:
         await user_repo.update_user(message.from_user.id, {"prefix": None})
-        await safe_reply_text(message, f" **{to_smallcaps('file prefix removed successfully!')}**{format_watermark()}")
+        await safe_reply_text(
+            message,
+            f"🗑 **{to_smallcaps('file prefix removed successfully!')}**{format_watermark()}",
+        )
     else:
         await user_repo.update_user(message.from_user.id, {"suffix": None})
-        await safe_reply_text(message, f" **{to_smallcaps('file suffix removed successfully!')}**{format_watermark()}")
+        await safe_reply_text(
+            message,
+            f"🗑 **{to_smallcaps('file suffix removed successfully!')}**{format_watermark()}",
+        )
 
 
 @Client.on_message(filters.private & filters.command(["rename", "fastrename", "ren"], prefixes=COMMAND_PREFIXES))
@@ -512,11 +601,11 @@ async def rename_cmd_handler(client: Client, message: Message):
     if not target or extract_message_media(target)[0] is None:
         return await safe_reply_text(
             message,
-            f" **{to_smallcaps('please reply to a file, video, audio, or code file to rename.')}**\n\n"
-            f"• **{to_smallcaps('usage 1')}** : `/rename [new_name.ext]`\n"
-            f"• **{to_smallcaps('usage 2')}** : `/fastrename [new_name.ext]` _(instant 1-step rename)_\n"
-            f"•  **{to_smallcaps('limit')}** : `<= 2 GB (Restricted above 2 GB)`"
-            f"{format_watermark()}"
+            f"⚠️ **{to_smallcaps('please reply to a file, video, audio, or code file to rename.')}**\n\n"
+            f"💡 **{to_smallcaps('usage 1')}** : `/rename [new_name.ext]`\n"
+            f"⚡ **{to_smallcaps('usage 2')}** : `/fastrename [new_name.ext]` _(instant 1-step rename)_\n"
+            f"📦 **{to_smallcaps('limit')}** : `<= 2 GB (Restricted above 2 GB)`"
+            f"{format_watermark()}",
         )
 
     media = extract_message_media(target)[0]
@@ -524,29 +613,23 @@ async def rename_cmd_handler(client: Client, message: Message):
     if file_size_bytes > MAX_BOT_FILE_SIZE:
         await safe_reply_text(
             message,
-            f" **{to_smallcaps('file rename is restricted for files above 2 gb!')}**\n\n"
-            f"•  **{to_smallcaps('your file size')}** : `{humanbytes(file_size_bytes)}` (`> 2 GB`)\n"
-            f"•  **{to_smallcaps('solution')}** : {to_smallcaps('use')} `/compress` {to_smallcaps('or')} `/stream` {to_smallcaps('(supports any file size)!')}"
-            f"{format_watermark()}"
+            f"🚫 **{to_smallcaps('file rename is restricted for files above 2 gb!')}**\n\n"
+            f"📦 **{to_smallcaps('your file size')}** : `{humanbytes(file_size_bytes)}` (`> 2 GB`)\n"
+            f"💡 **{to_smallcaps('solution')}** : {to_smallcaps('use')} `/compress` {to_smallcaps('or')} `/stream` {to_smallcaps('(supports any file size)!')}"
+            f"{format_watermark()}",
         )
         return await render_media_studio_card(client, target, user_id, is_edit=False)
 
     cmd_name = (message.command[0] if message.command else "rename").lower()
     if len(message.command) < 2:
         old_name = getattr(media, "file_name", None) or "file.mp4"
-        await cache.set(f"waiting_rename_{user_id}", target.id, ttl=900)
-        return await safe_send_message(
+        return await _prompt_rename_input(
             client,
             chat_id=message.chat.id,
-            text=(
-                f" **{to_smallcaps('enter new file name')}** \n\n"
-                f"•  **{to_smallcaps('current')}** : `{old_name}`\n"
-                f"•  **{to_smallcaps('size')}** : `{humanbytes(file_size_bytes)}`\n\n"
-                f" {to_smallcaps('reply to this message or send your new filename directly.')}\n"
-                f" {to_smallcaps('send')} `/cancel` {to_smallcaps('to abort.')}"
-                f"{format_watermark()}"
-            ),
-            reply_markup=ForceReply(placeholder=to_smallcaps("enter new file name..."))
+            user_id=user_id,
+            target_msg_id=target.id,
+            old_name=old_name,
+            size_text=humanbytes(file_size_bytes),
         )
 
     await cache.delete(f"waiting_rename_{user_id}")
@@ -565,8 +648,13 @@ async def rename_cmd_handler(client: Client, message: Message):
     is_aud = bool(target.audio or is_audio_mime(mime_t))
     if cmd_name == "fastrename" or is_code_file(new_name, mime_t) or (not is_vid and not is_aud):
         u = await user_repo.get_user(user_id)
-        up_mode = "vid" if (is_vid and (not u or u.get("upload_mode", "video") == "video")) else ("aud" if is_aud else "doc")
-        return await run_rename_workflow(client, target, message, user_id, target.id, new_name, up_mode, is_edit=False)
+        up_mode = (
+            "vid" if (is_vid and (not u or u.get("upload_mode", "video") == "video"))
+            else ("aud" if is_aud else "doc")
+        )
+        return await run_rename_workflow(
+            client, target, message, user_id, target.id, new_name, up_mode, is_edit=False
+        )
 
     await show_rename_options(message, target.id, new_name)
 
@@ -577,39 +665,27 @@ async def rename_callback_ask(client: Client, query: CallbackQuery):
     user_id = query.from_user.id if query.from_user else query.message.chat.id
     original = await client.get_messages(query.message.chat.id, msg_id)
     if not original or not original.media:
-        return await query.answer(to_smallcaps("media not found!"), show_alert=True)
+        return await query.answer(f"❌ {to_smallcaps('media not found!')}", show_alert=True)
 
     media = extract_message_media(original)[0]
     if int(getattr(media, "file_size", 0) or 0) > MAX_BOT_FILE_SIZE:
-        await query.answer(" ʀᴇɴᴀᴍᴇ ʀᴇꜱᴛʀɪᴄᴛᴇᴅ ꜰᴏʀ ꜰɪʟᴇꜱ > 2ɢʙ! ᴜꜱᴇ ᴄᴏᴍᴘʀᴇꜱs ᴏʀ ꜱᴛʀᴇᴀᴍ.", show_alert=True)
+        await query.answer(
+            f"🚫 {to_smallcaps('rename restricted for files > 2gb! use compress or stream.')}",
+            show_alert=True,
+        )
         return await render_media_studio_card(
-            client,
-            original,
-            user_id,
-            target_msg=query.message,
-            is_edit=True,
+            client, original, user_id, target_msg=query.message, is_edit=True
         )
 
-    await query.answer(" ᴇɴᴛᴇʀ ɴᴇᴡ ꜰɪʟᴇ ɴᴀᴍᴇ")
+    await query.answer(f"✏️ {to_smallcaps('enter new file name')}")
     old_name = getattr(media, "file_name", None) or "file.mp4"
-    await cache.set(f"waiting_rename_{user_id}", msg_id, ttl=900)
-    await cache.set(f"last_media_{user_id}", msg_id, ttl=3600)
-
-    try:
-        await query.message.delete()
-    except Exception:
-        pass
-    await safe_send_message(
+    await _prompt_rename_input(
         client,
         chat_id=query.message.chat.id,
-        text=(
-            f" **{to_smallcaps('enter new file name')}** \n\n"
-            f"•  **{to_smallcaps('current')}** : `{old_name}`\n\n"
-            f" {to_smallcaps('reply to this message or send your new filename.')}\n"
-            f" {to_smallcaps('send')} `/cancel` {to_smallcaps('to abort.')}"
-            f"{format_watermark()}"
-        ),
-        reply_markup=ForceReply(placeholder=to_smallcaps("enter new file name..."))
+        user_id=user_id,
+        target_msg_id=msg_id,
+        old_name=old_name,
+        delete_first_msg=query.message,
     )
 
 
@@ -660,8 +736,8 @@ async def reply_force_rename_collector(client: Client, message: Message):
             if int(getattr(orig_media, "file_size", 0) or 0) > MAX_BOT_FILE_SIZE:
                 return await safe_reply_text(
                     message,
-                    f" **{to_smallcaps('file rename is restricted for files above 2 gb!')}**"
-                    f"{format_watermark()}"
+                    f"🚫 **{to_smallcaps('file rename is restricted for files above 2 gb!')}**"
+                    f"{format_watermark()}",
                 )
             orig_file_name = getattr(orig_media, "file_name", "") or ""
             orig_ext = os.path.splitext(orig_file_name)[1]
@@ -675,18 +751,20 @@ async def reply_force_rename_collector(client: Client, message: Message):
 
     await cache.set(f"rename_name_{user_id}_{msg_id}", new_name, ttl=1800)
     if orig_msg and not is_vid and not is_aud:
-        return await run_rename_workflow(client, orig_msg, message, user_id, int(msg_id), new_name, "doc", is_edit=False)
+        return await run_rename_workflow(
+            client, orig_msg, message, user_id, int(msg_id), new_name, "doc", is_edit=False
+        )
     await show_rename_options(message, int(msg_id), new_name)
 
 
 async def show_rename_options(message: Message, target_id: int, new_name: str):
     btn = [
         [
-            InlineKeyboardButton(f" {to_smallcaps('fast rename (auto)')}", callback_data=f"renameto_auto_{target_id}"),
+            InlineKeyboardButton(f"⚡ {to_smallcaps('fast rename (auto)')}", callback_data=f"renameto_auto_{target_id}"),
         ],
         [
-            InlineKeyboardButton(f"🔹 {to_smallcaps('upload as document')}", callback_data=f"renameto_doc_{target_id}"),
-            InlineKeyboardButton(f"🔹 {to_smallcaps('upload as video')}", callback_data=f"renameto_vid_{target_id}")
+            InlineKeyboardButton(f"📄 {to_smallcaps('upload as document')}", callback_data=f"renameto_doc_{target_id}"),
+            InlineKeyboardButton(f"🎬 {to_smallcaps('upload as video')}", callback_data=f"renameto_vid_{target_id}"),
         ],
         [
             InlineKeyboardButton(f"🎵 {to_smallcaps('upload as audio')}", callback_data=f"renameto_aud_{target_id}"),
@@ -694,16 +772,16 @@ async def show_rename_options(message: Message, target_id: int, new_name: str):
         ],
         [
             InlineKeyboardButton(f"🏠 {to_smallcaps('home')}", callback_data="nav_home"),
-            InlineKeyboardButton(f"❌ {to_smallcaps('cancel')}", callback_data="cancel_op")
-        ]
+            InlineKeyboardButton(f"❌ {to_smallcaps('cancel')}", callback_data="cancel_op"),
+        ],
     ]
     await safe_reply_text(
         message,
-        f" **{to_smallcaps('select upload type')}**  \n\n"
-        f"•  **{to_smallcaps('new file name')}** : `{new_name}`\n\n"
-        f" {to_smallcaps('tap fast rename (auto) or choose video, audio, or document upload mode:')}"
+        f"🎯 **{to_smallcaps('select upload type')}**  \n\n"
+        f"✏️ **{to_smallcaps('new file name')}** : `{new_name}`\n\n"
+        f"👇 {to_smallcaps('tap fast rename (auto) or choose video, audio, or document upload mode:')}"
         f"{format_watermark()}",
-        reply_markup=InlineKeyboardMarkup(btn)
+        reply_markup=InlineKeyboardMarkup(btn),
     )
 
 
@@ -715,13 +793,21 @@ async def execute_rename_operation(client: Client, query: CallbackQuery):
 
     original_msg = await client.get_messages(query.message.chat.id, target_id)
     if not original_msg or not original_msg.media:
-        await query.answer(to_smallcaps("original media not found!"), show_alert=True)
-        return await safe_edit_text(query.message, f" **{to_smallcaps('original media no longer exists!')}**")
+        await query.answer(f"❌ {to_smallcaps('original media not found!')}", show_alert=True)
+        return await safe_edit_text(
+            query.message,
+            f"❌ **{to_smallcaps('original media no longer exists!')}**{format_watermark()}",
+        )
 
     media = extract_message_media(original_msg)[0]
     if int(getattr(media, "file_size", 0) or 0) > MAX_BOT_FILE_SIZE:
-        await query.answer(" ʀᴇɴᴀᴍᴇ ɪꜱ ʀᴇꜱᴛʀɪᴄᴛᴇᴅ ꜰᴏʀ ꜰɪʟᴇꜱ ᴀʙᴏᴠᴇ 2 ɢʙ!", show_alert=True)
-        return await render_media_studio_card(client, original_msg, user_id, target_msg=query.message, is_edit=True)
+        await query.answer(
+            f"🚫 {to_smallcaps('rename is restricted for files above 2 gb!')}",
+            show_alert=True,
+        )
+        return await render_media_studio_card(
+            client, original_msg, user_id, target_msg=query.message, is_edit=True
+        )
 
     new_name = await cache.get(f"rename_name_{user_id}_{target_id}")
     if not new_name and query.message and getattr(query.message, "text", None):
@@ -747,8 +833,10 @@ async def execute_rename_operation(client: Client, query: CallbackQuery):
         else:
             upload_type = "doc"
 
-    await query.answer(" ꜱᴛᴀʀᴛɪɴɢ ꜰᴀꜱᴛ ʀᴇɴᴀᴍᴇ...")
-    await run_rename_workflow(client, original_msg, query.message, user_id, target_id, new_name, upload_type, is_edit=True)
+    await query.answer(f"🚀 {to_smallcaps('starting fast rename...')}")
+    await run_rename_workflow(
+        client, original_msg, query.message, user_id, target_id, new_name, upload_type, is_edit=True
+    )
 
 
 @bounded_media_job
@@ -768,7 +856,9 @@ async def run_rename_workflow(
 ) -> Optional[Dict[str, Any]]:
     source_media = extract_message_media(original_msg)[0]
     if int(getattr(source_media, "file_size", 0) or 0) > MAX_BOT_FILE_SIZE:
-        return await render_media_studio_card(client, original_msg, user_id, target_msg=reply_msg if is_edit else None, is_edit=is_edit)
+        return await render_media_studio_card(
+            client, original_msg, user_id, target_msg=reply_msg if is_edit else None, is_edit=is_edit
+        )
 
     chat_id = original_msg.chat.id if getattr(original_msg, "chat", None) else user_id
     media = source_media
@@ -788,7 +878,11 @@ async def run_rename_workflow(
             task_manager.record_metric(skipped=1)
             return await task_repo.get_task(in_flight_tid)
         existing_completed = await task_repo.find_by_idempotency_key(idem_key)
-        if existing_completed and existing_completed.get("status") == "completed" and existing_completed.get("output_message_id"):
+        if (
+            existing_completed
+            and existing_completed.get("status") == "completed"
+            and existing_completed.get("output_message_id")
+        ):
             task_manager.record_metric(skipped=1)
             return existing_completed
 
@@ -810,9 +904,9 @@ async def run_rename_workflow(
     )
 
     init_text = (
-        f" **{to_smallcaps('fast downloading file for rename')}**...\n\n"
+        f"📥 **{to_smallcaps('fast downloading file for rename')}**...\n\n"
         f"[▱▱▱▱▱▱▱▱▱▱] `0%`\n"
-        f" **{to_smallcaps('target')}** : `{final_name}`"
+        f"🎯 **{to_smallcaps('target')}** : `{final_name}`"
         f"{format_watermark()}"
     )
     status_msg = await safe_edit_text(reply_msg, init_text) if is_edit else await safe_reply_text(reply_msg, init_text)
@@ -866,20 +960,26 @@ async def run_rename_workflow(
     tg_h = int(getattr(source_media, "height", 0) or 720)
     tg_thumb_fid = getattr(source_media.thumbs[0], "file_id", None) if getattr(source_media, "thumbs", None) else None
 
-    early_thumb_task = asyncio.create_task(
-        resolve_thumbnail(
-            client=client,
-            user_id=user_id,
-            temp_dir=download_dir,
-            video_path=None,
-            duration=tg_dur,
-            fallback_tg_thumb_id=tg_thumb_fid
+    early_thumb_task = (
+        asyncio.create_task(
+            resolve_thumbnail(
+                client=client,
+                user_id=user_id,
+                temp_dir=download_dir,
+                video_path=None,
+                duration=tg_dur,
+                fallback_tg_thumb_id=tg_thumb_fid,
+            )
         )
-    ) if (is_video_media or is_audio_media or (u and u.get("thumb_id"))) else None
+        if (is_video_media or is_audio_media or (u and u.get("thumb_id")))
+        else None
+    )
 
     try:
-        already_dl = os.path.exists(download_path) and os.path.getsize(download_path) > 0 and (
-            expected_size <= 0 or os.path.getsize(download_path) >= expected_size
+        already_dl = (
+            os.path.exists(download_path)
+            and os.path.getsize(download_path) > 0
+            and (expected_size <= 0 or os.path.getsize(download_path) >= expected_size)
         )
         if not already_dl:
             try:
@@ -888,7 +988,7 @@ async def run_rename_workflow(
                     message=original_msg,
                     file_name=download_path,
                     progress=progress_for_pyrogram,
-                    progress_args=(" fast downloading file", status_msg, start_time)
+                    progress_args=(" 📥 fast downloading file", status_msg, start_time),
                 )
             except Exception as e:
                 if early_thumb_task:
@@ -900,7 +1000,10 @@ async def run_rename_workflow(
                 )
                 task_manager.record_metric(failed=1, error=f"Rename download failed: {e}")
                 clean_temp_files(download_path, download_dir)
-                await safe_edit_text(status_msg, f" **{to_smallcaps('download failed')}** : `{e}`")
+                await safe_edit_text(
+                    status_msg,
+                    f"❌ **{to_smallcaps('download failed')}** : `{e}`{format_watermark()}",
+                )
                 return await task_repo.get_task(task_id)
 
         if not os.path.exists(download_path):
@@ -912,7 +1015,10 @@ async def run_rename_workflow(
             )
             task_manager.record_metric(failed=1, error="File not found after rename download")
             clean_temp_files(download_dir)
-            await safe_edit_text(status_msg, f" **{to_smallcaps('file not found after download!')}**")
+            await safe_edit_text(
+                status_msg,
+                f"❌ **{to_smallcaps('file not found after download!')}**{format_watermark()}",
+            )
             return await task_repo.get_task(task_id)
 
         await task_repo.update_task(task_id, {"status": "running", "stage": "downloaded", "progress_pct": 50.0})
@@ -926,7 +1032,7 @@ async def run_rename_workflow(
                     user_id=user_id,
                     temp_dir=download_dir,
                     video_path=download_path,
-                    duration=tg_dur
+                    duration=tg_dur,
                 )
             user_tpl = (u.get("custom_caption") or "") if u else ""
             needs_probe = (tg_dur <= 0) or ("{language}" in user_tpl) or ("{audio_track}" in user_tpl)
@@ -934,7 +1040,11 @@ async def run_rename_workflow(
                 from plugins.core_services import get_detailed_mediainfo
                 probe_info = await get_detailed_mediainfo(download_path)
             else:
-                probe_info = {"duration": tg_dur, "video_streams": [{"width": tg_w, "height": tg_h}], "audio_streams": []}
+                probe_info = {
+                    "duration": tg_dur,
+                    "video_streams": [{"width": tg_w, "height": tg_h}],
+                    "audio_streams": [],
+                }
             v_streams = (probe_info or {}).get("video_streams") or []
             dur = int((probe_info or {}).get("duration") or tg_dur)
             w = int(v_streams[0].get("width") if v_streams and v_streams[0].get("width") else tg_w)
@@ -955,14 +1065,17 @@ async def run_rename_workflow(
             file_path=download_path,
             original_caption=orig_caption,
             file_id=str(target_id),
-            metadata=probe_info
+            metadata=probe_info,
         )
 
         await task_repo.update_task(task_id, {"status": "running", "stage": "uploading", "progress_pct": 75.0})
         task_manager.update_stage(task_id, "uploading", "running")
 
         upload_start = time.monotonic()
-        await safe_edit_text(status_msg, f" **{to_smallcaps('uploading renamed file...')}**")
+        await safe_edit_text(
+            status_msg,
+            f"📤 **{to_smallcaps('uploading renamed file...')}**{format_watermark()}",
+        )
 
         target_chat_id = reply_msg.chat.id if (reply_msg and getattr(reply_msg, "chat", None)) else chat_id
         sent_msg = None
@@ -993,11 +1106,13 @@ async def run_rename_workflow(
                             thumb=cur_thumb,
                             supports_streaming=True,
                             progress=progress_for_pyrogram,
-                            progress_args=(" uploading video", status_msg, upload_start)
+                            progress_args=(" 🎬 uploading video", status_msg, upload_start),
                         )
                     except FloodWait as error:
                         wait_s = _flood_wait_seconds(error)
-                        await pro_floodwait_sleep(wait_s, f"rename_upload#{up_attempt+1}", chat_id=target_chat_id)
+                        await pro_floodwait_sleep(
+                            wait_s, f"rename_upload#{up_attempt + 1}", chat_id=target_chat_id
+                        )
                         continue
                     except Exception:
                         sent_msg = await safe_send_document(
@@ -1009,7 +1124,7 @@ async def run_rename_workflow(
                             thumb=None,
                             force_document=True,
                             progress=progress_for_pyrogram,
-                            progress_args=(" uploading document", status_msg, upload_start)
+                            progress_args=(" 📄 uploading document", status_msg, upload_start),
                         )
                 elif upload_type in ("vid", "aud") and is_audio_media:
                     sent_msg = await execute_with_floodwait(
@@ -1021,11 +1136,11 @@ async def run_rename_workflow(
                         duration=dur,
                         thumb=cur_thumb,
                         progress=progress_for_pyrogram,
-                        progress_args=(" uploading audio", status_msg, upload_start)
+                        progress_args=(" 🎵 uploading audio", status_msg, upload_start),
                     )
                 else:
                     sent_msg = await safe_send_document(
-                            client,
+                        client,
                         chat_id=target_chat_id,
                         document=download_path,
                         file_name=final_name,
@@ -1033,13 +1148,15 @@ async def run_rename_workflow(
                         thumb=cur_thumb,
                         force_document=True,
                         progress=progress_for_pyrogram,
-                        progress_args=(" uploading document", status_msg, upload_start)
+                        progress_args=(" 📄 uploading document", status_msg, upload_start),
                     )
                 if sent_msg is not None:
                     break
             except FloodWait as fw:
                 wait_s = _flood_wait_seconds(fw)
-                await pro_floodwait_sleep(wait_s, f"rename_upload_outer#{up_attempt+1}", chat_id=target_chat_id)
+                await pro_floodwait_sleep(
+                    wait_s, f"rename_upload_outer#{up_attempt + 1}", chat_id=target_chat_id
+                )
                 continue
             except asyncio.CancelledError:
                 raise
@@ -1050,7 +1167,9 @@ async def run_rename_workflow(
                         await client.reset_media_sessions()
                 except Exception:
                     pass
-                await task_repo.record_task_error(task_id, f"Rename upload attempt {up_attempt+1} failed: {e}", stage="uploading")
+                await task_repo.record_task_error(
+                    task_id, f"Rename upload attempt {up_attempt + 1} failed: {e}", stage="uploading"
+                )
                 if up_attempt >= max_retries - 1:
                     clean_temp_files(download_path, thumb_path, download_dir)
                     await task_repo.update_task(
@@ -1058,12 +1177,15 @@ async def run_rename_workflow(
                         {"status": "failed", "stage": "uploading", "retry_count": int(max_retries)},
                     )
                     task_manager.record_metric(failed=1, error=f"Rename upload failed: {e}")
-                    await safe_edit_text(status_msg, f" **{to_smallcaps('upload failed')}** : `{e}`")
+                    await safe_edit_text(
+                        status_msg,
+                        f"❌ **{to_smallcaps('upload failed')}** : `{e}`{format_watermark()}",
+                    )
                     return await task_repo.get_task(task_id)
                 await asyncio.sleep(1.5 * (up_attempt + 1))
 
         logger.info(
-            " ʀᴇɴᴀᴍᴇ ᴡᴏʀᴋꜰʟᴏᴡ ᴄᴏᴍᴘʟᴇᴛᴇ › ᴛᴀꜱᴋ=%s ᴜꜱᴇʀ=%s ᴏʀɪɢ='%s' ɴᴇᴡ='%s' ᴇʟᴀᴘꜱᴇᴅ=%.1fs",
+            "✅ ʀᴇɴᴀᴍᴇ ᴡᴏʀᴋꜰʟᴏᴡ ᴄᴏᴍᴘʟᴇᴛᴇ › ᴛᴀꜱᴋ=%s ᴜꜱᴇʀ=%s ᴏʀɪɢ='%s' ɴᴇᴡ='%s' ᴇʟᴀᴘꜱᴇᴅ=%.1fs",
             task_id,
             user_id,
             orig_file_name,
@@ -1084,28 +1206,32 @@ async def run_rename_workflow(
                         mime_type=getattr(out_media, "mime_type", "video/mp4"),
                         user_id=user_id,
                         metadata=telegram_media_metadata(out_media, sent_msg),
-                        tg_file_id=getattr(out_media, "file_id", None)
+                        tg_file_id=getattr(out_media, "file_id", None),
                     )
                     stream_kb = InlineKeyboardMarkup([
                         [
-                            InlineKeyboardButton(f" {to_smallcaps('watch (8 players)')}", url=w_url),
+                            InlineKeyboardButton(f"🎥 {to_smallcaps('watch (8 players)')}", url=w_url),
                             InlineKeyboardButton(f"⬇ {to_smallcaps('fast download')}", url=d_url),
                         ],
                         [
                             InlineKeyboardButton(f"🎬 {to_smallcaps('stream card')}", callback_data=f"stream_{sent_msg.id}"),
                             InlineKeyboardButton(f"🗜️ {to_smallcaps('compress')}", callback_data=f"compress_menu_{sent_msg.id}"),
-                        ]
+                        ],
                     ])
                     await sent_msg.edit_reply_markup(reply_markup=stream_kb)
                     bin_chan = Config.BIN_CHANNEL if Config.BIN_CHANNEL != 0 else sent_msg.chat.id
                     if bin_chan != sent_msg.chat.id:
+
                         async def _bg_fwd_ren(fid_val: str, s_msg: Message, b_ch: int):
                             try:
                                 fwd = await safe_forward_message(s_msg, b_ch)
                                 if fwd and getattr(fwd, "chat", None) and getattr(fwd, "id", None):
-                                    await file_repo.update_file(fid_val, {"chat_id": fwd.chat.id, "message_id": fwd.id})
+                                    await file_repo.update_file(
+                                        fid_val, {"chat_id": fwd.chat.id, "message_id": fwd.id}
+                                    )
                             except Exception:
                                 pass
+
                         asyncio.create_task(_bg_fwd_ren(new_fid, sent_msg, bin_chan))
                 else:
                     on_demand_kb = InlineKeyboardMarkup([
