@@ -2,22 +2,23 @@ import asyncio
 import csv
 import datetime as _dt
 import hashlib
+import html
 import io
 import json
 import logging
-import math
 import os
 import re
-import sys
+import secrets
 import time as _time
-from typing import Any, Dict, List, Optional, Set, Tuple, Union
+from dataclasses import dataclass, field
+from typing import Any, Dict, List, Optional, Tuple
 from urllib.parse import urlparse
 
 import motor.motor_asyncio
-from pymongo import ASCENDING, DESCENDING
-from pymongo.errors import BulkWriteError, PyMongoError, ServerSelectionTimeoutError
+from pymongo import ASCENDING, DESCENDING, UpdateOne
+from pymongo.errors import BulkWriteError
 from pyrogram import Client, enums, filters
-from pyrogram.errors import FloodWait, MessageNotModified
+from pyrogram.errors import FileIdInvalid, FloodWait, MediaEmpty, MessageNotModified
 from pyrogram.types import (
     CallbackQuery,
     InlineKeyboardButton,
@@ -25,56 +26,90 @@ from pyrogram.types import (
     Message,
 )
 
-from info import *
+try:
+    import info as _info
+except Exception:
+    _info = None
 
-# Re-bind standard modules to guarantee they are never shadowed by star-imports from info.py
 time = _time
 datetime = _dt
 
-# Database URI configuration
-DATABASE_URI = DATABASE_URI
-DATABASE_URI2 = SECONDDB_URI
-DATABASE_URI3 = THIRDDB_URI
-DATABASE_URI4 = FOURTHDB_URI
-DATABASE_URI5 = FIFTHDB_URI
+DATABASE_URI = (
+    getattr(_info, "DATABASE_URI", None)
+    or getattr(_info, "MONGO_URI", None)
+    or os.environ.get("DATABASE_URI")
+    or os.environ.get("MONGO_URI")
+    or os.environ.get("MONGODB_URI")
+    or ""
+)
 
-DEFAULT_DB_NAME = DATABASE_NAME
+DEFAULT_DB_NAME = (
+    getattr(_info, "DATABASE_NAME", None)
+    or getattr(_info, "DB_NAME", None)
+    or os.environ.get("DATABASE_NAME")
+    or os.environ.get("DB_NAME")
+    or "Telegram"
+)
 
-# System Settings & Tuning
+_raw_owner = getattr(_info, "OWNER_ID", None) or os.environ.get("OWNER_ID") or 0
+try:
+    OWNER_ID = int(_raw_owner)
+except (ValueError, TypeError):
+    OWNER_ID = 0
+
+_raw_log = getattr(_info, "LOG_CHANNEL", None) or os.environ.get("LOG_CHANNEL") or 0
+try:
+    LOG_CHANNEL = int(_raw_log)
+except (ValueError, TypeError):
+    LOG_CHANNEL = 0
+
+_raw_admins = getattr(_info, "ADMINS", None)
+if _raw_admins is None:
+    _raw_admins = os.environ.get("ADMINS", "").split()
+elif isinstance(_raw_admins, (int, str)):
+    _raw_admins = str(_raw_admins).split()
+
+ADMINS: List[int] = []
+for _a in _raw_admins:
+    try:
+        _uid = int(str(_a).strip())
+        if _uid not in ADMINS:
+            ADMINS.append(_uid)
+    except (ValueError, TypeError):
+        continue
+if OWNER_ID and OWNER_ID not in ADMINS:
+    ADMINS.append(OWNER_ID)
+
+_raw_prefixes = getattr(_info, "COMMAND_PREFIXES", None)
+if isinstance(_raw_prefixes, (list, tuple)) and _raw_prefixes:
+    COMMAND_PREFIXES = list(_raw_prefixes)
+else:
+    COMMAND_PREFIXES = ["/", "!", "."]
+
 BATCH_SIZE = 5000
 PAGE_SIZE = 10
 MAX_CONCURRENCY = 20
-CACHE_TTL = 300  # 5 Minutes cache TTL
+CACHE_TTL = 300
 CALLBACK_PREFIX = "CDB"
 SEP = "::"
 SYS_DBS = {"admin", "local", "config"}
 
-logging.basicConfig(
-    level=logging.INFO,
-    format="%(asctime)s - %(name)s - %(levelname)s - %(message)s"
-)
-logger = logging.getLogger("CopyDB_UltraPro")
+logger = logging.getLogger("MongoSenderPro")
 
-# ==============================================================================
-# 🔤 SMALL-CAPS FONTS & TEXT UTILITIES
-# ==============================================================================
 SMALL_CAPS_MAP = str.maketrans(
     "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ",
-    "ᴀʙᴄᴅᴇғɢʜɪᴊᴋʟᴍɴᴏᴘǫʀsᴛᴜᴠᴡxʏᴢᴀʙᴄᴅᴇғɢʜɪᴊᴋʟᴍɴᴏᴘǫʀsᴛᴜᴠᴡxʏᴢ"
+    "ᴀʙᴄᴅᴇғɢʜɪᴊᴋʟᴍɴᴏᴘǫʀsᴛᴜᴠᴡxʏᴢᴀʙᴄᴅᴇғɢʜɪᴊᴋʟᴍɴᴏᴘǫʀsᴛᴜᴠᴡxʏᴢ",
 )
 
+
 def to_small_caps(text: str) -> str:
-    """Convert standard text to Small-Cap stylish font style."""
     return str(text).translate(SMALL_CAPS_MAP)
 
-# Messages & Labels
+
 ADMIN_ONLY_MSG = "🚫 ᴀᴅᴍɪɴs ᴏɴʟʏ — ɪᴛ's ɴᴏᴛ ғᴏʀ ʏᴏᴜ"
 
-# ==============================================================================
-# ⚡ HIGH-PERFORMANCE CACHE SYSTEM
-# ==============================================================================
+
 class FastCache:
-    """Thread-safe TTL Cache for database stats, collection lists, and queries."""
     def __init__(self, ttl: int = CACHE_TTL):
         self.ttl = ttl
         self._store: Dict[str, Tuple[float, Any]] = {}
@@ -82,27 +117,25 @@ class FastCache:
         self.misses = 0
 
     def get(self, key: str) -> Optional[Any]:
-        now = _time.time()
+        now = _time.monotonic()
         if key in self._store:
             exp, value = self._store[key]
             if now < exp:
                 self.hits += 1
                 return value
-            else:
-                del self._store[key]
+            del self._store[key]
         self.misses += 1
         return None
 
     def set(self, key: str, value: Any, custom_ttl: Optional[int] = None):
-        exp = _time.time() + (custom_ttl or self.ttl)
+        exp = _time.monotonic() + (custom_ttl or self.ttl)
         self._store[key] = (exp, value)
 
     def invalidate(self, key_prefix: str = ""):
         if not key_prefix:
             self._store.clear()
         else:
-            keys_to_del = [k for k in self._store.keys() if k.startswith(key_prefix)]
-            for k in keys_to_del:
+            for k in [k for k in self._store if k.startswith(key_prefix)]:
                 del self._store[k]
 
     def stats(self) -> dict:
@@ -112,100 +145,101 @@ class FastCache:
             "hits": self.hits,
             "misses": self.misses,
             "ratio": f"{ratio:.2f}%",
-            "cached_items": len(self._store)
+            "cached_items": len(self._store),
         }
+
 
 SYSTEM_CACHE = FastCache()
 
-# ==============================================================================
-# 🔑 SESSION & MONGO CLIENT POOL
-# ==============================================================================
 _CLIENT_POOL: Dict[str, motor.motor_asyncio.AsyncIOMotorClient] = {}
-_SES: Dict[str, Tuple[str, str, str, bool]] = {}  # h6 -> (uri, db_name, display, is_raw)
-_CSES: Dict[str, str] = {}                        # h4 -> "dbname::collname"
+_SES: Dict[str, Tuple[str, str, str, bool]] = {}
+_CSES: Dict[str, str] = {}
 
-# Pending user interactions
-pending_transfer: Dict[int, Tuple[str, str]] = {}      # user_id -> (h, ch)
-pending_rename: Dict[int, Tuple[str, str]] = {}        # user_id -> (h, ch)
-pending_import: Dict[int, Tuple[str, str]] = {}        # user_id -> (h, collection)
-pending_create_index: Dict[int, Tuple[str, str]] = {}  # user_id -> (h, ch)
-pending_search: Dict[int, Tuple[str, str]] = {}        # user_id -> (h, ch)
-pending_bulk_delete: Dict[int, Tuple[str, str]] = {}   # user_id -> (h, ch)
+pending_transfer: Dict[int, Tuple[str, str]] = {}
+pending_rename: Dict[int, Tuple[str, str]] = {}
+pending_import: Dict[int, Tuple[str, str]] = {}
+pending_create_index: Dict[int, Tuple[str, str]] = {}
+pending_search: Dict[int, Tuple[str, str]] = {}
+pending_bulk_delete: Dict[int, Tuple[str, str]] = {}
+
 
 def get_mongo_client(uri: str) -> motor.motor_asyncio.AsyncIOMotorClient:
-    """Retrieve or create a cached AsyncIOMotorClient instance."""
     if uri not in _CLIENT_POOL:
         _CLIENT_POOL[uri] = motor.motor_asyncio.AsyncIOMotorClient(
             uri,
             serverSelectionTimeoutMS=8000,
             connectTimeoutMS=8000,
             maxPoolSize=100,
-            minPoolSize=10
+            minPoolSize=5,
+            retryReads=True,
+            retryWrites=True,
         )
     return _CLIENT_POOL[uri]
+
 
 def _h6(uri: str) -> str:
     return hashlib.md5(uri.encode()).hexdigest()[:6]
 
+
 def _ch4(db_name: str, coll_name: str) -> str:
     return hashlib.md5(f"{db_name}{SEP}{coll_name}".encode()).hexdigest()[:4]
+
 
 def _ses_put(uri: str, db_name: str, display: str, is_raw: bool = False) -> str:
     key = _h6(uri)
     _SES[key] = (uri, db_name, display, is_raw)
     return key
 
+
 def _ses_get(key: str) -> Tuple[str, str, str, bool]:
     if key not in _SES:
         raise ValueError("❌ " + to_small_caps("Session expired – please run /mongo again."))
     return _SES[key]
+
 
 def _cses_put(db_name: str, coll_name: str) -> str:
     key = _ch4(db_name, coll_name)
     _CSES[key] = f"{db_name}{SEP}{coll_name}"
     return key
 
+
 def _cses_get(key: str) -> Tuple[str, str]:
     if key not in _CSES:
         raise ValueError("❌ " + to_small_caps("Collection session expired."))
-    val = _CSES[key]
-    return val.split(SEP, 1)
+    return _CSES[key].split(SEP, 1)
 
-# Pre-configured Media DB Registry
-DB_REGISTRY: Dict[str, Tuple[str, str, str]] = {
-    "MEDIA": (DATABASE_URI, DEFAULT_DB_NAME, "🔴 " + to_small_caps("Media 1")),
-    "MEDIA2": (DATABASE_URI2, DEFAULT_DB_NAME, "🔵 " + to_small_caps("Media 2")),
-    "MEDIA3": (DATABASE_URI3, DEFAULT_DB_NAME, "🟣 " + to_small_caps("Media 3")),
-    "MEDIA4": (DATABASE_URI4, DEFAULT_DB_NAME, "🟠 " + to_small_caps("Media 4")),
-    "MEDIA5": (DATABASE_URI5, DEFAULT_DB_NAME, "🟢 " + to_small_caps("Media 5")),
-}
 
-# Alias Mapping
+DB_REGISTRY: Dict[str, Tuple[str, str, str]] = {}
+if DATABASE_URI:
+    DB_REGISTRY["DEFAULT"] = (DATABASE_URI, DEFAULT_DB_NAME, "🗄️ " + to_small_caps("Default DB"))
+
 ALIAS_MAP: Dict[str, str] = {
-    "MEDIA": "MEDIA", "MEDIA1": "MEDIA", "DB1": "MEDIA", "D1": "MEDIA", "1": "MEDIA",
-    "MEDIA2": "MEDIA2", "DB2": "MEDIA2", "D2": "MEDIA2", "2": "MEDIA2",
-    "MEDIA3": "MEDIA3", "DB3": "MEDIA3", "D3": "MEDIA3", "3": "MEDIA3",
-    "MEDIA4": "MEDIA4", "DB4": "MEDIA4", "D4": "MEDIA4", "4": "MEDIA4",
-    "MEDIA5": "MEDIA5", "DB5": "MEDIA5", "D5": "MEDIA5", "5": "MEDIA5",
+    "DEFAULT": "DEFAULT",
+    "DB": "DEFAULT",
+    "PRIMARY": "DEFAULT",
+    "MAIN": "DEFAULT",
 }
 
 for _k, (_u, _dn, _dp) in DB_REGISTRY.items():
     if _u:
         _ses_put(_u, _dn, _dp, is_raw=False)
 
+
 def _host_label(uri: str) -> str:
     try:
         if "@" in uri:
-            return uri.split("@").split("/")[0][:30]
+            return uri.split("@")[-1].split("/")[0][:30]
         return uri.split("//")[-1].split("/")[0][:30]
     except Exception:
-        return uri[:30]
+        return "mongodb"
+
 
 async def _register_uri(uri: str) -> str:
     parsed_path = urlparse(uri).path.lstrip("/").split("?")[0].strip()
     db_name = parsed_path if parsed_path else DEFAULT_DB_NAME
-    disp = f"🔗 {_host_label(uri)}"
+    disp = f"🔗 {html.escape(_host_label(uri))}"
     return _ses_put(uri, db_name, disp, is_raw=True)
+
 
 async def _resolve_label_to_hash(label: str) -> str:
     s = label.strip()
@@ -215,37 +249,34 @@ async def _resolve_label_to_hash(label: str) -> str:
     if key and key in DB_REGISTRY:
         uri, db_n, disp = DB_REGISTRY[key]
         if not uri:
-            raise ValueError(f"❌ {to_small_caps('URI for')} {label} {to_small_caps('is not configured.')}")
+            raise ValueError(f"❌ {to_small_caps('URI for')} {html.escape(label)} {to_small_caps('is not configured.')}")
         return _ses_put(uri, db_n, disp, is_raw=False)
-    raise ValueError(f"❌ {to_small_caps('Unknown database label')}: {label}")
+    raise ValueError(f"❌ {to_small_caps('Provide a valid MongoDB URI or configure DATABASE_URI')}: {html.escape(label)}")
 
-# ==============================================================================
-# 🛡️ SECURITY & AUTHORIZATION
-# ==============================================================================
-def is_admin(user_id: int) -> bool:
-    """Check if a user ID belongs to the configured ADMINS list."""
+
+def is_admin(user_id: Optional[int]) -> bool:
+    if not user_id:
+        return False
     try:
-        return user_id in ADMINS
+        uid = int(user_id)
+        return uid in ADMINS or (OWNER_ID and uid == OWNER_ID)
     except Exception:
         return False
 
+
 def is_admin_section(target_label_or_hash: str) -> bool:
-    """Determine if a target relates to admin-only Media DBs."""
     try:
         if target_label_or_hash.upper() in ALIAS_MAP:
             return True
         if target_label_or_hash in _SES:
             uri, _, _, _ = _SES[target_label_or_hash]
-            for admin_uri in [DATABASE_URI, DATABASE_URI2, DATABASE_URI3, DATABASE_URI4, DATABASE_URI5]:
-                if admin_uri and admin_uri == uri:
-                    return True
+            if DATABASE_URI and DATABASE_URI == uri:
+                return True
     except Exception:
         pass
     return False
 
-# ==============================================================================
-# 📊 FORMATTING & PROGRESS UI HELPERS
-# ==============================================================================
+
 def format_bytes(bytes_num: float) -> str:
     if bytes_num is None or bytes_num < 0:
         return to_small_caps("Unknown")
@@ -255,38 +286,42 @@ def format_bytes(bytes_num: float) -> str:
         bytes_num /= 1024
     return f"{bytes_num:.2f} PB"
 
+
 async def safe_edit_message(msg: Message, text: str, reply_markup: Optional[InlineKeyboardMarkup] = None):
-    try:
-        await msg.edit(text, parse_mode=enums.ParseMode.HTML, reply_markup=reply_markup)
-    except MessageNotModified:
-        pass
-    except FloodWait as fw:
-        await asyncio.sleep(fw.value + 1)
+    for _ in range(2):
         try:
             await msg.edit(text, parse_mode=enums.ParseMode.HTML, reply_markup=reply_markup)
-        except Exception:
-            pass
-    except Exception as e:
-        logger.warning(f"Safe edit failed: {e}")
+            return
+        except MessageNotModified:
+            return
+        except FloodWait as fw:
+            await asyncio.sleep(max(1, int(getattr(fw, "value", 1))))
+        except Exception as e:
+            logger.warning("Safe edit failed: %s", e)
+            return
+
 
 def create_live_pusher(msg: Message, lock: asyncio.Lock):
-    lines = []
+    lines: List[str] = []
     last_update = [0.0]
 
     async def push_line(line: str, force: bool = False):
         lines.append(line)
         now = _time.monotonic()
-        if force or (now - last_update[0] >= 1.0):
+        if force or (now - last_update[0] >= 1.5):
             last_update[0] = now
+            content = "".join(lines)
+            if len(content) > 3900:
+                content = content[:120] + "\n...\n" + content[-3700:]
             async with lock:
-                await safe_edit_message(msg, "".join(lines))
+                await safe_edit_message(msg, content)
 
     return push_line, lines
 
-# ==============================================================================
-# 🗄️ CORE DATABASE ENGINE OPERATIONS
-# ==============================================================================
-async def list_working_databases(client: motor.motor_asyncio.AsyncIOMotorClient, default_db: str, is_raw: bool) -> List[str]:
+
+async def list_working_databases(
+    client: motor.motor_asyncio.AsyncIOMotorClient, default_db: str, is_raw: bool
+) -> List[str]:
     if not is_raw:
         return [default_db]
     try:
@@ -295,6 +330,7 @@ async def list_working_databases(client: motor.motor_asyncio.AsyncIOMotorClient,
         return valid_dbs if valid_dbs else [default_db]
     except Exception:
         return [default_db]
+
 
 async def batch_flush_insert(collection, batch: list) -> Tuple[int, int]:
     if not batch:
@@ -307,16 +343,20 @@ async def batch_flush_insert(collection, batch: list) -> Tuple[int, int]:
         dupes = sum(1 for e in bwe.details.get("writeErrors", []) if e.get("code") == 11000)
         return inserted, dupes
     except Exception as e:
-        logger.error(f"Bulk insert failed: {e}")
+        logger.error("Bulk insert failed: %s", e)
         return 0, len(batch)
 
+
 async def copy_collection_data(src_coll, dst_coll) -> Tuple[int, int, int]:
-    total_docs = await src_coll.count_documents({})
+    total_docs = await src_coll.estimated_document_count()
     if total_docs == 0:
-        return 0, 0, 0
+        total_docs = await src_coll.count_documents({})
+        if total_docs == 0:
+            return 0, 0, 0
     inserted = dupes = 0
     batch = []
-    async for doc in src_coll.find({}):
+    cursor = src_coll.find({}).batch_size(BATCH_SIZE)
+    async for doc in cursor:
         batch.append(doc)
         if len(batch) >= BATCH_SIZE:
             ins, dup = await batch_flush_insert(dst_coll, batch)
@@ -329,26 +369,29 @@ async def copy_collection_data(src_coll, dst_coll) -> Tuple[int, int, int]:
         dupes += dup
     return total_docs, inserted, dupes
 
+
 async def clean_collection_data(coll) -> int:
     res = await coll.delete_many({})
     return res.deleted_count
 
+
 async def export_collection_to_json(coll) -> bytes:
     docs = []
-    async for doc in coll.find({}):
+    async for doc in coll.find({}).batch_size(BATCH_SIZE):
         doc["_id"] = str(doc["_id"])
         docs.append(doc)
     return json.dumps(docs, ensure_ascii=False, indent=2, default=str).encode("utf-8")
 
+
 async def export_collection_to_csv(coll) -> bytes:
     docs = []
     keys = set()
-    async for doc in coll.find({}).limit(50000):
+    async for doc in coll.find({}).limit(50000).batch_size(BATCH_SIZE):
         doc["_id"] = str(doc["_id"])
         keys.update(doc.keys())
         docs.append(doc)
     output = io.StringIO()
-    fieldnames = sorted(list(keys))
+    fieldnames = sorted(keys)
     writer = csv.DictWriter(output, fieldnames=fieldnames)
     writer.writeheader()
     for d in docs:
@@ -356,9 +399,12 @@ async def export_collection_to_csv(coll) -> bytes:
         writer.writerow(row)
     return output.getvalue().encode("utf-8")
 
+
 async def get_target_collections(uri: str, db_name: str, is_raw: bool, ch: str) -> List[Tuple[str, str]]:
     if ch != "ALL":
-        return [_cses_get(ch)]
+        if ch in _CSES:
+            return [_cses_get(ch)]
+        return [(db_name, ch)]
     client = get_mongo_client(uri)
     dbs = await list_working_databases(client, db_name, is_raw)
     targets = []
@@ -370,6 +416,7 @@ async def get_target_collections(uri: str, db_name: str, is_raw: bool, ch: str) 
         except Exception:
             continue
     return targets
+
 
 async def fetch_database_stats(uri: str, db_name: str, is_raw: bool) -> dict:
     cache_key = f"stats::{_h6(uri)}"
@@ -393,7 +440,7 @@ async def fetch_database_stats(uri: str, db_name: str, is_raw: bool) -> dict:
         try:
             colls = await client[dbn].list_collection_names()
             for c in colls:
-                cnt = await client[dbn][c].count_documents({})
+                cnt = await client[dbn][c].estimated_document_count()
                 counts[f"{dbn}{SEP}{c}"] = cnt
         except Exception:
             continue
@@ -402,25 +449,26 @@ async def fetch_database_stats(uri: str, db_name: str, is_raw: bool) -> dict:
     SYSTEM_CACHE.set(cache_key, res)
     return res
 
+
 async def measure_ping(uri: str) -> float:
     client = get_mongo_client(uri)
     t0 = _time.monotonic()
     await client.admin.command("ping")
     return round((_time.monotonic() - t0) * 1000, 2)
 
-# ==============================================================================
-# 📄 PAGINATION & KEYBOARD BUILDERS
-# ==============================================================================
+
 def build_back_button(h: str, page: int = 0) -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup([[
         InlineKeyboardButton("◀️ " + to_small_caps("Back to Dashboard"), callback_data=f"{CALLBACK_PREFIX}:OV:{h}:{page}")
     ]])
 
+
 def build_yes_no_keyboard(yes_cb: str, no_cb: str, yes_label: str = "✅ " + to_small_caps("Yes")) -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup([[
         InlineKeyboardButton(yes_label, callback_data=yes_cb),
-        InlineKeyboardButton("❌ " + to_small_caps("Cancel"), callback_data=no_cb)
+        InlineKeyboardButton("❌ " + to_small_caps("Cancel"), callback_data=no_cb),
     ]])
+
 
 def build_overview_keyboard(h: str, items: List[Tuple[str, str, int]], page: int) -> InlineKeyboardMarkup:
     start = page * PAGE_SIZE
@@ -435,63 +483,65 @@ def build_overview_keyboard(h: str, items: List[Tuple[str, str, int]], page: int
             InlineKeyboardButton("📥 " + to_small_caps("JSON"), callback_data=f"{CALLBACK_PREFIX}:DL:{h}:{ch}"),
             InlineKeyboardButton("📊 " + to_small_caps("CSV"), callback_data=f"{CALLBACK_PREFIX}:CSV:{h}:{ch}"),
             InlineKeyboardButton("🗑️ " + to_small_caps("Del"), callback_data=f"{CALLBACK_PREFIX}:DE:{h}:{ch}"),
-            InlineKeyboardButton("🔄 " + to_small_caps("Xfer"), callback_data=f"{CALLBACK_PREFIX}:XF:{h}:{ch}")
+            InlineKeyboardButton("🔄 " + to_small_caps("Xfer"), callback_data=f"{CALLBACK_PREFIX}:XF:{h}:{ch}"),
         ])
 
     rows.append([
         InlineKeyboardButton("📥 " + to_small_caps("Backup All (JSON)"), callback_data=f"{CALLBACK_PREFIX}:DL:{h}:ALL"),
         InlineKeyboardButton("🔄 " + to_small_caps("Transfer All"), callback_data=f"{CALLBACK_PREFIX}:XF:{h}:ALL"),
-        InlineKeyboardButton("🗑️ " + to_small_caps("Delete All"), callback_data=f"{CALLBACK_PREFIX}:DE:{h}:ALL")
+        InlineKeyboardButton("🗑️ " + to_small_caps("Delete All"), callback_data=f"{CALLBACK_PREFIX}:DE:{h}:ALL"),
     ])
 
     rows.append([
         InlineKeyboardButton("⚡ " + to_small_caps("Ping Cluster"), callback_data=f"{CALLBACK_PREFIX}:PG:{h}:0"),
         InlineKeyboardButton("ℹ️ " + to_small_caps("Server Info"), callback_data=f"{CALLBACK_PREFIX}:SI:{h}:0"),
-        InlineKeyboardButton("🧹 " + to_small_caps("Find Empty"), callback_data=f"{CALLBACK_PREFIX}:FE:{h}:0")
+        InlineKeyboardButton("🧹 " + to_small_caps("Find Empty"), callback_data=f"{CALLBACK_PREFIX}:FE:{h}:0"),
     ])
 
     rows.append([
         InlineKeyboardButton("💥 " + to_small_caps("Drop All DBs"), callback_data=f"{CALLBACK_PREFIX}:DD:{h}:ALL"),
-        InlineKeyboardButton("🖊️ " + to_small_caps("Clear All Docs"), callback_data=f"{CALLBACK_PREFIX}:CW:{h}:ALL")
+        InlineKeyboardButton("🖊️ " + to_small_caps("Clear All Docs"), callback_data=f"{CALLBACK_PREFIX}:CW:{h}:ALL"),
     ])
 
     nav = []
     total_pages = max(1, (len(items) + PAGE_SIZE - 1) // PAGE_SIZE)
     if page > 0:
-        nav.append(InlineKeyboardButton("◀️ " + to_small_caps("Prev"), callback_data=f"{CALLBACK_PREFIX}:OV:{h}:{page-1}"))
+        nav.append(InlineKeyboardButton("◀️ " + to_small_caps("Prev"), callback_data=f"{CALLBACK_PREFIX}:OV:{h}:{page - 1}"))
     nav.append(InlineKeyboardButton(f"📄 {to_small_caps('Page')} {page + 1}/{total_pages}", callback_data=f"{CALLBACK_PREFIX}:OV:{h}:{page}"))
     if start + PAGE_SIZE < len(items):
-        nav.append(InlineKeyboardButton(to_small_caps("Next") + " ▶️", callback_data=f"{CALLBACK_PREFIX}:OV:{h}:{page+1}"))
+        nav.append(InlineKeyboardButton(to_small_caps("Next") + " ▶️", callback_data=f"{CALLBACK_PREFIX}:OV:{h}:{page + 1}"))
     if nav:
         rows.append(nav)
 
     rows.append([
-        InlineKeyboardButton("🔄 " + to_small_caps("Refresh"), callback_data=f"{CALLBACK_PREFIX}:OV:{h}:{page}"),
-        InlineKeyboardButton("❌ " + to_small_caps("Close"), callback_data=f"{CALLBACK_PREFIX}:CL")
+        InlineKeyboardButton("🔄 " + to_small_caps("Refresh"), callback_data=f"{CALLBACK_PREFIX}:RF:{h}:{page}"),
+        InlineKeyboardButton("❌ " + to_small_caps("Close"), callback_data=f"{CALLBACK_PREFIX}:CL"),
     ])
     return InlineKeyboardMarkup(rows)
+
 
 def build_collection_detail_keyboard(h: str, ch: str) -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup([
         [
             InlineKeyboardButton("🔍 " + to_small_caps("Sample Doc"), callback_data=f"{CALLBACK_PREFIX}:SD:{h}:{ch}"),
             InlineKeyboardButton("📊 " + to_small_caps("Coll Stats"), callback_data=f"{CALLBACK_PREFIX}:CS:{h}:{ch}"),
-            InlineKeyboardButton("📑 " + to_small_caps("Indexes"), callback_data=f"{CALLBACK_PREFIX}:IX:{h}:{ch}")
+            InlineKeyboardButton("📑 " + to_small_caps("Indexes"), callback_data=f"{CALLBACK_PREFIX}:IX:{h}:{ch}"),
         ],
         [
             InlineKeyboardButton("📥 " + to_small_caps("Download JSON"), callback_data=f"{CALLBACK_PREFIX}:DL:{h}:{ch}"),
             InlineKeyboardButton("📊 " + to_small_caps("Download CSV"), callback_data=f"{CALLBACK_PREFIX}:CSV:{h}:{ch}"),
-            InlineKeyboardButton("✏️ " + to_small_caps("Rename"), callback_data=f"{CALLBACK_PREFIX}:RN:{h}:{ch}")
+            InlineKeyboardButton("✏️ " + to_small_caps("Rename"), callback_data=f"{CALLBACK_PREFIX}:RN:{h}:{ch}"),
         ],
         [
             InlineKeyboardButton("🔎 " + to_small_caps("Search Data"), callback_data=f"{CALLBACK_PREFIX}:SR:{h}:{ch}"),
             InlineKeyboardButton("🧹 " + to_small_caps("Find Dupes"), callback_data=f"{CALLBACK_PREFIX}:FD:{h}:{ch}"),
-            InlineKeyboardButton("🗑️ " + to_small_caps("Clean Data"), callback_data=f"{CALLBACK_PREFIX}:DE:{h}:{ch}")
+            InlineKeyboardButton("🗑️ " + to_small_caps("Clean Data"), callback_data=f"{CALLBACK_PREFIX}:DE:{h}:{ch}"),
         ],
         [
             InlineKeyboardButton("◀️ " + to_small_caps("Back to Overview"), callback_data=f"{CALLBACK_PREFIX}:OV:{h}:0")
-        ]
+        ],
     ])
+
 
 async def render_overview_panel(h: str, page: int = 0) -> Tuple[str, InlineKeyboardMarkup]:
     uri, db_name, display, is_raw = _ses_get(h)
@@ -524,27 +574,25 @@ async def render_overview_panel(h: str, page: int = 0) -> Tuple[str, InlineKeybo
 
     if page_items:
         for dbn, coll, cnt in page_items:
-            header += f"• <code>{dbn}</code> → <code>{coll}</code> <i>({cnt:,} {to_small_caps('docs')})</i>\n"
+            header += f"• <code>{html.escape(dbn)}</code> → <code>{html.escape(coll)}</code> <i>({cnt:,} {to_small_caps('docs')})</i>\n"
     else:
         header += f"• <i>{to_small_caps('No collections found')}</i>\n"
 
     return header, build_overview_keyboard(h, items, page)
 
-# ==============================================================================
-# 🎮 COMMANDS IMPLEMENTATION (83+ COMPLETE FEATURES)
-# ==============================================================================
 
-# 1. /helpdb
-@Client.on_message(filters.command("helpdb") & filters.private)
+@Client.on_message(filters.command("helpdb", prefixes=COMMAND_PREFIXES) & filters.private)
 async def cmd_help(client: Client, message: Message):
     text = (
-        f"📖 <b>{to_small_caps('CopyDB Pro Engine - Full Command Suite')}</b>\n"
+        f"📖 <b>{to_small_caps('MongoDB Pro Engine - Full Command Suite')}</b>\n"
         f"━━━━━━━━━━━━━━━━━━━━━━━\n"
         f"🧭 <b>{to_small_caps('Core Management')}</b>\n"
-        f"• <code>/mongo [uri/label]</code> - {to_small_caps('Interactive Database Dashboard')}\n"
+        f"• <code>/mongo [uri]</code> - {to_small_caps('Interactive Database Dashboard')}\n"
+        f"• <code>/mongo -100id [opts]</code> - {to_small_caps('Channel File Distributor')}\n"
+        f"• <code>/mongo resume | discard</code> - {to_small_caps('Manage Distributor Checkpoint')}\n"
         f"• <code>/status</code> - {to_small_caps('Engine Status & Cache Stats')}\n"
         f"• <code>/myid</code> - {to_small_caps('User ID & Admin Role Status')}\n"
-        f"• <code>/scan [uri/label]</code> - {to_small_caps('Scan Storage & Collections')}\n"
+        f"• <code>/scan [uri]</code> - {to_small_caps('Scan Storage & Collections')}\n"
         f"• <code>/dbstats [target]</code> - {to_small_caps('Storage & Free Space Stats')}\n"
         f"• <code>/collstats [target] [coll]</code> - {to_small_caps('Detailed Collection Stats')}\n"
         f"• <code>/listdbs [target]</code> - {to_small_caps('List Databases & Sizes')}\n"
@@ -557,7 +605,7 @@ async def cmd_help(client: Client, message: Message):
         f"• <code>/transferdb [from] [to]</code> - {to_small_caps('Full Database Transfer')}\n"
         f"• <code>/transferdbpro [src] [dst] [coll]</code> - {to_small_caps('Transfer with Custom URIs')}\n"
         f"• <code>/clonestructure [from] [to]</code> - {to_small_caps('Clone Collections without Docs')}\n"
-        f"• <code>/syncmedia [from] [to]</code> - {to_small_caps('Synchronize Media DBs')}\n\n"
+        f"• <code>/syncmedia [from] [to]</code> - {to_small_caps('Synchronize Databases')}\n\n"
         f"📦 <b>{to_small_caps('Backup & Import / Export')}</b>\n"
         f"• <code>/backuppro [target]</code> - {to_small_caps('Full Cluster JSON Backup')}\n"
         f"• <code>/restorepro [target]</code> - {to_small_caps('Restore Cluster from JSON File')}\n"
@@ -597,8 +645,8 @@ async def cmd_help(client: Client, message: Message):
         f"• <code>/replacetext [target] [c] [f] [old] [new]</code> - {to_small_caps('Bulk Replace String')}\n\n"
         f"⚡ <b>{to_small_caps('Performance, Network & Admin')}</b>\n"
         f"• <code>/pingdb [target]</code> - {to_small_caps('Ping Target MongoDB')}\n"
-        f"• <code>/pingall</code> - {to_small_caps('Ping All Media Clusters')}\n"
-        f"• <code>/mediastats</code> - {to_small_caps('All Media Clusters Status')}\n"
+        f"• <code>/pingall</code> - {to_small_caps('Ping Active Clusters')}\n"
+        f"• <code>/mediastats</code> - {to_small_caps('Active Clusters Storage Stats')}\n"
         f"• <code>/serverinfo [target]</code> - {to_small_caps('MongoDB Engine & Host Info')}\n"
         f"• <code>/connpool</code> - {to_small_caps('Active Client Pool Status')}\n"
         f"• <code>/closepool</code> - {to_small_caps('Flush Connection Pool')}\n"
@@ -606,20 +654,18 @@ async def cmd_help(client: Client, message: Message):
         f"• <code>/resetsessions</code> - {to_small_caps('Clear Session Hashes & Prompts')}\n"
         f"• <code>/healthcheck</code> - {to_small_caps('Run Full System Diagnostic')}\n"
         f"• <code>/dropall [target]</code> - {to_small_caps('Drop All DBs (Admin Only)')}\n"
-        f"• <code>/clearurl [target]</code> - {to_small_caps('Clear Whole MongoDB URL')}\n\n"
-        f"🔐 <b>{to_small_caps('Preconfigured Media Endpoints')}:</b>\n"
-        f"<code>/media</code> • <code>/media2</code> • <code>/media3</code> • <code>/media4</code> • <code>/media5</code>"
+        f"• <code>/clearurl [target]</code> - {to_small_caps('Clear Whole MongoDB URL')}"
     )
     await message.reply(text, parse_mode=enums.ParseMode.HTML)
 
-# 2. /status
-@Client.on_message(filters.command("status") & filters.private)
+
+@Client.on_message(filters.command("status", prefixes=COMMAND_PREFIXES) & filters.private)
 async def cmd_status(client: Client, message: Message):
     c_stats = SYSTEM_CACHE.stats()
     text = (
         f"⚙️ <b>{to_small_caps('System Status & Performance')}</b>\n"
         f"━━━━━━━━━━━━━━━━━━━━━━━\n"
-        f"⚡ <b>{to_small_caps('Engine Status')} :</b> ᴏɴʟɪɴᴇ & ʀᴇsᴛᴀʀᴛᴇᴅ\n"
+        f"⚡ <b>{to_small_caps('Engine Status')} :</b> ᴏɴʟɪɴᴇ & ʀᴇᴀᴅʏ\n"
         f"🎯 <b>{to_small_caps('Cache Hits')} :</b> {c_stats['hits']}\n"
         f"❌ <b>{to_small_caps('Cache Misses')} :</b> {c_stats['misses']}\n"
         f"📈 <b>{to_small_caps('Cache Efficiency')} :</b> {c_stats['ratio']}\n"
@@ -629,13 +675,18 @@ async def cmd_status(client: Client, message: Message):
     )
     await message.reply(text, parse_mode=enums.ParseMode.HTML)
 
-# 3. /mongo
-@Client.on_message(filters.command("mongo") & filters.private)
+
+@Client.on_message(filters.command("mongo", prefixes=COMMAND_PREFIXES) & filters.private & filters.incoming)
 async def cmd_mongo(client: Client, message: Message):
     args = message.command[1:]
-    target = args[0].strip() if args else "MEDIA"
+    if args:
+        first = args[0].strip().lower()
+        if first in ("resume", "discard") or first.startswith("-100") or first.startswith("--"):
+            return await mongo_send_command(client, message)
 
-    if is_admin_section(target) and not is_admin(message.from_user.id):
+    target = args[0].strip() if args else "DEFAULT"
+
+    if is_admin_section(target) and not is_admin(message.from_user.id if message.from_user else None):
         await message.reply(ADMIN_ONLY_MSG, parse_mode=enums.ParseMode.HTML)
         return
 
@@ -645,19 +696,20 @@ async def cmd_mongo(client: Client, message: Message):
         text, kb = await render_overview_panel(h)
         await safe_edit_message(wait, text, kb)
     except Exception as e:
-        await safe_edit_message(wait, f"❌ {to_small_caps('Error')}: {e}")
+        await safe_edit_message(wait, f"❌ {to_small_caps('Error')}: {html.escape(str(e))}")
 
-# 4. /copydb
-@Client.on_message(filters.command("copydb") & filters.private)
+
+@Client.on_message(filters.command("copydb", prefixes=COMMAND_PREFIXES) & filters.private)
 async def cmd_copydb(client: Client, message: Message):
     args = message.command[1:]
     if len(args) < 2:
-        await message.reply(f"❓ Usage: <code>/copydb &lt;from&gt; &lt;to&gt;</code>", parse_mode=enums.ParseMode.HTML)
+        await message.reply("❓ Usage: <code>/copydb &lt;from&gt; &lt;to&gt;</code>", parse_mode=enums.ParseMode.HTML)
         return
 
-    src_lbl, dst_lbl = args[0].strip(), args.strip()
+    src_lbl, dst_lbl = args[0].strip(), args[1].strip()
+    uid = message.from_user.id if message.from_user else None
 
-    if (is_admin_section(src_lbl) or is_admin_section(dst_lbl)) and not is_admin(message.from_user.id):
+    if (is_admin_section(src_lbl) or is_admin_section(dst_lbl)) and not is_admin(uid):
         await message.reply(ADMIN_ONLY_MSG, parse_mode=enums.ParseMode.HTML)
         return
 
@@ -666,53 +718,59 @@ async def cmd_copydb(client: Client, message: Message):
         h_src = await _resolve_label_to_hash(src_lbl)
         h_dst = await _resolve_label_to_hash(dst_lbl)
 
-        src_uri, src_db_n, src_disp, _ = _ses_get(h_src)
-        dst_uri, dst_db_n, dst_disp, _ = _ses_get(h_dst)
+        src_uri, src_db_n, _, src_is_raw = _ses_get(h_src)
+        dst_uri, dst_db_n, _, _ = _ses_get(h_dst)
 
         src_client = get_mongo_client(src_uri)
         dst_client = get_mongo_client(dst_uri)
 
         lock = asyncio.Lock()
-        push_line, lines = create_live_pusher(wait, lock)
+        push_line, _ = create_live_pusher(wait, lock)
 
         await push_line(f"📋 <b>{to_small_caps('CopyDB Progress')}</b>\n━━━━━━━━━━━━━━━━━━━━━━━\n", force=True)
 
-        dbs = await list_working_databases(src_client, src_db_n, False)
+        dbs = await list_working_databases(src_client, src_db_n, src_is_raw)
         total_inserted = 0
         total_dupes = 0
 
         for dbn in dbs:
             colls = await src_client[dbn].list_collection_names()
-            await push_line(f"🗄️ <b>{dbn}</b> ({len(colls)} {to_small_caps('collections')})\n")
+            target_dbn = dbn if src_is_raw and len(dbs) > 1 else dst_db_n
+            await push_line(f"🗄️ <b>{html.escape(dbn)}</b> ({len(colls)} {to_small_caps('collections')})\n")
             for c in colls:
                 s_coll = src_client[dbn][c]
-                d_coll = dst_client[dst_db_n][c]
-                tot, ins, dup = await copy_collection_data(s_coll, d_coll)
+                d_coll = dst_client[target_dbn][c]
+                _, ins, dup = await copy_collection_data(s_coll, d_coll)
                 total_inserted += ins
                 total_dupes += dup
-                await push_line(f"  • <code>{c}</code>: {ins:,} {to_small_caps('inserted')}, {dup:,} {to_small_caps('dupes')}\n")
+                await push_line(f"  • <code>{html.escape(c)}</code>: {ins:,} {to_small_caps('inserted')}, {dup:,} {to_small_caps('dupes')}\n")
 
         SYSTEM_CACHE.invalidate()
-        await push_line(f"\n✅ <b>{to_small_caps('CopyDB Completed Successfully!')}</b>\n📥 {total_inserted:,} {to_small_caps('Docs Inserted')}", force=True)
+        await push_line(
+            f"\n✅ <b>{to_small_caps('CopyDB Completed Successfully!')}</b>\n"
+            f"📥 {total_inserted:,} {to_small_caps('Docs Inserted')} | 🔁 {total_dupes:,} {to_small_caps('Dupes')}",
+            force=True,
+        )
     except Exception as e:
-        await safe_edit_message(wait, f"❌ {to_small_caps('Error')}: {e}")
+        await safe_edit_message(wait, f"❌ {to_small_caps('Error')}: {html.escape(str(e))}")
 
-# 5. /copyto
-@Client.on_message(filters.command("copyto") & filters.private)
+
+@Client.on_message(filters.command("copyto", prefixes=COMMAND_PREFIXES) & filters.private)
 async def cmd_copyto(client: Client, message: Message):
     await cmd_copydb(client, message)
 
-# 6. /transferdb
-@Client.on_message(filters.command("transferdb") & filters.private)
+
+@Client.on_message(filters.command("transferdb", prefixes=COMMAND_PREFIXES) & filters.private)
 async def cmd_transferdb(client: Client, message: Message):
     args = message.command[1:]
     if len(args) < 2:
-        await message.reply(f"❓ Usage: <code>/transferdb &lt;from&gt; &lt;to&gt;</code>", parse_mode=enums.ParseMode.HTML)
+        await message.reply("❓ Usage: <code>/transferdb &lt;from&gt; &lt;to&gt;</code>", parse_mode=enums.ParseMode.HTML)
         return
 
-    src_lbl, dst_lbl = args[0].strip(), args.strip()
+    src_lbl, dst_lbl = args[0].strip(), args[1].strip()
+    uid = message.from_user.id if message.from_user else None
 
-    if (is_admin_section(src_lbl) or is_admin_section(dst_lbl)) and not is_admin(message.from_user.id):
+    if (is_admin_section(src_lbl) or is_admin_section(dst_lbl)) and not is_admin(uid):
         await message.reply(ADMIN_ONLY_MSG, parse_mode=enums.ParseMode.HTML)
         return
 
@@ -721,52 +779,56 @@ async def cmd_transferdb(client: Client, message: Message):
         h_src = await _resolve_label_to_hash(src_lbl)
         h_dst = await _resolve_label_to_hash(dst_lbl)
 
-        src_uri, src_db_n, src_disp, _ = _ses_get(h_src)
-        dst_uri, dst_db_n, dst_disp, _ = _ses_get(h_dst)
+        src_uri, src_db_n, _, src_is_raw = _ses_get(h_src)
+        dst_uri, dst_db_n, _, _ = _ses_get(h_dst)
 
         src_client = get_mongo_client(src_uri)
         dst_client = get_mongo_client(dst_uri)
 
         lock = asyncio.Lock()
-        push_line, lines = create_live_pusher(wait, lock)
+        push_line, _ = create_live_pusher(wait, lock)
 
         await push_line(f"🔄 <b>{to_small_caps('TransferDB Progress')}</b>\n━━━━━━━━━━━━━━━━━━━━━━━\n", force=True)
 
-        dbs = await list_working_databases(src_client, src_db_n, False)
+        dbs = await list_working_databases(src_client, src_db_n, src_is_raw)
         total_inserted = 0
 
         for dbn in dbs:
             colls = await src_client[dbn].list_collection_names()
+            target_dbn = dbn if src_is_raw and len(dbs) > 1 else dst_db_n
             for c in colls:
                 s_coll = src_client[dbn][c]
-                d_coll = dst_client[dst_db_n][c]
-                tot, ins, dup = await copy_collection_data(s_coll, d_coll)
+                d_coll = dst_client[target_dbn][c]
+                _, ins, _ = await copy_collection_data(s_coll, d_coll)
                 await s_coll.drop()
                 total_inserted += ins
-                await push_line(f"  • <code>{c}</code>: {ins:,} {to_small_caps('transferred & dropped')}\n")
+                await push_line(f"  • <code>{html.escape(c)}</code>: {ins:,} {to_small_caps('transferred & dropped')}\n")
 
         SYSTEM_CACHE.invalidate()
-        await push_line(f"\n✅ <b>{to_small_caps('Transfer Completed Successfully!')}</b>\n📦 {total_inserted:,} {to_small_caps('Docs Transferred')}", force=True)
+        await push_line(
+            f"\n✅ <b>{to_small_caps('Transfer Completed Successfully!')}</b>\n📦 {total_inserted:,} {to_small_caps('Docs Transferred')}",
+            force=True,
+        )
     except Exception as e:
-        await safe_edit_message(wait, f"❌ {to_small_caps('Error')}: {e}")
+        await safe_edit_message(wait, f"❌ {to_small_caps('Error')}: {html.escape(str(e))}")
 
-# 7. /transferdbpro
-@Client.on_message(filters.command("transferdbpro") & filters.private)
+
+@Client.on_message(filters.command("transferdbpro", prefixes=COMMAND_PREFIXES) & filters.private)
 async def cmd_transferdbpro(client: Client, message: Message):
     args = message.command[1:]
     if len(args) < 3:
         await message.reply("❓ Usage: <code>/transferdbpro &lt;src_uri&gt; &lt;dst_uri&gt; &lt;coll_name&gt;</code>", parse_mode=enums.ParseMode.HTML)
         return
 
-    if not is_admin(message.from_user.id):
+    if not is_admin(message.from_user.id if message.from_user else None):
         await message.reply(ADMIN_ONLY_MSG, parse_mode=enums.ParseMode.HTML)
         return
 
-    src_uri, dst_uri, coll_name = args[0].strip(), args.strip(), args[2].strip()
+    src_uri, dst_uri, coll_name = args[0].strip(), args[1].strip(), args[2].strip()
     wait = await message.reply(f"⏳ <b>{to_small_caps('Transferring specific collection...')}</b>", parse_mode=enums.ParseMode.HTML)
     try:
-        h_src = await _register_uri(src_uri)
-        h_dst = await _register_uri(dst_uri)
+        h_src = await _resolve_label_to_hash(src_uri)
+        h_dst = await _resolve_label_to_hash(dst_uri)
 
         s_uri, s_db, _, _ = _ses_get(h_src)
         d_uri, d_db, _, _ = _ses_get(h_dst)
@@ -774,28 +836,29 @@ async def cmd_transferdbpro(client: Client, message: Message):
         sc = get_mongo_client(s_uri)
         dc = get_mongo_client(d_uri)
 
-        tot, ins, dup = await copy_collection_data(sc[s_db][coll_name], dc[d_db][coll_name])
+        _, ins, _ = await copy_collection_data(sc[s_db][coll_name], dc[d_db][coll_name])
         await sc[s_db][coll_name].drop()
 
         SYSTEM_CACHE.invalidate()
-        await safe_edit_message(wait, f"✅ <b>{to_small_caps('Collection Transferred!')}</b>\n📂 {coll_name}\n📥 {ins:,} {to_small_caps('Inserted')}")
+        await safe_edit_message(wait, f"✅ <b>{to_small_caps('Collection Transferred!')}</b>\n📂 <code>{html.escape(coll_name)}</code>\n📥 {ins:,} {to_small_caps('Inserted')}")
     except Exception as e:
-        await safe_edit_message(wait, f"❌ {to_small_caps('Error')}: {e}")
+        await safe_edit_message(wait, f"❌ {to_small_caps('Error')}: {html.escape(str(e))}")
 
-# 8. /copysingle
-@Client.on_message(filters.command("copysingle") & filters.private)
+
+@Client.on_message(filters.command("copysingle", prefixes=COMMAND_PREFIXES) & filters.private)
 async def cmd_copysingle(client: Client, message: Message):
     args = message.command[1:]
     if len(args) < 3:
         await message.reply("❓ Usage: <code>/copysingle &lt;from_target&gt; &lt;to_target&gt; &lt;coll_name&gt;</code>", parse_mode=enums.ParseMode.HTML)
         return
 
-    src_lbl, dst_lbl, coll_name = args[0].strip(), args.strip(), args[2].strip()
-    if (is_admin_section(src_lbl) or is_admin_section(dst_lbl)) and not is_admin(message.from_user.id):
+    src_lbl, dst_lbl, coll_name = args[0].strip(), args[1].strip(), args[2].strip()
+    uid = message.from_user.id if message.from_user else None
+    if (is_admin_section(src_lbl) or is_admin_section(dst_lbl)) and not is_admin(uid):
         await message.reply(ADMIN_ONLY_MSG, parse_mode=enums.ParseMode.HTML)
         return
 
-    wait = await message.reply(f"⏳ <b>{to_small_caps('Copying collection')} <code>{coll_name}</code>...</b>", parse_mode=enums.ParseMode.HTML)
+    wait = await message.reply(f"⏳ <b>{to_small_caps('Copying collection')} <code>{html.escape(coll_name)}</code>...</b>", parse_mode=enums.ParseMode.HTML)
     try:
         h_src = await _resolve_label_to_hash(src_lbl)
         h_dst = await _resolve_label_to_hash(dst_lbl)
@@ -806,26 +869,31 @@ async def cmd_copysingle(client: Client, message: Message):
         sc = get_mongo_client(s_uri)
         dc = get_mongo_client(d_uri)
 
-        tot, ins, dup = await copy_collection_data(sc[s_db][coll_name], dc[d_db][coll_name])
+        _, ins, dup = await copy_collection_data(sc[s_db][coll_name], dc[d_db][coll_name])
         SYSTEM_CACHE.invalidate()
-        await safe_edit_message(wait, f"✅ <b>{to_small_caps('Collection Copied!')}</b>\n📂 {coll_name}\n📥 {ins:,} {to_small_caps('Inserted')} | 🔁 {dup:,} {to_small_caps('Dupes')}")
+        await safe_edit_message(
+            wait,
+            f"✅ <b>{to_small_caps('Collection Copied!')}</b>\n📂 <code>{html.escape(coll_name)}</code>\n"
+            f"📥 {ins:,} {to_small_caps('Inserted')} | 🔁 {dup:,} {to_small_caps('Dupes')}",
+        )
     except Exception as e:
-        await safe_edit_message(wait, f"❌ {to_small_caps('Error')}: {e}")
+        await safe_edit_message(wait, f"❌ {to_small_caps('Error')}: {html.escape(str(e))}")
 
-# 9. /movesingle
-@Client.on_message(filters.command("movesingle") & filters.private)
+
+@Client.on_message(filters.command("movesingle", prefixes=COMMAND_PREFIXES) & filters.private)
 async def cmd_movesingle(client: Client, message: Message):
     args = message.command[1:]
     if len(args) < 3:
         await message.reply("❓ Usage: <code>/movesingle &lt;from_target&gt; &lt;to_target&gt; &lt;coll_name&gt;</code>", parse_mode=enums.ParseMode.HTML)
         return
 
-    src_lbl, dst_lbl, coll_name = args[0].strip(), args.strip(), args[2].strip()
-    if (is_admin_section(src_lbl) or is_admin_section(dst_lbl)) and not is_admin(message.from_user.id):
+    src_lbl, dst_lbl, coll_name = args[0].strip(), args[1].strip(), args[2].strip()
+    uid = message.from_user.id if message.from_user else None
+    if (is_admin_section(src_lbl) or is_admin_section(dst_lbl)) and not is_admin(uid):
         await message.reply(ADMIN_ONLY_MSG, parse_mode=enums.ParseMode.HTML)
         return
 
-    wait = await message.reply(f"⏳ <b>{to_small_caps('Moving collection')} <code>{coll_name}</code>...</b>", parse_mode=enums.ParseMode.HTML)
+    wait = await message.reply(f"⏳ <b>{to_small_caps('Moving collection')} <code>{html.escape(coll_name)}</code>...</b>", parse_mode=enums.ParseMode.HTML)
     try:
         h_src = await _resolve_label_to_hash(src_lbl)
         h_dst = await _resolve_label_to_hash(dst_lbl)
@@ -836,23 +904,27 @@ async def cmd_movesingle(client: Client, message: Message):
         sc = get_mongo_client(s_uri)
         dc = get_mongo_client(d_uri)
 
-        tot, ins, dup = await copy_collection_data(sc[s_db][coll_name], dc[d_db][coll_name])
+        _, ins, _ = await copy_collection_data(sc[s_db][coll_name], dc[d_db][coll_name])
         await sc[s_db][coll_name].drop()
         SYSTEM_CACHE.invalidate()
-        await safe_edit_message(wait, f"✅ <b>{to_small_caps('Collection Moved & Source Dropped!')}</b>\n📂 {coll_name}\n📥 {ins:,} {to_small_caps('Transferred')}")
+        await safe_edit_message(
+            wait,
+            f"✅ <b>{to_small_caps('Collection Moved & Source Dropped!')}</b>\n📂 <code>{html.escape(coll_name)}</code>\n"
+            f"📥 {ins:,} {to_small_caps('Transferred')}",
+        )
     except Exception as e:
-        await safe_edit_message(wait, f"❌ {to_small_caps('Error')}: {e}")
+        await safe_edit_message(wait, f"❌ {to_small_caps('Error')}: {html.escape(str(e))}")
 
-# 10. /cleandb
-@Client.on_message(filters.command("cleandb") & filters.private)
+
+@Client.on_message(filters.command("cleandb", prefixes=COMMAND_PREFIXES) & filters.private)
 async def cmd_cleandb(client: Client, message: Message):
     args = message.command[1:]
     if not args:
-        await message.reply("❓ Usage: <code>/cleandb &lt;target_label&gt;</code>", parse_mode=enums.ParseMode.HTML)
+        await message.reply("❓ Usage: <code>/cleandb &lt;target_uri&gt;</code>", parse_mode=enums.ParseMode.HTML)
         return
 
     target = args[0].strip()
-    if is_admin_section(target) and not is_admin(message.from_user.id):
+    if is_admin_section(target) and not is_admin(message.from_user.id if message.from_user else None):
         await message.reply(ADMIN_ONLY_MSG, parse_mode=enums.ParseMode.HTML)
         return
 
@@ -865,33 +937,32 @@ async def cmd_cleandb(client: Client, message: Message):
         client_m = get_mongo_client(uri)
         deleted = 0
         for dbn, coll in targets:
-            cnt = await clean_collection_data(client_m[dbn][coll])
-            deleted += cnt
+            deleted += await clean_collection_data(client_m[dbn][coll])
 
         SYSTEM_CACHE.invalidate()
         await safe_edit_message(wait, f"✅ <b>{to_small_caps('Cleaned')} {deleted:,} {to_small_caps('documents')}</b>")
     except Exception as e:
-        await safe_edit_message(wait, f"❌ {to_small_caps('Error')}: {e}")
+        await safe_edit_message(wait, f"❌ {to_small_caps('Error')}: {html.escape(str(e))}")
 
-# 11. /cleandbpro
-@Client.on_message(filters.command("cleandbpro") & filters.private)
+
+@Client.on_message(filters.command("cleandbpro", prefixes=COMMAND_PREFIXES) & filters.private)
 async def cmd_cleandbpro(client: Client, message: Message):
-    if not is_admin(message.from_user.id):
+    if not is_admin(message.from_user.id if message.from_user else None):
         await message.reply(ADMIN_ONLY_MSG, parse_mode=enums.ParseMode.HTML)
         return
     await cmd_cleandb(client, message)
 
-# 12. /renamepro
-@Client.on_message(filters.command("renamepro") & filters.private)
+
+@Client.on_message(filters.command("renamepro", prefixes=COMMAND_PREFIXES) & filters.private)
 async def cmd_renamepro(client: Client, message: Message):
     args = message.command[1:]
     if len(args) < 3:
-        await message.reply("❓ Usage: <code>/renamepro &lt;uri/label&gt; &lt;old_name&gt; &lt;new_name&gt;</code>", parse_mode=enums.ParseMode.HTML)
+        await message.reply("❓ Usage: <code>/renamepro &lt;uri/target&gt; &lt;old_name&gt; &lt;new_name&gt;</code>", parse_mode=enums.ParseMode.HTML)
         return
 
-    target, old_name, new_name = args[0].strip(), args.strip(), args[2].strip()
+    target, old_name, new_name = args[0].strip(), args[1].strip(), args[2].strip()
 
-    if is_admin_section(target) and not is_admin(message.from_user.id):
+    if is_admin_section(target) and not is_admin(message.from_user.id if message.from_user else None):
         await message.reply(ADMIN_ONLY_MSG, parse_mode=enums.ParseMode.HTML)
         return
 
@@ -903,26 +974,26 @@ async def cmd_renamepro(client: Client, message: Message):
 
         await client_m[db_name][old_name].rename(new_name, dropTarget=True)
         SYSTEM_CACHE.invalidate()
-        await safe_edit_message(wait, f"✅ <b>{to_small_caps('Renamed')} '{old_name}' → '{new_name}'</b>")
+        await safe_edit_message(wait, f"✅ <b>{to_small_caps('Renamed')} <code>{html.escape(old_name)}</code> → <code>{html.escape(new_name)}</code></b>")
     except Exception as e:
-        await safe_edit_message(wait, f"❌ {to_small_caps('Error')}: {e}")
+        await safe_edit_message(wait, f"❌ {to_small_caps('Error')}: {html.escape(str(e))}")
 
-# 13. /editname
-@Client.on_message(filters.command("editname") & filters.private)
+
+@Client.on_message(filters.command("editname", prefixes=COMMAND_PREFIXES) & filters.private)
 async def cmd_editname(client: Client, message: Message):
     args = message.command[1:]
-    if not args:
-        await message.reply("❓ Usage: <code>/editname &lt;label&gt; &lt;old_coll&gt; &lt;new_coll&gt;</code>", parse_mode=enums.ParseMode.HTML)
+    if len(args) < 3:
+        await message.reply("❓ Usage: <code>/editname &lt;target&gt; &lt;old_coll&gt; &lt;new_coll&gt;</code>", parse_mode=enums.ParseMode.HTML)
         return
     await cmd_renamepro(client, message)
 
-# 14. /backuppro
-@Client.on_message(filters.command("backuppro") & filters.private)
+
+@Client.on_message(filters.command("backuppro", prefixes=COMMAND_PREFIXES) & filters.private)
 async def cmd_backuppro(client: Client, message: Message):
     args = message.command[1:]
-    target = args[0].strip() if args else "MEDIA"
+    target = args[0].strip() if args else "DEFAULT"
 
-    if is_admin_section(target) and not is_admin(message.from_user.id):
+    if is_admin_section(target) and not is_admin(message.from_user.id if message.from_user else None):
         await message.reply(ADMIN_ONLY_MSG, parse_mode=enums.ParseMode.HTML)
         return
 
@@ -939,7 +1010,7 @@ async def cmd_backuppro(client: Client, message: Message):
             backup_data[dbn] = {}
             for coll in await client_m[dbn].list_collection_names():
                 docs = []
-                async for doc in client_m[dbn][coll].find({}):
+                async for doc in client_m[dbn][coll].find({}).batch_size(BATCH_SIZE):
                     doc["_id"] = str(doc["_id"])
                     docs.append(doc)
                 backup_data[dbn][coll] = docs
@@ -947,23 +1018,33 @@ async def cmd_backuppro(client: Client, message: Message):
         bio = io.BytesIO(json.dumps(backup_data, ensure_ascii=False, indent=2, default=str).encode("utf-8"))
         bio.name = f"backup_{db_name}_{int(_time.time())}.json"
 
-        await client.send_document(
-            message.chat.id,
-            bio,
-            caption=f"📦 <b>{to_small_caps('Backup Completed!')}</b>\n🔗 {display}",
-            parse_mode=enums.ParseMode.HTML
-        )
+        try:
+            await client.send_document(
+                message.chat.id,
+                bio,
+                caption=f"📦 <b>{to_small_caps('Backup Completed!')}</b>\n🔗 {display}",
+                parse_mode=enums.ParseMode.HTML,
+            )
+        except FloodWait as fw:
+            await asyncio.sleep(max(1, int(getattr(fw, "value", 1))))
+            bio.seek(0)
+            await client.send_document(
+                message.chat.id,
+                bio,
+                caption=f"📦 <b>{to_small_caps('Backup Completed!')}</b>\n🔗 {display}",
+                parse_mode=enums.ParseMode.HTML,
+            )
         await wait.delete()
     except Exception as e:
-        await safe_edit_message(wait, f"❌ {to_small_caps('Error')}: {e}")
+        await safe_edit_message(wait, f"❌ {to_small_caps('Error')}: {html.escape(str(e))}")
 
-# 15. /restorepro
-@Client.on_message(filters.command("restorepro") & filters.private)
+
+@Client.on_message(filters.command("restorepro", prefixes=COMMAND_PREFIXES) & filters.private)
 async def cmd_restorepro(client: Client, message: Message):
     args = message.command[1:]
-    target = args[0].strip() if args else "MEDIA"
+    target = args[0].strip() if args else "DEFAULT"
 
-    if is_admin_section(target) and not is_admin(message.from_user.id):
+    if is_admin_section(target) and not is_admin(message.from_user.id if message.from_user else None):
         await message.reply(ADMIN_ONLY_MSG, parse_mode=enums.ParseMode.HTML)
         return
 
@@ -972,9 +1053,10 @@ async def cmd_restorepro(client: Client, message: Message):
         return
 
     wait = await message.reply(f"⏳ <b>{to_small_caps('Restoring Backup...')}</b>", parse_mode=enums.ParseMode.HTML)
+    file_path = None
     try:
         h = await _resolve_label_to_hash(target)
-        uri, db_name, _, _ = _ses_get(h)
+        uri, _, _, _ = _ses_get(h)
         client_m = get_mongo_client(uri)
 
         file_path = await message.reply_to_message.download()
@@ -987,30 +1069,32 @@ async def cmd_restorepro(client: Client, message: Message):
                 if docs:
                     coll = client_m[dbn][coll_name]
                     await coll.delete_many({})
-                    ins, _ = await batch_flush_insert(coll, docs)
-                    total_docs += ins
-
-        try:
-            os.remove(file_path)
-        except Exception:
-            pass
+                    for i in range(0, len(docs), BATCH_SIZE):
+                        ins, _ = await batch_flush_insert(coll, docs[i:i + BATCH_SIZE])
+                        total_docs += ins
 
         SYSTEM_CACHE.invalidate()
         await safe_edit_message(wait, f"✅ <b>{to_small_caps('Restore Completed!')}</b>\n📄 {total_docs:,} {to_small_caps('Docs Restored')}")
     except Exception as e:
-        await safe_edit_message(wait, f"❌ {to_small_caps('Error')}: {e}")
+        await safe_edit_message(wait, f"❌ {to_small_caps('Error')}: {html.escape(str(e))}")
+    finally:
+        if file_path and os.path.exists(file_path):
+            try:
+                os.remove(file_path)
+            except Exception:
+                pass
 
-# 16. /readdbpro
-@Client.on_message(filters.command("readdbpro") & filters.private)
+
+@Client.on_message(filters.command("readdbpro", prefixes=COMMAND_PREFIXES) & filters.private)
 async def cmd_readdbpro(client: Client, message: Message):
     args = message.command[1:]
     if len(args) < 2:
         await message.reply("❓ Usage: <code>/readdbpro &lt;target&gt; &lt;collection_name&gt;</code>\nReply to a JSON file", parse_mode=enums.ParseMode.HTML)
         return
 
-    target, coll_name = args[0].strip(), args.strip()
+    target, coll_name = args[0].strip(), args[1].strip()
 
-    if is_admin_section(target) and not is_admin(message.from_user.id):
+    if is_admin_section(target) and not is_admin(message.from_user.id if message.from_user else None):
         await message.reply(ADMIN_ONLY_MSG, parse_mode=enums.ParseMode.HTML)
         return
 
@@ -1019,6 +1103,7 @@ async def cmd_readdbpro(client: Client, message: Message):
         return
 
     wait = await message.reply(f"⏳ <b>{to_small_caps('Importing JSON File...')}</b>", parse_mode=enums.ParseMode.HTML)
+    file_path = None
     try:
         h = await _resolve_label_to_hash(target)
         uri, db_name, _, _ = _ses_get(h)
@@ -1032,65 +1117,84 @@ async def cmd_readdbpro(client: Client, message: Message):
             docs = [docs]
 
         coll = client_m[db_name][coll_name]
-        ins, dup = await batch_flush_insert(coll, docs)
-
-        try:
-            os.remove(file_path)
-        except Exception:
-            pass
+        ins = dup = 0
+        for i in range(0, len(docs), BATCH_SIZE):
+            b_ins, b_dup = await batch_flush_insert(coll, docs[i:i + BATCH_SIZE])
+            ins += b_ins
+            dup += b_dup
 
         SYSTEM_CACHE.invalidate()
-        await safe_edit_message(wait, f"✅ <b>{to_small_caps('Import Completed!')}</b>\n📂 {coll_name}\n📥 {ins:,} {to_small_caps('Inserted')} | 🔁 {dup:,} {to_small_caps('Dupes')}")
+        await safe_edit_message(
+            wait,
+            f"✅ <b>{to_small_caps('Import Completed!')}</b>\n📂 <code>{html.escape(coll_name)}</code>\n"
+            f"📥 {ins:,} {to_small_caps('Inserted')} | 🔁 {dup:,} {to_small_caps('Dupes')}",
+        )
     except Exception as e:
-        await safe_edit_message(wait, f"❌ {to_small_caps('Error')}: {e}")
+        await safe_edit_message(wait, f"❌ {to_small_caps('Error')}: {html.escape(str(e))}")
+    finally:
+        if file_path and os.path.exists(file_path):
+            try:
+                os.remove(file_path)
+            except Exception:
+                pass
 
-# 17. /readddb
-@Client.on_message(filters.command("readddb") & filters.private)
+
+@Client.on_message(filters.command("readddb", prefixes=COMMAND_PREFIXES) & filters.private)
 async def cmd_readddb(client: Client, message: Message):
     await cmd_readdbpro(client, message)
 
-# 18. /export
-@Client.on_message(filters.command("export") & filters.private)
+
+@Client.on_message(filters.command("export", prefixes=COMMAND_PREFIXES) & filters.private)
 async def cmd_export(client: Client, message: Message):
     args = message.command[1:]
-    target = args[0].strip() if args else "MEDIA"
-    coll_name = args.strip() if len(args) > 1 else None
+    target = args[0].strip() if args else "DEFAULT"
+    coll_name = args[1].strip() if len(args) > 1 else None
 
-    if is_admin_section(target) and not is_admin(message.from_user.id):
+    if is_admin_section(target) and not is_admin(message.from_user.id if message.from_user else None):
         await message.reply(ADMIN_ONLY_MSG, parse_mode=enums.ParseMode.HTML)
         return
 
     wait = await message.reply(f"⏳ <b>{to_small_caps('Exporting Data to JSON...')}</b>", parse_mode=enums.ParseMode.HTML)
     try:
         h = await _resolve_label_to_hash(target)
-        uri, db_name, display, is_raw = _ses_get(h)
-        targets = await get_target_collections(uri, db_name, is_raw, coll_name or "ALL")
+        uri, db_name, _, is_raw = _ses_get(h)
+        targets = [(db_name, coll_name)] if coll_name else await get_target_collections(uri, db_name, is_raw, "ALL")
 
         client_m = get_mongo_client(uri)
         for dbn, c in targets:
             data = await export_collection_to_json(client_m[dbn][c])
             bio = io.BytesIO(data)
             bio.name = f"{dbn}_{c}.json"
-            await client.send_document(
-                message.chat.id,
-                bio,
-                caption=f"📥 <b>{to_small_caps('Export Success')}</b>\n📂 <code>{dbn}.{c}</code>",
-                parse_mode=enums.ParseMode.HTML
-            )
+            try:
+                await client.send_document(
+                    message.chat.id,
+                    bio,
+                    caption=f"📥 <b>{to_small_caps('Export Success')}</b>\n📂 <code>{html.escape(dbn)}.{html.escape(c)}</code>",
+                    parse_mode=enums.ParseMode.HTML,
+                )
+            except FloodWait as fw:
+                await asyncio.sleep(max(1, int(getattr(fw, "value", 1))))
+                bio.seek(0)
+                await client.send_document(
+                    message.chat.id,
+                    bio,
+                    caption=f"📥 <b>{to_small_caps('Export Success')}</b>\n📂 <code>{html.escape(dbn)}.{html.escape(c)}</code>",
+                    parse_mode=enums.ParseMode.HTML,
+                )
         await wait.delete()
     except Exception as e:
-        await safe_edit_message(wait, f"❌ {to_small_caps('Error')}: {e}")
+        await safe_edit_message(wait, f"❌ {to_small_caps('Error')}: {html.escape(str(e))}")
 
-# 19. /exportcsv
-@Client.on_message(filters.command("exportcsv") & filters.private)
+
+@Client.on_message(filters.command("exportcsv", prefixes=COMMAND_PREFIXES) & filters.private)
 async def cmd_exportcsv(client: Client, message: Message):
     args = message.command[1:]
     if len(args) < 2:
         await message.reply("❓ Usage: <code>/exportcsv &lt;target&gt; &lt;collection_name&gt;</code>", parse_mode=enums.ParseMode.HTML)
         return
 
-    target, coll_name = args[0].strip(), args.strip()
-    if is_admin_section(target) and not is_admin(message.from_user.id):
+    target, coll_name = args[0].strip(), args[1].strip()
+    if is_admin_section(target) and not is_admin(message.from_user.id if message.from_user else None):
         await message.reply(ADMIN_ONLY_MSG, parse_mode=enums.ParseMode.HTML)
         return
 
@@ -1103,26 +1207,36 @@ async def cmd_exportcsv(client: Client, message: Message):
 
         bio = io.BytesIO(csv_bytes)
         bio.name = f"{db_name}_{coll_name}.csv"
-        await client.send_document(
-            message.chat.id,
-            bio,
-            caption=f"📊 <b>{to_small_caps('CSV Export Ready')}</b>\n📂 <code>{db_name}.{coll_name}</code>",
-            parse_mode=enums.ParseMode.HTML
-        )
+        try:
+            await client.send_document(
+                message.chat.id,
+                bio,
+                caption=f"📊 <b>{to_small_caps('CSV Export Ready')}</b>\n📂 <code>{html.escape(db_name)}.{html.escape(coll_name)}</code>",
+                parse_mode=enums.ParseMode.HTML,
+            )
+        except FloodWait as fw:
+            await asyncio.sleep(max(1, int(getattr(fw, "value", 1))))
+            bio.seek(0)
+            await client.send_document(
+                message.chat.id,
+                bio,
+                caption=f"📊 <b>{to_small_caps('CSV Export Ready')}</b>\n📂 <code>{html.escape(db_name)}.{html.escape(coll_name)}</code>",
+                parse_mode=enums.ParseMode.HTML,
+            )
         await wait.delete()
     except Exception as e:
-        await safe_edit_message(wait, f"❌ {to_small_caps('Error')}: {e}")
+        await safe_edit_message(wait, f"❌ {to_small_caps('Error')}: {html.escape(str(e))}")
 
-# 20. /importcsv
-@Client.on_message(filters.command("importcsv") & filters.private)
+
+@Client.on_message(filters.command("importcsv", prefixes=COMMAND_PREFIXES) & filters.private)
 async def cmd_importcsv(client: Client, message: Message):
     args = message.command[1:]
     if len(args) < 2:
         await message.reply("❓ Usage: <code>/importcsv &lt;target&gt; &lt;collection_name&gt;</code>\nReply to a CSV file", parse_mode=enums.ParseMode.HTML)
         return
 
-    target, coll_name = args[0].strip(), args.strip()
-    if is_admin_section(target) and not is_admin(message.from_user.id):
+    target, coll_name = args[0].strip(), args[1].strip()
+    if is_admin_section(target) and not is_admin(message.from_user.id if message.from_user else None):
         await message.reply(ADMIN_ONLY_MSG, parse_mode=enums.ParseMode.HTML)
         return
 
@@ -1131,6 +1245,7 @@ async def cmd_importcsv(client: Client, message: Message):
         return
 
     wait = await message.reply(f"⏳ <b>{to_small_caps('Importing CSV Data...')}</b>", parse_mode=enums.ParseMode.HTML)
+    file_path = None
     try:
         h = await _resolve_label_to_hash(target)
         uri, db_name, _, _ = _ses_get(h)
@@ -1150,34 +1265,39 @@ async def cmd_importcsv(client: Client, message: Message):
                 docs.append(parsed_row)
 
         coll = client_m[db_name][coll_name]
-        ins, dup = await batch_flush_insert(coll, docs)
-
-        try:
-            os.remove(file_path)
-        except Exception:
-            pass
+        ins = 0
+        for i in range(0, len(docs), BATCH_SIZE):
+            b_ins, _ = await batch_flush_insert(coll, docs[i:i + BATCH_SIZE])
+            ins += b_ins
 
         SYSTEM_CACHE.invalidate()
-        await safe_edit_message(wait, f"✅ <b>{to_small_caps('CSV Import Completed!')}</b>\n📂 {coll_name}\n📥 {ins:,} {to_small_caps('Inserted')}")
+        await safe_edit_message(wait, f"✅ <b>{to_small_caps('CSV Import Completed!')}</b>\n📂 <code>{html.escape(coll_name)}</code>\n📥 {ins:,} {to_small_caps('Inserted')}")
     except Exception as e:
-        await safe_edit_message(wait, f"❌ {to_small_caps('Error')}: {e}")
+        await safe_edit_message(wait, f"❌ {to_small_caps('Error')}: {html.escape(str(e))}")
+    finally:
+        if file_path and os.path.exists(file_path):
+            try:
+                os.remove(file_path)
+            except Exception:
+                pass
 
-# 21. /import & /download
-@Client.on_message(filters.command("import") & filters.private)
+
+@Client.on_message(filters.command("import", prefixes=COMMAND_PREFIXES) & filters.private)
 async def cmd_import(client: Client, message: Message):
     await cmd_readdbpro(client, message)
 
-@Client.on_message(filters.command("download") & filters.private)
+
+@Client.on_message(filters.command("download", prefixes=COMMAND_PREFIXES) & filters.private)
 async def cmd_download(client: Client, message: Message):
     await cmd_export(client, message)
 
-# 22. /scan
-@Client.on_message(filters.command("scan") & filters.private)
+
+@Client.on_message(filters.command("scan", prefixes=COMMAND_PREFIXES) & filters.private)
 async def cmd_scan(client: Client, message: Message):
     args = message.command[1:]
-    target = args[0].strip() if args else "MEDIA"
+    target = args[0].strip() if args else "DEFAULT"
 
-    if is_admin_section(target) and not is_admin(message.from_user.id):
+    if is_admin_section(target) and not is_admin(message.from_user.id if message.from_user else None):
         await message.reply(ADMIN_ONLY_MSG, parse_mode=enums.ParseMode.HTML)
         return
 
@@ -1187,17 +1307,17 @@ async def cmd_scan(client: Client, message: Message):
         text, kb = await render_overview_panel(h)
         await safe_edit_message(wait, text, kb)
     except Exception as e:
-        await safe_edit_message(wait, f"❌ {to_small_caps('Error')}: {e}")
+        await safe_edit_message(wait, f"❌ {to_small_caps('Error')}: {html.escape(str(e))}")
 
-# 23. /delete
-@Client.on_message(filters.command("delete") & filters.private)
+
+@Client.on_message(filters.command("delete", prefixes=COMMAND_PREFIXES) & filters.private)
 async def cmd_delete(client: Client, message: Message):
     args = message.command[1:]
     if len(args) < 2:
         await message.reply("❓ Usage: <code>/delete &lt;target&gt; &lt;collection_name&gt;</code>", parse_mode=enums.ParseMode.HTML)
         return
-    target, coll_name = args[0].strip(), args.strip()
-    if is_admin_section(target) and not is_admin(message.from_user.id):
+    target, coll_name = args[0].strip(), args[1].strip()
+    if is_admin_section(target) and not is_admin(message.from_user.id if message.from_user else None):
         await message.reply(ADMIN_ONLY_MSG, parse_mode=enums.ParseMode.HTML)
         return
     wait = await message.reply(f"⏳ <b>{to_small_caps('Deleting collection documents...')}</b>", parse_mode=enums.ParseMode.HTML)
@@ -1207,19 +1327,19 @@ async def cmd_delete(client: Client, message: Message):
         client_m = get_mongo_client(uri)
         cnt = await clean_collection_data(client_m[db_name][coll_name])
         SYSTEM_CACHE.invalidate()
-        await safe_edit_message(wait, f"✅ <b>{to_small_caps('Deleted')} {cnt:,} {to_small_caps('docs from')} <code>{coll_name}</code></b>")
+        await safe_edit_message(wait, f"✅ <b>{to_small_caps('Deleted')} {cnt:,} {to_small_caps('docs from')} <code>{html.escape(coll_name)}</code></b>")
     except Exception as e:
-        await safe_edit_message(wait, f"❌ {to_small_caps('Error')}: {e}")
+        await safe_edit_message(wait, f"❌ {to_small_caps('Error')}: {html.escape(str(e))}")
 
-# 24. /dropall
-@Client.on_message(filters.command("dropall") & filters.private)
+
+@Client.on_message(filters.command("dropall", prefixes=COMMAND_PREFIXES) & filters.private)
 async def cmd_dropall(client: Client, message: Message):
-    if not is_admin(message.from_user.id):
+    if not is_admin(message.from_user.id if message.from_user else None):
         await message.reply(ADMIN_ONLY_MSG, parse_mode=enums.ParseMode.HTML)
         return
 
     args = message.command[1:]
-    target = args[0].strip() if args else "MEDIA"
+    target = args[0].strip() if args else "DEFAULT"
     wait = await message.reply(f"⏳ <b>{to_small_caps('Dropping Databases...')}</b>", parse_mode=enums.ParseMode.HTML)
     try:
         h = await _resolve_label_to_hash(target)
@@ -1233,19 +1353,19 @@ async def cmd_dropall(client: Client, message: Message):
         SYSTEM_CACHE.invalidate()
         await safe_edit_message(wait, f"💥 <b>{to_small_caps('Dropped all databases on')} {display}</b>")
     except Exception as e:
-        await safe_edit_message(wait, f"❌ {to_small_caps('Error')}: {e}")
+        await safe_edit_message(wait, f"❌ {to_small_caps('Error')}: {html.escape(str(e))}")
 
-# 25. /clearurl
-@Client.on_message(filters.command("clearurl") & filters.private)
+
+@Client.on_message(filters.command("clearurl", prefixes=COMMAND_PREFIXES) & filters.private)
 async def cmd_clearurl(client: Client, message: Message):
     await cmd_dropall(client, message)
 
-# 26. /dbstats
-@Client.on_message(filters.command("dbstats") & filters.private)
+
+@Client.on_message(filters.command("dbstats", prefixes=COMMAND_PREFIXES) & filters.private)
 async def cmd_dbstats(client: Client, message: Message):
     args = message.command[1:]
-    target = args[0].strip() if args else "MEDIA"
-    if is_admin_section(target) and not is_admin(message.from_user.id):
+    target = args[0].strip() if args else "DEFAULT"
+    if is_admin_section(target) and not is_admin(message.from_user.id if message.from_user else None):
         await message.reply(ADMIN_ONLY_MSG, parse_mode=enums.ParseMode.HTML)
         return
     wait = await message.reply(f"⏳ <b>{to_small_caps('Fetching database storage statistics...')}</b>", parse_mode=enums.ParseMode.HTML)
@@ -1258,28 +1378,28 @@ async def cmd_dbstats(client: Client, message: Message):
             f"📊 <b>{to_small_caps('Database Storage Stats')}</b>\n"
             f"━━━━━━━━━━━━━━━━━━━━━━━\n"
             f"🔗 <b>{to_small_caps('Target')} :</b> {display}\n"
-            f"🗄️ <b>{to_small_caps('Database')} :</b> <code>{stats.get('db')}</code>\n"
+            f"🗄️ <b>{to_small_caps('Database')} :</b> <code>{html.escape(str(stats.get('db', db_name)))}</code>\n"
             f"📚 <b>{to_small_caps('Collections')} :</b> {stats.get('collections', 0)}\n"
             f"📄 <b>{to_small_caps('Documents')} :</b> {stats.get('objects', 0):,}\n"
             f"💾 <b>{to_small_caps('Data Size')} :</b> {format_bytes(stats.get('dataSize', 0))}\n"
             f"📦 <b>{to_small_caps('Storage Size')} :</b> {format_bytes(stats.get('storageSize', 0))}\n"
             f"📑 <b>{to_small_caps('Indexes Count')} :</b> {stats.get('indexes', 0)}\n"
             f"🔖 <b>{to_small_caps('Index Size')} :</b> {format_bytes(stats.get('indexSize', 0))}\n"
-            f"🆓 <b>{to_small_caps('Free File System')} :</b> {format_bytes(stats.get('fsFreeSize', 0))}"
+            f"🆓 <b>{to_small_caps('Free File System')} :</b> {format_bytes(stats.get('fsFreeSize'))}"
         )
         await safe_edit_message(wait, text)
     except Exception as e:
-        await safe_edit_message(wait, f"❌ {to_small_caps('Error')}: {e}")
+        await safe_edit_message(wait, f"❌ {to_small_caps('Error')}: {html.escape(str(e))}")
 
-# 27. /collstats
-@Client.on_message(filters.command("collstats") & filters.private)
+
+@Client.on_message(filters.command("collstats", prefixes=COMMAND_PREFIXES) & filters.private)
 async def cmd_collstats(client: Client, message: Message):
     args = message.command[1:]
     if len(args) < 2:
         await message.reply("❓ Usage: <code>/collstats &lt;target&gt; &lt;collection_name&gt;</code>", parse_mode=enums.ParseMode.HTML)
         return
-    target, coll_name = args[0].strip(), args.strip()
-    if is_admin_section(target) and not is_admin(message.from_user.id):
+    target, coll_name = args[0].strip(), args[1].strip()
+    if is_admin_section(target) and not is_admin(message.from_user.id if message.from_user else None):
         await message.reply(ADMIN_ONLY_MSG, parse_mode=enums.ParseMode.HTML)
         return
 
@@ -1290,7 +1410,7 @@ async def cmd_collstats(client: Client, message: Message):
         client_m = get_mongo_client(uri)
         stats = await client_m[db_name].command("collStats", coll_name)
         text = (
-            f"📊 <b>{to_small_caps('Collection Stats')}: <code>{coll_name}</code></b>\n"
+            f"📊 <b>{to_small_caps('Collection Stats')}: <code>{html.escape(coll_name)}</code></b>\n"
             f"━━━━━━━━━━━━━━━━━━━━━━━\n"
             f"📄 <b>{to_small_caps('Documents')} :</b> {stats.get('count', 0):,}\n"
             f"💾 <b>{to_small_caps('Data Size')} :</b> {format_bytes(stats.get('size', 0))}\n"
@@ -1302,14 +1422,14 @@ async def cmd_collstats(client: Client, message: Message):
         )
         await safe_edit_message(wait, text)
     except Exception as e:
-        await safe_edit_message(wait, f"❌ {to_small_caps('Error')}: {e}")
+        await safe_edit_message(wait, f"❌ {to_small_caps('Error')}: {html.escape(str(e))}")
 
-# 28. /pingdb
-@Client.on_message(filters.command("pingdb") & filters.private)
+
+@Client.on_message(filters.command("pingdb", prefixes=COMMAND_PREFIXES) & filters.private)
 async def cmd_pingdb(client: Client, message: Message):
     args = message.command[1:]
-    target = args[0].strip() if args else "MEDIA"
-    if is_admin_section(target) and not is_admin(message.from_user.id):
+    target = args[0].strip() if args else "DEFAULT"
+    if is_admin_section(target) and not is_admin(message.from_user.id if message.from_user else None):
         await message.reply(ADMIN_ONLY_MSG, parse_mode=enums.ParseMode.HTML)
         return
     wait = await message.reply(f"⏳ <b>{to_small_caps('Pinging MongoDB cluster...')}</b>", parse_mode=enums.ParseMode.HTML)
@@ -1319,66 +1439,66 @@ async def cmd_pingdb(client: Client, message: Message):
         latency = await measure_ping(uri)
         await safe_edit_message(wait, f"⚡ <b>{to_small_caps('MongoDB Ping')} :</b> <code>{latency} ms</code>\n🔗 {display}")
     except Exception as e:
-        await safe_edit_message(wait, f"❌ {to_small_caps('Ping failed')}: {e}")
+        await safe_edit_message(wait, f"❌ {to_small_caps('Ping failed')}: {html.escape(str(e))}")
 
-# 29. /pingall
-@Client.on_message(filters.command("pingall") & filters.private)
+
+@Client.on_message(filters.command("pingall", prefixes=COMMAND_PREFIXES) & filters.private)
 async def cmd_pingall(client: Client, message: Message):
-    if not is_admin(message.from_user.id):
+    if not is_admin(message.from_user.id if message.from_user else None):
         await message.reply(ADMIN_ONLY_MSG, parse_mode=enums.ParseMode.HTML)
         return
 
-    wait = await message.reply(f"⏳ <b>{to_small_caps('Pinging all registered Media clusters...')}</b>", parse_mode=enums.ParseMode.HTML)
-    lines = [f"⚡ <b>{to_small_caps('Media Clusters Latency Overview')}</b>\n━━━━━━━━━━━━━━━━━━━━━━━\n"]
+    wait = await message.reply(f"⏳ <b>{to_small_caps('Pinging all active clusters...')}</b>", parse_mode=enums.ParseMode.HTML)
+    lines = [f"⚡ <b>{to_small_caps('Clusters Latency Overview')}</b>\n━━━━━━━━━━━━━━━━━━━━━━━\n"]
 
-    for name, (uri, _, disp) in DB_REGISTRY.items():
-        if not uri:
-            lines.append(f"• {disp}: <code>{to_small_caps('Not Configured')}</code>\n")
-            continue
-        try:
-            lat = await measure_ping(uri)
-            lines.append(f"• {disp}: <code>{lat} ms</code>\n")
-        except Exception as e:
-            lines.append(f"• {disp}: <code>{to_small_caps('Error')} ({e})</code>\n")
+    if not _SES:
+        lines.append(f"• <code>{to_small_caps('No active clusters configured')}</code>\n")
+    else:
+        for _, (uri, _, disp, _) in list(_SES.items()):
+            try:
+                lat = await measure_ping(uri)
+                lines.append(f"• {disp}: <code>{lat} ms</code>\n")
+            except Exception as e:
+                lines.append(f"• {disp}: <code>{to_small_caps('Error')} ({html.escape(str(e))})</code>\n")
 
     await safe_edit_message(wait, "".join(lines))
 
-# 30. /mediastats
-@Client.on_message(filters.command("mediastats") & filters.private)
+
+@Client.on_message(filters.command("mediastats", prefixes=COMMAND_PREFIXES) & filters.private)
 async def cmd_mediastats(client: Client, message: Message):
-    if not is_admin(message.from_user.id):
+    if not is_admin(message.from_user.id if message.from_user else None):
         await message.reply(ADMIN_ONLY_MSG, parse_mode=enums.ParseMode.HTML)
         return
 
-    wait = await message.reply(f"⏳ <b>{to_small_caps('Gathering cluster stats across Media 1-5...')}</b>", parse_mode=enums.ParseMode.HTML)
-    lines = [f"📊 <b>{to_small_caps('Media Clusters Storage Overview')}</b>\n━━━━━━━━━━━━━━━━━━━━━━━\n"]
+    wait = await message.reply(f"⏳ <b>{to_small_caps('Gathering active cluster stats...')}</b>", parse_mode=enums.ParseMode.HTML)
+    lines = [f"📊 <b>{to_small_caps('Clusters Storage Overview')}</b>\n━━━━━━━━━━━━━━━━━━━━━━━\n"]
 
-    for name, (uri, db_n, disp) in DB_REGISTRY.items():
-        if not uri:
-            lines.append(f"{disp} : <code>{to_small_caps('Unconfigured')}</code>\n\n")
-            continue
-        try:
-            client_m = get_mongo_client(uri)
-            st = await client_m[db_n].command("dbStats")
-            used = format_bytes(st.get("dataSize", 0) + st.get("indexSize", 0))
-            docs = st.get("objects", 0)
-            colls = st.get("collections", 0)
-            lines.append(f"{disp}\n• {to_small_caps('Used')}: <code>{used}</code> | {to_small_caps('Docs')}: <code>{docs:,}</code> | {to_small_caps('Colls')}: <code>{colls}</code>\n\n")
-        except Exception as e:
-            lines.append(f"{disp} : <code>{to_small_caps('Error')}: {e}</code>\n\n")
+    if not _SES:
+        lines.append(f"• <code>{to_small_caps('No active clusters configured')}</code>\n")
+    else:
+        for _, (uri, db_n, disp, _) in list(_SES.items()):
+            try:
+                client_m = get_mongo_client(uri)
+                st = await client_m[db_n].command("dbStats")
+                used = format_bytes(st.get("dataSize", 0) + st.get("indexSize", 0))
+                docs = st.get("objects", 0)
+                colls = st.get("collections", 0)
+                lines.append(f"{disp}\n• {to_small_caps('Used')}: <code>{used}</code> | {to_small_caps('Docs')}: <code>{docs:,}</code> | {to_small_caps('Colls')}: <code>{colls}</code>\n\n")
+            except Exception as e:
+                lines.append(f"{disp} : <code>{to_small_caps('Error')}: {html.escape(str(e))}</code>\n\n")
 
     await safe_edit_message(wait, "".join(lines))
 
-# 31. /findone
-@Client.on_message(filters.command("findone") & filters.private)
+
+@Client.on_message(filters.command("findone", prefixes=COMMAND_PREFIXES) & filters.private)
 async def cmd_findone(client: Client, message: Message):
     args = message.command[1:]
     if len(args) < 2:
         await message.reply("❓ Usage: <code>/findone &lt;target&gt; &lt;collection_name&gt;</code>", parse_mode=enums.ParseMode.HTML)
         return
 
-    target, coll_name = args[0].strip(), args.strip()
-    if is_admin_section(target) and not is_admin(message.from_user.id):
+    target, coll_name = args[0].strip(), args[1].strip()
+    if is_admin_section(target) and not is_admin(message.from_user.id if message.from_user else None):
         await message.reply(ADMIN_ONLY_MSG, parse_mode=enums.ParseMode.HTML)
         return
 
@@ -1394,22 +1514,22 @@ async def cmd_findone(client: Client, message: Message):
             return
 
         doc["_id"] = str(doc["_id"])
-        formatted = json.dumps(doc, indent=2, ensure_ascii=False, default=str)[:3500]
-        text = f"🔍 <b>{to_small_caps('Latest Document Sample')} (<code>{coll_name}</code>):</b>\n<pre><code class=\"language-json\">{formatted}</code></pre>"
+        formatted = html.escape(json.dumps(doc, indent=2, ensure_ascii=False, default=str)[:3500])
+        text = f"🔍 <b>{to_small_caps('Latest Document Sample')} (<code>{html.escape(coll_name)}</code>):</b>\n<pre><code class=\"language-json\">{formatted}</code></pre>"
         await safe_edit_message(wait, text)
     except Exception as e:
-        await safe_edit_message(wait, f"❌ {to_small_caps('Error')}: {e}")
+        await safe_edit_message(wait, f"❌ {to_small_caps('Error')}: {html.escape(str(e))}")
 
-# 32. /countdocs
-@Client.on_message(filters.command("countdocs") & filters.private)
+
+@Client.on_message(filters.command("countdocs", prefixes=COMMAND_PREFIXES) & filters.private)
 async def cmd_countdocs(client: Client, message: Message):
     args = message.command[1:]
     if len(args) < 2:
         await message.reply("❓ Usage: <code>/countdocs &lt;target&gt; &lt;collection_name&gt;</code>", parse_mode=enums.ParseMode.HTML)
         return
 
-    target, coll_name = args[0].strip(), args.strip()
-    if is_admin_section(target) and not is_admin(message.from_user.id):
+    target, coll_name = args[0].strip(), args[1].strip()
+    if is_admin_section(target) and not is_admin(message.from_user.id if message.from_user else None):
         await message.reply(ADMIN_ONLY_MSG, parse_mode=enums.ParseMode.HTML)
         return
 
@@ -1420,20 +1540,20 @@ async def cmd_countdocs(client: Client, message: Message):
         count = await client_m[db_name][coll_name].count_documents({})
         est = await client_m[db_name][coll_name].estimated_document_count()
         await message.reply(
-            f"📄 <b>{to_small_caps('Collection Counts')} (<code>{coll_name}</code>)</b>\n"
+            f"📄 <b>{to_small_caps('Collection Counts')} (<code>{html.escape(coll_name)}</code>)</b>\n"
             f"• {to_small_caps('Exact Count')} : <code>{count:,}</code>\n"
             f"• {to_small_caps('Estimated Count')} : <code>{est:,}</code>",
-            parse_mode=enums.ParseMode.HTML
+            parse_mode=enums.ParseMode.HTML,
         )
     except Exception as e:
-        await message.reply(f"❌ {to_small_caps('Error')}: {e}")
+        await message.reply(f"❌ {to_small_caps('Error')}: {html.escape(str(e))}", parse_mode=enums.ParseMode.HTML)
 
-# 33. /listcolls
-@Client.on_message(filters.command("listcolls") & filters.private)
+
+@Client.on_message(filters.command("listcolls", prefixes=COMMAND_PREFIXES) & filters.private)
 async def cmd_listcolls(client: Client, message: Message):
     args = message.command[1:]
-    target = args[0].strip() if args else "MEDIA"
-    if is_admin_section(target) and not is_admin(message.from_user.id):
+    target = args[0].strip() if args else "DEFAULT"
+    if is_admin_section(target) and not is_admin(message.from_user.id if message.from_user else None):
         await message.reply(ADMIN_ONLY_MSG, parse_mode=enums.ParseMode.HTML)
         return
 
@@ -1447,21 +1567,21 @@ async def cmd_listcolls(client: Client, message: Message):
         lines = [f"📚 <b>{to_small_caps('Collections in')} {display}:</b>\n━━━━━━━━━━━━━━━━━━━━━━━\n"]
         for dbn in dbs:
             colls = await client_m[dbn].list_collection_names()
-            lines.append(f"🗄️ <b>{dbn}</b> ({len(colls)}):\n")
+            lines.append(f"🗄️ <b>{html.escape(dbn)}</b> ({len(colls)}):\n")
             for c in colls:
                 cnt = await client_m[dbn][c].estimated_document_count()
-                lines.append(f"  • <code>{c}</code>: <i>{cnt:,} docs</i>\n")
+                lines.append(f"  • <code>{html.escape(c)}</code>: <i>{cnt:,} docs</i>\n")
 
         await safe_edit_message(wait, "".join(lines)[:4000])
     except Exception as e:
-        await safe_edit_message(wait, f"❌ {to_small_caps('Error')}: {e}")
+        await safe_edit_message(wait, f"❌ {to_small_caps('Error')}: {html.escape(str(e))}")
 
-# 34. /listdbs
-@Client.on_message(filters.command("listdbs") & filters.private)
+
+@Client.on_message(filters.command("listdbs", prefixes=COMMAND_PREFIXES) & filters.private)
 async def cmd_listdbs(client: Client, message: Message):
     args = message.command[1:]
-    target = args[0].strip() if args else "MEDIA"
-    if is_admin_section(target) and not is_admin(message.from_user.id):
+    target = args[0].strip() if args else "DEFAULT"
+    if is_admin_section(target) and not is_admin(message.from_user.id if message.from_user else None):
         await message.reply(ADMIN_ONLY_MSG, parse_mode=enums.ParseMode.HTML)
         return
 
@@ -1469,26 +1589,26 @@ async def cmd_listdbs(client: Client, message: Message):
         h = await _resolve_label_to_hash(target)
         uri, _, display, _ = _ses_get(h)
         client_m = get_mongo_client(uri)
-        dbs_info = await client_m.list_databases()
+        cursor = await client_m.list_databases()
 
         lines = [f"🗄️ <b>{to_small_caps('Databases on')} {display}</b>\n━━━━━━━━━━━━━━━━━━━━━━━\n"]
-        for db in dbs_info:
-            lines.append(f"• <b>{db['name']}</b> : {format_bytes(db.get('sizeOnDisk', 0))}\n")
+        async for db in cursor:
+            lines.append(f"• <b>{html.escape(str(db['name']))}</b> : {format_bytes(db.get('sizeOnDisk', 0))}\n")
 
-        await message.reply("".join(lines), parse_mode=enums.ParseMode.HTML)
+        await message.reply("".join(lines)[:4000], parse_mode=enums.ParseMode.HTML)
     except Exception as e:
-        await message.reply(f"❌ {to_small_caps('Error')}: {e}")
+        await message.reply(f"❌ {to_small_caps('Error')}: {html.escape(str(e))}", parse_mode=enums.ParseMode.HTML)
 
-# 35. /indexes
-@Client.on_message(filters.command("indexes") & filters.private)
+
+@Client.on_message(filters.command("indexes", prefixes=COMMAND_PREFIXES) & filters.private)
 async def cmd_indexes(client: Client, message: Message):
     args = message.command[1:]
     if len(args) < 2:
         await message.reply("❓ Usage: <code>/indexes &lt;target&gt; &lt;collection_name&gt;</code>", parse_mode=enums.ParseMode.HTML)
         return
 
-    target, coll_name = args[0].strip(), args.strip()
-    if is_admin_section(target) and not is_admin(message.from_user.id):
+    target, coll_name = args[0].strip(), args[1].strip()
+    if is_admin_section(target) and not is_admin(message.from_user.id if message.from_user else None):
         await message.reply(ADMIN_ONLY_MSG, parse_mode=enums.ParseMode.HTML)
         return
 
@@ -1498,26 +1618,26 @@ async def cmd_indexes(client: Client, message: Message):
         client_m = get_mongo_client(uri)
         indexes = await client_m[db_name][coll_name].index_information()
 
-        lines = [f"📑 <b>{to_small_caps('Indexes on')} <code>{coll_name}</code></b>\n━━━━━━━━━━━━━━━━━━━━━━━\n"]
+        lines = [f"📑 <b>{to_small_caps('Indexes on')} <code>{html.escape(coll_name)}</code></b>\n━━━━━━━━━━━━━━━━━━━━━━━\n"]
         for name, info in indexes.items():
             keys = ", ".join([f"{k}:{v}" for k, v in info.get("key", [])])
             uniq = " (Unique)" if info.get("unique") else ""
-            lines.append(f"• <b>{name}</b>{uniq}: <code>[{keys}]</code>\n")
+            lines.append(f"• <b>{html.escape(name)}</b>{uniq}: <code>[{html.escape(keys)}]</code>\n")
 
-        await message.reply("".join(lines), parse_mode=enums.ParseMode.HTML)
+        await message.reply("".join(lines)[:4000], parse_mode=enums.ParseMode.HTML)
     except Exception as e:
-        await message.reply(f"❌ {to_small_caps('Error')}: {e}")
+        await message.reply(f"❌ {to_small_caps('Error')}: {html.escape(str(e))}", parse_mode=enums.ParseMode.HTML)
 
-# 36. /createindex
-@Client.on_message(filters.command("createindex") & filters.private)
+
+@Client.on_message(filters.command("createindex", prefixes=COMMAND_PREFIXES) & filters.private)
 async def cmd_createindex(client: Client, message: Message):
     args = message.command[1:]
     if len(args) < 3:
         await message.reply("❓ Usage: <code>/createindex &lt;target&gt; &lt;collection_name&gt; &lt;field_name&gt;</code>", parse_mode=enums.ParseMode.HTML)
         return
 
-    target, coll_name, field = args[0].strip(), args.strip(), args[2].strip()
-    if is_admin_section(target) and not is_admin(message.from_user.id):
+    target, coll_name, field_name = args[0].strip(), args[1].strip(), args[2].strip()
+    if is_admin_section(target) and not is_admin(message.from_user.id if message.from_user else None):
         await message.reply(ADMIN_ONLY_MSG, parse_mode=enums.ParseMode.HTML)
         return
 
@@ -1525,21 +1645,24 @@ async def cmd_createindex(client: Client, message: Message):
         h = await _resolve_label_to_hash(target)
         uri, db_name, _, _ = _ses_get(h)
         client_m = get_mongo_client(uri)
-        idx_name = await client_m[db_name][coll_name].create_index([(field, ASCENDING)])
-        await message.reply(f"✅ <b>{to_small_caps('Index created successfully!')}</b>\n🔖 <code>{idx_name}</code> on <code>{field}</code>", parse_mode=enums.ParseMode.HTML)
+        idx_name = await client_m[db_name][coll_name].create_index([(field_name, ASCENDING)])
+        await message.reply(
+            f"✅ <b>{to_small_caps('Index created successfully!')}</b>\n🔖 <code>{html.escape(idx_name)}</code> on <code>{html.escape(field_name)}</code>",
+            parse_mode=enums.ParseMode.HTML,
+        )
     except Exception as e:
-        await message.reply(f"❌ {to_small_caps('Error')}: {e}")
+        await message.reply(f"❌ {to_small_caps('Error')}: {html.escape(str(e))}", parse_mode=enums.ParseMode.HTML)
 
-# 37. /dropindex
-@Client.on_message(filters.command("dropindex") & filters.private)
+
+@Client.on_message(filters.command("dropindex", prefixes=COMMAND_PREFIXES) & filters.private)
 async def cmd_dropindex(client: Client, message: Message):
     args = message.command[1:]
     if len(args) < 3:
         await message.reply("❓ Usage: <code>/dropindex &lt;target&gt; &lt;collection_name&gt; &lt;index_name&gt;</code>", parse_mode=enums.ParseMode.HTML)
         return
 
-    target, coll_name, index_name = args[0].strip(), args.strip(), args[2].strip()
-    if is_admin_section(target) and not is_admin(message.from_user.id):
+    target, coll_name, index_name = args[0].strip(), args[1].strip(), args[2].strip()
+    if is_admin_section(target) and not is_admin(message.from_user.id if message.from_user else None):
         await message.reply(ADMIN_ONLY_MSG, parse_mode=enums.ParseMode.HTML)
         return
 
@@ -1548,59 +1671,59 @@ async def cmd_dropindex(client: Client, message: Message):
         uri, db_name, _, _ = _ses_get(h)
         client_m = get_mongo_client(uri)
         await client_m[db_name][coll_name].drop_index(index_name)
-        await message.reply(f"✅ <b>{to_small_caps('Index dropped')} :</b> <code>{index_name}</code>", parse_mode=enums.ParseMode.HTML)
+        await message.reply(f"✅ <b>{to_small_caps('Index dropped')} :</b> <code>{html.escape(index_name)}</code>", parse_mode=enums.ParseMode.HTML)
     except Exception as e:
-        await message.reply(f"❌ {to_small_caps('Error')}: {e}")
+        await message.reply(f"❌ {to_small_caps('Error')}: {html.escape(str(e))}", parse_mode=enums.ParseMode.HTML)
 
-# 38. /duplicates
-@Client.on_message(filters.command("duplicates") & filters.private)
+
+@Client.on_message(filters.command("duplicates", prefixes=COMMAND_PREFIXES) & filters.private)
 async def cmd_duplicates(client: Client, message: Message):
     args = message.command[1:]
     if len(args) < 3:
         await message.reply("❓ Usage: <code>/duplicates &lt;target&gt; &lt;collection_name&gt; &lt;field_name&gt;</code>", parse_mode=enums.ParseMode.HTML)
         return
 
-    target, coll_name, field = args[0].strip(), args.strip(), args[2].strip()
-    if is_admin_section(target) and not is_admin(message.from_user.id):
+    target, coll_name, field_name = args[0].strip(), args[1].strip(), args[2].strip()
+    if is_admin_section(target) and not is_admin(message.from_user.id if message.from_user else None):
         await message.reply(ADMIN_ONLY_MSG, parse_mode=enums.ParseMode.HTML)
         return
 
-    wait = await message.reply(f"⏳ <b>{to_small_caps('Scanning for duplicates on field')} <code>{field}</code>...</b>", parse_mode=enums.ParseMode.HTML)
+    wait = await message.reply(f"⏳ <b>{to_small_caps('Scanning for duplicates on field')} <code>{html.escape(field_name)}</code>...</b>", parse_mode=enums.ParseMode.HTML)
     try:
         h = await _resolve_label_to_hash(target)
         uri, db_name, _, _ = _ses_get(h)
         client_m = get_mongo_client(uri)
 
         pipeline = [
-            {"$group": {"_id": f"${field}", "count": {"$sum": 1}}},
+            {"$group": {"_id": f"${field_name}", "count": {"$sum": 1}}},
             {"$match": {"count": {"$gt": 1}}},
             {"$sort": {"count": -1}},
-            {"$limit": 25}
+            {"$limit": 25},
         ]
         dupes = await client_m[db_name][coll_name].aggregate(pipeline).to_list(25)
 
         if not dupes:
-            await safe_edit_message(wait, f"✅ <b>{to_small_caps('No duplicate documents found for field')} <code>{field}</code></b>")
+            await safe_edit_message(wait, f"✅ <b>{to_small_caps('No duplicate documents found for field')} <code>{html.escape(field_name)}</code></b>")
             return
 
-        lines = [f"⚠️ <b>{to_small_caps('Found duplicates on')} <code>{field}</code>:</b>\n\n"]
+        lines = [f"⚠️ <b>{to_small_caps('Found duplicates on')} <code>{html.escape(field_name)}</code>:</b>\n\n"]
         for d in dupes:
-            lines.append(f"• <code>{d['_id']}</code> → <b>{d['count']} times</b>\n")
+            lines.append(f"• <code>{html.escape(str(d['_id']))}</code> → <b>{d['count']} times</b>\n")
 
-        await safe_edit_message(wait, "".join(lines))
+        await safe_edit_message(wait, "".join(lines)[:4000])
     except Exception as e:
-        await safe_edit_message(wait, f"❌ {to_small_caps('Error')}: {e}")
+        await safe_edit_message(wait, f"❌ {to_small_caps('Error')}: {html.escape(str(e))}")
 
-# 39. /removedupes
-@Client.on_message(filters.command("removedupes") & filters.private)
+
+@Client.on_message(filters.command("removedupes", prefixes=COMMAND_PREFIXES) & filters.private)
 async def cmd_removedupes(client: Client, message: Message):
     args = message.command[1:]
     if len(args) < 3:
         await message.reply("❓ Usage: <code>/removedupes &lt;target&gt; &lt;collection_name&gt; &lt;field_name&gt;</code>", parse_mode=enums.ParseMode.HTML)
         return
 
-    target, coll_name, field = args[0].strip(), args.strip(), args[2].strip()
-    if is_admin_section(target) and not is_admin(message.from_user.id):
+    target, coll_name, field_name = args[0].strip(), args[1].strip(), args[2].strip()
+    if is_admin_section(target) and not is_admin(message.from_user.id if message.from_user else None):
         await message.reply(ADMIN_ONLY_MSG, parse_mode=enums.ParseMode.HTML)
         return
 
@@ -1612,14 +1735,13 @@ async def cmd_removedupes(client: Client, message: Message):
         coll = client_m[db_name][coll_name]
 
         pipeline = [
-            {"$group": {"_id": f"${field}", "ids": {"$push": "$_id"}, "count": {"$sum": 1}}},
-            {"$match": {"count": {"$gt": 1}}}
+            {"$group": {"_id": f"${field_name}", "ids": {"$push": "$_id"}, "count": {"$sum": 1}}},
+            {"$match": {"count": {"$gt": 1}}},
         ]
         cursor = coll.aggregate(pipeline)
         deleted_count = 0
 
         async for grp in cursor:
-            # Preserve the first document, remove the duplicates
             ids_to_del = grp["ids"][1:]
             res = await coll.delete_many({"_id": {"$in": ids_to_del}})
             deleted_count += res.deleted_count
@@ -1627,18 +1749,18 @@ async def cmd_removedupes(client: Client, message: Message):
         SYSTEM_CACHE.invalidate()
         await safe_edit_message(wait, f"✅ <b>{to_small_caps('Deduplication Complete!')}</b>\n🗑️ {deleted_count:,} {to_small_caps('duplicate documents removed.')}")
     except Exception as e:
-        await safe_edit_message(wait, f"❌ {to_small_caps('Error')}: {e}")
+        await safe_edit_message(wait, f"❌ {to_small_caps('Error')}: {html.escape(str(e))}")
 
-# 40. /schema
-@Client.on_message(filters.command("schema") & filters.private)
+
+@Client.on_message(filters.command("schema", prefixes=COMMAND_PREFIXES) & filters.private)
 async def cmd_schema(client: Client, message: Message):
     args = message.command[1:]
     if len(args) < 2:
         await message.reply("❓ Usage: <code>/schema &lt;target&gt; &lt;collection_name&gt;</code>", parse_mode=enums.ParseMode.HTML)
         return
 
-    target, coll_name = args[0].strip(), args.strip()
-    if is_admin_section(target) and not is_admin(message.from_user.id):
+    target, coll_name = args[0].strip(), args[1].strip()
+    if is_admin_section(target) and not is_admin(message.from_user.id if message.from_user else None):
         await message.reply(ADMIN_ONLY_MSG, parse_mode=enums.ParseMode.HTML)
         return
 
@@ -1648,32 +1770,29 @@ async def cmd_schema(client: Client, message: Message):
         uri, db_name, _, _ = _ses_get(h)
         client_m = get_mongo_client(uri)
 
-        field_types = {}
+        field_types: Dict[str, set] = {}
         async for doc in client_m[db_name][coll_name].find({}).limit(500):
             for k, v in doc.items():
-                t = type(v).__name__
-                if k not in field_types:
-                    field_types[k] = set()
-                field_types[k].add(t)
+                field_types.setdefault(k, set()).add(type(v).__name__)
 
-        lines = [f"📊 <b>{to_small_caps('Inferred Schema for')} <code>{coll_name}</code> (500 docs sample):</b>\n\n"]
+        lines = [f"📊 <b>{to_small_caps('Inferred Schema for')} <code>{html.escape(coll_name)}</code> (500 docs sample):</b>\n\n"]
         for k, types in sorted(field_types.items()):
-            lines.append(f"• <code>{k}</code>: <i>{', '.join(types)}</i>\n")
+            lines.append(f"• <code>{html.escape(k)}</code>: <i>{html.escape(', '.join(sorted(types)))}</i>\n")
 
-        await safe_edit_message(wait, "".join(lines))
+        await safe_edit_message(wait, "".join(lines)[:4000])
     except Exception as e:
-        await safe_edit_message(wait, f"❌ {to_small_caps('Error')}: {e}")
+        await safe_edit_message(wait, f"❌ {to_small_caps('Error')}: {html.escape(str(e))}")
 
-# 41. /searchdocs
-@Client.on_message(filters.command("searchdocs") & filters.private)
+
+@Client.on_message(filters.command("searchdocs", prefixes=COMMAND_PREFIXES) & filters.private)
 async def cmd_searchdocs(client: Client, message: Message):
     args = message.command[1:]
     if len(args) < 3:
         await message.reply("❓ Usage: <code>/searchdocs &lt;target&gt; &lt;collection_name&gt; &lt;keyword&gt;</code>", parse_mode=enums.ParseMode.HTML)
         return
 
-    target, coll_name, query_text = args[0].strip(), args.strip(), " ".join(args[2:]).strip()
-    if is_admin_section(target) and not is_admin(message.from_user.id):
+    target, coll_name, query_text = args[0].strip(), args[1].strip(), " ".join(args[2:]).strip()
+    if is_admin_section(target) and not is_admin(message.from_user.id if message.from_user else None):
         await message.reply(ADMIN_ONLY_MSG, parse_mode=enums.ParseMode.HTML)
         return
 
@@ -1683,12 +1802,14 @@ async def cmd_searchdocs(client: Client, message: Message):
         uri, db_name, _, _ = _ses_get(h)
         client_m = get_mongo_client(uri)
 
-        cursor = client_m[db_name][coll_name].find({"$or": [
-            {"file_name": {"$regex": query_text, "$options": "i"}},
-            {"caption": {"$regex": query_text, "$options": "i"}},
-            {"title": {"$regex": query_text, "$options": "i"}},
-            {"name": {"$regex": query_text, "$options": "i"}}
-        ]}).limit(10)
+        cursor = client_m[db_name][coll_name].find({
+            "$or": [
+                {"file_name": {"$regex": query_text, "$options": "i"}},
+                {"caption": {"$regex": query_text, "$options": "i"}},
+                {"title": {"$regex": query_text, "$options": "i"}},
+                {"name": {"$regex": query_text, "$options": "i"}},
+            ]
+        }).limit(10)
 
         results = await cursor.to_list(10)
         if not results:
@@ -1699,22 +1820,22 @@ async def cmd_searchdocs(client: Client, message: Message):
         for d in results:
             d["_id"] = str(d["_id"])
             title = d.get("file_name") or d.get("caption") or d.get("title") or d.get("name") or d["_id"]
-            lines.append(f"• <code>{str(title)[:35]}</code> (<code>{d['_id']}</code>)\n")
+            lines.append(f"• <code>{html.escape(str(title)[:35])}</code> (<code>{html.escape(d['_id'])}</code>)\n")
 
-        await safe_edit_message(wait, "".join(lines))
+        await safe_edit_message(wait, "".join(lines)[:4000])
     except Exception as e:
-        await safe_edit_message(wait, f"❌ {to_small_caps('Error')}: {e}")
+        await safe_edit_message(wait, f"❌ {to_small_caps('Error')}: {html.escape(str(e))}")
 
-# 42. /findbyid
-@Client.on_message(filters.command("findbyid") & filters.private)
+
+@Client.on_message(filters.command("findbyid", prefixes=COMMAND_PREFIXES) & filters.private)
 async def cmd_findbyid(client: Client, message: Message):
     args = message.command[1:]
     if len(args) < 3:
         await message.reply("❓ Usage: <code>/findbyid &lt;target&gt; &lt;collection_name&gt; &lt;id&gt;</code>", parse_mode=enums.ParseMode.HTML)
         return
 
-    target, coll_name, doc_id = args[0].strip(), args.strip(), args[2].strip()
-    if is_admin_section(target) and not is_admin(message.from_user.id):
+    target, coll_name, doc_id = args[0].strip(), args[1].strip(), args[2].strip()
+    if is_admin_section(target) and not is_admin(message.from_user.id if message.from_user else None):
         await message.reply(ADMIN_ONLY_MSG, parse_mode=enums.ParseMode.HTML)
         return
 
@@ -1733,25 +1854,25 @@ async def cmd_findbyid(client: Client, message: Message):
                 pass
 
         if not doc:
-            await message.reply(f"❌ {to_small_caps('Document not found with ID')}: <code>{doc_id}</code>")
+            await message.reply(f"❌ {to_small_caps('Document not found with ID')}: <code>{html.escape(doc_id)}</code>", parse_mode=enums.ParseMode.HTML)
             return
 
         doc["_id"] = str(doc["_id"])
-        formatted = json.dumps(doc, indent=2, ensure_ascii=False, default=str)[:3500]
+        formatted = html.escape(json.dumps(doc, indent=2, ensure_ascii=False, default=str)[:3500])
         await message.reply(f"<pre><code class=\"language-json\">{formatted}</code></pre>", parse_mode=enums.ParseMode.HTML)
     except Exception as e:
-        await message.reply(f"❌ {to_small_caps('Error')}: {e}")
+        await message.reply(f"❌ {to_small_caps('Error')}: {html.escape(str(e))}", parse_mode=enums.ParseMode.HTML)
 
-# 43. /deletedoc
-@Client.on_message(filters.command("deletedoc") & filters.private)
+
+@Client.on_message(filters.command("deletedoc", prefixes=COMMAND_PREFIXES) & filters.private)
 async def cmd_deletedoc(client: Client, message: Message):
     args = message.command[1:]
     if len(args) < 3:
         await message.reply("❓ Usage: <code>/deletedoc &lt;target&gt; &lt;collection_name&gt; &lt;id&gt;</code>", parse_mode=enums.ParseMode.HTML)
         return
 
-    target, coll_name, doc_id = args[0].strip(), args.strip(), args[2].strip()
-    if is_admin_section(target) and not is_admin(message.from_user.id):
+    target, coll_name, doc_id = args[0].strip(), args[1].strip(), args[2].strip()
+    if is_admin_section(target) and not is_admin(message.from_user.id if message.from_user else None):
         await message.reply(ADMIN_ONLY_MSG, parse_mode=enums.ParseMode.HTML)
         return
 
@@ -1771,18 +1892,18 @@ async def cmd_deletedoc(client: Client, message: Message):
 
         if res.deleted_count > 0:
             SYSTEM_CACHE.invalidate()
-            await message.reply(f"✅ <b>{to_small_caps('Document deleted successfully!')}</b> (<code>{doc_id}</code>)", parse_mode=enums.ParseMode.HTML)
+            await message.reply(f"✅ <b>{to_small_caps('Document deleted successfully!')}</b> (<code>{html.escape(doc_id)}</code>)", parse_mode=enums.ParseMode.HTML)
         else:
-            await message.reply(f"⚠️ {to_small_caps('Document not found.')}")
+            await message.reply(f"⚠️ {to_small_caps('Document not found.')}", parse_mode=enums.ParseMode.HTML)
     except Exception as e:
-        await message.reply(f"❌ {to_small_caps('Error')}: {e}")
+        await message.reply(f"❌ {to_small_caps('Error')}: {html.escape(str(e))}", parse_mode=enums.ParseMode.HTML)
 
-# 44. /emptycolls
-@Client.on_message(filters.command("emptycolls") & filters.private)
+
+@Client.on_message(filters.command("emptycolls", prefixes=COMMAND_PREFIXES) & filters.private)
 async def cmd_emptycolls(client: Client, message: Message):
     args = message.command[1:]
-    target = args[0].strip() if args else "MEDIA"
-    if is_admin_section(target) and not is_admin(message.from_user.id):
+    target = args[0].strip() if args else "DEFAULT"
+    if is_admin_section(target) and not is_admin(message.from_user.id if message.from_user else None):
         await message.reply(ADMIN_ONLY_MSG, parse_mode=enums.ParseMode.HTML)
         return
 
@@ -1806,18 +1927,18 @@ async def cmd_emptycolls(client: Client, message: Message):
 
         lines = [f"🧹 <b>{to_small_caps('Empty Collections')} ({len(empty_list)}):</b>\n\n"]
         for dbn, c in empty_list:
-            lines.append(f"• <code>{dbn}</code> → <code>{c}</code>\n")
+            lines.append(f"• <code>{html.escape(dbn)}</code> → <code>{html.escape(c)}</code>\n")
 
-        await safe_edit_message(wait, "".join(lines))
+        await safe_edit_message(wait, "".join(lines)[:4000])
     except Exception as e:
-        await safe_edit_message(wait, f"❌ {to_small_caps('Error')}: {e}")
+        await safe_edit_message(wait, f"❌ {to_small_caps('Error')}: {html.escape(str(e))}")
 
-# 45. /dropempty
-@Client.on_message(filters.command("dropempty") & filters.private)
+
+@Client.on_message(filters.command("dropempty", prefixes=COMMAND_PREFIXES) & filters.private)
 async def cmd_dropempty(client: Client, message: Message):
     args = message.command[1:]
-    target = args[0].strip() if args else "MEDIA"
-    if not is_admin(message.from_user.id):
+    target = args[0].strip() if args else "DEFAULT"
+    if not is_admin(message.from_user.id if message.from_user else None):
         await message.reply(ADMIN_ONLY_MSG, parse_mode=enums.ParseMode.HTML)
         return
 
@@ -1839,14 +1960,14 @@ async def cmd_dropempty(client: Client, message: Message):
         SYSTEM_CACHE.invalidate()
         await safe_edit_message(wait, f"✅ <b>{to_small_caps('Dropped')} {dropped} {to_small_caps('empty collections.')}</b>")
     except Exception as e:
-        await safe_edit_message(wait, f"❌ {to_small_caps('Error')}: {e}")
+        await safe_edit_message(wait, f"❌ {to_small_caps('Error')}: {html.escape(str(e))}")
 
-# 46. /largestcolls
-@Client.on_message(filters.command("largestcolls") & filters.private)
+
+@Client.on_message(filters.command("largestcolls", prefixes=COMMAND_PREFIXES) & filters.private)
 async def cmd_largestcolls(client: Client, message: Message):
     args = message.command[1:]
-    target = args[0].strip() if args else "MEDIA"
-    if is_admin_section(target) and not is_admin(message.from_user.id):
+    target = args[0].strip() if args else "DEFAULT"
+    if is_admin_section(target) and not is_admin(message.from_user.id if message.from_user else None):
         await message.reply(ADMIN_ONLY_MSG, parse_mode=enums.ParseMode.HTML)
         return
 
@@ -1866,27 +1987,27 @@ async def cmd_largestcolls(client: Client, message: Message):
                 except Exception:
                     pass
 
-        all_stats.sort(key=lambda x: x, reverse=True)
+        all_stats.sort(key=lambda x: x[1], reverse=True)
         top10 = all_stats[:10]
 
         lines = [f"🏆 <b>{to_small_caps('Top 10 Largest Collections')} ({display}):</b>\n━━━━━━━━━━━━━━━━━━━━━━━\n"]
         for c, size, cnt in top10:
-            lines.append(f"• <code>{c}</code>: <b>{format_bytes(size)}</b> <i>({cnt:,} docs)</i>\n")
+            lines.append(f"• <code>{html.escape(c)}</code>: <b>{format_bytes(size)}</b> <i>({cnt:,} docs)</i>\n")
 
         await safe_edit_message(wait, "".join(lines))
     except Exception as e:
-        await safe_edit_message(wait, f"❌ {to_small_caps('Error')}: {e}")
+        await safe_edit_message(wait, f"❌ {to_small_caps('Error')}: {html.escape(str(e))}")
 
-# 47. /docsize
-@Client.on_message(filters.command("docsize") & filters.private)
+
+@Client.on_message(filters.command("docsize", prefixes=COMMAND_PREFIXES) & filters.private)
 async def cmd_docsize(client: Client, message: Message):
     args = message.command[1:]
     if len(args) < 2:
         await message.reply("❓ Usage: <code>/docsize &lt;target&gt; &lt;collection_name&gt;</code>", parse_mode=enums.ParseMode.HTML)
         return
 
-    target, coll_name = args[0].strip(), args.strip()
-    if is_admin_section(target) and not is_admin(message.from_user.id):
+    target, coll_name = args[0].strip(), args[1].strip()
+    if is_admin_section(target) and not is_admin(message.from_user.id if message.from_user else None):
         await message.reply(ADMIN_ONLY_MSG, parse_mode=enums.ParseMode.HTML)
         return
 
@@ -1900,29 +2021,29 @@ async def cmd_docsize(client: Client, message: Message):
         cnt = st.get("count", 0)
 
         await message.reply(
-            f"📐 <b>{to_small_caps('Document Size Metrics')} (<code>{coll_name}</code>)</b>\n"
+            f"📐 <b>{to_small_caps('Document Size Metrics')} (<code>{html.escape(coll_name)}</code>)</b>\n"
             f"• {to_small_caps('Average Doc Size')} : <code>{format_bytes(avg_size)}</code>\n"
             f"• {to_small_caps('Total Data Size')} : <code>{format_bytes(tot_size)}</code>\n"
             f"• {to_small_caps('Total Count')} : <code>{cnt:,} docs</code>",
-            parse_mode=enums.ParseMode.HTML
+            parse_mode=enums.ParseMode.HTML,
         )
     except Exception as e:
-        await message.reply(f"❌ {to_small_caps('Error')}: {e}")
+        await message.reply(f"❌ {to_small_caps('Error')}: {html.escape(str(e))}", parse_mode=enums.ParseMode.HTML)
 
-# 48. /renamefield
-@Client.on_message(filters.command("renamefield") & filters.private)
+
+@Client.on_message(filters.command("renamefield", prefixes=COMMAND_PREFIXES) & filters.private)
 async def cmd_renamefield(client: Client, message: Message):
     args = message.command[1:]
     if len(args) < 4:
         await message.reply("❓ Usage: <code>/renamefield &lt;target&gt; &lt;coll&gt; &lt;old_field&gt; &lt;new_field&gt;</code>", parse_mode=enums.ParseMode.HTML)
         return
 
-    target, coll_name, old_f, new_f = args[0].strip(), args.strip(), args[2].strip(), args[3].strip()
-    if is_admin_section(target) and not is_admin(message.from_user.id):
+    target, coll_name, old_f, new_f = args[0].strip(), args[1].strip(), args[2].strip(), args[3].strip()
+    if is_admin_section(target) and not is_admin(message.from_user.id if message.from_user else None):
         await message.reply(ADMIN_ONLY_MSG, parse_mode=enums.ParseMode.HTML)
         return
 
-    wait = await message.reply(f"⏳ <b>{to_small_caps('Renaming field')} <code>{old_f}</code> → <code>{new_f}</code>...</b>", parse_mode=enums.ParseMode.HTML)
+    wait = await message.reply(f"⏳ <b>{to_small_caps('Renaming field')} <code>{html.escape(old_f)}</code> → <code>{html.escape(new_f)}</code>...</b>", parse_mode=enums.ParseMode.HTML)
     try:
         h = await _resolve_label_to_hash(target)
         uri, db_name, _, _ = _ses_get(h)
@@ -1931,42 +2052,42 @@ async def cmd_renamefield(client: Client, message: Message):
         res = await client_m[db_name][coll_name].update_many({}, {"$rename": {old_f: new_f}})
         await safe_edit_message(wait, f"✅ <b>{to_small_caps('Field Renamed!')}</b>\n• {to_small_caps('Modified Docs')}: <code>{res.modified_count:,}</code>")
     except Exception as e:
-        await safe_edit_message(wait, f"❌ {to_small_caps('Error')}: {e}")
+        await safe_edit_message(wait, f"❌ {to_small_caps('Error')}: {html.escape(str(e))}")
 
-# 49. /removefield
-@Client.on_message(filters.command("removefield") & filters.private)
+
+@Client.on_message(filters.command("removefield", prefixes=COMMAND_PREFIXES) & filters.private)
 async def cmd_removefield(client: Client, message: Message):
     args = message.command[1:]
     if len(args) < 3:
         await message.reply("❓ Usage: <code>/removefield &lt;target&gt; &lt;coll&gt; &lt;field_to_remove&gt;</code>", parse_mode=enums.ParseMode.HTML)
         return
 
-    target, coll_name, field = args[0].strip(), args.strip(), args[2].strip()
-    if is_admin_section(target) and not is_admin(message.from_user.id):
+    target, coll_name, field_name = args[0].strip(), args[1].strip(), args[2].strip()
+    if is_admin_section(target) and not is_admin(message.from_user.id if message.from_user else None):
         await message.reply(ADMIN_ONLY_MSG, parse_mode=enums.ParseMode.HTML)
         return
 
-    wait = await message.reply(f"⏳ <b>{to_small_caps('Removing field')} <code>{field}</code>...</b>", parse_mode=enums.ParseMode.HTML)
+    wait = await message.reply(f"⏳ <b>{to_small_caps('Removing field')} <code>{html.escape(field_name)}</code>...</b>", parse_mode=enums.ParseMode.HTML)
     try:
         h = await _resolve_label_to_hash(target)
         uri, db_name, _, _ = _ses_get(h)
         client_m = get_mongo_client(uri)
 
-        res = await client_m[db_name][coll_name].update_many({}, {"$unset": {field: ""}})
+        res = await client_m[db_name][coll_name].update_many({}, {"$unset": {field_name: ""}})
         await safe_edit_message(wait, f"✅ <b>{to_small_caps('Field Removed!')}</b>\n• {to_small_caps('Modified Docs')}: <code>{res.modified_count:,}</code>")
     except Exception as e:
-        await safe_edit_message(wait, f"❌ {to_small_caps('Error')}: {e}")
+        await safe_edit_message(wait, f"❌ {to_small_caps('Error')}: {html.escape(str(e))}")
 
-# 50. /setfield
-@Client.on_message(filters.command("setfield") & filters.private)
+
+@Client.on_message(filters.command("setfield", prefixes=COMMAND_PREFIXES) & filters.private)
 async def cmd_setfield(client: Client, message: Message):
     args = message.command[1:]
     if len(args) < 4:
         await message.reply("❓ Usage: <code>/setfield &lt;target&gt; &lt;coll&gt; &lt;field&gt; &lt;value&gt;</code>", parse_mode=enums.ParseMode.HTML)
         return
 
-    target, coll_name, field, val = args[0].strip(), args.strip(), args[2].strip(), " ".join(args[3:]).strip()
-    if is_admin_section(target) and not is_admin(message.from_user.id):
+    target, coll_name, field_name, val = args[0].strip(), args[1].strip(), args[2].strip(), " ".join(args[3:]).strip()
+    if is_admin_section(target) and not is_admin(message.from_user.id if message.from_user else None):
         await message.reply(ADMIN_ONLY_MSG, parse_mode=enums.ParseMode.HTML)
         return
 
@@ -1981,21 +2102,21 @@ async def cmd_setfield(client: Client, message: Message):
         except Exception:
             parsed_val = val
 
-        res = await client_m[db_name][coll_name].update_many({}, {"$set": {field: parsed_val}})
+        res = await client_m[db_name][coll_name].update_many({}, {"$set": {field_name: parsed_val}})
         await safe_edit_message(wait, f"✅ <b>{to_small_caps('Field Updated!')}</b>\n• {to_small_caps('Modified Docs')}: <code>{res.modified_count:,}</code>")
     except Exception as e:
-        await safe_edit_message(wait, f"❌ {to_small_caps('Error')}: {e}")
+        await safe_edit_message(wait, f"❌ {to_small_caps('Error')}: {html.escape(str(e))}")
 
-# 51. /replacetext
-@Client.on_message(filters.command("replacetext") & filters.private)
+
+@Client.on_message(filters.command("replacetext", prefixes=COMMAND_PREFIXES) & filters.private)
 async def cmd_replacetext(client: Client, message: Message):
     args = message.command[1:]
     if len(args) < 5:
         await message.reply("❓ Usage: <code>/replacetext &lt;target&gt; &lt;coll&gt; &lt;field&gt; &lt;old_text&gt; &lt;new_text&gt;</code>", parse_mode=enums.ParseMode.HTML)
         return
 
-    target, coll_name, field, old_t, new_t = args[0].strip(), args.strip(), args[2].strip(), args[3].strip(), args[4].strip()
-    if is_admin_section(target) and not is_admin(message.from_user.id):
+    target, coll_name, field_name, old_t, new_t = args[0].strip(), args[1].strip(), args[2].strip(), args[3].strip(), args[4].strip()
+    if is_admin_section(target) and not is_admin(message.from_user.id if message.from_user else None):
         await message.reply(ADMIN_ONLY_MSG, parse_mode=enums.ParseMode.HTML)
         return
 
@@ -2007,26 +2128,33 @@ async def cmd_replacetext(client: Client, message: Message):
         coll = client_m[db_name][coll_name]
 
         mod_count = 0
-        async for doc in coll.find({field: {"$regex": re.escape(old_t)}}):
-            old_val = doc.get(field, "")
+        ops = []
+        async for doc in coll.find({field_name: {"$regex": re.escape(old_t)}}, {field_name: 1}).batch_size(BATCH_SIZE):
+            old_val = doc.get(field_name, "")
             if isinstance(old_val, str) and old_t in old_val:
                 new_val = old_val.replace(old_t, new_t)
-                await coll.update_one({"_id": doc["_id"]}, {"$set": {field: new_val}})
-                mod_count += 1
+                ops.append(UpdateOne({"_id": doc["_id"]}, {"$set": {field_name: new_val}}))
+                if len(ops) >= 1000:
+                    res = await coll.bulk_write(ops, ordered=False)
+                    mod_count += res.modified_count
+                    ops = []
+        if ops:
+            res = await coll.bulk_write(ops, ordered=False)
+            mod_count += res.modified_count
 
         await safe_edit_message(wait, f"✅ <b>{to_small_caps('Text Replacement Completed!')}</b>\n• {to_small_caps('Updated Documents')}: <code>{mod_count:,}</code>")
     except Exception as e:
-        await safe_edit_message(wait, f"❌ {to_small_caps('Error')}: {e}")
+        await safe_edit_message(wait, f"❌ {to_small_caps('Error')}: {html.escape(str(e))}")
 
-# 52. /compactdb
-@Client.on_message(filters.command("compactdb") & filters.private)
+
+@Client.on_message(filters.command("compactdb", prefixes=COMMAND_PREFIXES) & filters.private)
 async def cmd_compactdb(client: Client, message: Message):
     args = message.command[1:]
-    if not is_admin(message.from_user.id):
+    if not is_admin(message.from_user.id if message.from_user else None):
         await message.reply(ADMIN_ONLY_MSG, parse_mode=enums.ParseMode.HTML)
         return
 
-    target = args[0].strip() if args else "MEDIA"
+    target = args[0].strip() if args else "DEFAULT"
     wait = await message.reply(f"⏳ <b>{to_small_caps('Running collection compaction & repair...')}</b>", parse_mode=enums.ParseMode.HTML)
     try:
         h = await _resolve_label_to_hash(target)
@@ -2043,14 +2171,14 @@ async def cmd_compactdb(client: Client, message: Message):
         SYSTEM_CACHE.invalidate()
         await safe_edit_message(wait, f"✅ <b>{to_small_caps('Compaction completed on')} {display}</b>")
     except Exception as e:
-        await safe_edit_message(wait, f"❌ {to_small_caps('Error')}: {e}")
+        await safe_edit_message(wait, f"❌ {to_small_caps('Error')}: {html.escape(str(e))}")
 
-# 53. /serverinfo
-@Client.on_message(filters.command("serverinfo") & filters.private)
+
+@Client.on_message(filters.command("serverinfo", prefixes=COMMAND_PREFIXES) & filters.private)
 async def cmd_serverinfo(client: Client, message: Message):
     args = message.command[1:]
-    target = args[0].strip() if args else "MEDIA"
-    if is_admin_section(target) and not is_admin(message.from_user.id):
+    target = args[0].strip() if args else "DEFAULT"
+    if is_admin_section(target) and not is_admin(message.from_user.id if message.from_user else None):
         await message.reply(ADMIN_ONLY_MSG, parse_mode=enums.ParseMode.HTML)
         return
 
@@ -2059,37 +2187,38 @@ async def cmd_serverinfo(client: Client, message: Message):
         uri, _, display, _ = _ses_get(h)
         client_m = get_mongo_client(uri)
         info = await client_m.server_info()
+        engines = ", ".join(info.get("storageEngines", ["WiredTiger"]))
         text = (
             f"ℹ️ <b>{to_small_caps('MongoDB Server Information')}</b>\n"
             f"━━━━━━━━━━━━━━━━━━━━━━━\n"
             f"🔗 <b>{to_small_caps('Endpoint')} :</b> {display}\n"
-            f"⚙️ <b>{to_small_caps('Version')} :</b> <code>{info.get('version')}</code>\n"
-            f"🖥️ <b>{to_small_caps('OS Engine')} :</b> <code>{info.get('os', {}).get('type', 'Linux')} ({info.get('bits')} Bit)</code>\n"
-            f"📦 <b>{to_small_caps('Storage Engine')} :</b> <code>{info.get('storageEngines', ['WiredTiger'])}</code>\n"
+            f"⚙️ <b>{to_small_caps('Version')} :</b> <code>{html.escape(str(info.get('version', 'Unknown')))}</code>\n"
+            f"🖥️ <b>{to_small_caps('OS Engine')} :</b> <code>{html.escape(str(info.get('os', {}).get('type', 'Linux')))} ({info.get('bits', 64)} Bit)</code>\n"
+            f"📦 <b>{to_small_caps('Storage Engine')} :</b> <code>{html.escape(engines)}</code>\n"
             f"⏳ <b>{to_small_caps('Max BSON Size')} :</b> <code>{format_bytes(info.get('maxBsonObjectSize', 16777216))}</code>"
         )
         await message.reply(text, parse_mode=enums.ParseMode.HTML)
     except Exception as e:
-        await message.reply(f"❌ {to_small_caps('Error')}: {e}")
+        await message.reply(f"❌ {to_small_caps('Error')}: {html.escape(str(e))}", parse_mode=enums.ParseMode.HTML)
 
-# 54. /connpool
-@Client.on_message(filters.command("connpool") & filters.private)
+
+@Client.on_message(filters.command("connpool", prefixes=COMMAND_PREFIXES) & filters.private)
 async def cmd_connpool(client: Client, message: Message):
-    if not is_admin(message.from_user.id):
+    if not is_admin(message.from_user.id if message.from_user else None):
         await message.reply(ADMIN_ONLY_MSG, parse_mode=enums.ParseMode.HTML)
         return
 
     lines = [f"🏊 <b>{to_small_caps('Active MongoDB Client Connections Pool')}</b>\n━━━━━━━━━━━━━━━━━━━━━━━\n"]
-    for uri, cl in _CLIENT_POOL.items():
-        lines.append(f"• <code>{_host_label(uri)}</code> : <b>Connected</b> (Pool size: 10-100)\n")
+    for uri in _CLIENT_POOL:
+        lines.append(f"• <code>{html.escape(_host_label(uri))}</code> : <b>Connected</b> (Pool size: 5-100)\n")
 
     lines.append(f"\n📦 {to_small_caps('Total Active Client Instances')} : <b>{len(_CLIENT_POOL)}</b>")
     await message.reply("".join(lines), parse_mode=enums.ParseMode.HTML)
 
-# 55. /closepool
-@Client.on_message(filters.command("closepool") & filters.private)
+
+@Client.on_message(filters.command("closepool", prefixes=COMMAND_PREFIXES) & filters.private)
 async def cmd_closepool(client: Client, message: Message):
-    if not is_admin(message.from_user.id):
+    if not is_admin(message.from_user.id if message.from_user else None):
         await message.reply(ADMIN_ONLY_MSG, parse_mode=enums.ParseMode.HTML)
         return
 
@@ -2101,18 +2230,18 @@ async def cmd_closepool(client: Client, message: Message):
             pass
     _CLIENT_POOL.clear()
     SYSTEM_CACHE.invalidate()
-    await message.reply(f"🧹 <b>{to_small_caps('Connection pool closed')} ({count} {to_small_caps('clients flushed')}). ʀᴇsᴛᴀʀᴛᴇᴅ.</b>", parse_mode=enums.ParseMode.HTML)
+    await message.reply(f"🧹 <b>{to_small_caps('Connection pool closed')} ({count} {to_small_caps('clients flushed')}).</b>", parse_mode=enums.ParseMode.HTML)
 
-# 56. /validatecoll
-@Client.on_message(filters.command("validatecoll") & filters.private)
+
+@Client.on_message(filters.command("validatecoll", prefixes=COMMAND_PREFIXES) & filters.private)
 async def cmd_validatecoll(client: Client, message: Message):
     args = message.command[1:]
     if len(args) < 2:
         await message.reply("❓ Usage: <code>/validatecoll &lt;target&gt; &lt;collection_name&gt;</code>", parse_mode=enums.ParseMode.HTML)
         return
 
-    target, coll_name = args[0].strip(), args.strip()
-    if is_admin_section(target) and not is_admin(message.from_user.id):
+    target, coll_name = args[0].strip(), args[1].strip()
+    if is_admin_section(target) and not is_admin(message.from_user.id if message.from_user else None):
         await message.reply(ADMIN_ONLY_MSG, parse_mode=enums.ParseMode.HTML)
         return
 
@@ -2124,37 +2253,37 @@ async def cmd_validatecoll(client: Client, message: Message):
         valid = res.get("valid", True)
         errors = res.get("errors", [])
         status_text = "✅ Valid & Healthy" if valid else f"❌ Invalid (Errors: {len(errors)})"
-        await message.reply(f"🩺 <b>{to_small_caps('Validation Result for')} <code>{coll_name}</code>:</b>\n{status_text}", parse_mode=enums.ParseMode.HTML)
+        await message.reply(f"🩺 <b>{to_small_caps('Validation Result for')} <code>{html.escape(coll_name)}</code>:</b>\n{status_text}", parse_mode=enums.ParseMode.HTML)
     except Exception as e:
-        await message.reply(f"❌ {to_small_caps('Error')}: {e}")
+        await message.reply(f"❌ {to_small_caps('Error')}: {html.escape(str(e))}", parse_mode=enums.ParseMode.HTML)
 
-# 57. /syncmedia
-@Client.on_message(filters.command("syncmedia") & filters.private)
+
+@Client.on_message(filters.command("syncmedia", prefixes=COMMAND_PREFIXES) & filters.private)
 async def cmd_syncmedia(client: Client, message: Message):
     args = message.command[1:]
     if len(args) < 2:
-        await message.reply("❓ Usage: <code>/syncmedia &lt;source_media&gt; &lt;target_media&gt;</code>\nExample: <code>/syncmedia MEDIA MEDIA2</code>", parse_mode=enums.ParseMode.HTML)
+        await message.reply("❓ Usage: <code>/syncmedia &lt;source_uri&gt; &lt;target_uri&gt;</code>", parse_mode=enums.ParseMode.HTML)
         return
 
-    if not is_admin(message.from_user.id):
+    if not is_admin(message.from_user.id if message.from_user else None):
         await message.reply(ADMIN_ONLY_MSG, parse_mode=enums.ParseMode.HTML)
         return
 
     await cmd_copydb(client, message)
 
-# 58. /clonestructure
-@Client.on_message(filters.command("clonestructure") & filters.private)
+
+@Client.on_message(filters.command("clonestructure", prefixes=COMMAND_PREFIXES) & filters.private)
 async def cmd_clonestructure(client: Client, message: Message):
     args = message.command[1:]
     if len(args) < 2:
         await message.reply("❓ Usage: <code>/clonestructure &lt;from&gt; &lt;to&gt;</code>", parse_mode=enums.ParseMode.HTML)
         return
 
-    if not is_admin(message.from_user.id):
+    if not is_admin(message.from_user.id if message.from_user else None):
         await message.reply(ADMIN_ONLY_MSG, parse_mode=enums.ParseMode.HTML)
         return
 
-    src_lbl, dst_lbl = args[0].strip(), args.strip()
+    src_lbl, dst_lbl = args[0].strip(), args[1].strip()
     wait = await message.reply(f"⏳ <b>{to_small_caps('Cloning collections structure and indexes...')}</b>", parse_mode=enums.ParseMode.HTML)
     try:
         h_src = await _resolve_label_to_hash(src_lbl)
@@ -2170,11 +2299,15 @@ async def cmd_clonestructure(client: Client, message: Message):
         cloned = 0
         for c in colls:
             indexes = await sc[s_db][c].index_information()
-            await dc[d_db].create_collection(c)
+            try:
+                await dc[d_db].create_collection(c)
+            except Exception:
+                pass
             for idx_name, idx_info in indexes.items():
                 if idx_name != "_id_":
                     try:
-                        await dc[d_db][c].create_index(idx_info["key"], unique=idx_info.get("unique", False))
+                        keys = [(k, v) for k, v in idx_info["key"]]
+                        await dc[d_db][c].create_index(keys, unique=idx_info.get("unique", False))
                     except Exception:
                         pass
             cloned += 1
@@ -2182,18 +2315,18 @@ async def cmd_clonestructure(client: Client, message: Message):
         SYSTEM_CACHE.invalidate()
         await safe_edit_message(wait, f"✅ <b>{to_small_caps('Cloned structure and indexes for')} {cloned} {to_small_caps('collections!')}</b>")
     except Exception as e:
-        await safe_edit_message(wait, f"❌ {to_small_caps('Error')}: {e}")
+        await safe_edit_message(wait, f"❌ {to_small_caps('Error')}: {html.escape(str(e))}")
 
-# 59. /diffcolls
-@Client.on_message(filters.command("diffcolls") & filters.private)
+
+@Client.on_message(filters.command("diffcolls", prefixes=COMMAND_PREFIXES) & filters.private)
 async def cmd_diffcolls(client: Client, message: Message):
     args = message.command[1:]
     if len(args) < 3:
         await message.reply("❓ Usage: <code>/diffcolls &lt;target&gt; &lt;coll1&gt; &lt;coll2&gt;</code>", parse_mode=enums.ParseMode.HTML)
         return
 
-    target, c1, c2 = args[0].strip(), args.strip(), args[2].strip()
-    if is_admin_section(target) and not is_admin(message.from_user.id):
+    target, c1, c2 = args[0].strip(), args[1].strip(), args[2].strip()
+    if is_admin_section(target) and not is_admin(message.from_user.id if message.from_user else None):
         await message.reply(ADMIN_ONLY_MSG, parse_mode=enums.ParseMode.HTML)
         return
 
@@ -2211,24 +2344,24 @@ async def cmd_diffcolls(client: Client, message: Message):
         text = (
             f"⚖️ <b>{to_small_caps('Collection Difference Comparison')}</b>\n"
             f"━━━━━━━━━━━━━━━━━━━━━━━\n"
-            f"📂 <b>{c1}</b> : <code>{cnt1:,} docs</code> | <code>{format_bytes(st1.get('size', 0))}</code>\n"
-            f"📂 <b>{c2}</b> : <code>{cnt2:,} docs</code> | <code>{format_bytes(st2.get('size', 0))}</code>\n"
+            f"📂 <b>{html.escape(c1)}</b> : <code>{cnt1:,} docs</code> | <code>{format_bytes(st1.get('size', 0))}</code>\n"
+            f"📂 <b>{html.escape(c2)}</b> : <code>{cnt2:,} docs</code> | <code>{format_bytes(st2.get('size', 0))}</code>\n"
             f"📊 <b>{to_small_caps('Doc Difference')}</b> : <code>{abs(cnt1 - cnt2):,} docs</code>"
         )
         await message.reply(text, parse_mode=enums.ParseMode.HTML)
     except Exception as e:
-        await message.reply(f"❌ {to_small_caps('Error')}: {e}")
+        await message.reply(f"❌ {to_small_caps('Error')}: {html.escape(str(e))}", parse_mode=enums.ParseMode.HTML)
 
-# 60. /exportindexes & /restoreindexes
-@Client.on_message(filters.command("exportindexes") & filters.private)
+
+@Client.on_message(filters.command("exportindexes", prefixes=COMMAND_PREFIXES) & filters.private)
 async def cmd_exportindexes(client: Client, message: Message):
     args = message.command[1:]
     if len(args) < 2:
         await message.reply("❓ Usage: <code>/exportindexes &lt;target&gt; &lt;collection_name&gt;</code>", parse_mode=enums.ParseMode.HTML)
         return
 
-    target, coll_name = args[0].strip(), args.strip()
-    if is_admin_section(target) and not is_admin(message.from_user.id):
+    target, coll_name = args[0].strip(), args[1].strip()
+    if is_admin_section(target) and not is_admin(message.from_user.id if message.from_user else None):
         await message.reply(ADMIN_ONLY_MSG, parse_mode=enums.ParseMode.HTML)
         return
 
@@ -2238,26 +2371,37 @@ async def cmd_exportindexes(client: Client, message: Message):
         client_m = get_mongo_client(uri)
         indexes = await client_m[db_name][coll_name].index_information()
 
-        bio = io.BytesIO(json.dumps(indexes, indent=2).encode("utf-8"))
+        bio = io.BytesIO(json.dumps(indexes, indent=2, default=str).encode("utf-8"))
         bio.name = f"indexes_{coll_name}.json"
-        await client.send_document(
-            message.chat.id,
-            bio,
-            caption=f"📑 <b>{to_small_caps('Index Definitions for')} <code>{coll_name}</code></b>",
-            parse_mode=enums.ParseMode.HTML
-        )
+        try:
+            await client.send_document(
+                message.chat.id,
+                bio,
+                caption=f"📑 <b>{to_small_caps('Index Definitions for')} <code>{html.escape(coll_name)}</code></b>",
+                parse_mode=enums.ParseMode.HTML,
+            )
+        except FloodWait as fw:
+            await asyncio.sleep(max(1, int(getattr(fw, "value", 1))))
+            bio.seek(0)
+            await client.send_document(
+                message.chat.id,
+                bio,
+                caption=f"📑 <b>{to_small_caps('Index Definitions for')} <code>{html.escape(coll_name)}</code></b>",
+                parse_mode=enums.ParseMode.HTML,
+            )
     except Exception as e:
-        await message.reply(f"❌ {to_small_caps('Error')}: {e}")
+        await message.reply(f"❌ {to_small_caps('Error')}: {html.escape(str(e))}", parse_mode=enums.ParseMode.HTML)
 
-@Client.on_message(filters.command("restoreindexes") & filters.private)
+
+@Client.on_message(filters.command("restoreindexes", prefixes=COMMAND_PREFIXES) & filters.private)
 async def cmd_restoreindexes(client: Client, message: Message):
     args = message.command[1:]
     if len(args) < 2:
         await message.reply("❓ Usage: <code>/restoreindexes &lt;target&gt; &lt;collection_name&gt;</code>\nReply to index JSON file", parse_mode=enums.ParseMode.HTML)
         return
 
-    target, coll_name = args[0].strip(), args.strip()
-    if is_admin_section(target) and not is_admin(message.from_user.id):
+    target, coll_name = args[0].strip(), args[1].strip()
+    if is_admin_section(target) and not is_admin(message.from_user.id if message.from_user else None):
         await message.reply(ADMIN_ONLY_MSG, parse_mode=enums.ParseMode.HTML)
         return
 
@@ -2265,6 +2409,7 @@ async def cmd_restoreindexes(client: Client, message: Message):
         await message.reply("❌ Reply to a valid index JSON file.")
         return
 
+    file_path = None
     try:
         h = await _resolve_label_to_hash(target)
         uri, db_name, _, _ = _ses_get(h)
@@ -2277,28 +2422,30 @@ async def cmd_restoreindexes(client: Client, message: Message):
         created = 0
         for name, info in indexes.items():
             if name != "_id_":
-                await client_m[db_name][coll_name].create_index(info["key"], unique=info.get("unique", False))
+                keys = [(k, v) for k, v in info["key"]]
+                await client_m[db_name][coll_name].create_index(keys, unique=info.get("unique", False))
                 created += 1
 
-        try:
-            os.remove(file_path)
-        except Exception:
-            pass
-
-        await message.reply(f"✅ <b>{to_small_caps('Restored')} {created} {to_small_caps('indexes on')} <code>{coll_name}</code></b>", parse_mode=enums.ParseMode.HTML)
+        await message.reply(f"✅ <b>{to_small_caps('Restored')} {created} {to_small_caps('indexes on')} <code>{html.escape(coll_name)}</code></b>", parse_mode=enums.ParseMode.HTML)
     except Exception as e:
-        await message.reply(f"❌ {to_small_caps('Error')}: {e}")
+        await message.reply(f"❌ {to_small_caps('Error')}: {html.escape(str(e))}", parse_mode=enums.ParseMode.HTML)
+    finally:
+        if file_path and os.path.exists(file_path):
+            try:
+                os.remove(file_path)
+            except Exception:
+                pass
 
-# 61. /bulkdelete
-@Client.on_message(filters.command("bulkdelete") & filters.private)
+
+@Client.on_message(filters.command("bulkdelete", prefixes=COMMAND_PREFIXES) & filters.private)
 async def cmd_bulkdelete(client: Client, message: Message):
     args = message.command[1:]
     if len(args) < 4:
         await message.reply("❓ Usage: <code>/bulkdelete &lt;target&gt; &lt;coll&gt; &lt;field&gt; &lt;value&gt;</code>", parse_mode=enums.ParseMode.HTML)
         return
 
-    target, coll_name, field, val = args[0].strip(), args.strip(), args[2].strip(), " ".join(args[3:]).strip()
-    if is_admin_section(target) and not is_admin(message.from_user.id):
+    target, coll_name, field_name, val = args[0].strip(), args[1].strip(), args[2].strip(), " ".join(args[3:]).strip()
+    if is_admin_section(target) and not is_admin(message.from_user.id if message.from_user else None):
         await message.reply(ADMIN_ONLY_MSG, parse_mode=enums.ParseMode.HTML)
         return
 
@@ -2312,29 +2459,30 @@ async def cmd_bulkdelete(client: Client, message: Message):
         except Exception:
             parsed_val = val
 
-        res = await client_m[db_name][coll_name].delete_many({field: parsed_val})
+        res = await client_m[db_name][coll_name].delete_many({field_name: parsed_val})
         SYSTEM_CACHE.invalidate()
         await message.reply(f"🗑️ <b>{to_small_caps('Bulk Delete')} :</b> <code>{res.deleted_count:,} {to_small_caps('docs deleted')}</code>", parse_mode=enums.ParseMode.HTML)
     except Exception as e:
-        await message.reply(f"❌ {to_small_caps('Error')}: {e}")
+        await message.reply(f"❌ {to_small_caps('Error')}: {html.escape(str(e))}", parse_mode=enums.ParseMode.HTML)
 
-# 62. /healthcheck
-@Client.on_message(filters.command("healthcheck") & filters.private)
+
+@Client.on_message(filters.command("healthcheck", prefixes=COMMAND_PREFIXES) & filters.private)
 async def cmd_healthcheck(client: Client, message: Message):
     wait = await message.reply(f"🩺 <b>{to_small_caps('Running system diagnostic audit...')}</b>", parse_mode=enums.ParseMode.HTML)
     c_stats = SYSTEM_CACHE.stats()
 
-    mongo_status = "🟢 Connected"
-    try:
-        if DATABASE_URI:
-            await measure_ping(DATABASE_URI)
-    except Exception as e:
-        mongo_status = f"🔴 Failing ({e})"
+    mongo_status = "🟡 Not Configured"
+    if DATABASE_URI:
+        try:
+            lat = await measure_ping(DATABASE_URI)
+            mongo_status = f"🟢 Connected ({lat} ms)"
+        except Exception as e:
+            mongo_status = f"🔴 Failing ({html.escape(str(e))})"
 
     text = (
         f"🩺 <b>{to_small_caps('System Health & Diagnostics Report')}</b>\n"
         f"━━━━━━━━━━━━━━━━━━━━━━━\n"
-        f"🟢 <b>{to_small_caps('Engine')} :</b> ʀᴇsᴛᴀʀᴛᴇᴅ & Operational\n"
+        f"🟢 <b>{to_small_caps('Engine')} :</b> ᴏɴʟɪɴᴇ & ᴏᴘᴇʀᴀᴛɪᴏɴᴀʟ\n"
         f"🗄️ <b>{to_small_caps('Primary MongoDB')} :</b> {mongo_status}\n"
         f"📦 <b>{to_small_caps('Active Client Connections')} :</b> {len(_CLIENT_POOL)}\n"
         f"⚡ <b>{to_small_caps('Cache Hit Rate')} :</b> {c_stats['ratio']} ({c_stats['hits']} hits)\n"
@@ -2343,10 +2491,10 @@ async def cmd_healthcheck(client: Client, message: Message):
     )
     await safe_edit_message(wait, text)
 
-# 63. /sessioninfo & /resetsessions
-@Client.on_message(filters.command("sessioninfo") & filters.private)
+
+@Client.on_message(filters.command("sessioninfo", prefixes=COMMAND_PREFIXES) & filters.private)
 async def cmd_sessioninfo(client: Client, message: Message):
-    if not is_admin(message.from_user.id):
+    if not is_admin(message.from_user.id if message.from_user else None):
         await message.reply(ADMIN_ONLY_MSG, parse_mode=enums.ParseMode.HTML)
         return
 
@@ -2361,9 +2509,10 @@ async def cmd_sessioninfo(client: Client, message: Message):
     )
     await message.reply(text, parse_mode=enums.ParseMode.HTML)
 
-@Client.on_message(filters.command("resetsessions") & filters.private)
+
+@Client.on_message(filters.command("resetsessions", prefixes=COMMAND_PREFIXES) & filters.private)
 async def cmd_resetsessions(client: Client, message: Message):
-    if not is_admin(message.from_user.id):
+    if not is_admin(message.from_user.id if message.from_user else None):
         await message.reply(ADMIN_ONLY_MSG, parse_mode=enums.ParseMode.HTML)
         return
 
@@ -2383,50 +2532,11 @@ async def cmd_resetsessions(client: Client, message: Message):
 
     await message.reply(f"🧹 <b>{to_small_caps('All user sessions and states have been reset!')}</b>", parse_mode=enums.ParseMode.HTML)
 
-# 64-68: Media 1 to 5 shortcuts
-@Client.on_message(filters.command("media") & filters.private)
-async def cmd_media(client: Client, message: Message):
-    if not is_admin(message.from_user.id):
-        await message.reply(ADMIN_ONLY_MSG, parse_mode=enums.ParseMode.HTML)
-        return
-    message.command = ["mongo", "MEDIA"]
-    await cmd_mongo(client, message)
 
-@Client.on_message(filters.command("media2") & filters.private)
-async def cmd_media2(client: Client, message: Message):
-    if not is_admin(message.from_user.id):
-        await message.reply(ADMIN_ONLY_MSG, parse_mode=enums.ParseMode.HTML)
-        return
-    message.command = ["mongo", "MEDIA2"]
-    await cmd_mongo(client, message)
-
-@Client.on_message(filters.command("media3") & filters.private)
-async def cmd_media3(client: Client, message: Message):
-    if not is_admin(message.from_user.id):
-        await message.reply(ADMIN_ONLY_MSG, parse_mode=enums.ParseMode.HTML)
-        return
-    message.command = ["mongo", "MEDIA3"]
-    await cmd_mongo(client, message)
-
-@Client.on_message(filters.command("media4") & filters.private)
-async def cmd_media4(client: Client, message: Message):
-    if not is_admin(message.from_user.id):
-        await message.reply(ADMIN_ONLY_MSG, parse_mode=enums.ParseMode.HTML)
-        return
-    message.command = ["mongo", "MEDIA4"]
-    await cmd_mongo(client, message)
-
-@Client.on_message(filters.command("media5") & filters.private)
-async def cmd_media5(client: Client, message: Message):
-    if not is_admin(message.from_user.id):
-        await message.reply(ADMIN_ONLY_MSG, parse_mode=enums.ParseMode.HTML)
-        return
-    message.command = ["mongo", "MEDIA5"]
-    await cmd_mongo(client, message)
-
-# 69. /myid
-@Client.on_message(filters.command("myid") & filters.private)
+@Client.on_message(filters.command("myid", prefixes=COMMAND_PREFIXES) & filters.private)
 async def cmd_myid(client: Client, message: Message):
+    if not message.from_user:
+        return
     user_id = message.from_user.id
     status = to_small_caps("Admin User") if is_admin(user_id) else to_small_caps("Normal User")
     text = (
@@ -2437,50 +2547,55 @@ async def cmd_myid(client: Client, message: Message):
     )
     await message.reply(text, parse_mode=enums.ParseMode.HTML)
 
-# 70. /cachestats & /clearcache
-@Client.on_message(filters.command("cachestats") & filters.private)
+
+@Client.on_message(filters.command("cachestats", prefixes=COMMAND_PREFIXES) & filters.private)
 async def cmd_cachestats(client: Client, message: Message):
     await cmd_status(client, message)
 
-@Client.on_message(filters.command("clearcache") & filters.private)
+
+@Client.on_message(filters.command("clearcache", prefixes=COMMAND_PREFIXES) & filters.private)
 async def cmd_clearcache(client: Client, message: Message):
     SYSTEM_CACHE.invalidate()
     await message.reply(f"🧹 <b>{to_small_caps('System cache flushed successfully!')}</b>", parse_mode=enums.ParseMode.HTML)
 
-# ==============================================================================
-# 🔘 INTERACTIVE STATE LISTENER (MESSAGES)
-# ==============================================================================
-@Client.on_message(filters.private & ~filters.command([
-    "mongo", "copydb", "copyto", "transferdb", "transferdbpro", "cleandb",
-    "cleandbpro", "renamepro", "editname", "backuppro", "restorepro", "readdbpro",
-    "readddb", "export", "import", "download", "scan", "delete", "dropall",
-    "clearurl", "dbstats", "collstats", "media", "media2", "media3", "media4",
-    "media5", "myid", "cachestats", "clearcache", "status", "helpdb", "pingdb",
-    "pingall", "mediastats", "findone", "countdocs", "listcolls", "listdbs",
-    "indexes", "createindex", "dropindex", "duplicates", "removedupes", "schema",
-    "searchdocs", "findbyid", "deletedoc", "emptycolls", "dropempty", "largestcolls",
-    "docsize", "renamefield", "removefield", "setfield", "replacetext", "compactdb",
-    "serverinfo", "connpool", "closepool", "validatecoll", "syncmedia",
-    "clonestructure", "diffcolls", "exportindexes", "restoreindexes", "bulkdelete",
-    "healthcheck", "sessioninfo", "resetsessions", "exportcsv", "importcsv",
-    "copysingle", "movesingle"
-]))
+
+@Client.on_message(
+    filters.private
+    & ~filters.command([
+        "mongo", "copydb", "copyto", "transferdb", "transferdbpro", "cleandb",
+        "cleandbpro", "renamepro", "editname", "backuppro", "restorepro", "readdbpro",
+        "readddb", "export", "import", "download", "scan", "delete", "dropall",
+        "clearurl", "dbstats", "collstats", "myid", "cachestats", "clearcache",
+        "status", "helpdb", "pingdb", "pingall", "mediastats", "findone", "countdocs",
+        "listcolls", "listdbs", "indexes", "createindex", "dropindex", "duplicates",
+        "removedupes", "schema", "searchdocs", "findbyid", "deletedoc", "emptycolls",
+        "dropempty", "largestcolls", "docsize", "renamefield", "removefield",
+        "setfield", "replacetext", "compactdb", "serverinfo", "connpool", "closepool",
+        "validatecoll", "syncmedia", "clonestructure", "diffcolls", "exportindexes",
+        "restoreindexes", "bulkdelete", "healthcheck", "sessioninfo", "resetsessions",
+        "exportcsv", "importcsv", "copysingle", "movesingle",
+    ], prefixes=COMMAND_PREFIXES),
+    group=2,
+)
 async def handle_user_replies(client: Client, message: Message):
+    if not message.from_user:
+        return
     user_id = message.from_user.id
     text = (message.text or "").strip()
+    if not text:
+        return
 
-    # 1. Pending Transfer
     if user_id in pending_transfer:
         h_src, ch = pending_transfer.pop(user_id)
         try:
             h_dst = await _resolve_label_to_hash(text)
-            src_uri, src_db, _, _ = _ses_get(h_src)
+            src_uri, src_db, _, src_is_raw = _ses_get(h_src)
             dst_uri, dst_db, _, _ = _ses_get(h_dst)
 
             sc = get_mongo_client(src_uri)
             dc = get_mongo_client(dst_uri)
 
-            targets = await get_target_collections(src_uri, src_db, False, ch)
+            targets = await get_target_collections(src_uri, src_db, src_is_raw, ch)
             tot_ins = 0
             for dbn, c in targets:
                 _, ins, _ = await copy_collection_data(sc[dbn][c], dc[dst_db][c])
@@ -2490,10 +2605,9 @@ async def handle_user_replies(client: Client, message: Message):
             SYSTEM_CACHE.invalidate()
             await message.reply(f"✅ <b>{to_small_caps('Transfer Complete!')}</b>\n📦 {tot_ins:,} {to_small_caps('documents transferred.')}", parse_mode=enums.ParseMode.HTML)
         except Exception as e:
-            await message.reply(f"❌ {to_small_caps('Transfer failed')}: {e}")
+            await message.reply(f"❌ {to_small_caps('Transfer failed')}: {html.escape(str(e))}", parse_mode=enums.ParseMode.HTML)
         return
 
-    # 2. Pending Rename
     if user_id in pending_rename:
         h, ch = pending_rename.pop(user_id)
         try:
@@ -2503,26 +2617,24 @@ async def handle_user_replies(client: Client, message: Message):
             client_m = get_mongo_client(uri)
             await client_m[db_name][old_c].rename(new_c, dropTarget=True)
             SYSTEM_CACHE.invalidate()
-            await message.reply(f"✅ <b>{to_small_caps('Renamed')} <code>{old_c}</code> → <code>{new_c}</code></b>", parse_mode=enums.ParseMode.HTML)
+            await message.reply(f"✅ <b>{to_small_caps('Renamed')} <code>{html.escape(old_c)}</code> → <code>{html.escape(new_c)}</code></b>", parse_mode=enums.ParseMode.HTML)
         except Exception as e:
-            await message.reply(f"❌ {to_small_caps('Rename failed')}: {e}")
+            await message.reply(f"❌ {to_small_caps('Rename failed')}: {html.escape(str(e))}", parse_mode=enums.ParseMode.HTML)
         return
 
-    # 3. Pending Create Index
     if user_id in pending_create_index:
         h, ch = pending_create_index.pop(user_id)
         try:
             db_name, coll = _cses_get(ch)
-            field = text
+            field_name = text
             uri, _, _, _ = _ses_get(h)
             client_m = get_mongo_client(uri)
-            idx_name = await client_m[db_name][coll].create_index([(field, ASCENDING)])
-            await message.reply(f"✅ <b>{to_small_caps('Index Created')} :</b> <code>{idx_name}</code>", parse_mode=enums.ParseMode.HTML)
+            idx_name = await client_m[db_name][coll].create_index([(field_name, ASCENDING)])
+            await message.reply(f"✅ <b>{to_small_caps('Index Created')} :</b> <code>{html.escape(idx_name)}</code>", parse_mode=enums.ParseMode.HTML)
         except Exception as e:
-            await message.reply(f"❌ {to_small_caps('Create Index failed')}: {e}")
+            await message.reply(f"❌ {to_small_caps('Create Index failed')}: {html.escape(str(e))}", parse_mode=enums.ParseMode.HTML)
         return
 
-    # 4. Pending Search
     if user_id in pending_search:
         h, ch = pending_search.pop(user_id)
         try:
@@ -2535,31 +2647,31 @@ async def handle_user_replies(client: Client, message: Message):
                     {"file_name": {"$regex": query_text, "$options": "i"}},
                     {"caption": {"$regex": query_text, "$options": "i"}},
                     {"title": {"$regex": query_text, "$options": "i"}},
-                    {"name": {"$regex": query_text, "$options": "i"}}
+                    {"name": {"$regex": query_text, "$options": "i"}},
                 ]
             }).limit(10)
             res = await cursor.to_list(10)
             if not res:
-                await message.reply(f"ℹ️ {to_small_caps('No matching documents found.')}")
+                await message.reply(f"ℹ️ {to_small_caps('No matching documents found.')}", parse_mode=enums.ParseMode.HTML)
                 return
-            lines = [f"🔍 <b>{to_small_caps('Search Results for')} <code>{query_text}</code>:</b>\n\n"]
+            lines = [f"🔍 <b>{to_small_caps('Search Results for')} <code>{html.escape(query_text)}</code>:</b>\n\n"]
             for d in res:
                 d["_id"] = str(d["_id"])
-                t = d.get("file_name") or d.get("caption") or d.get("title") or d["_id"]
-                lines.append(f"• <code>{str(t)[:35]}</code> (<code>{d['_id']}</code>)\n")
-            await message.reply("".join(lines), parse_mode=enums.ParseMode.HTML)
+                t = d.get("file_name") or d.get("caption") or d.get("title") or d.get("name") or d["_id"]
+                lines.append(f"• <code>{html.escape(str(t)[:35])}</code> (<code>{html.escape(d['_id'])}</code>)\n")
+            await message.reply("".join(lines)[:4000], parse_mode=enums.ParseMode.HTML)
         except Exception as e:
-            await message.reply(f"❌ {to_small_caps('Search failed')}: {e}")
+            await message.reply(f"❌ {to_small_caps('Search failed')}: {html.escape(str(e))}", parse_mode=enums.ParseMode.HTML)
         return
 
-# ==============================================================================
-# 🔘 CALLBACK QUERY ROUTER
-# ==============================================================================
+
 @Client.on_callback_query(filters.regex(rf"^{CALLBACK_PREFIX}:"))
 async def handle_callback_query(client: Client, cb: CallbackQuery):
+    if not cb.from_user:
+        return
     user_id = cb.from_user.id
-    parts = cb.data.split(":")
-    action = parts if len(parts) > 1 else ""
+    parts = (cb.data or "").split(":")
+    action = parts[1] if len(parts) > 1 else ""
 
     if action == "CL":
         await cb.answer(to_small_caps("Closed"))
@@ -2576,7 +2688,6 @@ async def handle_callback_query(client: Client, cb: CallbackQuery):
     h = parts[2]
     ch = parts[3] if len(parts) > 3 else "ALL"
 
-    # Security check for Admin-Only section inside Callbacks
     if is_admin_section(h) and not is_admin(user_id):
         await cb.answer(ADMIN_ONLY_MSG, show_alert=True)
         return
@@ -2587,19 +2698,19 @@ async def handle_callback_query(client: Client, cb: CallbackQuery):
         await cb.answer(str(e), show_alert=True)
         return
 
-    # Overview panel
-    if action == "OV":
-        page = int(parts[4]) if len(parts) > 4 and parts[4].isdigit() else 0
+    if action in ("OV", "RF"):
+        page = int(parts[3]) if len(parts) > 3 and parts[3].isdigit() else 0
+        if action == "RF":
+            SYSTEM_CACHE.invalidate(f"stats::{h}")
         text, kb = await render_overview_panel(h, page)
         await safe_edit_message(cb.message, text, kb)
-        await cb.answer()
+        await cb.answer(to_small_caps("Refreshed") if action == "RF" else "")
 
-    # Collection Detail Inspector View
     elif action == "IN":
         try:
             dbn, coll = _cses_get(ch)
             text = (
-                f"📂 <b>{to_small_caps('Collection Inspector')}:</b> <code>{dbn}.{coll}</code>\n"
+                f"📂 <b>{to_small_caps('Collection Inspector')}:</b> <code>{html.escape(dbn)}.{html.escape(coll)}</code>\n"
                 f"━━━━━━━━━━━━━━━━━━━━━━━\n"
                 f"🔗 <b>{to_small_caps('Source')} :</b> {display}\n\n"
                 f"{to_small_caps('Choose an action below to manage this collection:')}"
@@ -2609,7 +2720,6 @@ async def handle_callback_query(client: Client, cb: CallbackQuery):
         except Exception as e:
             await cb.answer(str(e), show_alert=True)
 
-    # Download JSON
     elif action == "DL":
         await cb.answer(to_small_caps("Preparing JSON export..."))
         client_m = get_mongo_client(uri)
@@ -2618,14 +2728,23 @@ async def handle_callback_query(client: Client, cb: CallbackQuery):
             data = await export_collection_to_json(client_m[dbn][coll])
             bio = io.BytesIO(data)
             bio.name = f"{dbn}_{coll}.json"
-            await client.send_document(
-                cb.message.chat.id,
-                bio,
-                caption=f"📥 <b>{to_small_caps('Export Success')}</b>\n📂 <code>{dbn}.{coll}</code>",
-                parse_mode=enums.ParseMode.HTML
-            )
+            try:
+                await client.send_document(
+                    cb.message.chat.id,
+                    bio,
+                    caption=f"📥 <b>{to_small_caps('Export Success')}</b>\n📂 <code>{html.escape(dbn)}.{html.escape(coll)}</code>",
+                    parse_mode=enums.ParseMode.HTML,
+                )
+            except FloodWait as fw:
+                await asyncio.sleep(max(1, int(getattr(fw, "value", 1))))
+                bio.seek(0)
+                await client.send_document(
+                    cb.message.chat.id,
+                    bio,
+                    caption=f"📥 <b>{to_small_caps('Export Success')}</b>\n📂 <code>{html.escape(dbn)}.{html.escape(coll)}</code>",
+                    parse_mode=enums.ParseMode.HTML,
+                )
 
-    # Download CSV
     elif action == "CSV":
         await cb.answer(to_small_caps("Preparing CSV export..."))
         client_m = get_mongo_client(uri)
@@ -2634,14 +2753,23 @@ async def handle_callback_query(client: Client, cb: CallbackQuery):
             data = await export_collection_to_csv(client_m[dbn][coll])
             bio = io.BytesIO(data)
             bio.name = f"{dbn}_{coll}.csv"
-            await client.send_document(
-                cb.message.chat.id,
-                bio,
-                caption=f"📊 <b>{to_small_caps('CSV Export Success')}</b>\n📂 <code>{dbn}.{coll}</code>",
-                parse_mode=enums.ParseMode.HTML
-            )
+            try:
+                await client.send_document(
+                    cb.message.chat.id,
+                    bio,
+                    caption=f"📊 <b>{to_small_caps('CSV Export Success')}</b>\n📂 <code>{html.escape(dbn)}.{html.escape(coll)}</code>",
+                    parse_mode=enums.ParseMode.HTML,
+                )
+            except FloodWait as fw:
+                await asyncio.sleep(max(1, int(getattr(fw, "value", 1))))
+                bio.seek(0)
+                await client.send_document(
+                    cb.message.chat.id,
+                    bio,
+                    caption=f"📊 <b>{to_small_caps('CSV Export Success')}</b>\n📂 <code>{html.escape(dbn)}.{html.escape(coll)}</code>",
+                    parse_mode=enums.ParseMode.HTML,
+                )
 
-    # Sample Doc View
     elif action == "SD":
         await cb.answer()
         dbn, coll = _cses_get(ch)
@@ -2651,18 +2779,17 @@ async def handle_callback_query(client: Client, cb: CallbackQuery):
             await safe_edit_message(cb.message, f"ℹ️ {to_small_caps('Collection is empty.')}", build_collection_detail_keyboard(h, ch))
             return
         doc["_id"] = str(doc["_id"])
-        formatted = json.dumps(doc, indent=2, ensure_ascii=False, default=str)[:3500]
-        text = f"🔍 <b>{to_small_caps('Sample Document')} (<code>{coll}</code>):</b>\n<pre><code class=\"language-json\">{formatted}</code></pre>"
+        formatted = html.escape(json.dumps(doc, indent=2, ensure_ascii=False, default=str)[:3500])
+        text = f"🔍 <b>{to_small_caps('Sample Document')} (<code>{html.escape(coll)}</code>):</b>\n<pre><code class=\"language-json\">{formatted}</code></pre>"
         await safe_edit_message(cb.message, text, build_collection_detail_keyboard(h, ch))
 
-    # Collection Stats View
     elif action == "CS":
         await cb.answer()
         dbn, coll = _cses_get(ch)
         client_m = get_mongo_client(uri)
         st = await client_m[dbn].command("collStats", coll)
         text = (
-            f"📊 <b>{to_small_caps('Collection Stats')}: <code>{coll}</code></b>\n"
+            f"📊 <b>{to_small_caps('Collection Stats')}: <code>{html.escape(coll)}</code></b>\n"
             f"━━━━━━━━━━━━━━━━━━━━━━━\n"
             f"📄 <b>{to_small_caps('Documents')} :</b> {st.get('count', 0):,}\n"
             f"💾 <b>{to_small_caps('Data Size')} :</b> {format_bytes(st.get('size', 0))}\n"
@@ -2672,26 +2799,23 @@ async def handle_callback_query(client: Client, cb: CallbackQuery):
         )
         await safe_edit_message(cb.message, text, build_collection_detail_keyboard(h, ch))
 
-    # View Indexes
     elif action == "IX":
         await cb.answer()
         dbn, coll = _cses_get(ch)
         client_m = get_mongo_client(uri)
         indexes = await client_m[dbn][coll].index_information()
-        lines = [f"📑 <b>{to_small_caps('Indexes on')} <code>{coll}</code>:</b>\n\n"]
+        lines = [f"📑 <b>{to_small_caps('Indexes on')} <code>{html.escape(coll)}</code>:</b>\n\n"]
         for name, info in indexes.items():
             keys = ", ".join([f"{k}:{v}" for k, v in info.get("key", [])])
             uniq = " (Unique)" if info.get("unique") else ""
-            lines.append(f"• <b>{name}</b>{uniq}: <code>[{keys}]</code>\n")
-        await safe_edit_message(cb.message, "".join(lines), build_collection_detail_keyboard(h, ch))
+            lines.append(f"• <b>{html.escape(name)}</b>{uniq}: <code>[{html.escape(keys)}]</code>\n")
+        await safe_edit_message(cb.message, "".join(lines)[:4000], build_collection_detail_keyboard(h, ch))
 
-    # Search trigger
     elif action == "SR":
         await cb.answer(to_small_caps("Send search text in chat"))
         pending_search[user_id] = (h, ch)
         await safe_edit_message(cb.message, f"🔎 <b>{to_small_caps('Send search keyword in next message')}</b>", build_collection_detail_keyboard(h, ch))
 
-    # Find Dupes in Coll
     elif action == "FD":
         await cb.answer(to_small_caps("Scanning duplicates..."))
         dbn, coll = _cses_get(ch)
@@ -2699,41 +2823,36 @@ async def handle_callback_query(client: Client, cb: CallbackQuery):
         pipeline = [
             {"$group": {"_id": "$file_name", "count": {"$sum": 1}}},
             {"$match": {"count": {"$gt": 1}}},
-            {"$limit": 15}
+            {"$limit": 15},
         ]
         dupes = await client_m[dbn][coll].aggregate(pipeline).to_list(15)
         if not dupes:
-            await safe_edit_message(cb.message, f"✅ <b>{to_small_caps('No duplicates on file_name in')} <code>{coll}</code></b>", build_collection_detail_keyboard(h, ch))
+            await safe_edit_message(cb.message, f"✅ <b>{to_small_caps('No duplicates on file_name in')} <code>{html.escape(coll)}</code></b>", build_collection_detail_keyboard(h, ch))
             return
         lines = [f"⚠️ <b>{to_small_caps('Duplicates on file_name')}:</b>\n\n"]
         for d in dupes:
-            lines.append(f"• <code>{d['_id']}</code>: {d['count']} times\n")
-        await safe_edit_message(cb.message, "".join(lines), build_collection_detail_keyboard(h, ch))
+            lines.append(f"• <code>{html.escape(str(d['_id']))}</code>: {d['count']} times\n")
+        await safe_edit_message(cb.message, "".join(lines)[:4000], build_collection_detail_keyboard(h, ch))
 
-    # Ping cluster from button
     elif action == "PG":
-        await cb.answer(to_small_caps("Measuring cluster ping..."))
         try:
             latency = await measure_ping(uri)
             await cb.answer(f"⚡ Ping: {latency} ms", show_alert=True)
         except Exception as e:
-            await cb.answer(f"❌ Ping Error: {e}", show_alert=True)
+            await cb.answer(f"❌ Ping Error: {str(e)[:150]}", show_alert=True)
 
-    # Server Info
     elif action == "SI":
         await cb.answer()
         client_m = get_mongo_client(uri)
         info = await client_m.server_info()
         text = (
             f"ℹ️ <b>{to_small_caps('Server Diagnostics')}</b>\n"
-            f"• {to_small_caps('Version')}: <code>{info.get('version')}</code>\n"
+            f"• {to_small_caps('Version')}: <code>{html.escape(str(info.get('version', 'Unknown')))}</code>\n"
             f"• {to_small_caps('Max BSON')}: <code>{format_bytes(info.get('maxBsonObjectSize', 16777216))}</code>"
         )
         await safe_edit_message(cb.message, text, build_back_button(h))
 
-    # Find Empty Collections
     elif action == "FE":
-        await cb.answer(to_small_caps("Finding empty collections..."))
         client_m = get_mongo_client(uri)
         dbs = await list_working_databases(client_m, db_name, is_raw)
         empty = []
@@ -2745,42 +2864,45 @@ async def handle_callback_query(client: Client, cb: CallbackQuery):
         if not empty:
             await cb.answer(to_small_caps("No empty collections found!"), show_alert=True)
             return
-        msg_text = f"🧹 <b>{to_small_caps('Empty Collections')} ({len(empty)}):</b>\n" + "\n".join([f"• <code>{c}</code>" for c in empty[:30]])
+        await cb.answer()
+        msg_text = f"🧹 <b>{to_small_caps('Empty Collections')} ({len(empty)}):</b>\n" + "\n".join([f"• <code>{html.escape(c)}</code>" for c in empty[:30]])
         await safe_edit_message(cb.message, msg_text, build_back_button(h))
 
-    # Delete confirmation
     elif action == "DE":
         await cb.answer(to_small_caps("Confirm Deletion"), show_alert=True)
-        text = f"⚠️ <b>{to_small_caps('Confirm Deletion')}</b>\n\n{to_small_caps('Are you sure you want to delete documents in')} <code>{ch}</code>?"
+        if ch == "ALL":
+            target_label = "ALL"
+        else:
+            try:
+                _, coll_label = _cses_get(ch)
+                target_label = coll_label
+            except Exception:
+                target_label = ch
+        text = f"⚠️ <b>{to_small_caps('Confirm Deletion')}</b>\n\n{to_small_caps('Are you sure you want to delete documents in')} <code>{html.escape(target_label)}</code>?"
         kb = build_yes_no_keyboard(f"{CALLBACK_PREFIX}:DC:{h}:{ch}", f"{CALLBACK_PREFIX}:OV:{h}:0", "🗑️ " + to_small_caps("Delete"))
         await safe_edit_message(cb.message, text, kb)
 
-    # Delete execute
     elif action == "DC":
         await cb.answer(to_small_caps("Deleting..."))
         client_m = get_mongo_client(uri)
         targets = await get_target_collections(uri, db_name, is_raw, ch)
         deleted = 0
         for dbn, coll in targets:
-            cnt = await clean_collection_data(client_m[dbn][coll])
-            deleted += cnt
+            deleted += await clean_collection_data(client_m[dbn][coll])
         SYSTEM_CACHE.invalidate()
         text = f"✅ <b>{to_small_caps('Deleted')} {deleted:,} {to_small_caps('documents')}</b>"
         await safe_edit_message(cb.message, text, build_back_button(h))
 
-    # Transfer trigger
     elif action == "XF":
         await cb.answer(to_small_caps("Enter Destination URI"))
         pending_transfer[user_id] = (h, ch)
         await safe_edit_message(cb.message, f"🔄 <b>{to_small_caps('Send Destination MongoDB URI in next message')}</b>", build_back_button(h))
 
-    # Rename trigger
     elif action == "RN":
         await cb.answer(to_small_caps("Enter New Collection Name"))
         pending_rename[user_id] = (h, ch)
         await safe_edit_message(cb.message, f"✏️ <b>{to_small_caps('Send New Collection Name in next message')}</b>", build_back_button(h))
 
-    # Drop All DBs confirmation
     elif action == "DD":
         if not is_admin(user_id):
             await cb.answer(ADMIN_ONLY_MSG, show_alert=True)
@@ -2790,11 +2912,11 @@ async def handle_callback_query(client: Client, cb: CallbackQuery):
         kb = build_yes_no_keyboard(f"{CALLBACK_PREFIX}:DX:{h}:{ch}", f"{CALLBACK_PREFIX}:OV:{h}:0", "💥 " + to_small_caps("Drop All"))
         await safe_edit_message(cb.message, text, kb)
 
-    # Drop All DBs execute
     elif action == "DX":
         if not is_admin(user_id):
             await cb.answer(ADMIN_ONLY_MSG, show_alert=True)
             return
+        await cb.answer(to_small_caps("Dropping databases..."))
         client_m = get_mongo_client(uri)
         dbs = await list_working_databases(client_m, db_name, is_raw)
         for dbn in dbs:
@@ -2802,7 +2924,6 @@ async def handle_callback_query(client: Client, cb: CallbackQuery):
         SYSTEM_CACHE.invalidate()
         await safe_edit_message(cb.message, f"💥 <b>{to_small_caps('All databases dropped successfully!')}</b>", build_back_button(h))
 
-    # Clear Whole URL confirmation
     elif action == "CW":
         if not is_admin(user_id):
             await cb.answer(ADMIN_ONLY_MSG, show_alert=True)
@@ -2812,71 +2933,37 @@ async def handle_callback_query(client: Client, cb: CallbackQuery):
         kb = build_yes_no_keyboard(f"{CALLBACK_PREFIX}:CX:{h}:{ch}", f"{CALLBACK_PREFIX}:OV:{h}:0", "🖊️ " + to_small_caps("Clear"))
         await safe_edit_message(cb.message, text, kb)
 
-    # Clear Whole URL execute
     elif action == "CX":
         if not is_admin(user_id):
             await cb.answer(ADMIN_ONLY_MSG, show_alert=True)
             return
+        await cb.answer(to_small_caps("Clearing collections..."))
         client_m = get_mongo_client(uri)
         targets = await get_target_collections(uri, db_name, is_raw, "ALL")
         deleted = 0
         for dbn, coll in targets:
-            cnt = await clean_collection_data(client_m[dbn][coll])
-            deleted += cnt
+            deleted += await clean_collection_data(client_m[dbn][coll])
         SYSTEM_CACHE.invalidate()
         await safe_edit_message(cb.message, f"🖊️ <b>{to_small_caps('Cleared')} {deleted:,} {to_small_caps('documents!')}</b>", build_back_button(h))
-        
-        
-import asyncio
-from dataclasses import dataclass, field
-import html
-import logging
-import secrets
-import time
-from typing import Any, Dict, List, Optional, Tuple
 
-from pyrogram import Client, enums, filters
-from pyrogram.errors import FloodWait, MediaEmpty, FileIdInvalid
-from pyrogram.types import CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup, Message
-
-from info import ADMINS, COMMAND_PREFIXES, LOG_CHANNEL, OWNER_ID
-from plugins.core_db import mongo
-from plugins.core_utils import (
-    humanbytes,
-    log_action,
-    safe_edit_text,
-    safe_reply_text,
-    to_smallcaps,
-)
-from utils import format_watermark_html, is_admin_sync
-
-logger = logging.getLogger("MMWMongoSender")
 
 _job: Optional["SendJob"] = None
 _task: Optional[asyncio.Task] = None
-_SEND_INTERVAL = 1.5  # Safe pacing interval between sends (seconds)
+_SEND_INTERVAL = 0.5
 
 
 def _is_mongo_admin(user_id: Optional[int]) -> bool:
-    if not user_id:
-        return False
-    try:
-        uid = int(user_id)
-    except (ValueError, TypeError):
-        return False
-    if OWNER_ID and uid == int(OWNER_ID):
-        return True
-    return bool(is_admin_sync(uid))
+    return is_admin(user_id)
 
 
 @dataclass
 class SendJob:
     owner: int
     token: str
-    targets: Tuple[Tuple[int, Optional[int]], ...]  # ((chat_id, optional_per_channel_limit), ...)
-    limit: Optional[int]  # Optional global cap on attempted files
+    targets: Tuple[Tuple[int, Optional[int]], ...]
+    limit: Optional[int]
     source_col: str = "files"
-    created: float = field(default_factory=time.monotonic)
+    created: float = field(default_factory=_time.monotonic)
     phase: str = "awaiting confirmation"
     attempted: int = 0
     sent: int = 0
@@ -2891,8 +2978,7 @@ class SendJob:
 
 
 def _sc(text: str) -> str:
-    """Apply MMW stylish smallcaps while preserving HTML tags, numbers, and commands."""
-    return to_smallcaps(str(text))
+    return to_small_caps(str(text))
 
 
 async def _emit_log(
@@ -2903,26 +2989,8 @@ async def _emit_log(
     detail: str = "",
     to_channel: bool = False,
 ) -> None:
-    """Write structured logs to MMW action log, Python logger, and optionally LOG_CHANNEL."""
     uid = int(user_id or (job.owner if job else 0) or 0)
     clean_detail = str(detail or "").strip()
-    extra: Dict[str, Any] = {}
-    if job:
-        extra = {
-            "job_token": job.token,
-            "col": job.source_col,
-            "sent": job.sent,
-            "failed": job.failed,
-            "attempted": job.attempted,
-        }
-    log_action(
-        action=f"mongo_sender:{event}",
-        user_id=uid,
-        chat_id=int(LOG_CHANNEL or 0),
-        status="error" if "fail" in event or "error" in event else "ok",
-        detail=clean_detail,
-        extra=extra,
-    )
     logger.info("[mongo_sender:%s] owner=%s %s", event, uid, clean_detail)
 
     if to_channel and LOG_CHANNEL:
@@ -3023,7 +3091,7 @@ def _stats(job: SendJob) -> str:
         )
     per_channel = "\n".join(per_channel_lines)
 
-    elapsed = int(time.monotonic() - job.created)
+    elapsed = int(_time.monotonic() - job.created)
     limit_str = f" / {job.limit}" if job.limit is not None else ""
     avail_str = f" ({_sc('catalog')}: <code>{job.total_available}</code>)" if job.total_available else ""
 
@@ -3041,15 +3109,17 @@ def _stats(job: SendJob) -> str:
     text += (
         f"\n\n💾 <i>{_sc('progress saved in mongodb after each file. after restart use')} "
         f"<code>/mongo resume</code>.</i>"
-        f"{format_watermark_html()}"
     )
     return text
 
 
 def _get_active_db():
-    if mongo.is_connected and mongo.db is not None:
-        return mongo.db
-    return None
+    if not DATABASE_URI:
+        return None
+    try:
+        return get_mongo_client(DATABASE_URI)[DEFAULT_DB_NAME]
+    except Exception:
+        return None
 
 
 def _checkpoint_col():
@@ -3060,7 +3130,6 @@ def _checkpoint_col():
 
 
 async def _detect_catalog_collection(preferred: Optional[str] = None) -> Tuple[str, int]:
-    """Find the active file collection in MMW MongoDB (`files` by default, or fallback auto-detect)."""
     db = _get_active_db()
     if db is None:
         raise RuntimeError("mongodb is not connected.")
@@ -3075,7 +3144,7 @@ async def _detect_catalog_collection(preferred: Optional[str] = None) -> Tuple[s
 
     for candidate in ("Telegram_files", "mmw_pro_data", "media", "catalog"):
         try:
-            c = await db[candidate].count_documents({})
+            c = await db[candidate].estimated_document_count()
             if c > 0:
                 return candidate, c
         except Exception:
@@ -3098,7 +3167,7 @@ async def _save_checkpoint(job: SendJob) -> None:
         "counts": {str(k): v for k, v in job.counts.items()},
         "last_oid": job.last_oid,
         "position": job.position,
-        "updated_at": float(time.time()),
+        "updated_at": float(_time.time()),
     }
     await _checkpoint_col().update_one({"_id": "active"}, {"$set": doc}, upsert=True)
 
@@ -3122,7 +3191,6 @@ def _restore_job(doc: Dict[str, Any]) -> SendJob:
 
 
 async def _iter_mongo_catalog(col_name: str, after_oid: str = ""):
-    """Stream documents deterministically by `_id` ascending, deduplicating by Telegram file_id."""
     db = _get_active_db()
     if db is None:
         return
@@ -3137,7 +3205,7 @@ async def _iter_mongo_catalog(col_name: str, after_oid: str = ""):
             query["_id"] = {"$gt": after_oid}
 
     seen_media_keys = set()
-    cursor = col.find(query).sort("_id", 1)
+    cursor = col.find(query).sort("_id", 1).batch_size(500)
     async for doc in cursor:
         tg_fid = (
             doc.get("tg_file_id")
@@ -3154,17 +3222,12 @@ async def _iter_mongo_catalog(col_name: str, after_oid: str = ""):
 def _build_caption(doc: Dict[str, Any]) -> str:
     file_name = str(doc.get("file_name") or "Media File").strip()
     file_size = int(doc.get("file_size") or 0)
-    size_str = f"\n📦 <b>{_sc('size')}:</b> <code>{humanbytes(file_size)}</code>" if file_size > 0 else ""
+    size_str = f"\n📦 <b>{_sc('size')}:</b> <code>{format_bytes(file_size)}</code>" if file_size > 0 else ""
     safe_name = html.escape(file_name)
     return f"🎬 <b>{safe_name}</b>{size_str}"[:1024]
 
 
 async def _dispatch_single_doc(client: Client, chat_id: int, doc: Dict[str, Any]) -> bool:
-    """
-    Send a MongoDB file record to `chat_id` using the best available reference:
-    1. Cached Telegram `tg_file_id` (fastest, works across channels)
-    2. `copy_message` from stored `(chat_id, message_id)` in BIN_CHANNEL / source chat
-    """
     caption = _build_caption(doc)
 
     tg_file_id = doc.get("tg_file_id")
@@ -3219,7 +3282,7 @@ async def _run_send_worker(client: Client, status_msg: Message, job: SendJob) ->
         await _emit_log(client, "started", job=job, user_id=job.owner, detail=f"targets={job.targets}", to_channel=True)
 
         consecutive_errors = 0
-        last_ui_update = time.monotonic()
+        last_ui_update = _time.monotonic()
 
         async for doc in _iter_mongo_catalog(job.source_col, after_oid=job.last_oid):
             if job.stop.is_set() or (job.limit is not None and job.attempted >= job.limit):
@@ -3282,17 +3345,9 @@ async def _run_send_worker(client: Client, status_msg: Message, job: SendJob) ->
 
             await _save_checkpoint(job)
 
-            if time.monotonic() - last_ui_update >= 8.0 and not job.stop.is_set():
-                last_ui_update = time.monotonic()
-                try:
-                    await safe_edit_text(
-                        status_msg,
-                        _stats(job),
-                        reply_markup=_controls(job, stop=True),
-                        parse_mode=enums.ParseMode.HTML,
-                    )
-                except Exception:
-                    pass
+            if _time.monotonic() - last_ui_update >= 6.0 and not job.stop.is_set():
+                last_ui_update = _time.monotonic()
+                await safe_edit_message(status_msg, _stats(job), reply_markup=_controls(job, stop=True))
 
             await _wait_or_stop(job, _SEND_INTERVAL)
 
@@ -3306,44 +3361,29 @@ async def _run_send_worker(client: Client, status_msg: Message, job: SendJob) ->
         job.errors = f"{type(fatal).__name__}: {fatal}"
         await _emit_log(client, "worker_failed", job=job, user_id=job.owner, detail=job.errors, to_channel=True)
 
-    try:
-        await safe_edit_text(
-            status_msg,
-            _stats(job),
-            reply_markup=_controls(job),
-            parse_mode=enums.ParseMode.HTML,
-        )
-    except Exception:
-        logger.exception("Could not edit final /mongo status message")
+    await safe_edit_message(status_msg, _stats(job), reply_markup=_controls(job))
 
 
-@Client.on_message(filters.command("mongo", prefixes=COMMAND_PREFIXES) & filters.private & filters.incoming)
 async def mongo_send_command(client: Client, message: Message):
     global _job
 
     if not message.from_user or not _is_mongo_admin(message.from_user.id):
-        return await safe_reply_text(
-            message,
-            f"⛔ <b>{_sc('admins only!')}</b>{format_watermark_html()}",
-            parse_mode=enums.ParseMode.HTML,
-        )
+        return await message.reply(f"⛔ <b>{_sc('admins only!')}</b>", parse_mode=enums.ParseMode.HTML)
 
     if _job and (
         _job.phase in ("running", "stopping")
-        or (_job.phase == "awaiting confirmation" and time.monotonic() - _job.created < 600)
+        or (_job.phase == "awaiting confirmation" and _time.monotonic() - _job.created < 600)
     ):
-        return await safe_reply_text(
-            message,
-            f"⚠️ <b>{_sc('a /mongo job or preview is already active.')}</b>{format_watermark_html()}",
+        return await message.reply(
+            f"⚠️ <b>{_sc('a /mongo job or preview is already active.')}</b>",
             reply_markup=_controls(_job, stop=_job.phase == "running"),
             parse_mode=enums.ParseMode.HTML,
         )
 
     if _get_active_db() is None:
-        await _emit_log(client, "db_disconnected", user_id=message.from_user.id, detail="MONGO_URI not connected")
-        return await safe_reply_text(
-            message,
-            f"❌ <b>{_sc('mongodb is not connected.')}</b> {_sc('set a valid')} <code>MONGO_URI</code> {_sc('to use')} <code>/mongo</code>.{format_watermark_html()}",
+        await _emit_log(client, "db_disconnected", user_id=message.from_user.id, detail="DATABASE_URI not configured")
+        return await message.reply(
+            f"❌ <b>{_sc('mongodb is not connected.')}</b> {_sc('set a valid')} <code>DATABASE_URI</code> {_sc('or')} <code>MONGO_URI</code>.",
             parse_mode=enums.ParseMode.HTML,
         )
 
@@ -3352,9 +3392,8 @@ async def mongo_send_command(client: Client, message: Message):
     except Exception as exc:
         logger.exception("Could not read /mongo checkpoint")
         await _emit_log(client, "checkpoint_error", user_id=message.from_user.id, detail=str(exc))
-        return await safe_reply_text(
-            message,
-            f"❌ <b>{_sc('could not read the /mongo checkpoint from mongodb.')}</b>{format_watermark_html()}",
+        return await message.reply(
+            f"❌ <b>{_sc('could not read the /mongo checkpoint from mongodb.')}</b>",
             parse_mode=enums.ParseMode.HTML,
         )
 
@@ -3362,25 +3401,21 @@ async def mongo_send_command(client: Client, message: Message):
 
     if checkpoint and checkpoint.get("phase") != "complete":
         if int(checkpoint.get("owner", 0)) != message.from_user.id:
-            return await safe_reply_text(
-                message,
-                f"⛔ <b>{_sc('another admin owns an unfinished /mongo job.')}</b> {_sc('ask them to resume or discard it.')}{format_watermark_html()}",
+            return await message.reply(
+                f"⛔ <b>{_sc('another admin owns an unfinished /mongo job.')}</b> {_sc('ask them to resume or discard it.')}",
                 parse_mode=enums.ParseMode.HTML,
             )
         if sub_args == ["discard"]:
             await _checkpoint_col().delete_one({"_id": "active"})
             await _emit_log(client, "discarded", user_id=message.from_user.id, detail="checkpoint removed", to_channel=True)
-            return await safe_reply_text(
-                message,
-                f"🗑️ <b>{_sc('saved /mongo checkpoint discarded.')}</b> {_sc('already-sent channel posts were kept.')}{format_watermark_html()}",
+            return await message.reply(
+                f"🗑️ <b>{_sc('saved /mongo checkpoint discarded.')}</b> {_sc('already-sent channel posts were kept.')}",
                 parse_mode=enums.ParseMode.HTML,
             )
         if sub_args != ["resume"]:
-            return await safe_reply_text(
-                message,
+            return await message.reply(
                 f"⏸️ <b>{_sc('an unfinished /mongo job exists in mongodb.')}</b>\n"
-                f"▶️ {_sc('use')} <code>/mongo resume</code> {_sc('to continue or')} <code>/mongo discard</code> {_sc('to clear it.')}"
-                f"{format_watermark_html()}",
+                f"▶️ {_sc('use')} <code>/mongo resume</code> {_sc('to continue or')} <code>/mongo discard</code> {_sc('to clear it.')}",
                 parse_mode=enums.ParseMode.HTML,
             )
         _job = _restore_job(checkpoint)
@@ -3390,32 +3425,28 @@ async def mongo_send_command(client: Client, message: Message):
         intro = f"🔄 <b>{_sc('resume preview')}:</b> {_sc('continuing from last saved mongodb checkpoint.')}\n"
     else:
         if sub_args in (["resume"], ["discard"]):
-            return await safe_reply_text(
-                message,
-                f"ℹ️ <b>{_sc('no unfinished /mongo checkpoint found.')}</b>{format_watermark_html()}",
+            return await message.reply(
+                f"ℹ️ <b>{_sc('no unfinished /mongo checkpoint found.')}</b>",
                 parse_mode=enums.ParseMode.HTML,
             )
         try:
             targets, limit, requested_col = _parse_args(message.command)
             col_name, total_avail = await _detect_catalog_collection(requested_col)
         except ValueError as err:
-            return await safe_reply_text(
-                message,
+            return await message.reply(
                 f"⚠️ <b>{_sc(html.escape(str(err)))}</b>\n\n"
                 f"📌 <b>{_sc('usage examples')}:</b>\n"
                 f"• 📢 {_sc('single channel (all files)')}:\n<code>/mongo -1001234567890</code>\n"
                 f"• 🎯 {_sc('multi-channel quotas & limit')}:\n"
                 f"<code>/mongo -1001234567890:100 -1009876543210:50 --limit 150</code>\n"
                 f"• 🗄️ {_sc('custom collection name')}:\n"
-                f"<code>/mongo -1001234567890 --col files</code>"
-                f"{format_watermark_html()}",
+                f"<code>/mongo -1001234567890 --col files</code>",
                 parse_mode=enums.ParseMode.HTML,
             )
 
         if total_avail == 0:
-            return await safe_reply_text(
-                message,
-                f"📭 <b>{_sc('no sendable files found in mongodb collection')}</b> <code>{html.escape(col_name)}</code>.{format_watermark_html()}",
+            return await message.reply(
+                f"📭 <b>{_sc('no sendable files found in mongodb collection')}</b> <code>{html.escape(col_name)}</code>.",
                 parse_mode=enums.ParseMode.HTML,
             )
 
@@ -3430,8 +3461,7 @@ async def mongo_send_command(client: Client, message: Message):
         await _emit_log(client, "preview", job=_job, user_id=message.from_user.id, detail=f"targets={targets} limit={limit}")
         intro = f"📋 <b>{_sc('distribution preview')}:</b> {_sc('files are sent once each in round-robin order across channels.')}\n"
 
-    return await safe_reply_text(
-        message,
+    return await message.reply(
         f"{intro}🛡️ <i>{_sc('ensure the bot is an admin with post messages permission in every target channel.')}</i>\n\n"
         f"{_stats(_job)}\n\n⏳ <b>{_sc('confirm within 10 minutes to start.')}</b>",
         reply_markup=_controls(_job, confirm=True),
@@ -3462,11 +3492,10 @@ async def handle_mongo_callback(client: Client, query: CallbackQuery):
 
     if action == "status":
         await query.answer(f"📊 {_sc('fetching live status...')}")
-        return await safe_reply_text(
+        return await safe_edit_message(
             query.message,
             _stats(job),
             reply_markup=_controls(job, stop=job.phase == "running"),
-            parse_mode=enums.ParseMode.HTML,
         )
 
     if action == "stop":
@@ -3476,27 +3505,25 @@ async def handle_mongo_callback(client: Client, query: CallbackQuery):
             await _emit_log(client, "stop_requested", job=job, user_id=query.from_user.id)
         return await query.answer(f"🛑 {_sc('stopping job after current file...')}", show_alert=True)
 
-    if job.phase != "awaiting confirmation" or time.monotonic() - job.created >= 600:
+    if job.phase != "awaiting confirmation" or _time.monotonic() - job.created >= 600:
         return await query.answer(f"⏳ {_sc('preview expired or already started. run /mongo again.')}", show_alert=True)
 
     if action == "cancel":
         job.phase = "canceled"
         await _emit_log(client, "canceled", job=job, user_id=query.from_user.id, to_channel=True)
         await query.answer(f"❌ {_sc('canceled!')}")
-        return await safe_edit_text(
+        return await safe_edit_message(
             query.message,
-            f"❌ <b>{_sc('/mongo job canceled. no files were sent.')}</b>{format_watermark_html()}",
-            parse_mode=enums.ParseMode.HTML,
+            f"❌ <b>{_sc('/mongo job canceled. no files were sent.')}</b>",
         )
 
     job.phase = "running"
     try:
         await query.answer(f"🚀 {_sc('sending started!')}")
-        await safe_edit_text(
+        await safe_edit_message(
             query.message,
             _stats(job),
             reply_markup=_controls(job, stop=True),
-            parse_mode=enums.ParseMode.HTML,
         )
     finally:
-        _task = asyncio.create_task(_run_send_worker(client, query.message, job), name="mmw-mongo-sender")
+        _task = asyncio.create_task(_run_send_worker(client, query.message, job), name="mongo-sender-worker")
