@@ -1018,7 +1018,7 @@ async def channel_auto_template_watchdog(client: Client, message: Message):
                 new_text,
                 reply_markup=new_markup,
                 parse_mode=enums.ParseMode.HTML,
-                link_preview_options=make_link_preview_options(bool(cfg.get("disable_preview"), True)),
+                link_preview_options=make_link_preview_options(bool(cfg.get("disable_preview", True))),
             )
         elif message.media:
             await message.edit_caption(

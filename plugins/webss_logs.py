@@ -137,7 +137,7 @@ async def web_cmd(client: Client, message: Message):
                     f" <b>ꜰᴇᴛᴄʜᴇᴅ ᴜʀʟ:</b>\n<code>{html.escape(url)}</code>\n\n"
                     f" <b>ᴘʀᴇᴠɪᴇᴡ:</b>\n<pre>{html.escape(escaped_text)}</pre>",
                     parse_mode=enums.ParseMode.HTML,
-                    link_preview_options=make_link_preview_options(True),
+                    disable_web_page_preview=True,
                 )
             else:
                 success, paste_url, raw_url = await paste_to_pasty(escaped_text, "html")
@@ -148,7 +148,7 @@ async def web_cmd(client: Client, message: Message):
                         f" <b>ʟɪɴᴋ:</b> <a href='{paste_url}'>ᴏᴘᴇɴ ʜᴇʀᴇ</a>\n"
                         f" <b>ʀᴀᴡ:</b> <a href='{raw_url}'>ᴏᴘᴇɴ ʜᴇʀᴇ</a>",
                         parse_mode=enums.ParseMode.HTML,
-                        link_preview_options=make_link_preview_options(True),
+                        disable_web_page_preview=True,
                     )
                 else:
                     file_stream = io.BytesIO(escaped_text.encode("utf-8"))
@@ -165,7 +165,7 @@ async def web_cmd(client: Client, message: Message):
                     f" <b>ꜰᴇᴛᴄʜᴇᴅ ᴜʀʟ:</b>\n<code>{html.escape(url)}</code>\n\n"
                     f" <b>ᴘʀᴇᴠɪᴇᴡ:</b>\n<pre>{html.escape(escaped_text)}</pre>",
                     parse_mode=enums.ParseMode.HTML,
-                    link_preview_options=make_link_preview_options(True),
+                    disable_web_page_preview=True,
                 )
             else:
                 file_stream = io.BytesIO(escaped_text.encode("utf-8"))
@@ -221,7 +221,7 @@ async def web_cmdi(client: Client, message: Message):
                 f" <b>ꜰᴇᴛᴄʜᴇᴅ ᴜʀʟ:</b>\n<code>{html.escape(url)}</code>\n\n"
                 f" <b>ᴘʀᴇᴠɪᴇᴡ:</b>\n<pre>{escaped_text}</pre>",
                 parse_mode=enums.ParseMode.HTML,
-                link_preview_options=make_link_preview_options(True),
+                disable_web_page_preview=True,
             )
         else:
             success, paste_url, raw_url = await paste_to_pasty(raw_text, "html")
@@ -232,7 +232,7 @@ async def web_cmdi(client: Client, message: Message):
                     f" <b>ʟɪɴᴋ:</b> <a href='{paste_url}'>ᴏᴘᴇɴ ʜᴇʀᴇ</a>\n"
                     f" <b>ʀᴀᴡ:</b> <a href='{raw_url}'>ᴏᴘᴇɴ ʜᴇʀᴇ</a>",
                     parse_mode=enums.ParseMode.HTML,
-                    link_preview_options=make_link_preview_options(True),
+                    disable_web_page_preview=True,
                 )
             else:
                 file_stream = io.BytesIO(raw_text.encode("utf-8"))
@@ -246,8 +246,6 @@ async def web_cmdi(client: Client, message: Message):
 
     except asyncio.TimeoutError:
         await safe_edit_message(status_msg, " <b>ꜰᴀɪʟᴇᴅ:</b> ʀᴇǫᴜᴇꜱᴛ ᴛɪᴍᴇᴅ ᴏᴜᴛ.", parse_mode=enums.ParseMode.HTML)
-    except Exception as e:
-        await safe_edit_message(status_msg, f" <b>ꜰᴀɪʟᴇᴅ:</b> ɴᴇᴛᴡᴏʀᴋ ᴇʀʀᴏʀ — <code>{html.escape(str(e))}</code>", parse_mode=enums.ParseMode.HTML)
     except Exception as e:
         await safe_edit_message(status_msg, f" <b>ꜰᴀɪʟᴇᴅ:</b> <code>{html.escape(str(e))}</code>", parse_mode=enums.ParseMode.HTML)
 

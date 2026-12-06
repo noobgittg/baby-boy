@@ -2434,7 +2434,6 @@ async def schedule_weekly_restart(bot, interval: int = 604800):
         _WEEKLY_RESTART_RUNNING = False
 
 import ast
-import zipfile
 
 def analyze_code_file_sync(file_path: str, file_name: str = "") -> Dict[str, Any]:
     fname = file_name or os.path.basename(file_path)

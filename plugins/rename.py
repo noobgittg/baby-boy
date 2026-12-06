@@ -157,7 +157,6 @@ async def render_media_studio_card(
             if bin_chan != media_msg.chat.id:
                 async def _bg_archive_to_bin(fid: str, m_obj: Message, b_ch: int):
                     try:
-                        await asyncio.sleep(1.0)
                         fwd = await safe_forward_message(m_obj, b_ch)
                         if fwd and getattr(fwd, "chat", None) and getattr(fwd, "id", None):
                             await file_repo.update_file(fid, {"chat_id": fwd.chat.id, "message_id": fwd.id})

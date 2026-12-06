@@ -68,7 +68,6 @@ async def channel_media_listener(client: Client, message: Message):
         except Exception as e:
             logger.debug(" ᴄʜᴀɴɴᴇʟ ᴀᴜᴛᴏ-ꜱᴛʀᴇᴀᴍ ᴡᴀʀɴ › %s", e)
 
-    from utils import temp as _t
     auto_cap_on = _t.BOT_CONFIG.get("auto_caption_global", True) and bool(chat_doc.get("auto_caption", True)) and bool(ch_cfg.get("auto_caption_enabled", True))
     curr_caption = message.caption or ""
     new_caption = curr_caption

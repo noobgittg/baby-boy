@@ -169,9 +169,9 @@ async def build_dbstatus_text() -> str:
 
 async def build_bot_status_text() -> str:
     uptime = await get_bot_uptime()
-    cpu = psutil.cpu_percent(interval=None)
-    ram_info = psutil.virtual_memory()
-    disk_info = psutil.disk_usage("/")
+    cpu = psutil.cpu_percent(interval=None) if psutil else 0.0
+    ram_info = psutil.virtual_memory() if psutil else type("VM", (), {"percent": 0.0, "used": 0, "total": 0})()
+    disk_info = psutil.disk_usage("/") if psutil else type("DU", (), {"percent": 0.0, "used": 0, "total": 0})()
     u_stats = USER_CACHE.stats()
     c_stats = await cache.get_stats()
     active_tasks_cnt = len(temp.ACTIVE_TASKS)

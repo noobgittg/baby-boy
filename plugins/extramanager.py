@@ -802,7 +802,7 @@ async def apply_extramanager_channel_pipeline(client: Client, message: Message) 
                     text=new_cap,
                     reply_markup=markup,
                     parse_mode=enums.ParseMode.HTML,
-                    link_preview_options=make_link_preview_options(bool(feats.get("aut_disable_preview"), True)),
+                    link_preview_options=make_link_preview_options(bool(feats.get("aut_disable_preview", True))),
                 )
         except Exception as e:
             logger.debug("extramanager edit notice for %s/%s: %s", cid, message.id, e)

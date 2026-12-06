@@ -379,4 +379,4 @@ class MMWProBot(Client):
                 if msg:
                     yield msg
             current += len(ids)
-            await asyncio.sleep(0.15)
+            await asyncio.sleep(0.05)

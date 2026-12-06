@@ -419,7 +419,7 @@ async def batch_clone_posts_cmd(client: Client, message: Message):
                 continue
             await msg.copy(chat_id=target_chat_id)
             copied_cnt += 1
-            await asyncio.sleep(0.8)
+            await asyncio.sleep(0.15)
             if (copied_cnt + skipped_cnt) % 10 == 0:
                 await safe_edit_message(
                     sts,

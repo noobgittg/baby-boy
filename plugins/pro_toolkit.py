@@ -93,7 +93,7 @@ def _build_external_player_buttons(fid: str, file_name: str = "media") -> List[L
 async def media_quick_info_cmd(client: Client, message: Message):
     uid = message.from_user.id if message.from_user else 0
     target = message.reply_to_message if message.reply_to_message else message
-    media, mtype = extract_message_media(target)
+    media, fname, fsize, mime, dur = extract_message_media(target)
     if not media:
         await safe_reply_text(message, 
             f"ℹ️ **{to_smallcaps('Reply to any video, audio, photo, or document with /minfo to inspect its metadata.')}**"
@@ -102,10 +102,8 @@ async def media_quick_info_cmd(client: Client, message: Message):
         return
 
     meta = telegram_media_metadata(media, target) or {}
-    fname = getattr(media, "file_name", None) or f"{mtype}_{target.id}"
-    fsize = int(getattr(media, "file_size", 0) or 0)
-    mime = getattr(media, "mime_type", None) or mtype
-    dur = int(getattr(media, "duration", 0) or meta.get("duration", 0) or 0)
+    mtype = meta.get("media_kind") or mime
+    dur = int(dur or meta.get("duration", 0) or 0)
     width = int(getattr(media, "width", 0) or meta.get("width", 0) or 0)
     height = int(getattr(media, "height", 0) or meta.get("height", 0) or 0)
 
@@ -143,7 +141,7 @@ async def media_quick_info_cmd(client: Client, message: Message):
 async def quicklink_cmd(client: Client, message: Message):
     uid = message.from_user.id if message.from_user else message.chat.id
     target = message.reply_to_message if message.reply_to_message else message
-    media, mtype = extract_message_media(target)
+    media, fname, fsize, mime, _ = extract_message_media(target)
     if not media:
         await safe_reply_text(message, 
             f"🔗 **{to_smallcaps('Reply to any media or file with /quicklink to generate instant watch & download links.')}**"
@@ -151,9 +149,6 @@ async def quicklink_cmd(client: Client, message: Message):
         )
         return
     fid = secrets.token_urlsafe(10)
-    fname = getattr(media, "file_name", None) or f"{mtype}_{target.id}"
-    fsize = int(getattr(media, "file_size", 0) or 0)
-    mime = getattr(media, "mime_type", None) or "application/octet-stream"
     await file_repo.save_file(
         file_id=fid,
         chat_id=target.chat.id,
@@ -183,8 +178,8 @@ async def _render_user_queue(uid: int) -> Tuple[str, InlineKeyboardMarkup]:
     try:
         if hasattr(task_repo, "get_user_tasks"):
             tasks = await task_repo.get_user_tasks(uid, limit=10)
-        elif hasattr(task_repo, "list_tasks"):
-            all_t = await task_repo.list_tasks(limit=50)
+        elif hasattr(task_repo, "get_all_tasks"):
+            all_t = await task_repo.get_all_tasks(limit=50)
             tasks = [t for t in all_t if int(t.get("user_id", 0) or 0) == int(uid)][:10]
     except Exception:
         tasks = []
@@ -297,8 +292,8 @@ async def syshealth_cmd(client: Client, message: Message):
 async def _render_global_taskqueue() -> Tuple[str, InlineKeyboardMarkup]:
     tasks: List[Dict[str, Any]] = []
     try:
-        if hasattr(task_repo, "list_tasks"):
-            tasks = await task_repo.list_tasks(limit=25)
+        if hasattr(task_repo, "get_all_tasks"):
+            tasks = await task_repo.get_all_tasks(limit=25)
     except Exception:
         tasks = []
     counts = {"queued": 0, "running": 0, "completed": 0, "failed": 0, "other": 0}
@@ -644,14 +639,11 @@ async def pro_toolkit_callbacks(client: Client, query: CallbackQuery):
             return
         try:
             target = await execute_with_floodwait(client.get_messages, query.message.chat.id, msg_id)
-            media, mtype = extract_message_media(target)
+            media, fname, fsize, mime, _ = extract_message_media(target)
             if not media:
                 await query.answer(to_smallcaps("Media no longer accessible"), show_alert=True)
                 return
             fid = secrets.token_urlsafe(10)
-            fname = getattr(media, "file_name", None) or f"{mtype}_{target.id}"
-            fsize = int(getattr(media, "file_size", 0) or 0)
-            mime = getattr(media, "mime_type", None) or "application/octet-stream"
             await file_repo.save_file(
                 file_id=fid,
                 chat_id=target.chat.id,

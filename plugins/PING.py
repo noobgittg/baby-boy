@@ -117,7 +117,7 @@ async def live_system_usage(client: Client, message: Message):
     try:
         while True:
             uptime_str = format_uptime_short(int(time.time() - BOT_START_TIME))
-            cpu = psutil.cpu_percent(interval=0.4)
+            cpu = psutil.cpu_percent(interval=None)
             ram = psutil.virtual_memory().percent
             disk = psutil.disk_usage("/").percent
 

@@ -1236,7 +1236,7 @@ async def extra_channel_admin_skills_cmd(client: Client, message: Message):
                     text=final_txt or "",
                     reply_markup=final_kb,
                     parse_mode=enums.ParseMode.HTML,
-                    link_preview_options=make_link_preview_options(bool(cfg.get("disable_preview"), True)),
+                    link_preview_options=make_link_preview_options(bool(cfg.get("disable_preview", True))),
                 )
             return await message.reply_text(
                 f" <b>{to_smallcaps('post cloned & branded into')} {html.escape(chat_obj.title or 'Channel')} (<code>{sent.id}</code>)!</b> ",

@@ -1189,8 +1189,6 @@ async def execute_with_floodwait(
             await rate_limit_manager.wait_for_write_slot(rpc_name=fn_label, chat_id=chat_id)
             res = await coro_func(*args, **kwargs)
             rate_limit_manager.record_rpc_success()
-            if not any(k in fn_label.lower() for k in ("download", "stream", "send_video", "send_document", "send_audio", "get_file")):
-                await asyncio.sleep(0.05)
             return res
         except FloodWait as fw:
             wait_s = _flood_wait_seconds(fw)

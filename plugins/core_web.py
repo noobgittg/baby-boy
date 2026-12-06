@@ -31,7 +31,7 @@ CHUNK_SIZE = 1024 * 1024
 FIRST_FRAME_SLICE = 128 * 1024
 STREAM_PREFETCH_CHUNKS = max(12, min(32, int(getattr(Config, "STREAM_PREFETCH_CHUNKS", 20) or 20)))
 LOCAL_READ_CHUNK = max(512 * 1024, min(2 * 1024 * 1024, int(getattr(Config, "STREAM_CHUNK_SIZE", 1024 * 1024))))
-MAX_CONCURRENT_STREAMS = max(32, min(128, int(getattr(Config, "WORKERS", 64))))
+MAX_CONCURRENT_STREAMS = max(64, min(256, int(getattr(Config, "WORKERS", 64)) * 2))
 AUTO_CACHE_CLEAR_INTERVAL = 30.0
 MAX_LOCK_ENTRIES = 512
 
@@ -988,11 +988,27 @@ async def iter_12mbps_file_stream(
                         chunk_b = bytes(raw_chunk) if not isinstance(raw_chunk, bytes) else raw_chunk
                         await prefetch_q.put((chunk_b, None))
                 except asyncio.CancelledError:
-                    raise
+                    return
                 except Exception as prod_err:
-                    await prefetch_q.put((None, prod_err))
+                    while prefetch_q.full():
+                        try:
+                            prefetch_q.get_nowait()
+                        except asyncio.QueueEmpty:
+                            break
+                    try:
+                        prefetch_q.put_nowait((None, prod_err))
+                    except asyncio.QueueFull:
+                        pass
                 finally:
-                    await prefetch_q.put((_SENTINEL, None))
+                    while prefetch_q.full():
+                        try:
+                            prefetch_q.get_nowait()
+                        except asyncio.QueueEmpty:
+                            break
+                    try:
+                        prefetch_q.put_nowait((_SENTINEL, None))
+                    except asyncio.QueueFull:
+                        pass
 
             prod_task = asyncio.create_task(
                 _prefetch_producer(
@@ -1228,6 +1244,9 @@ async def index_page(request: Request):
     response = _render_template(request, "index.html", {
         "request": request,
         "stats": stats,
+        "users_count": stats[0],
+        "chats_count": stats[1],
+        "files_count": stats[2],
         "base_url": _resolve_public_base_url(request),
         "watermark": Config.WATERMARK,
         "watermark_url": Config.WATERMARK_URL,
@@ -1308,6 +1327,9 @@ async def _serve_raw_media(request: Request, file_doc: dict, file_id: str, range
         return Response(status_code=status_code, headers=headers)
 
     primed = await _prime_stream_iterator(iter_12mbps_file_stream(file_path, bot, file_doc, start, end, request))
+    if primed is None and bot is not None:
+        await resolve_telegram_message(bot, file_doc, force_refresh=True)
+        primed = await _prime_stream_iterator(iter_12mbps_file_stream(file_path, bot, file_doc, start, end, request))
     if primed is None:
         raise HTTPException(status_code=503, detail="Upstream media stream temporarily unavailable. Please retry.")
 
@@ -1844,8 +1866,8 @@ class WebSupport:
             log_level="warning",
             access_log=False,
             timeout_keep_alive=65,
-            limit_concurrency=2000,
-            backlog=2048,
+            limit_concurrency=None,
+            backlog=4096,
             server_header=False,
             date_header=False,
             proxy_headers=True,

@@ -108,7 +108,6 @@ async def verupikkals(bot: Client, message: Message):
                 else:
                     failed += 1
             done += 1
-            await asyncio.sleep(0.2)
             if done % 15 == 0:
                 pct = (done / total_users) * 100.0
                 await safe_edit_message(
@@ -194,7 +193,6 @@ async def grp_brodcst(bot: Client, message: Message):
             else:
                 failed += 1
             done += 1
-            await asyncio.sleep(0.5)
             if done % 10 == 0:
                 pct = (done / total_chats) * 100.0
                 await safe_edit_message(
@@ -274,7 +272,6 @@ async def chnl_brodcst(bot: Client, message: Message):
             else:
                 failed += 1
             done += 1
-            await asyncio.sleep(0.5)
             if done % 10 == 0:
                 pct = (done / total_chnls) * 100.0
                 await safe_edit_message(

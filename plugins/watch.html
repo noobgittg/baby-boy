@@ -1830,7 +1830,7 @@
                         input.remove();
                     }
                     const el = document.getElementById('copyBtnText');
-                    if (el) { el.textContent = '✅ ᴄᴏᴘɪᴇᴅ'; el.textContent = '📋 ᴄᴏᴘʏ sᴛʀᴇᴀᴍ ᴜʀʟ'; }
+                    if (el) { el.textContent = '✅ ᴄᴏᴘɪᴇᴅ'; setTimeout(() => { el.textContent = '📋 ᴄᴏᴘʏ sᴛʀᴇᴀᴍ ᴜʀʟ'; }, 1800); }
                     notify('📋 sᴛʀᴇᴀᴍ ᴜʀʟ ᴄᴏᴘɪᴇᴅ');
                 } catch (_) { notify('⚠️ ᴄᴏᴘʏ ɴᴏᴛ ᴀᴠᴀɪʟᴀʙʟᴇ'); }
             }
@@ -1880,7 +1880,7 @@
                 if (event) event.preventDefault();
                 if (isAndroid && cfg.intent) {
                     window.location.href = cfg.intent;
-                    if (cfg.fallback && !document.hidden) window.location.href = cfg.fallback;
+                    if (cfg.fallback) { setTimeout(() => { if (!document.hidden) window.location.href = cfg.fallback; }, 900); }
                 } else if (isApple && key === 'mpv' && cfg.fallback) {
                     window.location.href = cfg.fallback;
                 } else if (cfg.scheme) {
@@ -2019,6 +2019,11 @@
                 syncPlayerTracksToSettings();
                 if (media.tagName === 'MOVI-PLAYER' && typeof customElements !== 'undefined') {
                     if (!customElements.get('movi-player')) {
+                        setTimeout(() => {
+                            if (!customElements.get('movi-player') && !fallbackTriggered) {
+                                window.forceBrowserPlay();
+                            }
+                        }, 2500);
                         customElements.whenDefined('movi-player').then(() => {
                             attemptAutoPlay();
                         }).catch(() => {
