@@ -266,11 +266,19 @@ class MMWProBot(Client):
                     raise
                 await pro_floodwait_sleep(min(wait_s, max(1, max_sleep)), f"MMWProBot.invoke({rpc_name})", chat_id=target_chat_id, attempt=attempt)
                 continue
-            except (TimeoutError, asyncio.TimeoutError, ConnectionError, OSError) as net_err:
-                if attempt >= 3:
+            except (TimeoutError, asyncio.TimeoutError, ConnectionError, OSError, TypeError) as net_err:
+                err_s = f"{type(net_err).__name__} {net_err}".lower()
+                if isinstance(net_err, TypeError) and not any(k in err_s for k in ("nontype", "iterable", "none", "tcptransport", "closed", "savebigfilepart")):
+                    raise
+                if any(k in err_s for k in ("tcptransport", "closed=true", "nontype", "iterable", "savebigfilepart", "save_file")):
+                    try:
+                        await self.reset_media_sessions()
+                    except Exception:
+                        pass
+                if attempt >= 5:
                     logger.error("❌ [ʀᴘᴄ ɴᴇᴛᴡᴏʀᴋ] %s failed after retries: %s", rpc_name, net_err)
                     raise
-                await asyncio.sleep(min(3.0, 0.4 * (attempt + 1)))
+                await asyncio.sleep(min(1.5, 0.25 * (attempt + 1)))
                 continue
 
     async def send_poll(self, chat_id: Union[int, str], question: str, options: list, *args, **kwargs):

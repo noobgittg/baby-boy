@@ -189,6 +189,10 @@ async def _clear_stale_media_sessions(client: Any) -> None:
     if client is None:
         return
     try:
+        reset_fn = getattr(client, "reset_media_sessions", None)
+        if callable(reset_fn):
+            await reset_fn()
+            return
         async with _AUTH_RECOVERY_LOCK:
             media_sessions = getattr(client, "media_sessions", None)
             if isinstance(media_sessions, dict) and media_sessions:
@@ -902,7 +906,7 @@ async def compress_audio(input_path: str, output_path: str, bitrate: str = "96k"
 TURBO_X264_PARAMS = (
     "sliced-threads=0:ref=1:me=dia:subme=0:trellis=0:weightp=0:bframes=0:"
     "rc-lookahead=0:scenecut=0:aq-mode=0:8x8dct=0:cabac=0:deblock=0:"
-    "partitions=none:me-range=4:chroma-me=0:psy=0"
+    "partitions=none:me-range=4:chroma-me=0:psy=0:keyint=250:min-keyint=25"
 )
 
 HYPER_X264_PARAMS = (
@@ -934,14 +938,9 @@ def _build_5min_turbo_vf(
     scale_flag = "neighbor" if is_hyper or total_duration >= 600 else "fast_bilinear"
 
     if not respect_custom_height:
-        if is_hyper:
-            if total_duration >= 1200 and (even_h == 0 or even_h > 480):
-                even_h = 480
-            elif even_h == 0:
-                even_h = 480
-        elif total_duration >= 3600 and (even_h == 0 or even_h > 480):
-            even_h = 480
-        elif total_duration >= 1500 and (even_h == 0 or even_h > 720):
+        if is_hyper and total_duration >= 3600 and (even_h == 0 or even_h > 720):
+            even_h = 720
+        elif total_duration >= 7200 and (even_h == 0 or even_h > 720):
             even_h = 720
 
     if source_height > 0 and even_h > source_height:

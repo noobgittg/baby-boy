@@ -1440,6 +1440,11 @@ async def perform_compression_job(
             except Exception as e:
                 cur_thumb = None
                 last_up_err = e
+                try:
+                    if hasattr(client, "reset_media_sessions") and callable(client.reset_media_sessions):
+                        await client.reset_media_sessions()
+                except Exception:
+                    pass
                 task_manager.record_metric(retries=1, error=f"Upload attempt {up_attempt+1} failed: {e}")
                 await task_repo.record_task_error(task_id, f"Upload attempt {up_attempt+1} failed: {e}", stage="uploading")
                 await task_repo.update_task(task_id, {"retry_count": up_attempt + 1, "status": "retrying"})

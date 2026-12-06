@@ -1212,8 +1212,34 @@ async def execute_with_floodwait(
         except Exception as exc:
             last_exc = exc
             err_name = type(exc).__name__.lower()
-            if any(k in err_name for k in ("timeout", "connection", "network", "brokenpipe", "oserror", "internal", "serviceunavailable", "badgateway", "slowmode")) and attempt < max_retries - 1:
-                await asyncio.sleep(min(4.0, 0.35 * (attempt + 1)))
+            err_msg = f"{err_name} {exc}".lower()
+            is_transport_or_save_err = any(
+                k in err_msg
+                for k in (
+                    "timeout",
+                    "connection",
+                    "network",
+                    "brokenpipe",
+                    "oserror",
+                    "internal",
+                    "serviceunavailable",
+                    "badgateway",
+                    "slowmode",
+                    "tcptransport",
+                    "closed=true",
+                    "savebigfilepart",
+                    "save_file",
+                    "nontype",
+                    "iterable",
+                )
+            )
+            if is_transport_or_save_err and attempt < max_retries - 1:
+                if args and hasattr(args[0], "reset_media_sessions") and callable(args[0].reset_media_sessions):
+                    try:
+                        await args[0].reset_media_sessions()
+                    except Exception:
+                        pass
+                await asyncio.sleep(min(1.5, 0.25 * (attempt + 1)))
                 continue
             raise
     if last_exc:
@@ -1240,7 +1266,7 @@ async def safe_send_document(client: Any, *args: Any, **kwargs: Any) -> Any:
     chat_id = int(clean_kwargs.get("chat_id", 0) or 0)
     try:
         return await execute_with_floodwait(client.send_document, *args, **clean_kwargs)
-    except ValueError as ve:
+    except (ValueError, TypeError) as ve:
         err_msg = str(ve).lower()
         if "mutually exclusive" in err_msg or ("force_document" in err_msg and "disable_content_type_detection" in err_msg):
             fallback_kwargs = dict(clean_kwargs)
@@ -1253,6 +1279,13 @@ async def safe_send_document(client: Any, *args: Any, **kwargs: Any) -> Any:
                 detail="Retried send_document after resolving mutually exclusive force_document/disable_content_type_detection flags",
             )
             return await execute_with_floodwait(client.send_document, *args, **fallback_kwargs)
+        if any(k in err_msg for k in ("nontype", "iterable", "tcptransport", "closed", "savebigfilepart", "save_file")):
+            if hasattr(client, "reset_media_sessions") and callable(client.reset_media_sessions):
+                try:
+                    await client.reset_media_sessions()
+                except Exception:
+                    pass
+            return await execute_with_floodwait(client.send_document, *args, **clean_kwargs)
         raise
 
 
