@@ -757,7 +757,7 @@ async def shift_forward_command(client: Client, message: Message):
             f"📌 <b>{to_smallcaps('usage')}:</b>\n"
             f"• <code>/forward &lt;source_chat_id&gt; &lt;target_chat_id&gt;</code>\n"
             f"• <code>/forward &lt;source_chat_id&gt; &lt;target_chat_id&gt; skip 25</code>\n"
-            f"• <code>/forward &lt;source_chat_id&gt; &lt;target_chat_id&gt; skip documents&amp;&amp;video</code>\n\n"
+            f"• <code>/forward &lt;source_chat_id&gt; &lt;target_chat_id&gt; skip 5 now</code>\n\n"
             f"🎯 <b>{to_smallcaps('strict filter rules')}:</b>\n"
             f"• ✅ <b>{to_smallcaps('forwarded')}:</b> <code>MKV · Documents · Videos</code>\n"
             f"• 🚫 <b>{to_smallcaps('never forwarded')}:</b> <code>MP4 · MP3 · Audio · Text · Stickers</code>\n\n"
@@ -861,8 +861,8 @@ async def shift_forward_command(client: Client, message: Message):
             f"• 🤖 <b>{to_smallcaps('bot check (target)')}:</b> <code>{html.escape(bot_dst_note)}</code>\n"
             f"• 👤 <b>{to_smallcaps('user session check')}:</b> <code>{html.escape(user_check_note or 'Not available')}</code>\n\n"
             f"💡 <b>{to_smallcaps('how to fix')}:</b>\n"
-            f"1. {to_smallcaps('add the bot as admin in both source & target channels, OR')}\n"
-            f"2. {to_smallcaps('link your telegram account with')} <code>/generate</code> {to_smallcaps('and make sure that account is a member of the source channel (no bot admin needed in source) and admin in the target channel.')}"
+            f"1️⃣ {to_smallcaps('add the bot as admin in both source & target channels, OR')}\n"
+            f"2️⃣ {to_smallcaps('link your telegram account with')} <code>/generate</code> {to_smallcaps('and make sure that account is a member of the source channel (no bot admin needed in source) and admin in the target channel.')}"
             f"{format_watermark_html()}"
         )
         return await safe_edit_message(status_msg, fail_text, parse_mode=enums.ParseMode.HTML)
@@ -919,13 +919,13 @@ async def shift_callback_handler(client: Client, query: CallbackQuery):
     uid = query.from_user.id if query.from_user else 0
     parts = str(query.data or "").split(SHIFT_SEP)
     if len(parts) < 3:
-        return await safe_answer_callback(query, "Invalid shift action.", show_alert=True)
+        return await safe_answer_callback(query, f"⚠️ {to_smallcaps('invalid shift action')}", show_alert=True)
 
     action, job_id = parts[1], parts[2]
     job = SHIFT_JOBS.get(job_id)
 
     if action == "close":
-        await safe_answer_callback(query, "Closed")
+        await safe_answer_callback(query, f"✔️ {to_smallcaps('closed')}")
         try:
             await query.message.delete()
         except Exception:
@@ -933,16 +933,24 @@ async def shift_callback_handler(client: Client, query: CallbackQuery):
         return
 
     if not job:
-        return await safe_answer_callback(query, "Shift session expired. Run /forward again.", show_alert=True)
+        return await safe_answer_callback(
+            query,
+            f"⚠️ {to_smallcaps('shift session expired. run /forward again')}",
+            show_alert=True,
+        )
 
     if uid != job.owner_id and not is_admin_sync(uid):
-        return await safe_answer_callback(query, "Only the job owner or bot admins can control this task.", show_alert=True)
+        return await safe_answer_callback(
+            query,
+            f"🚫 {to_smallcaps('only the job owner or bot admins can control this task')}",
+            show_alert=True,
+        )
 
     if action == "cancel":
         job.stop_event.set()
         job.phase = "stopped"
         SHIFT_JOBS.pop(job_id, None)
-        await safe_answer_callback(query, "Forward cancelled")
+        await safe_answer_callback(query, f"❌ {to_smallcaps('forward cancelled')}")
         await safe_edit_message(
             query.message,
             f"❌ <b>{to_smallcaps('shift forward job cancelled.')}</b>{format_watermark_html()}",
@@ -952,28 +960,39 @@ async def shift_callback_handler(client: Client, query: CallbackQuery):
 
     if action == "mode" and job.phase == "ready":
         job.copy_mode = not job.copy_mode
-        await safe_answer_callback(query, "Mode: Copy (No Tag)" if job.copy_mode else "Mode: Forward (With Tag)")
+        await safe_answer_callback(
+            query,
+            f"📋 {to_smallcaps('mode: copy (no tag)')}"
+            if job.copy_mode
+            else f"⏩ {to_smallcaps('mode: forward (with tag)')}",
+        )
         txt, kb = _render_shift_card(job)
         await safe_edit_message(query.message, txt, reply_markup=kb, parse_mode=enums.ParseMode.HTML)
         return
 
     if action in ("skip10", "skip0") and job.phase == "ready":
         job.skip_count = (job.skip_count + 10) if action == "skip10" else 0
-        await safe_answer_callback(query, f"Skip set to {job.skip_count}")
+        await safe_answer_callback(query, f"⏭ {to_smallcaps('skip set to')} {job.skip_count}")
         txt, kb = _render_shift_card(job)
         await safe_edit_message(query.message, txt, reply_markup=kb, parse_mode=enums.ParseMode.HTML)
         return
 
     if action == "start":
         if job.phase != "ready":
-            return await safe_answer_callback(query, "Job already started.", show_alert=True)
+            return await safe_answer_callback(
+                query, f"⚠️ {to_smallcaps('job already started')}", show_alert=True
+            )
         existing_id = USER_ACTIVE_SHIFT.get(job.owner_id)
         if existing_id and existing_id != job_id and existing_id in SHIFT_JOBS:
             ex = SHIFT_JOBS[existing_id]
             if ex.phase in ("scanning", "running", "paused", "stopping"):
-                return await safe_answer_callback(query, "Another forward job is already running!", show_alert=True)
+                return await safe_answer_callback(
+                    query,
+                    f"⚠️ {to_smallcaps('another forward job is already running!')}",
+                    show_alert=True,
+                )
         USER_ACTIVE_SHIFT[job.owner_id] = job_id
-        await safe_answer_callback(query, "🚀 Forwarding started!")
+        await safe_answer_callback(query, f"🚀 {to_smallcaps('forwarding started!')}")
         job.worker_task = spawn_mega_task(_run_shift_worker(client, query.message, job), name=f"shift-{job_id}")
         return
 
@@ -981,7 +1000,7 @@ async def shift_callback_handler(client: Client, query: CallbackQuery):
         job.pause_event.clear()
         job.phase = "paused"
         log_action("shift_pause", user_id=uid, chat_id=job.source_id, status="ok", detail=f"job={job_id}")
-        await safe_answer_callback(query, "⏸ Paused")
+        await safe_answer_callback(query, f"⏸ {to_smallcaps('paused')}")
         txt, kb = _render_shift_card(job)
         await safe_edit_message(query.message, txt, reply_markup=kb, parse_mode=enums.ParseMode.HTML)
         return
@@ -990,7 +1009,7 @@ async def shift_callback_handler(client: Client, query: CallbackQuery):
         job.phase = "running"
         job.pause_event.set()
         log_action("shift_resume", user_id=uid, chat_id=job.source_id, status="ok", detail=f"job={job_id}")
-        await safe_answer_callback(query, "▶ Resumed")
+        await safe_answer_callback(query, f"▶ {to_smallcaps('resumed')}")
         txt, kb = _render_shift_card(job)
         await safe_edit_message(query.message, txt, reply_markup=kb, parse_mode=enums.ParseMode.HTML)
         return
@@ -1000,15 +1019,20 @@ async def shift_callback_handler(client: Client, query: CallbackQuery):
         job.stop_event.set()
         job.pause_event.set()
         log_action("shift_stop", user_id=uid, chat_id=job.source_id, status="ok", detail=f"job={job_id}")
-        await safe_answer_callback(query, "🛑 Stopping forward job...", show_alert=True)
+        await safe_answer_callback(query, f"🛑 {to_smallcaps('stopping forward job...')}", show_alert=True)
         txt, kb = _render_shift_card(job)
         await safe_edit_message(query.message, txt, reply_markup=kb, parse_mode=enums.ParseMode.HTML)
         return
 
     if action == "status":
-        await safe_answer_callback(query, f"Forwarded: {job.forwarded} | Skipped: {job.skipped_filter + job.skipped_offset}")
+        await safe_answer_callback(
+            query,
+            f"✅ {to_smallcaps('forwarded')}: {job.forwarded} │ "
+            f"⏭ {to_smallcaps('skipped')}: {job.skipped_filter + job.skipped_offset} │ "
+            f"❌ {to_smallcaps('failed')}: {job.failed}",
+        )
         txt, kb = _render_shift_card(job)
         await safe_edit_message(query.message, txt, reply_markup=kb, parse_mode=enums.ParseMode.HTML)
         return
 
-    await safe_answer_callback(query, "Unknown action")
+    await safe_answer_callback(query, f"⚠️ {to_smallcaps('unknown action')}")
