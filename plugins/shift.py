@@ -7,7 +7,6 @@ import secrets
 import time
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional, Tuple, Union
-
 from pyrogram import Client, enums, filters
 from pyrogram.errors import (
     ChannelInvalid,
@@ -24,7 +23,6 @@ from pyrogram.types import (
     InlineKeyboardMarkup,
     Message,
 )
-
 from info import COMMAND_PREFIXES, LOG_CHANNEL
 from plugins.core_utils import (
     _flood_wait_seconds,
@@ -55,54 +53,20 @@ _TG_CHAT_LINK_RE = re.compile(
 )
 
 BLOCKED_EXTENSIONS = {
-    ".mp4",
-    ".m4v",
-    ".f4v",
-    ".mp3",
-    ".m4a",
-    ".aac",
-    ".ogg",
-    ".opus",
-    ".wav",
-    ".flac",
-    ".wma",
-    ".amr",
-    ".oga",
-    ".mka",
-    ".ac3",
-    ".dts",
-    ".eac3",
-    ".alac",
-    ".aiff",
-    ".mid",
-    ".midi",
-    ".tgs",
+    ".mp4", ".m4v", ".f4v", ".mp3", ".m4a", ".aac", ".ogg", ".opus",
+    ".wav", ".flac", ".wma", ".amr", ".oga", ".mka", ".ac3", ".dts",
+    ".eac3", ".alac", ".aiff", ".mid", ".midi", ".tgs",
 }
 
 BLOCKED_MIMES = {
-    "video/mp4",
-    "application/mp4",
-    "video/x-m4v",
-    "audio/mpeg",
-    "audio/mp3",
-    "audio/mp4",
-    "audio/aac",
-    "audio/ogg",
-    "audio/opus",
-    "audio/wav",
-    "audio/flac",
-    "audio/x-wav",
-    "audio/x-m4a",
-    "application/x-tgsticker",
+    "video/mp4", "application/mp4", "video/x-m4v", "audio/mpeg", "audio/mp3",
+    "audio/mp4", "audio/aac", "audio/ogg", "audio/opus", "audio/wav",
+    "audio/flac", "audio/x-wav", "audio/x-m4a", "application/x-tgsticker",
 }
 
 MKV_MIMES = {
-    "video/x-matroska",
-    "application/x-matroska",
-    "video/matroska",
-    "application/matroska",
-    "video/mkv",
-    "video/x-mkv",
+    "video/x-matroska", "application/x-matroska", "video/matroska",
+    "application/matroska", "video/mkv", "video/x-mkv",
 }
 
 
@@ -165,7 +129,9 @@ def parse_chat_identifier(raw: str) -> Optional[Union[int, str]]:
     return None
 
 
-def parse_forward_arguments(args: List[str]) -> Tuple[Optional[Union[int, str]], Optional[Union[int, str]], int, bool, bool, Optional[str]]:
+def parse_forward_arguments(
+    args: List[str],
+) -> Tuple[Optional[Union[int, str]], Optional[Union[int, str]], int, bool, bool, Optional[str]]:
     if len(args) < 2:
         return None, None, 0, True, False, "Missing source or target chat ID."
 
@@ -281,7 +247,9 @@ async def _resolve_chat_safe(cli: Client, chat_ref: Union[int, str], warm_dialog
     return await cli.get_chat(chat_ref)
 
 
-async def _check_bot_admin_status(bot: Client, chat_ref: Union[int, str], require_post: bool = False) -> Tuple[bool, Optional[Any], str]:
+async def _check_bot_admin_status(
+    bot: Client, chat_ref: Union[int, str], require_post: bool = False,
+) -> Tuple[bool, Optional[Any], str]:
     try:
         chat_obj = await bot.get_chat(chat_ref)
     except Exception as e:
@@ -347,43 +315,23 @@ async def _check_user_session_access(
 
 
 async def _find_latest_message_id_bot(bot: Client, chat_id: int) -> int:
-    async def _probe_window(start_id: int, size: int = 50) -> int:
-        ids = list(range(max(1, start_id), max(1, start_id) + size))
+    """Return the newest readable message ID in the chat, or 0 if unreadable."""
+    try:
+        async for msg in bot.get_chat_history(chat_id, limit=1):
+            if msg and not getattr(msg, "empty", False):
+                return int(msg.id)
+    except FloodWait as fw:
+        wait_s = min(_flood_wait_seconds(fw), 60)
         try:
-            msgs = await bot.get_messages(chat_id, ids)
-            if not isinstance(msgs, list):
-                msgs = [msgs]
-            valid = [m.id for m in msgs if m and not getattr(m, "empty", False)]
-            return max(valid) if valid else 0
-        except FloodWait as fw:
-            await pro_floodwait_sleep(min(_flood_wait_seconds(fw), 60), "shift_probe_win", chat_id=chat_id)
-            return 0
-        except Exception:
-            return 0
-
-    best = await _probe_window(1, 50)
-    high = 50
-    while high < 2_000_000:
-        found = await _probe_window(high, 40)
-        if found > best:
-            best = found
-            high = max(high * 2, found + 40)
-        else:
-            break
-
-    lo = max(1, best)
-    hi = high
-    while hi - lo > 40:
-        mid = (lo + hi) // 2
-        found = await _probe_window(mid, 40)
-        if found > 0:
-            best = max(best, found)
-            lo = found
-        else:
-            hi = mid
-
-    tail = await _probe_window(max(1, best), 100)
-    return max(best, tail)
+            await pro_floodwait_sleep(wait_s, "shift_probe", chat_id=chat_id)
+            async for msg in bot.get_chat_history(chat_id, limit=1):
+                if msg and not getattr(msg, "empty", False):
+                    return int(msg.id)
+        except Exception as e:
+            logger.debug("Shift probe retry failed: %s", e)
+    except Exception as e:
+        logger.debug("Shift probe get_chat_history failed: %s", e)
+    return 0
 
 
 async def _emit_shift_log(client: Client, event: str, job: ShiftJob, detail: str = "") -> None:
@@ -541,7 +489,10 @@ async def _send_single_shift_message(bot: Client, job: ShiftJob, msg_id: int) ->
             return False, "CHAT_WRITE_FORBIDDEN"
         except Exception as exc:
             err_s = f"{type(exc).__name__}: {exc}"
-            if attempt < 2 and any(k in err_s.lower() for k in ("timeout", "connection", "network", "transport", "closed", "internal", "nontype", "iterable")):
+            if attempt < 2 and any(
+                k in err_s.lower()
+                for k in ("timeout", "connection", "network", "transport", "closed", "internal", "nontype", "iterable")
+            ):
                 await asyncio.sleep(0.5 * (attempt + 1))
                 continue
             return False, err_s
@@ -572,6 +523,11 @@ async def _run_shift_worker(bot: Client, status_msg: Message, job: ShiftJob) -> 
             async for msg in cli.get_chat_history(job.source_id):
                 if job.stop_event.is_set():
                     break
+                # Respect pause during scan too
+                await job.pause_event.wait()
+                if job.stop_event.is_set():
+                    break
+
                 job.scanned += 1
                 ok_media, _reason = should_forward_shift_message(msg)
                 if ok_media:
@@ -587,15 +543,16 @@ async def _run_shift_worker(bot: Client, status_msg: Message, job: ShiftJob) -> 
                 await _maybe_refresh_ui(force=True)
                 return
 
-            matching_ids.reverse()
+            matching_ids.reverse()  # oldest → newest
             job.matched = len(matching_ids)
             if job.skip_count > 0:
                 to_skip = min(job.skip_count, len(matching_ids))
                 job.skipped_offset = to_skip
                 matching_ids = matching_ids[to_skip:]
 
-            job.total_estimate = max(job.scanned, len(matching_ids))
-            job.phase = "running"
+            job.total_estimate = max(job.scanned, len(matching_ids) + job.skipped_offset)
+            if job.phase != "paused":
+                job.phase = "running"
             await _maybe_refresh_ui(force=True)
 
             for mid in matching_ids:
@@ -633,7 +590,9 @@ async def _run_shift_worker(bot: Client, status_msg: Message, job: ShiftJob) -> 
                 await _maybe_refresh_ui()
                 if job.forwarded % 20 == 0:
                     await asyncio.sleep(0.35)
+
         else:
+            # Bot engine
             max_id = await _find_latest_message_id_bot(bot, job.source_id)
             if max_id <= 0:
                 job.phase = "completed"
@@ -643,32 +602,44 @@ async def _run_shift_worker(bot: Client, status_msg: Message, job: ShiftJob) -> 
                 return
 
             job.total_estimate = max_id
-            job.phase = "running"
+            if job.phase != "paused":
+                job.phase = "running"
             await _maybe_refresh_ui(force=True)
 
             cur = 1
+            retry_count = 0
             while cur <= max_id and not job.stop_event.is_set():
                 await job.pause_event.wait()
                 if job.stop_event.is_set():
                     break
 
                 batch_ids = list(range(cur, min(max_id + 1, cur + 200)))
-                cur += len(batch_ids)
                 try:
                     msgs = await bot.get_messages(job.source_id, batch_ids)
+                    retry_count = 0
                 except FloodWait as fw:
                     wait_s = min(_flood_wait_seconds(fw), 120)
                     job.last_error = f"FloodWait {wait_s}s while reading batch"
                     await _maybe_refresh_ui(force=True)
                     await pro_floodwait_sleep(wait_s, "shift_bot_read", chat_id=job.source_id)
                     job.last_error = ""
-                    cur -= len(batch_ids)
                     continue
                 except Exception as exc:
-                    job.last_error = f"Batch read error: {exc}"
+                    retry_count += 1
+                    job.last_error = f"Batch read error ({retry_count}/5): {exc}"
                     logger.warning("Shift %s bot batch read error: %s", job.job_id, exc)
+                    if retry_count >= 5:
+                        logger.error(
+                            "Shift %s giving up on batch %s-%s",
+                            job.job_id, batch_ids[0], batch_ids[-1] if batch_ids else 0,
+                        )
+                        retry_count = 0
+                        cur += len(batch_ids)
+                    else:
+                        await asyncio.sleep(1.0)
                     continue
 
+                cur += len(batch_ids)
                 if not isinstance(msgs, list):
                     msgs = [msgs]
 
@@ -834,8 +805,12 @@ async def shift_forward_command(client: Client, message: Message):
             user_cli = None
 
         if user_cli is not None:
-            usr_src_ok, usr_src_chat, usr_src_note = await _check_user_session_access(user_cli, src_ref, require_post=False)
-            usr_dst_ok, usr_dst_chat, usr_dst_note = await _check_user_session_access(user_cli, dst_ref, require_post=True)
+            usr_src_ok, usr_src_chat, usr_src_note = await _check_user_session_access(
+                user_cli, src_ref, require_post=False
+            )
+            usr_dst_ok, usr_dst_chat, usr_dst_note = await _check_user_session_access(
+                user_cli, dst_ref, require_post=True
+            )
             if usr_src_ok and usr_dst_ok and usr_src_chat and usr_dst_chat:
                 me = await user_cli.get_me()
                 engine_mode = "user_session"
@@ -907,7 +882,9 @@ async def shift_forward_command(client: Client, message: Message):
 
     if auto_start:
         USER_ACTIVE_SHIFT[uid] = job_id
-        job.worker_task = spawn_mega_task(_run_shift_worker(client, status_msg, job), name=f"shift-{job_id}")
+        job.worker_task = spawn_mega_task(
+            _run_shift_worker(client, status_msg, job), name=f"shift-{job_id}"
+        )
         return
 
     txt, kb = _render_shift_card(job)
@@ -927,10 +904,16 @@ async def shift_callback_handler(client: Client, query: CallbackQuery):
     if action == "close":
         await safe_answer_callback(query, f"✔️ {to_smallcaps('closed')}")
         try:
-            await query.message.delete()
+            if query.message is not None:
+                await query.message.delete()
         except Exception:
             pass
         return
+
+    if query.message is None:
+        return await safe_answer_callback(
+            query, f"⚠️ {to_smallcaps('message not available')}", show_alert=True
+        )
 
     if not job:
         return await safe_answer_callback(
@@ -993,7 +976,9 @@ async def shift_callback_handler(client: Client, query: CallbackQuery):
                 )
         USER_ACTIVE_SHIFT[job.owner_id] = job_id
         await safe_answer_callback(query, f"🚀 {to_smallcaps('forwarding started!')}")
-        job.worker_task = spawn_mega_task(_run_shift_worker(client, query.message, job), name=f"shift-{job_id}")
+        job.worker_task = spawn_mega_task(
+            _run_shift_worker(client, query.message, job), name=f"shift-{job_id}"
+        )
         return
 
     if action == "pause" and job.phase in ("scanning", "running"):
