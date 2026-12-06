@@ -44,6 +44,7 @@
         * { box-sizing: border-box; margin: 0; padding: 0; }
         body {
             background: var(--bg);
+            background-attachment: fixed;
             color: var(--text);
             font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
             min-height: 100vh;
@@ -57,7 +58,6 @@
         .hidden { display: none !important; }
         .select-none { user-select: none; -webkit-user-select: none; }
         .touch-locked video, .touch-locked audio, .touch-locked movi-player { pointer-events: none; }
-        .ambient-mode .player-box { box-shadow: 0 0 60px -8px var(--accent), var(--shadow); }
 
         .liquid-glass {
             background: var(--glass);
@@ -345,7 +345,9 @@
     <main id="mainContainer" class="main-container">
         <div id="playerContainer" class="player-box {% if metadata.media_kind == 'audio' %}is-audio{% elif metadata.media_kind == 'video' %}is-video{% else %}is-doc{% endif %}">
             {% if metadata.media_kind == 'audio' %}
-            <audio id="mediaPlayer" src="{{ stream_url }}" autoplay playsinline crossorigin="anonymous" preload="auto" controls></audio>
+            <audio id="mediaPlayer" autoplay playsinline crossorigin="anonymous" preload="auto" controls>
+                <source src="{{ stream_url }}" type="{{ metadata.mime_type | default(mime_type | default('audio/mpeg')) }}">
+            </audio>
             <button type="button" id="unmuteAutoplayBtn" onclick="playWithAudio()" class="unmute-overlay-btn hidden">▶ ᴛᴀᴘ ᴛᴏ ᴘʟᴀʏ ᴡɪᴛʜ ᴀᴜᴅɪᴏ</button>
             {% elif metadata.media_kind == 'video' %}
             <movi-player id="mediaPlayer"
@@ -406,7 +408,7 @@
             </div>
 
             <div class="net-speed-banner">
-                <span>🌐 ɴᴇᴛᴡᴏʀᴋ sᴘᴇᴇᴅ (50 ᴍʙ/s ᴍᴀx): <strong id="liveSpeedLabel">ʀᴇᴀᴅʏ</strong></span>
+                <span>🌐 ɴᴇᴛᴡᴏʀᴋ sᴘᴇᴇᴅ: <strong id="liveSpeedLabel">ʀᴇᴀᴅʏ</strong></span>
                 <div class="net-speed-metrics">
                     <span id="liveSpeedMbps">0.00 Mbps</span>
                     <span>•</span>
@@ -501,7 +503,7 @@
                             </div>
                         </div>
                     </div>
-                    <div class="settings-note">⚡ ʜᴛᴛᴘ 206 ʀᴀɴɢᴇ sᴛʀᴇᴀᴍɪɴɢ ᴜᴘ ᴛᴏ 50 ᴍʙ/s ᴡɪᴛʜ ᴀᴜᴛᴏᴍᴀᴛɪᴄ ᴍᴜʟᴛɪ-ᴛʀᴀᴄᴋ ᴀᴜᴅɪᴏ, ǫᴜᴀʟɪᴛʏ &amp; ᴄᴀᴘᴛɪᴏɴ ᴅᴇᴛᴇᴄᴛɪᴏɴ.</div>
+                    <div class="settings-note">⚡ ʜᴛᴛᴘ 206 ʀᴀɴɢᴇ sᴛʀᴇᴀᴍɪɴɢ ᴡɪᴛʜ ᴀᴜᴛᴏᴍᴀᴛɪᴄ ᴍᴜʟᴛɪ-ᴛʀᴀᴄᴋ ᴀᴜᴅɪᴏ, ǫᴜᴀʟɪᴛʏ &amp; ᴄᴀᴘᴛɪᴏɴ ᴅᴇᴛᴇᴄᴛɪᴏɴ.</div>
                 </div>
             </div>
 
@@ -590,7 +592,7 @@
                     <span>↗</span>
                 </a>
 
-                <a href="{{ player_links.mxplayer if player_links else ('intent:' ~ stream_url ~ '#Intent;package=com.mxtech.videoplayer.ad;end') }}" onclick="return openExternalPlayer(event, 'mxplayer')" class="player-card">
+                <a href="{{ player_links.mxplayer if player_links else '#' }}" onclick="return openExternalPlayer(event, 'mxplayer')" class="player-card">
                     <div class="player-card-left">
                         <span class="player-icon icon-mx">MX</span>
                         <div>
@@ -601,7 +603,7 @@
                     <span>↗</span>
                 </a>
 
-                <a href="{{ player_links.vlc_intent if player_links else ('vlc://' ~ stream_url) }}" onclick="return openExternalPlayer(event, 'vlc')" class="player-card">
+                <a href="{{ player_links.vlc_intent if player_links else '#' }}" onclick="return openExternalPlayer(event, 'vlc')" class="player-card">
                     <div class="player-card-left">
                         <span class="player-icon icon-vlc">VLC</span>
                         <div>
@@ -612,7 +614,7 @@
                     <span>↗</span>
                 </a>
 
-                <a href="{{ player_links.nplayer if player_links else ('nplayer-' ~ stream_url) }}" onclick="return openExternalPlayer(event, 'nplayer')" class="player-card">
+                <a href="{{ player_links.nplayer if player_links else '#' }}" onclick="return openExternalPlayer(event, 'nplayer')" class="player-card">
                     <div class="player-card-left">
                         <span class="player-icon icon-np">NP</span>
                         <div>
@@ -623,7 +625,7 @@
                     <span>↗</span>
                 </a>
 
-                <a href="{{ player_links.kmplayer if player_links else ('kmplayer://' ~ stream_url) }}" onclick="return openExternalPlayer(event, 'kmplayer')" class="player-card">
+                <a href="{{ player_links.kmplayer if player_links else '#' }}" onclick="return openExternalPlayer(event, 'kmplayer')" class="player-card">
                     <div class="player-card-left">
                         <span class="player-icon icon-km">KM</span>
                         <div>
@@ -634,7 +636,7 @@
                     <span>↗</span>
                 </a>
 
-                <a href="{{ player_links.potplayer if player_links else ('potplayer://' ~ stream_url) }}" onclick="return openExternalPlayer(event, 'potplayer')" class="player-card">
+                <a href="{{ player_links.potplayer if player_links else '#' }}" onclick="return openExternalPlayer(event, 'potplayer')" class="player-card">
                     <div class="player-card-left">
                         <span class="player-icon icon-pot">POT</span>
                         <div>
@@ -645,7 +647,7 @@
                     <span>↗</span>
                 </a>
 
-                <a href="{{ player_links.splayer if player_links else ('intent:' ~ stream_url ~ '#Intent;package=com.young.simple.player;end') }}" onclick="return openExternalPlayer(event, 'splayer')" class="player-card">
+                <a href="{{ player_links.splayer if player_links else '#' }}" onclick="return openExternalPlayer(event, 'splayer')" class="player-card">
                     <div class="player-card-left">
                         <span class="player-icon icon-sp">SP</span>
                         <div>
@@ -656,7 +658,7 @@
                     <span>↗</span>
                 </a>
 
-                <a href="{{ player_links.mpv if player_links else ('mpv://' ~ stream_url) }}" onclick="return openExternalPlayer(event, 'mpv')" class="player-card">
+                <a href="{{ player_links.mpv if player_links else '#' }}" onclick="return openExternalPlayer(event, 'mpv')" class="player-card">
                     <div class="player-card-left">
                         <span class="player-icon icon-mpv">MPV</span>
                         <div>
@@ -792,7 +794,7 @@
             }
 
             function updateNetworkSpeedDisplay(bytesPerSec, latencyMs) {
-                const bps = Math.max(0, Math.min(52428800, Number(bytesPerSec) || 0));
+                const bps = Math.max(0, Number(bytesPerSec) || 0);
                 const mbps = (bps * 8) / 1000000;
                 if (liveSpeedLabel) liveSpeedLabel.textContent = bps > 0 ? `${formatBytes(bps)}/s` : 'ʀᴇᴀᴅʏ';
                 if (liveSpeedMbps) liveSpeedMbps.textContent = `${mbps.toFixed(2)} Mbps`;
@@ -807,7 +809,7 @@
                 speedProbeActive = true;
                 initialSpeedProbed = true;
                 if (manual && liveSpeedLabel) liveSpeedLabel.textContent = 'ᴛᴇsᴛɪɴɢ…';
-                const probeEnd = EXPECTED_BYTES > 0 ? Math.min(524287, Math.max(0, EXPECTED_BYTES - 1)) : 524287;
+                const probeEnd = EXPECTED_BYTES > 0 ? Math.min(65535, Math.max(0, EXPECTED_BYTES - 1)) : 65535;
                 const tStart = performance.now();
                 try {
                     const resp = await fetch(probeUrl, {
@@ -972,12 +974,10 @@
             async function attemptAutoPlay() {
                 if (!media || autoplayAttempted) return;
                 autoplayAttempted = true;
-                const target = getInnerMediaElement() || media;
                 media.muted = false;
-                if (target !== media) target.muted = false;
                 if (!Number.isFinite(media.volume) || media.volume <= 0) media.volume = 1.0;
                 try {
-                    await (typeof media.play === 'function' ? media.play() : target.play());
+                    await media.play();
                     if (unmuteBtn) unmuteBtn.classList.add('hidden');
                 } catch (_) {
                     media.muted = false;
@@ -992,14 +992,12 @@
 
             window.playWithAudio = async () => {
                 if (!media) return;
-                const target = getInnerMediaElement() || media;
                 media.muted = false;
-                if (target !== media) target.muted = false;
                 if (!Number.isFinite(media.volume) || media.volume <= 0) media.volume = 1.0;
-                if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+                ensureAudioPipeline();
                 if (gainNode) gainNode.gain.value = currentGain;
                 try {
-                    await (typeof media.play === 'function' ? media.play() : target.play());
+                    await media.play();
                     if (unmuteBtn) unmuteBtn.classList.add('hidden');
                     const mBtn = document.getElementById('muteBtn');
                     if (mBtn) {
@@ -1034,7 +1032,16 @@
                 el.style.height = '100%';
                 el.style.display = 'block';
                 el.style.background = '#000';
-                el.src = STREAM_URL;
+                const src1 = document.createElement('source');
+                src1.src = STREAM_URL;
+                src1.type = isAud ? (MIME_TYPE || 'audio/mpeg') : (MIME_TYPE || 'video/mp4');
+                el.appendChild(src1);
+                if (!isAud && MIME_TYPE !== 'video/mp4') {
+                    const src2 = document.createElement('source');
+                    src2.src = STREAM_URL;
+                    src2.type = 'video/mp4';
+                    el.appendChild(src2);
+                }
                 playerContainer.insertBefore(el, subtitleOverlay || status);
                 media = el;
                 autoplayAttempted = false;
@@ -1047,49 +1054,36 @@
 
             window.togglePlayPause = () => {
                 if (!media) return;
-                const target = getInnerMediaElement() || media;
                 media.muted = false;
-                if (target !== media) target.muted = false;
-                if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
-                const isPaused = 'paused' in media ? media.paused : target.paused;
-                if (isPaused) (typeof media.play === 'function' ? media.play() : target.play()).catch(() => {});
-                else (typeof media.pause === 'function' ? media.pause() : target.pause());
+                ensureAudioPipeline();
+                if (media.paused) media.play().catch(() => {});
+                else media.pause();
             };
 
             window.toggleMute = () => {
                 if (!media) return;
-                const target = getInnerMediaElement() || media;
-                const nextMuted = !('muted' in media ? media.muted : target.muted);
-                media.muted = nextMuted;
-                if (target !== media) target.muted = nextMuted;
+                media.muted = !media.muted;
                 const btn = document.getElementById('muteBtn');
                 if (btn) {
-                    btn.classList.toggle('active', nextMuted);
-                    btn.textContent = nextMuted ? '🔇 ᴍᴜᴛᴇᴅ' : '🔊 ᴍᴜᴛᴇ';
+                    btn.classList.toggle('active', media.muted);
+                    btn.textContent = media.muted ? '🔇 ᴍᴜᴛᴇᴅ' : '🔊 ᴍᴜᴛᴇ';
                 }
-                if (!nextMuted && unmuteBtn) unmuteBtn.classList.add('hidden');
-                notify(nextMuted ? '🔇 ᴍᴜᴛᴇᴅ' : '🔊 ᴜɴᴍᴜᴛᴇᴅ');
+                if (!media.muted && unmuteBtn) unmuteBtn.classList.add('hidden');
+                notify(media.muted ? '🔇 ᴍᴜᴛᴇᴅ' : '🔊 ᴜɴᴍᴜᴛᴇᴅ');
             };
 
             window.seekBy = (delta) => {
                 if (!media) return;
-                const target = getInnerMediaElement() || media;
                 const dur = getMediaDuration();
                 const next = Math.max(0, getMediaCurrentTime() + delta);
-                const clamped = dur > 0 ? Math.min(dur, next) : next;
-                if ('currentTime' in media) media.currentTime = clamped;
-                if (target !== media) target.currentTime = clamped;
-                notify(`⏩ sᴇᴇᴋ: ${formatDuration(clamped)}`);
+                media.currentTime = dur > 0 ? Math.min(dur, next) : next;
+                notify(`⏩ sᴇᴇᴋ: ${formatDuration(media.currentTime)}`);
             };
 
             window.stepFrame = (dir) => {
                 if (!media) return;
-                const target = getInnerMediaElement() || media;
-                if (!media.paused && typeof media.pause === 'function') media.pause();
-                else if (target && !target.paused) target.pause();
-                const next = Math.max(0, getMediaCurrentTime() + (dir * (1 / 30)));
-                if ('currentTime' in media) media.currentTime = next;
-                if (target !== media) target.currentTime = next;
+                if (!media.paused) media.pause();
+                media.currentTime = Math.max(0, getMediaCurrentTime() + (dir * (1 / 30)));
                 notify(dir > 0 ? '▶ +1 ғʀᴀᴍᴇ' : '◀ -1 ғʀᴀᴍᴇ');
             };
 
@@ -1112,8 +1106,6 @@
                 speedIdx = Math.max(0, speeds.indexOf(rate));
                 const speedBtn = document.getElementById('speedBtn');
                 if (speedBtn) speedBtn.textContent = `⚡ ${rate}x`;
-                const settingsSpeed = document.getElementById('settingsSpeedSelect');
-                if (settingsSpeed) settingsSpeed.value = String(rate);
                 notify(`⚡ sᴘᴇᴇᴅ: ${rate}x`);
             };
 
@@ -1156,7 +1148,10 @@
             window.cycleSpeed = () => {
                 if (!media) return;
                 speedIdx = (speedIdx + 1) % speeds.length;
-                window.setPlaybackRateFromSettings(speeds[speedIdx]);
+                const sp = speeds[speedIdx];
+                window.setPlaybackRateFromSettings(sp);
+                const settingsSpeed = document.getElementById('settingsSpeedSelect');
+                if (settingsSpeed) settingsSpeed.value = String(sp);
             };
 
             window.setAudioBoostPercent = (percentVal) => {
@@ -1167,8 +1162,8 @@
                     media.muted = false;
                     media.volume = 1.0;
                     if (unmuteBtn) unmuteBtn.classList.add('hidden');
-                    ensureAudioPipeline();
                 }
+                ensureAudioPipeline();
                 if (gainNode && audioCtx) {
                     gainNode.gain.setTargetAtTime(currentGain, audioCtx.currentTime, 0.005);
                 }
@@ -1180,7 +1175,6 @@
             };
 
             window.applyEqualizer = (preset) => {
-                if (preset === 'normal' && !eqLow) return notify('🎚 ᴇǫ: NORMAL');
                 if (!ensureAudioPipeline() || !eqLow || !eqMid || !eqHigh) return;
                 if (preset === 'bass') { eqLow.gain.value = 8; eqMid.gain.value = 0; eqHigh.gain.value = 1; }
                 else if (preset === 'voice') { eqLow.gain.value = -4; eqMid.gain.value = 7; eqHigh.gain.value = 3; }
@@ -1298,11 +1292,8 @@
             function renderSubtitleOverlay() {
                 if (!subtitleOverlay || !media) return;
                 if (activeSubtitleIdx < 0 || activeSubtitleCues.length === 0) {
-                    if (subtitleOverlay.dataset.lastText) {
-                        subtitleOverlay.dataset.lastText = '';
-                        subtitleOverlay.innerHTML = '';
-                        subtitleOverlay.classList.add('hidden');
-                    }
+                    subtitleOverlay.classList.add('hidden');
+                    subtitleOverlay.innerHTML = '';
                     return;
                 }
                 const now = getMediaCurrentTime() - subtitleDelaySec - avSyncOffsetSec;
@@ -1319,17 +1310,13 @@
                     if (c.start > now) break;
                     if (now >= c.start && now <= c.end) active.push(c.text);
                 }
-                const joined = active.join('\n');
-                if (joined === (subtitleOverlay.dataset.lastText || '')) return;
-                subtitleOverlay.dataset.lastText = joined;
-                if (!joined) {
+                if (active.length === 0) {
                     subtitleOverlay.classList.add('hidden');
-                    subtitleOverlay.innerHTML = '';
                     return;
                 }
                 subtitleOverlay.innerHTML = '';
                 const sp = document.createElement('span');
-                sp.textContent = joined;
+                sp.textContent = active.join('\n');
                 subtitleOverlay.appendChild(sp);
                 subtitleOverlay.classList.remove('hidden');
             }
@@ -1476,6 +1463,7 @@
                 if (!media || val === '') return;
                 const idx = Number(val);
                 if (!Number.isFinite(idx) || idx < 0) return;
+                ensureAudioPipeline();
                 const api = media.player || media;
                 if (typeof api.selectAudioTrack === 'function') {
                     try {
@@ -1519,10 +1507,7 @@
                         if (activeSubtitleIdx < 0 || activeSubtitleIdx < mpSubs.length) {
                             const targetSub = activeSubtitleIdx >= 0 ? mpSubs[activeSubtitleIdx] : null;
                             await api.selectSubtitleTrack(targetSub ? (targetSub.id !== undefined ? targetSub.id : activeSubtitleIdx) : null);
-                            if (subtitleOverlay) {
-                                subtitleOverlay.dataset.lastText = '';
-                                subtitleOverlay.classList.add('hidden');
-                            }
+                            if (subtitleOverlay) subtitleOverlay.classList.add('hidden');
                             if (ccBtn) ccBtn.classList.toggle('active', activeSubtitleIdx >= 0);
                             notify(activeSubtitleIdx < 0 ? '💬 sᴜʙᴛɪᴛʟᴇs ᴏғғ' : `💬 sᴜʙᴛɪᴛʟᴇ ᴏɴ #${activeSubtitleIdx + 1}`);
                             return;
@@ -1702,18 +1687,14 @@
                     }
                     if (cancelWatchStreamBtn) cancelWatchStreamBtn.classList.remove('hidden');
                     const t0 = performance.now();
-                    let lastUiTs = 0;
-                    if (watchStreamStatus) watchStreamStatus.textContent = '⚡ sᴛʀᴇᴀᴍ sᴛᴀᴛᴜs: ᴄᴏɴɴᴇᴄᴛɪɴɢ 50 ᴍʙ/s ʜᴛᴛᴘ 206…';
+                    if (watchStreamStatus) watchStreamStatus.textContent = '⚡ sᴛʀᴇᴀᴍ sᴛᴀᴛᴜs: ᴄᴏɴɴᴇᴄᴛɪɴɢ ʜɪɢʜ-sᴘᴇᴇᴅ ʜᴛᴛᴘ 206…';
                     let received = 0;
-                    const chunkSize = EXPECTED_BYTES >= 67108864 ? 8 * 1024 * 1024 : 4 * 1024 * 1024;
+                    const chunkSize = 8 * 1024 * 1024;
                     let usedParallel = false;
-                    let fallbackResp = null;
-
                     if (EXPECTED_BYTES > chunkSize && targetUrl) {
                         try {
                             const headProbe = await fetch(targetUrl, {
                                 headers: { Range: `bytes=0-${chunkSize - 1}` },
-                                cache: 'no-store',
                                 signal: watchAbortController.signal
                             });
                             if (headProbe.status === 206) {
@@ -1723,25 +1704,17 @@
                                 if (writable) await writable.write(firstBuf);
                                 const parts = writable ? null : [firstBuf];
                                 const totalRanges = Math.ceil(EXPECTED_BYTES / chunkSize);
-                                const concurrency = Math.min(6, Math.max(2, totalRanges - 1));
+                                const concurrency = 6;
                                 let nextRange = 1;
                                 const pendingBuffers = new Map();
                                 let nextWriteIdx = 1;
-                                let flushing = false;
                                 const flushOrdered = async () => {
-                                    if (flushing) return;
-                                    flushing = true;
-                                    try {
-                                        while (pendingBuffers.has(nextWriteIdx)) {
-                                            const writeIdx = nextWriteIdx;
-                                            const buf = pendingBuffers.get(writeIdx);
-                                            pendingBuffers.delete(writeIdx);
-                                            if (writable) await writable.write(buf);
-                                            else parts.push(buf);
-                                            nextWriteIdx = writeIdx + 1;
-                                        }
-                                    } finally {
-                                        flushing = false;
+                                    while (pendingBuffers.has(nextWriteIdx)) {
+                                        const buf = pendingBuffers.get(nextWriteIdx);
+                                        pendingBuffers.delete(nextWriteIdx);
+                                        if (writable) await writable.write(buf);
+                                        else parts.push(buf);
+                                        nextWriteIdx += 1;
                                     }
                                 };
                                 const worker = async () => {
@@ -1749,34 +1722,21 @@
                                         const idx = nextRange++;
                                         const start = idx * chunkSize;
                                         const end = Math.min(EXPECTED_BYTES - 1, start + chunkSize - 1);
-                                        let arr = null;
-                                        for (let attempt = 0; attempt < 3; attempt++) {
-                                            const r = await fetch(targetUrl, {
-                                                headers: { Range: `bytes=${start}-${end}` },
-                                                cache: 'no-store',
-                                                signal: watchAbortController.signal
-                                            });
-                                            if (r.ok || r.status === 206) {
-                                                arr = new Uint8Array(await r.arrayBuffer());
-                                                break;
-                                            }
-                                            if (attempt === 2 || ![429, 502, 503, 504].includes(r.status)) {
-                                                throw new Error('HTTP ' + r.status);
-                                            }
-                                        }
+                                        const r = await fetch(targetUrl, {
+                                            headers: { Range: `bytes=${start}-${end}` },
+                                            signal: watchAbortController.signal
+                                        });
+                                        if (!r.ok && r.status !== 206) throw new Error('HTTP ' + r.status);
+                                        const arr = new Uint8Array(await r.arrayBuffer());
                                         pendingBuffers.set(idx, arr);
                                         received += arr.byteLength;
-                                        const nowTs = performance.now();
-                                        if (nowTs - lastUiTs >= 120 || received >= EXPECTED_BYTES) {
-                                            lastUiTs = nowTs;
-                                            const elapsed = Math.max(0.001, (nowTs - t0) / 1000);
-                                            const speed = received / elapsed;
-                                            const pct = Math.min(100, (received / EXPECTED_BYTES) * 100);
-                                            updateNetworkSpeedDisplay(speed);
-                                            if (watchStreamBar) watchStreamBar.style.width = pct.toFixed(1) + '%';
-                                            if (watchStreamStats) watchStreamStats.textContent = `${pct.toFixed(1)}% • ${formatBytes(received)} • ${formatBytes(speed)}/s`;
-                                            if (watchStreamStatus) watchStreamStatus.textContent = '💾 sᴛʀᴇᴀᴍ sᴛᴀᴛᴜs: 50 ᴍʙ/s ᴍᴜʟᴛɪ-ᴛʜʀᴇᴀᴅ 206…';
-                                        }
+                                        const elapsed = Math.max(0.001, (performance.now() - t0) / 1000);
+                                        const speed = received / elapsed;
+                                        const pct = Math.min(100, (received / EXPECTED_BYTES) * 100);
+                                        updateNetworkSpeedDisplay(speed);
+                                        if (watchStreamBar) watchStreamBar.style.width = pct.toFixed(1) + '%';
+                                        if (watchStreamStats) watchStreamStats.textContent = `${pct.toFixed(1)}% • ${formatBytes(received)} • ${formatBytes(speed)}/s`;
+                                        if (watchStreamStatus) watchStreamStatus.textContent = '💾 sᴛʀᴇᴀᴍ sᴛᴀᴛᴜs: ᴍᴜʟᴛɪ-ᴛʜʀᴇᴀᴅ 206 sᴛʀᴇᴀᴍɪɴɢ…';
                                         await flushOrdered();
                                     }
                                 };
@@ -1795,8 +1755,6 @@
                                     a.remove();
                                     URL.revokeObjectURL(url);
                                 }
-                            } else if (headProbe.ok && headProbe.body) {
-                                fallbackResp = headProbe;
                             }
                         } catch (pe) {
                             if (pe && pe.name === 'AbortError') throw pe;
@@ -1806,7 +1764,7 @@
                     }
 
                     if (!usedParallel) {
-                        const resp = fallbackResp || await fetch(targetUrl, { cache: 'no-store', signal: watchAbortController.signal });
+                        const resp = await fetch(targetUrl, { signal: watchAbortController.signal });
                         if (!resp.ok && resp.status !== 206) throw new Error('HTTP ' + resp.status);
                         const total = Number(resp.headers.get('Content-Length')) || EXPECTED_BYTES;
                         const reader = resp.body.getReader();
@@ -1817,17 +1775,13 @@
                             if (writable) await writable.write(value);
                             else chunks.push(value);
                             received += value.byteLength;
-                            const nowTs = performance.now();
-                            if (nowTs - lastUiTs >= 120) {
-                                lastUiTs = nowTs;
-                                const pct = total > 0 ? Math.min(100, (received / total) * 100) : 100;
-                                const elapsed = Math.max(0.001, (nowTs - t0) / 1000);
-                                const speed = received / elapsed;
-                                updateNetworkSpeedDisplay(speed);
-                                if (watchStreamBar) watchStreamBar.style.width = pct.toFixed(1) + '%';
-                                if (watchStreamStats) watchStreamStats.textContent = `${pct.toFixed(1)}% • ${formatBytes(received)} • ${formatBytes(speed)}/s`;
-                                if (watchStreamStatus) watchStreamStatus.textContent = '💾 sᴛʀᴇᴀᴍ sᴛᴀᴛᴜs: sᴛʀᴇᴀᴍɪɴɢ ᴄʜᴜɴᴋs ᴛᴏ ᴅɪsᴋ…';
-                            }
+                            const pct = total > 0 ? Math.min(100, (received / total) * 100) : 100;
+                            const elapsed = Math.max(0.001, (performance.now() - t0) / 1000);
+                            const speed = received / elapsed;
+                            updateNetworkSpeedDisplay(speed);
+                            if (watchStreamBar) watchStreamBar.style.width = pct.toFixed(1) + '%';
+                            if (watchStreamStats) watchStreamStats.textContent = `${pct.toFixed(1)}% • ${formatBytes(received)} • ${formatBytes(speed)}/s`;
+                            if (watchStreamStatus) watchStreamStatus.textContent = '💾 sᴛʀᴇᴀᴍ sᴛᴀᴛᴜs: sᴛʀᴇᴀᴍɪɴɢ ᴄʜᴜɴᴋs ᴛᴏ ᴅɪsᴋ…';
                         }
                         if (writable) {
                             await writable.close();
@@ -1844,11 +1798,7 @@
                         }
                     }
 
-                    const finalElapsed = Math.max(0.001, (performance.now() - t0) / 1000);
-                    const finalSpeed = received / finalElapsed;
-                    updateNetworkSpeedDisplay(finalSpeed);
                     if (watchStreamBar) watchStreamBar.style.width = '100%';
-                    if (watchStreamStats) watchStreamStats.textContent = `100% • ${formatBytes(received)} • ${formatBytes(finalSpeed)}/s`;
                     if (watchStreamStatus) watchStreamStatus.textContent = `✅ sᴛʀᴇᴀᴍ sᴛᴀᴛᴜs: ᴄᴏᴍᴘʟᴇᴛᴇᴅ (${formatBytes(received)})`;
                     notify('✅ sᴛʀᴇᴀᴍ sᴀᴠᴇᴅ ᴛᴏ ᴅɪsᴋ!');
                 } catch (err) {
@@ -1892,12 +1842,12 @@
                     scheme: {{ (player_links.playit if player_links else ('playit://playerv2/video?url=' ~ stream_url)) | tojson }}
                 },
                 mxplayer: {
-                    intent: {{ (player_links.mxplayer if player_links else ('intent:' ~ stream_url ~ '#Intent;package=com.mxtech.videoplayer.ad;end')) | tojson }},
-                    fallback: {{ (player_links.mxplayer_pro if player_links else ('intent:' ~ stream_url ~ '#Intent;package=com.mxtech.videoplayer.pro;end')) | tojson }},
-                    scheme: {{ (player_links.mxplayer if player_links else ('intent:' ~ stream_url ~ '#Intent;package=com.mxtech.videoplayer.ad;end')) | tojson }}
+                    intent: {{ (player_links.mxplayer if player_links else '') | tojson }},
+                    fallback: {{ (player_links.mxplayer_pro if player_links else '') | tojson }},
+                    scheme: {{ (player_links.mxplayer if player_links else '') | tojson }}
                 },
                 vlc: {
-                    intent: {{ (player_links.vlc_intent if player_links else ('intent:' ~ stream_url ~ '#Intent;package=org.videolan.vlc;end')) | tojson }},
+                    intent: {{ (player_links.vlc_intent if player_links else '') | tojson }},
                     scheme: {{ (player_links.vlc if player_links else ('vlc://' ~ stream_url)) | tojson }}
                 },
                 nplayer: {
@@ -1912,13 +1862,13 @@
                     scheme: {{ (player_links.potplayer if player_links else ('potplayer://' ~ stream_url)) | tojson }}
                 },
                 splayer: {
-                    intent: {{ (player_links.splayer if player_links else ('intent:' ~ stream_url ~ '#Intent;package=com.young.simple.player;end')) | tojson }},
+                    intent: {{ (player_links.splayer if player_links else '') | tojson }},
                     fallback: {{ (player_links.splayer_alt if player_links else '') | tojson }},
-                    scheme: {{ (player_links.splayer if player_links else ('intent:' ~ stream_url ~ '#Intent;package=com.young.simple.player;end')) | tojson }}
+                    scheme: {{ (player_links.splayer if player_links else '') | tojson }}
                 },
                 mpv: {
                     scheme: {{ (player_links.mpv if player_links else ('mpv://' ~ stream_url)) | tojson }},
-                    fallback: {{ (player_links.infuse if player_links else ('infuse://x-callback-url/play?url=' ~ stream_url)) | tojson }}
+                    fallback: {{ (player_links.infuse if player_links else '') | tojson }}
                 }
             };
 
@@ -1948,9 +1898,7 @@
                         media.addEventListener('loadedmetadata', () => {
                             const dur = getMediaDuration();
                             if (dur <= 0 || saved.position < dur - 2) {
-                                const target = getInnerMediaElement() || media;
-                                if ('currentTime' in media) media.currentTime = saved.position;
-                                if (target !== media) target.currentTime = saved.position;
+                                media.currentTime = saved.position;
                                 const rb = document.getElementById('resumeBadge');
                                 if (rb) {
                                     rb.textContent = `⏱ ʀᴇsᴜᴍᴇᴅ @ ${formatDuration(saved.position)}`;
@@ -1963,24 +1911,15 @@
                 } catch (_) {}
             }
 
-            function saveState(force = false) {
+            function saveState() {
                 if (!media) return;
                 const cur = getMediaCurrentTime();
                 const dur = getMediaDuration();
-                const now = performance.now();
-                const lastSaved = memoryCache.get('saveTs') || 0;
-                if (force || now - lastSaved >= 2000) {
-                    memoryCache.set('saveTs', now);
-                    try { localStorage.setItem(storageKey, JSON.stringify({ position: cur, volume: media.volume })); } catch (_) {}
-                }
-                if (dur > 0 && !watchAbortController) {
-                    const lastBar = memoryCache.get('barTs') || 0;
-                    if (force || now - lastBar >= 250) {
-                        memoryCache.set('barTs', now);
-                        const pct = Math.min(100, (cur / dur) * 100);
-                        if (watchStreamBar) watchStreamBar.style.width = pct.toFixed(1) + '%';
-                        if (watchStreamStats) watchStreamStats.textContent = `${pct.toFixed(1)}% • ${formatDuration(cur)} / ${formatDuration(dur)}`;
-                    }
+                try { localStorage.setItem(storageKey, JSON.stringify({ position: cur, volume: media.volume })); } catch (_) {}
+                if (dur > 0) {
+                    const pct = Math.min(100, (cur / dur) * 100);
+                    if (watchStreamBar && !watchAbortController) watchStreamBar.style.width = pct.toFixed(1) + '%';
+                    if (watchStreamStats && !watchAbortController) watchStreamStats.textContent = `${pct.toFixed(1)}% • ${formatDuration(cur)} / ${formatDuration(dur)}`;
                 }
             }
 
@@ -1988,17 +1927,8 @@
                 if (!media) return;
                 media.muted = false;
                 restoreState();
-                media.addEventListener('timeupdate', () => {
-                    const cur = getMediaCurrentTime();
-                    if (abStart !== null && abEnd !== null && cur >= abEnd) {
-                        const target = getInnerMediaElement() || media;
-                        if ('currentTime' in media) media.currentTime = abStart;
-                        if (target !== media) target.currentTime = abStart;
-                    }
-                    saveState(false);
-                    renderSubtitleOverlay();
-                }, { passive: true });
-                media.addEventListener('volumechange', () => saveState(true), { passive: true });
+                media.addEventListener('timeupdate', saveState, { passive: true });
+                media.addEventListener('volumechange', saveState, { passive: true });
                 media.addEventListener('canplay', () => {
                     syncPlayerTracksToSettings();
                     attemptAutoPlay();
@@ -2014,19 +1944,17 @@
                 media.addEventListener('playing', () => {
                     if (status) status.classList.add('hidden');
                     if (unmuteBtn) unmuteBtn.classList.add('hidden');
-                    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+                    ensureAudioPipeline();
                     if (watchStreamStatus && !watchAbortController) watchStreamStatus.textContent = '⚡ sᴛʀᴇᴀᴍ sᴛᴀᴛᴜs: ʟɪᴠᴇ ʜᴛᴛᴘ 206 sᴛʀᴇᴀᴍɪɴɢ';
                     const playBtn = document.getElementById('playPauseBtn');
                     if (playBtn) playBtn.classList.add('active');
                 });
                 media.addEventListener('pause', () => {
-                    saveState(true);
                     if (watchStreamStatus && !watchAbortController) watchStreamStatus.textContent = '⏸ sᴛʀᴇᴀᴍ sᴛᴀᴛᴜs: ᴘᴀᴜsᴇᴅ';
                     const playBtn = document.getElementById('playPauseBtn');
                     if (playBtn) playBtn.classList.remove('active');
                 });
                 media.addEventListener('ended', () => {
-                    try { localStorage.removeItem(storageKey); } catch (_) {}
                     if (watchStreamStatus && !watchAbortController) watchStreamStatus.textContent = '✅ sᴛʀᴇᴀᴍ sᴛᴀᴛᴜs: ᴘʟᴀʏʙᴀᴄᴋ ᴄᴏᴍᴘʟᴇᴛᴇᴅ';
                 });
                 let mediaErrorRetries = 0;
@@ -2039,8 +1967,7 @@
                     if (mediaErrorRetries < 2) {
                         mediaErrorRetries += 1;
                         try {
-                            if (mediaErrorRetries === 2) media.removeAttribute('crossorigin');
-                            while (media.firstChild) media.removeChild(media.firstChild);
+                            media.removeAttribute('crossorigin');
                             const sep = STREAM_URL.includes('?') ? '&' : '?';
                             media.src = `${STREAM_URL}${sep}r=${mediaErrorRetries}`;
                             media.load();
@@ -2060,7 +1987,11 @@
                     if (durEl && dur > 0) durEl.textContent = formatDuration(dur);
                     syncPlayerTracksToSettings();
                     attemptAutoPlay();
-                    if (!initialSpeedProbed) window.measureNetworkSpeed(false);
+                });
+                media.addEventListener('timeupdate', () => {
+                    const cur = getMediaCurrentTime();
+                    if (abStart !== null && abEnd !== null && cur >= abEnd) media.currentTime = abStart;
+                    renderSubtitleOverlay();
                 });
                 media.addEventListener('seeked', renderSubtitleOverlay);
                 media.addEventListener('touchend', (ev) => {
@@ -2092,7 +2023,7 @@
                             if (!customElements.get('movi-player') && !fallbackTriggered) {
                                 window.forceBrowserPlay();
                             }
-                        }, 2000);
+                        }, 2500);
                         customElements.whenDefined('movi-player').then(() => {
                             attemptAutoPlay();
                         }).catch(() => {
@@ -2110,17 +2041,13 @@
             document.addEventListener('pointerdown', () => {
                 if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
             }, { passive: true });
-            window.addEventListener('pagehide', () => saveState(true));
 
             window.toggleLoop = () => {
                 if (!media) return;
-                const target = getInnerMediaElement() || media;
-                const nextLoop = !('loop' in media ? media.loop : target.loop);
-                media.loop = nextLoop;
-                if (target !== media) target.loop = nextLoop;
+                media.loop = !media.loop;
                 const btn = document.getElementById('loopBtn');
-                if (btn) btn.classList.toggle('active', nextLoop);
-                notify(nextLoop ? '🔁 ʟᴏᴏᴘ ᴏɴ' : '⏹ ʟᴏᴏᴘ ᴏғғ');
+                if (btn) btn.classList.toggle('active', media.loop);
+                notify(media.loop ? '🔁 ʟᴏᴏᴘ ᴏɴ' : '⏹ ʟᴏᴏᴘ ᴏғғ');
             };
             window.togglePiP = async () => {
                 try {
@@ -2194,15 +2121,12 @@
             };
             window.retryMedia = () => {
                 if (!media) return;
-                const target = getInnerMediaElement() || media;
                 const position = getMediaCurrentTime();
                 media.muted = false;
                 if (typeof media.load === 'function') media.load();
-                else if (target && typeof target.load === 'function') target.load();
                 media.addEventListener('loadedmetadata', () => {
-                    if ('currentTime' in media) media.currentTime = position;
-                    if (target !== media) target.currentTime = position;
-                    (typeof media.play === 'function' ? media.play() : target.play()).catch(() => {});
+                    media.currentTime = position;
+                    media.play().catch(() => {});
                 }, { once: true });
                 notify('↻ ʀᴇᴛʀʏɪɴɢ ᴍᴇᴅɪᴀ…');
             };
@@ -2262,12 +2186,7 @@
 
             function updateNetwork() {
                 if (network) network.textContent = navigator.onLine ? '🟢 ᴏɴʟɪɴᴇ' : '🔴 ᴏғғʟɪɴᴇ';
-                if (navigator.onLine && !initialSpeedProbed) {
-                    if (navigator.connection && Number.isFinite(navigator.connection.downlink) && navigator.connection.downlink > 0) {
-                        updateNetworkSpeedDisplay((navigator.connection.downlink * 1000000) / 8, navigator.connection.rtt || 0);
-                    }
-                    if (!media) window.measureNetworkSpeed(false);
-                }
+                if (navigator.onLine && !initialSpeedProbed) window.measureNetworkSpeed(false);
             }
             window.addEventListener('online', updateNetwork);
             window.addEventListener('offline', updateNetwork);
