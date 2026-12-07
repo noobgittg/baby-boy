@@ -21,7 +21,6 @@ from plugins.core_services import (
     run_autodelete_sweeper,
     run_keepalive_worker,
     keep_live,
-    schedule_24h_restart,
     schedule_weekly_restart,
     send_restart_notification,
     run_bug_digest_worker,
@@ -71,7 +70,7 @@ async def start_bot_and_services(bot: MMWProBot, service_tasks=None):
 
 async def main():
     install_global_exception_hooks(asyncio.get_running_loop())
-    logger.info(f"🚀 {to_smallcaps('starting multi task bot – mmw botz ™ engine (python 3.12 + pyrofork)...')}")
+    logger.info(f"🚀 {to_smallcaps('starting multi task bot – mmw botz ™ engine (python 3.12 + kurigram + pyromod)...')}")
     bot = MMWProBot()
 
     web_support = WebSupport(bot)
