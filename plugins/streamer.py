@@ -1,5 +1,7 @@
+import html
 import secrets
-from pyrogram import Client, filters
+from urllib.parse import quote
+from pyrogram import Client, filters, enums
 from pyrogram.types import (
     Message,
     InlineKeyboardMarkup,
@@ -38,6 +40,22 @@ _EXT_MIME_MAP = {
     ".gif": "image/gif",
     ".pdf": "application/pdf",
 }
+
+
+def _build_stream_urls(file_id: str, is_code: bool = False) -> dict:
+    base = str(getattr(Config, "BASE_URL", "") or "").strip().rstrip("/")
+    if base and not base.startswith(("http://", "https://")):
+        base = f"https://{base}"
+    if not base:
+        base = f"http://127.0.0.1:{getattr(Config, 'PORT', 8080)}"
+    fid = quote(str(file_id or "").strip(), safe="")
+    return {
+        "watch_url": f"{base}/watch/{fid}",
+        "stream_url": f"{base}/stream/{fid}",
+        "dl_hub_url": f"{base}/dl/{fid}",
+        "download_url": f"{base}/dl/{fid}?raw=1",
+        "code_url": f"{base}/code/{fid}" if is_code else "",
+    }
 
 
 def _resolve_tg_mime_fallback(file_name: str, mime_type: str) -> str:
@@ -108,6 +126,8 @@ async def toggle_autostream_cmd(client: Client, message: Message):
 
 @Client.on_callback_query(filters.regex(r"^autostream_toggle_cb$"))
 async def autostream_toggle_callback(client: Client, query: CallbackQuery):
+    if not query.from_user:
+        return await query.answer(to_smallcaps("user not found!"), show_alert=True)
     uid = query.from_user.id
     u = await user_repo.get_or_create(uid, query.from_user.first_name, query.from_user.username)
     new_state = not bool(u.get("auto_stream", False))
@@ -149,7 +169,7 @@ async def stream_command_entry(client: Client, message: Message):
     await generate_stream_response(client, media_msg, message, is_callback=False)
 
 
-@Client.on_callback_query(filters.regex(r"^stream_(\d+)"))
+@Client.on_callback_query(filters.regex(r"^stream_(\d+)$"))
 async def stream_callback_entry(client: Client, query: CallbackQuery):
     msg_id = int(query.matches[0].group(1))
     original = await client.get_messages(query.message.chat.id, msg_id)
@@ -172,6 +192,13 @@ async def generate_stream_response(client: Client, media_msg: Message, target_re
         log_msg = media_msg
 
     media, raw_name, file_size, raw_mime, duration_val = extract_message_media(media_msg)
+    if media is None:
+        err_txt = f"⚠️ <b>{to_smallcaps('media not found or unsupported!')}</b>{format_watermark()}"
+        if status is not None:
+            await safe_edit_text(status, err_txt, parse_mode=enums.ParseMode.HTML)
+        else:
+            await safe_reply_text(target_reply, err_txt, parse_mode=enums.ParseMode.HTML)
+        return
     file_name = raw_name.replace("`", "'")
     mime_type = _resolve_tg_mime_fallback(file_name, raw_mime)
     duration = time_formatter(seconds=duration_val) if duration_val > 0 else "Undetermined"
@@ -186,9 +213,13 @@ async def generate_stream_response(client: Client, media_msg: Message, target_re
     cached_fid = await get_cached_stream_file_id(media_msg.chat.id, media_msg.id)
     existing_doc = None
     if cached_fid:
-        existing_doc = await file_repo.get_file(str(cached_fid))
+        cand = await file_repo.get_file(str(cached_fid))
+        if cand and not cand.get("is_revoked"):
+            existing_doc = cand
     if not existing_doc:
-        existing_doc = await file_repo.find_existing_file(log_msg.chat.id, log_msg.id, tg_file_id)
+        cand = await file_repo.find_existing_file(log_msg.chat.id, log_msg.id, tg_file_id)
+        if cand and not cand.get("is_revoked"):
+            existing_doc = cand
 
     if existing_doc and existing_doc.get("file_id"):
         file_id = str(existing_doc["file_id"])
@@ -208,44 +239,51 @@ async def generate_stream_response(client: Client, media_msg: Message, target_re
         )
     await set_cached_stream_file_id(media_msg.chat.id, media_msg.id, file_id)
 
-    watch_url = f"{Config.BASE_URL}/watch/{file_id}"
-    stream_url = f"{Config.BASE_URL}/dl/{file_id}?stream=1"
-    download_url = f"{Config.BASE_URL}/dl/{file_id}?raw=1"
-    dl_hub_url = f"{Config.BASE_URL}/dl/{file_id}"
-    code_url = f"{Config.BASE_URL}/watch/{file_id}" if is_code_file(file_name, mime_type) else ""
+    urls = _build_stream_urls(file_id, is_code=is_code_file(file_name, mime_type))
+    watch_url = urls["watch_url"]
+    stream_url = urls["stream_url"]
+    download_url = urls["download_url"]
+    dl_hub_url = urls["dl_hub_url"]
+    code_url = urls["code_url"]
     logger.info(" ꜱᴛʀᴇᴀᴍ ʟɪɴᴋ ɢᴇɴᴇʀᴀᴛᴇᴅ (ᴀɴʏ ꜱɪᴢᴇ) › ꜰɪʟᴇ_ɪᴅ=%s ɴᴀᴍᴇ=%s ꜱɪᴢᴇ=%s", file_id, file_name, file_size)
 
+    safe_fname = html.escape(file_name)
+    safe_mime = html.escape(mime_type)
+    safe_dur = html.escape(str(duration))
+    safe_fid = html.escape(file_id)
     text = (
-        f" **{to_smallcaps('zero-buffer file stream link')}** \n\n"
-        f"•  **{to_smallcaps('file name')}** : `{file_name}`\n"
-        f"•  **{to_smallcaps('file size')}** : `{humanbytes(file_size)}` (`Any Size Supported` )\n"
-        f"•  **{to_smallcaps('stream mode')}** : `zero-buffer HTTP 206 byte-range`\n"
-        f"•  **{to_smallcaps('mime type')}** : `{mime_type}`\n"
-        f"• ⏱ **{to_smallcaps('duration')}** : `{duration}`\n"
-        f"• 🆔 **{to_smallcaps('file id')}** : `{file_id}`\n\n"
+        f"🎬 <b>{to_smallcaps('zero-buffer file stream link')}</b>\n\n"
+        f"• 📂 <b>{to_smallcaps('file name')}</b> : <code>{safe_fname}</code>\n"
+        f"• 💾 <b>{to_smallcaps('file size')}</b> : <code>{humanbytes(file_size)}</code> (<code>Any Size Supported</code>)\n"
+        f"• ⚡ <b>{to_smallcaps('stream mode')}</b> : <code>zero-buffer HTTP 206 byte-range</code>\n"
+        f"• 🧾 <b>{to_smallcaps('mime type')}</b> : <code>{safe_mime}</code>\n"
+        f"• ⏱ <b>{to_smallcaps('duration')}</b> : <code>{safe_dur}</code>\n"
+        f"• 🆔 <b>{to_smallcaps('file id')}</b> : <code>{safe_fid}</code>\n\n"
         f"<blockquote>🎬 <b>{to_smallcaps('movi player + 8 external players')}</b> :\n"
         f"<code>1.</code> ▶ {to_smallcaps('playit')} · <code>2.</code> {to_smallcaps('mx player')} · <code>3.</code> {to_smallcaps('vlc')} · <code>4.</code> {to_smallcaps('nplayer')}\n"
         f"<code>5.</code> {to_smallcaps('kmplayer')} · <code>6.</code> {to_smallcaps('potplayer')} · <code>7.</code> {to_smallcaps('s player')} · <code>8.</code> {to_smallcaps('mpv / infuse')}</blockquote>\n\n"
-        f" **{to_smallcaps('watch & external players page')}** :\n{watch_url}\n\n"
-        f" **{to_smallcaps('direct range stream url')}** :\n`{stream_url}`\n\n"
-        f"⬇ **{to_smallcaps('fast download link')}** :\n{download_url}"
+        f"🎬 <b>{to_smallcaps('watch url')}</b> :\n{html.escape(watch_url)}\n\n"
+        f"⚡ <b>{to_smallcaps('stream url')}</b> :\n<code>{html.escape(stream_url)}</code>\n\n"
+        f"📥 <b>{to_smallcaps('download (dl) url')}</b> :\n{html.escape(dl_hub_url)}\n"
+        f"⬇ <b>{to_smallcaps('direct download')}</b> :\n{html.escape(download_url)}"
         f"{format_watermark()}"
     )
 
     buttons = [
         [
             InlineKeyboardButton(f"🎬 {to_smallcaps('watch & 8 players')}", url=watch_url),
-            InlineKeyboardButton(f"⬇ {to_smallcaps('fast download')}", url=download_url)
+            InlineKeyboardButton(f"⚡ {to_smallcaps('direct stream')}", url=stream_url)
         ],
         [
-            InlineKeyboardButton(f"📥 {to_smallcaps('download hub')}", url=dl_hub_url),
-            InlineKeyboardButton(f"📦 {to_smallcaps('get file')}", callback_data=f"getfile_{file_id}")
+            InlineKeyboardButton(f"⬇ {to_smallcaps('fast download')}", url=download_url),
+            InlineKeyboardButton(f"📥 {to_smallcaps('download hub')}", url=dl_hub_url)
         ],
         [
-            InlineKeyboardButton(f"🗑️ {to_smallcaps('revoke link')}", callback_data=f"revoke_{file_id}"),
-            InlineKeyboardButton(f"🔙 {to_smallcaps('back to media')}", callback_data=f"back_to_media_{media_msg.id}")
+            InlineKeyboardButton(f"📦 {to_smallcaps('get file')}", callback_data=f"getfile_{file_id}"),
+            InlineKeyboardButton(f"🗑️ {to_smallcaps('revoke link')}", callback_data=f"revoke_{file_id}")
         ],
         [
+            InlineKeyboardButton(f"🔙 {to_smallcaps('back to media')}", callback_data=f"back_to_media_{media_msg.id}"),
             InlineKeyboardButton(f"🏠 {to_smallcaps('home')}", callback_data="nav_home"),
             InlineKeyboardButton(f"❌ {to_smallcaps('close')}", callback_data="close_data")
         ]
@@ -253,7 +291,10 @@ async def generate_stream_response(client: Client, media_msg: Message, target_re
 
     if code_url:
         buttons.insert(1, [InlineKeyboardButton(f"💻 {to_smallcaps('live code viewer')}", url=code_url)])
-    await safe_edit_text(status, text, reply_markup=InlineKeyboardMarkup(buttons), link_preview_options=make_link_preview_options(True))
+    if status is not None:
+        await safe_edit_text(status, text, reply_markup=InlineKeyboardMarkup(buttons), parse_mode=enums.ParseMode.HTML, link_preview_options=make_link_preview_options(True))
+    else:
+        await safe_reply_text(target_reply, text, reply_markup=InlineKeyboardMarkup(buttons), parse_mode=enums.ParseMode.HTML, link_preview_options=make_link_preview_options(True))
     cache.auto_clear_after_response_sync(preserve_workflows=True)
 
 
@@ -269,7 +310,7 @@ async def get_file_command_handler(client: Client, message: Message):
     await send_streamed_file_to_user(client, message.chat.id, file_id, message)
 
 
-@Client.on_callback_query(filters.regex(r"^getfile_([a-zA-Z0-9_-]+)"))
+@Client.on_callback_query(filters.regex(r"^getfile_([a-zA-Z0-9_-]+)$"))
 async def get_file_callback_entry(client: Client, query: CallbackQuery):
     file_id = query.matches[0].group(1)
     await query.answer(to_smallcaps("sending file to you..."))
@@ -280,15 +321,15 @@ async def send_streamed_file_to_user(client: Client, chat_id: int, file_id: str,
     file_doc = await cache.get(f"file_doc_{file_id}")
     if not file_doc:
         file_doc = await file_repo.get_file(file_id)
-    if not file_doc:
-        return await safe_reply_text(reply_target, 
+    if not file_doc or file_doc.get("is_revoked"):
+        return await safe_reply_text(reply_target,
             f" **{to_smallcaps('file not found or stream link has been revoked!')}**\n\n"
             f" {to_smallcaps('this stream link may have expired or been deleted.')}"
             f"{format_watermark()}"
         )
 
     try:
-        msg = await client.get_messages(file_doc["chat_id"], file_doc["message_id"])
+        msg = await execute_with_floodwait(client.get_messages, file_doc["chat_id"], file_doc["message_id"])
         if msg and msg.media:
             await execute_with_floodwait(msg.copy, chat_id=chat_id)
         else:
@@ -337,8 +378,10 @@ async def revoke_stream_command_handler(client: Client, message: Message):
         await safe_reply_text(message, f" **{to_smallcaps('file id not found!')}**")
 
 
-@Client.on_callback_query(filters.regex(r"^revoke_([a-zA-Z0-9_-]+)"))
+@Client.on_callback_query(filters.regex(r"^revoke_([a-zA-Z0-9_-]+)$"))
 async def revoke_callback_entry(client: Client, query: CallbackQuery):
+    if not query.from_user:
+        return await query.answer(to_smallcaps("user not found!"), show_alert=True)
     file_id = query.matches[0].group(1)
     file_doc = await file_repo.get_file(file_id, include_revoked=True)
     if not file_doc:

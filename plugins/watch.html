@@ -58,6 +58,8 @@
         .hidden { display: none !important; }
         .select-none { user-select: none; -webkit-user-select: none; }
         .touch-locked video, .touch-locked audio, .touch-locked movi-player { pointer-events: none; }
+        body.ambient-mode #playerContainer { box-shadow: 0 0 65px 12px rgba(56, 189, 248, 0.32), 0 0 110px 24px rgba(129, 140, 248, 0.22); transition: box-shadow 0.35s ease; }
+        body.ambient-mode { background-color: #020617; }
 
         .liquid-glass {
             background: var(--glass);
@@ -408,12 +410,12 @@
             </div>
 
             <div class="net-speed-banner">
-                <span>🌐 ɴᴇᴛᴡᴏʀᴋ sᴘᴇᴇᴅ: <strong id="liveSpeedLabel">ʀᴇᴀᴅʏ</strong></span>
+                <span>🌐 ʟɪᴠᴇ sᴘᴇᴇᴅ: <strong id="liveSpeedLabel">ᴍᴇᴀsᴜʀɪɴɢ…</strong></span>
                 <div class="net-speed-metrics">
                     <span id="liveSpeedMbps">0.00 Mbps</span>
                     <span>•</span>
                     <span id="liveLatency">-- ms</span>
-                    <button type="button" class="btn btn-pill" style="padding: 3px 8px;" onclick="measureNetworkSpeed(true)" title="Re-measure live server speed">↻</button>
+                    <span id="liveSpeedMode" style="opacity:0.78;font-size:0.74rem;">⚡ ᴀᴜᴛᴏ 1s</span>
                 </div>
             </div>
 
@@ -550,7 +552,7 @@
                 {% if metadata.media_kind == 'video' %}
                 <div class="slider-box">
                     <span>☀ ʙʀɪɢʜᴛɴᴇss</span>
-                    <input type="range" id="brightnessSlider" min="50" max="150" step="5" value="100" oninput="setBrightness(this.value)">
+                    <input type="range" id="brightnessSlider" min="50" max="150" step="5" value="100" oninput="setBrightness(this.value)" onchange="setBrightness(this.value)">
                     <span id="brightnessVal">100%</span>
                 </div>
                 {% endif %}
@@ -701,8 +703,14 @@
             const speeds = [0.5, 0.75, 1.0, 1.25, 1.5, 2.0, 3.0, 4.0];
             const fits = ['contain', 'cover', 'fill'];
             const FILE_ID = {{ file_id | default('') | tojson }};
-            const STREAM_URL = {{ stream_url | tojson }};
-            const DOWNLOAD_URL = {{ download_url | tojson }};
+            const ORIGIN_BASE = (window.location && window.location.origin && window.location.origin !== 'null') ? window.location.origin.replace(/\/+$/, '') : '';
+            const _rawStream = {{ stream_url | default('') | tojson }};
+            const _rawDownload = {{ download_url | default('') | tojson }};
+            const _encFid = encodeURIComponent(FILE_ID || '');
+            const WATCH_URL = ORIGIN_BASE && _encFid ? `${ORIGIN_BASE}/watch/${_encFid}` : window.location.href;
+            const DL_HUB_URL = ORIGIN_BASE && _encFid ? `${ORIGIN_BASE}/dl/${_encFid}` : (_rawDownload || '');
+            const STREAM_URL = _rawStream || (ORIGIN_BASE && _encFid ? `${ORIGIN_BASE}/stream/${_encFid}` : '');
+            const DOWNLOAD_URL = _rawDownload || (ORIGIN_BASE && _encFid ? `${ORIGIN_BASE}/dl/${_encFid}?raw=1` : '');
             const FILE_NAME = {{ file_name | default('stream_media.mp4') | tojson }};
             const MIME_TYPE = {{ (metadata.mime_type | default(mime_type | default('video/mp4'))) | tojson }};
             const MEDIA_KIND = {{ (metadata.media_kind | default('document')) | tojson }};
@@ -793,44 +801,159 @@
                 return `${rem}s`;
             }
 
+            let smoothedBps = 0;
+            let lastLatencyMs = NaN;
+            let lastBufferedEndSec = 0;
+            let lastBufferedSampleTs = 0;
+            let lastAutoProbeTs = 0;
+            let autoSpeedTimer = null;
+
+            function formatTimestamp(sec) {
+                const s = Math.max(0, Math.floor(Number(sec) || 0));
+                const h = Math.floor(s / 3600);
+                const m = Math.floor((s % 3600) / 60);
+                const rem = s % 60;
+                if (h > 0) return `${h}:${String(m).padStart(2, '0')}:${String(rem).padStart(2, '0')}`;
+                return `${m}:${String(rem).padStart(2, '0')}`;
+            }
+
             function updateNetworkSpeedDisplay(bytesPerSec, latencyMs) {
-                const bps = Math.max(0, Number(bytesPerSec) || 0);
+                const rawBps = Math.max(0, Number(bytesPerSec) || 0);
+                if (rawBps > 0) {
+                    smoothedBps = smoothedBps > 0 ? (smoothedBps * 0.55 + rawBps * 0.45) : rawBps;
+                }
+                const bps = rawBps > 0 ? smoothedBps : 0;
                 const mbps = (bps * 8) / 1000000;
                 if (liveSpeedLabel) liveSpeedLabel.textContent = bps > 0 ? `${formatBytes(bps)}/s` : 'ʀᴇᴀᴅʏ';
                 if (liveSpeedMbps) liveSpeedMbps.textContent = `${mbps.toFixed(2)} Mbps`;
-                if (liveLatency && Number.isFinite(latencyMs) && latencyMs >= 0) liveLatency.textContent = `${Math.round(latencyMs)} ms`;
+                if (Number.isFinite(latencyMs) && latencyMs >= 0) lastLatencyMs = latencyMs;
+                if (liveLatency && Number.isFinite(lastLatencyMs) && lastLatencyMs >= 0) liveLatency.textContent = `${Math.round(lastLatencyMs)} ms`;
+            }
+
+            function sampleMediaBufferSpeed() {
+                const el = getInnerMediaElement() || media;
+                if (!el || !el.buffered || el.buffered.length === 0) return false;
+                const dur = getMediaDuration();
+                if (!(dur > 0) || !(EXPECTED_BYTES > 0)) return false;
+                const cur = getMediaCurrentTime();
+                let bufEnd = 0;
+                for (let i = 0; i < el.buffered.length; i++) {
+                    if (el.buffered.start(i) <= cur + 2 && el.buffered.end(i) >= bufEnd) {
+                        bufEnd = el.buffered.end(i);
+                    }
+                }
+                if (bufEnd <= 0) bufEnd = el.buffered.end(el.buffered.length - 1);
+                const now = performance.now();
+                if (lastBufferedSampleTs > 0 && bufEnd > lastBufferedEndSec) {
+                    const dt = (now - lastBufferedSampleTs) / 1000;
+                    const dSec = bufEnd - lastBufferedEndSec;
+                    if (dt >= 0.25 && dSec > 0.05) {
+                        const estBytes = (dSec / dur) * EXPECTED_BYTES;
+                        const estBps = estBytes / dt;
+                        lastBufferedEndSec = bufEnd;
+                        lastBufferedSampleTs = now;
+                        if (Number.isFinite(estBps) && estBps > 0) {
+                            updateNetworkSpeedDisplay(estBps);
+                            return true;
+                        }
+                    }
+                } else if (bufEnd < lastBufferedEndSec || lastBufferedSampleTs === 0) {
+                    lastBufferedEndSec = bufEnd;
+                    lastBufferedSampleTs = now;
+                }
+                return false;
+            }
+
+            let lastResourceEntryCount = 0;
+
+            function sampleResourceTimingSpeed() {
+                if (typeof performance === 'undefined' || typeof performance.getEntriesByType !== 'function') return false;
+                try {
+                    const entries = performance.getEntriesByType('resource');
+                    if (!entries || entries.length <= lastResourceEntryCount) return false;
+                    let found = false;
+                    for (let i = lastResourceEntryCount; i < entries.length; i++) {
+                        const e = entries[i];
+                        if (!e || !e.name) continue;
+                        const bytes = e.transferSize || e.encodedBodySize || 0;
+                        const durMs = e.duration || 0;
+                        if (bytes > 1024 && durMs > 1) {
+                            const bps = bytes / (durMs / 1000);
+                            const lat = (e.responseStart > 0 && e.requestStart > 0) ? Math.max(0, e.responseStart - e.requestStart) : NaN;
+                            if (Number.isFinite(bps) && bps > 0) {
+                                updateNetworkSpeedDisplay(bps, lat);
+                                found = true;
+                            }
+                        }
+                    }
+                    lastResourceEntryCount = entries.length;
+                    return found;
+                } catch (_) {
+                    return false;
+                }
             }
 
             window.measureNetworkSpeed = async (manual = false) => {
-                if (speedProbeActive || !navigator.onLine) return;
+                if (speedProbeActive || !navigator.onLine || document.hidden) return;
                 if (!manual && initialSpeedProbed) return;
+                if (watchAbortController) return;
                 const probeUrl = STREAM_URL || DOWNLOAD_URL;
                 if (!probeUrl) return;
                 speedProbeActive = true;
                 initialSpeedProbed = true;
-                if (manual && liveSpeedLabel) liveSpeedLabel.textContent = 'ᴛᴇsᴛɪɴɢ…';
-                const probeEnd = EXPECTED_BYTES > 0 ? Math.min(65535, Math.max(0, EXPECTED_BYTES - 1)) : 65535;
+                lastAutoProbeTs = performance.now();
+                const probeEnd = EXPECTED_BYTES > 0 ? Math.min(32767, Math.max(0, EXPECTED_BYTES - 1)) : 32767;
                 const tStart = performance.now();
+                const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+                const abortTimer = ctrl ? setTimeout(() => ctrl.abort(), 3500) : null;
                 try {
                     const resp = await fetch(probeUrl, {
                         headers: { Range: `bytes=0-${probeEnd}` },
-                        cache: 'no-store'
+                        cache: 'no-store',
+                        signal: ctrl ? ctrl.signal : undefined
                     });
                     const tHeaders = performance.now();
                     if (!resp.ok && resp.status !== 206) throw new Error('HTTP ' + resp.status);
                     const buf = await resp.arrayBuffer();
                     const totalBytes = buf.byteLength;
                     const elapsedSec = Math.max(0.001, (performance.now() - tStart) / 1000);
-                    updateNetworkSpeedDisplay(totalBytes / elapsedSec, tHeaders - tStart);
+                    if (totalBytes > 0) {
+                        updateNetworkSpeedDisplay(totalBytes / elapsedSec, tHeaders - tStart);
+                    }
                 } catch (_) {
                     if (navigator.connection && Number.isFinite(navigator.connection.downlink) && navigator.connection.downlink > 0) {
                         const bytesPerSec = (navigator.connection.downlink * 1000000) / 8;
                         updateNetworkSpeedDisplay(bytesPerSec, navigator.connection.rtt || 0);
                     }
                 } finally {
+                    if (abortTimer) clearTimeout(abortTimer);
                     speedProbeActive = false;
                 }
             };
+
+            function tickAutoSpeedFinder() {
+                if (!navigator.onLine) {
+                    if (liveSpeedLabel) liveSpeedLabel.textContent = 'ᴏғғʟɪɴᴇ';
+                    if (liveSpeedMbps) liveSpeedMbps.textContent = '0.00 Mbps';
+                    return;
+                }
+                if (document.hidden || watchAbortController) return;
+                const gotBuf = sampleMediaBufferSpeed();
+                const gotRes = sampleResourceTimingSpeed();
+                if (!initialSpeedProbed && !gotBuf && !gotRes) {
+                    window.measureNetworkSpeed(false);
+                } else if (!gotBuf && !gotRes && navigator.connection && Number.isFinite(navigator.connection.downlink) && navigator.connection.downlink > 0) {
+                    const bytesPerSec = (navigator.connection.downlink * 1000000) / 8;
+                    const rtt = Number.isFinite(navigator.connection.rtt) && navigator.connection.rtt > 0 ? navigator.connection.rtt : NaN;
+                    updateNetworkSpeedDisplay(bytesPerSec, Number.isFinite(lastLatencyMs) ? lastLatencyMs : rtt);
+                }
+            }
+
+            function startAutoSpeedMonitor() {
+                if (autoSpeedTimer) clearInterval(autoSpeedTimer);
+                tickAutoSpeedFinder();
+                autoSpeedTimer = setInterval(tickAutoSpeedFinder, 1000);
+            }
 
             function getCleanTitleFromFileName(name) {
                 return String(name || '')
@@ -918,12 +1041,13 @@
             }
 
             function applyMediaTransform() {
-                const target = getInnerMediaElement() || media;
-                if (!target) return;
+                if (!media) return;
+                const inner = getInnerMediaElement();
+                if (inner && inner !== media) inner.style.transform = '';
                 const parts = [];
                 if (rotateDeg !== 0) parts.push(`rotate(${rotateDeg}deg)`);
                 if (isMirrored) parts.push('scaleX(-1)');
-                target.style.transform = parts.join(' ');
+                media.style.transform = parts.join(' ');
             }
 
             window.zoomImage = (delta) => {
@@ -1083,7 +1207,10 @@
             window.stepFrame = (dir) => {
                 if (!media) return;
                 if (!media.paused) media.pause();
-                media.currentTime = Math.max(0, getMediaCurrentTime() + (dir * (1 / 30)));
+                const dur = getMediaDuration();
+                const target = Math.max(0, getMediaCurrentTime() + (dir * (1 / 30)));
+                media.currentTime = dur > 0 ? Math.min(dur, target) : target;
+                renderSubtitleOverlay();
                 notify(dir > 0 ? '▶ +1 ғʀᴀᴍᴇ' : '◀ -1 ғʀᴀᴍᴇ');
             };
 
@@ -1112,8 +1239,11 @@
             window.setFitFromSettings = (value) => {
                 if (!media || !fits.includes(value)) return;
                 fitIdx = fits.indexOf(value);
-                const target = getInnerMediaElement() || media;
-                target.style.objectFit = value;
+                media.style.objectFit = value;
+                const inner = getInnerMediaElement();
+                if (inner && inner !== media) inner.style.objectFit = value;
+                const shadowCanvas = media.shadowRoot && media.shadowRoot.querySelector('canvas');
+                if (shadowCanvas) shadowCanvas.style.objectFit = value;
                 const settingsFit = document.getElementById('settingsFitSelect');
                 if (settingsFit) settingsFit.value = value;
                 notify(`▣ ᴀsᴘᴇᴄᴛ: ${value.toUpperCase()}`);
@@ -1184,10 +1314,11 @@
             };
 
             window.setBrightness = (val) => {
-                const target = getInnerMediaElement() || media;
-                if (!target) return;
+                if (!media) return;
                 const pct = Math.max(50, Math.min(150, Number(val) || 100));
-                target.style.filter = `brightness(${pct}%)`;
+                const inner = getInnerMediaElement();
+                if (inner && inner !== media) inner.style.filter = '';
+                media.style.filter = `brightness(${pct}%)`;
                 const el = document.getElementById('brightnessVal');
                 if (el) el.textContent = `${pct}%`;
             };
@@ -1223,7 +1354,8 @@
             window.adjustAvSync = (deltaMs) => {
                 const nextMs = Math.round(avSyncOffsetSec * 1000) + deltaMs;
                 window.setAvSyncMs(nextMs);
-                notify(`🔄 ᴀ/ᴠ sʏɴᴄ: ${nextMs >= 0 ? '+' : ''}${nextMs}ms`);
+                const appliedMs = Math.round(avSyncOffsetSec * 1000);
+                notify(`🔄 ᴀ/ᴠ sʏɴᴄ: ${appliedMs >= 0 ? '+' : ''}${appliedMs}ms`);
             };
 
             function parseVttTime(ts) {
@@ -2045,6 +2177,8 @@
             window.toggleLoop = () => {
                 if (!media) return;
                 media.loop = !media.loop;
+                const inner = getInnerMediaElement();
+                if (inner && inner !== media) inner.loop = media.loop;
                 const btn = document.getElementById('loopBtn');
                 if (btn) btn.classList.toggle('active', media.loop);
                 notify(media.loop ? '🔁 ʟᴏᴏᴘ ᴏɴ' : '⏹ ʟᴏᴏᴘ ᴏғғ');
@@ -2061,14 +2195,18 @@
             };
             window.captureFrame = () => {
                 const videoEl = getInnerMediaElement();
-                if (!videoEl || videoEl.tagName !== 'VIDEO' || !videoEl.videoWidth || !videoEl.videoHeight) {
+                const shadowCanvas = media && media.shadowRoot ? media.shadowRoot.querySelector('canvas') : null;
+                const srcEl = (videoEl && videoEl.tagName === 'VIDEO' && videoEl.videoWidth && videoEl.videoHeight)
+                    ? videoEl
+                    : (shadowCanvas && shadowCanvas.width && shadowCanvas.height ? shadowCanvas : null);
+                if (!srcEl) {
                     return notify('⏳ ᴠɪᴅᴇᴏ ғʀᴀᴍᴇ ɴᴏᴛ ʀᴇᴀᴅʏ ʏᴇᴛ');
                 }
                 try {
                     const canvas = document.createElement('canvas');
-                    canvas.width = videoEl.videoWidth;
-                    canvas.height = videoEl.videoHeight;
-                    canvas.getContext('2d').drawImage(videoEl, 0, 0);
+                    canvas.width = srcEl.videoWidth || srcEl.width;
+                    canvas.height = srcEl.videoHeight || srcEl.height;
+                    canvas.getContext('2d').drawImage(srcEl, 0, 0);
                     const a = document.createElement('a');
                     a.href = canvas.toDataURL('image/jpeg', 0.92);
                     a.download = 'mmw-frame.jpg';
@@ -2102,7 +2240,7 @@
                 if (abStart === null) {
                     abStart = getMediaCurrentTime();
                     if (btn) btn.classList.add('active');
-                    notify(`⤴ ᴀ–ʙ ᴀ sᴇᴛ: ${formatDuration(abStart)}`);
+                    notify(`⤴ ᴀ–ʙ ᴀ sᴇᴛ: ${formatTimestamp(abStart)}`);
                 } else if (abEnd === null) {
                     abEnd = getMediaCurrentTime();
                     if (abEnd <= abStart) {
@@ -2111,7 +2249,7 @@
                         if (btn) btn.classList.remove('active');
                         return notify('⚠️ ᴀ–ʙ ʙ ᴍᴜsᴛ ʙᴇ ᴀғᴛᴇʀ ᴀ');
                     }
-                    notify(`⤴ ᴀ–ʙ ʟᴏᴏᴘ: ${formatDuration(abStart)} → ${formatDuration(abEnd)}`);
+                    notify(`⤴ ᴀ–ʙ ʟᴏᴏᴘ: ${formatTimestamp(abStart)} → ${formatTimestamp(abEnd)}`);
                 } else {
                     abStart = null;
                     abEnd = null;
@@ -2186,11 +2324,16 @@
 
             function updateNetwork() {
                 if (network) network.textContent = navigator.onLine ? '🟢 ᴏɴʟɪɴᴇ' : '🔴 ᴏғғʟɪɴᴇ';
-                if (navigator.onLine && !initialSpeedProbed) window.measureNetworkSpeed(false);
+                if (navigator.onLine) tickAutoSpeedFinder();
+                else if (liveSpeedLabel) liveSpeedLabel.textContent = 'ᴏғғʟɪɴᴇ';
             }
             window.addEventListener('online', updateNetwork);
             window.addEventListener('offline', updateNetwork);
+            document.addEventListener('visibilitychange', () => {
+                if (!document.hidden && navigator.onLine) tickAutoSpeedFinder();
+            });
             updateNetwork();
+            startAutoSpeedMonitor();
 
             function applySiteTheme(mode) {
                 const isDark = mode === 'dark';
