@@ -70,7 +70,7 @@ async def start_bot_and_services(bot: MMWProBot, service_tasks=None):
 
 async def main():
     install_global_exception_hooks(asyncio.get_running_loop())
-    logger.info(f"🚀 {to_smallcaps('starting multi task bot – mmw botz ™ engine (python 3.12 + kurigram + pyromod)...')}")
+    logger.info(f"🚀 {to_smallcaps('starting multi task bot – mmw botz ™ engine (python 3.12 + kurigram)...')}")
     bot = MMWProBot()
 
     web_support = WebSupport(bot)
