@@ -1,9 +1,12 @@
 import time
 import asyncio
 import functools
+import importlib
 import traceback
+from pathlib import Path
 from typing import Union
 from pyrogram import Client, ContinuePropagation, StopPropagation, utils as pyroutils
+from pyrogram.handlers.handler import Handler
 from pyrogram.errors import FloodWait, MessageNotModified
 from config import Config
 from info import LOG_STR, LOG_CHANNEL
@@ -215,6 +218,55 @@ class MMWProBot(Client):
                             await aclose()
                         except Exception:
                             pass
+
+    def load_plugins(self):
+        if not self.plugins or not self.plugins.get("enabled", True):
+            return
+        root = self.plugins.get("root", "")
+        if not root:
+            return
+        include = set(self.plugins.get("include", []) or [])
+        exclude = set(self.plugins.get("exclude", []) or [])
+        root_path = Path(root.replace(".", "/"))
+        if not root_path.exists():
+            return
+        registered = set()
+        loaded_modules = 0
+        loaded_handlers = 0
+        for path in sorted(root_path.rglob("*.py")):
+            if path.name.startswith("_"):
+                continue
+            rel_mod = ".".join(path.relative_to(root_path).with_suffix("").parts)
+            if include and rel_mod not in include:
+                continue
+            if exclude and rel_mod in exclude:
+                continue
+            module_path = f"{root}.{rel_mod}"
+            try:
+                module = importlib.import_module(module_path)
+            except Exception as exc:
+                logger.error("Failed loading plugin %s: %s", module_path, exc, exc_info=True)
+                continue
+            loaded_modules += 1
+            for obj in list(vars(module).values()):
+                if not callable(obj):
+                    continue
+                target_handlers = getattr(obj, "handlers", None)
+                if not isinstance(target_handlers, (list, tuple)):
+                    continue
+                for item in target_handlers:
+                    if not isinstance(item, tuple) or len(item) != 2:
+                        continue
+                    handler, group = item
+                    if not isinstance(handler, Handler) or not isinstance(group, int):
+                        continue
+                    dedup_key = (id(handler), group)
+                    if dedup_key in registered:
+                        continue
+                    registered.add(dedup_key)
+                    self.add_handler(handler, group)
+                    loaded_handlers += 1
+        logger.info("🔌 %s: %s ᴍᴏᴅᴜʟᴇꜱ • %s ʜᴀɴᴅʟᴇʀꜱ", to_smallcaps("plugins loaded"), loaded_modules, loaded_handlers)
 
     def add_handler(self, handler, group: int = 0):
         if hasattr(handler, "callback") and callable(handler.callback):
