@@ -1679,14 +1679,26 @@ def is_valid_url(url: str) -> bool:
 def sanitize_filename(name: str) -> str:
     if not name:
         return "file.mp4"
-    cleaned = re.sub(r'[\\/*?:"<>|\x00-\x1f\x7f]', "_", str(name))
+    cleaned = re.sub(r"[\r\n\t]+", " ", str(name))
+    cleaned = re.sub(r'[\\/*?:"<>|\x00-\x1f\x7f]', "_", cleaned)
+    cleaned = re.sub(r"\s{2,}", " ", cleaned)
     cleaned = re.sub(r"\.{2,}", ".", cleaned).strip(". ")
     if not cleaned:
         return "file.mp4"
-    if len(cleaned) > 200:
+    max_bytes = 180
+    if len(cleaned.encode("utf-8")) > max_bytes:
         base, ext = os.path.splitext(cleaned)
-        ext = ext[:20]
-        cleaned = f"{base[:max(1, 200 - len(ext))]}{ext}".strip(". ")
+        ext_b = ext.encode("utf-8")[:24].decode("utf-8", errors="ignore")
+        budget = max(1, max_bytes - len(ext_b.encode("utf-8")))
+        kept = []
+        used = 0
+        for ch in base:
+            cb = len(ch.encode("utf-8"))
+            if used + cb > budget:
+                break
+            kept.append(ch)
+            used += cb
+        cleaned = f"{''.join(kept).rstrip('. _')}{ext_b}".strip(". ")
     return cleaned or "file.mp4"
 
 

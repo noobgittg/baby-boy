@@ -484,6 +484,8 @@ def apply_rename_template(
     prefix = str((user_doc.get("prefix") if user_doc else "") or "").strip()
     suffix = str((user_doc.get("suffix") if user_doc else "") or "").strip()
     tpl = str((user_doc.get("rename_format") if user_doc else "") or "").strip()
+    if tpl and ("\n" in tpl or "http://" in tpl.lower() or "https://" in tpl.lower() or len(tpl) > 120):
+        tpl = ""
     tpl_has_prefix = "{prefix}" in tpl
     tpl_has_suffix = "{suffix}" in tpl
     if tpl:
@@ -519,69 +521,115 @@ def apply_rename_template(
 async def set_rename_format_handler(client: Client, message: Message):
     cmd = message.command[0].lower()
     if cmd == "delformat" or (len(message.command) > 1 and message.command[1].lower() in ("off", "clear", "reset", "none")):
-        await user_repo.update_user(message.from_user.id, {"rename_format": None})
+        await user_repo.update_user(message.from_user.id, {"rename_format": ""})
         return await safe_reply_text(
             message,
             f"🗑 **{to_smallcaps('custom rename format template cleared!')}**{format_watermark()}",
         )
+    u = await user_repo.get_user(message.from_user.id)
     if len(message.command) < 2:
-        u = await user_repo.get_user(message.from_user.id)
-        curr = (u.get("rename_format") if u else None) or "Default ({prefix}{filename}{suffix}.{ext})"
+        curr = (u.get("rename_format") if u else None) or "Default ({prefix} {filename} {suffix}.{ext})"
         return await safe_reply_text(
             message,
             f"🧩 **{to_smallcaps('custom filename template engine')}**  \n\n"
             f"📄 **{to_smallcaps('current template')}** : `{curr}`\n"
             f"💡 **{to_smallcaps('usage')}** : `/setformat [template]` (or `/delformat`)\n"
-            f"🔤 **{to_smallcaps('variables')}** : `{{filename}}`, `{{resolution}}`, `{{duration}}`, `{{filesize}}`, `{{ext}}`\n"
-            f"✨ **{to_smallcaps('example')}** : `/setformat [MMW] {{filename}} [{{resolution}}]`"
+            f"🔤 **{to_smallcaps('variables')}** : `{{prefix}}`, `{{filename}}`, `{{suffix}}`, `{{resolution}}`, `{{duration}}`, `{{filesize}}`, `{{ext}}`\n"
+            f"✨ **{to_smallcaps('example')}** : `/setformat {{prefix}} {{filename}} [{{resolution}}] {{suffix}}`"
             f"{format_watermark()}",
         )
-    tpl = message.text.split(None, 1)[1].strip()[:180]
+    tpl = message.text.split(None, 1)[1].strip()
+    if "\n" in tpl or "http://" in tpl.lower() or "https://" in tpl.lower() or len(tpl) > 120:
+        return await safe_reply_text(
+            message,
+            f"⚠️ **{to_smallcaps('invalid filename template!')}**\n\n"
+            f"📌 {to_smallcaps('filename templates must be a single line (<= 120 chars) without urls.')}\n"
+            f"💡 {to_smallcaps('for multi-line captions, use')} `/setcaption` {to_smallcaps('instead.')}\n"
+            f"✨ **{to_smallcaps('example')}** : `/setformat {{prefix}} {{filename}} [{{resolution}}] {{suffix}}`"
+            f"{format_watermark()}",
+        )
     await user_repo.update_user(message.from_user.id, {"rename_format": tpl})
+    preview_doc = dict(u or {}, rename_format=tpl)
+    preview_name = apply_rename_template("Sample Movie [2026].mkv", preview_doc)
     await safe_reply_text(
         message,
         f"✅ **{to_smallcaps('custom rename format saved!')}**\n\n"
-        f"🧩 **{to_smallcaps('template')}** : `{tpl}`"
+        f"🧩 **{to_smallcaps('template')}** : `{tpl}`\n"
+        f"👀 **{to_smallcaps('preview')}** : `{preview_name}`"
         f"{format_watermark()}",
     )
 
 
 @Client.on_message(filters.private & filters.command(["setprefix", "prefix"], prefixes=COMMAND_PREFIXES))
 async def set_prefix_handler(client: Client, message: Message):
+    u = await user_repo.get_user(message.from_user.id)
     if len(message.command) < 2:
+        curr = (u.get("prefix") if u else None) or "None"
         return await safe_reply_text(
             message,
-            f"💡 **{to_smallcaps('usage')}** : `/setprefix [prefix_text]`\n\n"
-            f"✨ **{to_smallcaps('example')}** : `/setprefix [MMW] `\n\n"
-            f"🏷 {to_smallcaps('this prefix will be prepended to every renamed file.')}"
+            f"🏷 **{to_smallcaps('current prefix')}** : `{curr}`\n\n"
+            f"💡 **{to_smallcaps('usage')}** : `/setprefix [prefix_text]` (or `/delprefix`)\n"
+            f"✨ **{to_smallcaps('example')}** : `/setprefix [MMW]`\n\n"
+            f"📌 {to_smallcaps('this prefix will be prepended to every renamed file.')}"
             f"{format_watermark()}",
         )
-    prefix = message.text.split(None, 1)[1]
-    await user_repo.update_user(message.from_user.id, {"prefix": prefix})
+    raw_prefix = re.sub(r"[\r\n\t]+", " ", message.text.split(None, 1)[1]).strip()
+    if raw_prefix.lower() in ("off", "clear", "reset", "none"):
+        await user_repo.update_user(message.from_user.id, {"prefix": ""})
+        return await safe_reply_text(
+            message,
+            f"🗑 **{to_smallcaps('file prefix removed successfully!')}**{format_watermark()}",
+        )
+    if len(raw_prefix.encode("utf-8")) > 60:
+        return await safe_reply_text(
+            message,
+            f"⚠️ **{to_smallcaps('prefix too long!')}** {to_smallcaps('keep it under 60 bytes.')}{format_watermark()}",
+        )
+    await user_repo.update_user(message.from_user.id, {"prefix": raw_prefix})
+    preview_doc = dict(u or {}, prefix=raw_prefix)
+    preview_name = apply_rename_template("Sample Movie [2026].mkv", preview_doc)
     await safe_reply_text(
         message,
         f"✅ **{to_smallcaps('file prefix saved!')}**\n\n"
-        f"🏷 **{to_smallcaps('new prefix')}** : `{prefix}`"
+        f"🏷 **{to_smallcaps('new prefix')}** : `{raw_prefix}`\n"
+        f"👀 **{to_smallcaps('preview')}** : `{preview_name}`"
         f"{format_watermark()}",
     )
 
 
 @Client.on_message(filters.private & filters.command(["setsuffix", "suffix"], prefixes=COMMAND_PREFIXES))
 async def set_suffix_handler(client: Client, message: Message):
+    u = await user_repo.get_user(message.from_user.id)
     if len(message.command) < 2:
+        curr = (u.get("suffix") if u else None) or "None"
         return await safe_reply_text(
             message,
-            f"💡 **{to_smallcaps('usage')}** : `/setsuffix [suffix_text]`\n\n"
+            f"🏷 **{to_smallcaps('current suffix')}** : `{curr}`\n\n"
+            f"💡 **{to_smallcaps('usage')}** : `/setsuffix [suffix_text]` (or `/delsuffix`)\n"
             f"✨ **{to_smallcaps('example')}** : `/setsuffix @mallumovieworldmain2`\n\n"
-            f"🏷 {to_smallcaps('this suffix will be inserted before the file extension.')}"
+            f"📌 {to_smallcaps('this suffix will be inserted before the file extension.')}"
             f"{format_watermark()}",
         )
-    suffix = message.text.split(None, 1)[1]
-    await user_repo.update_user(message.from_user.id, {"suffix": suffix})
+    raw_suffix = re.sub(r"[\r\n\t]+", " ", message.text.split(None, 1)[1]).strip()
+    if raw_suffix.lower() in ("off", "clear", "reset", "none"):
+        await user_repo.update_user(message.from_user.id, {"suffix": ""})
+        return await safe_reply_text(
+            message,
+            f"🗑 **{to_smallcaps('file suffix removed successfully!')}**{format_watermark()}",
+        )
+    if len(raw_suffix.encode("utf-8")) > 60:
+        return await safe_reply_text(
+            message,
+            f"⚠️ **{to_smallcaps('suffix too long!')}** {to_smallcaps('keep it under 60 bytes.')}{format_watermark()}",
+        )
+    await user_repo.update_user(message.from_user.id, {"suffix": raw_suffix})
+    preview_doc = dict(u or {}, suffix=raw_suffix)
+    preview_name = apply_rename_template("Sample Movie [2026].mkv", preview_doc)
     await safe_reply_text(
         message,
         f"✅ **{to_smallcaps('file suffix saved!')}**\n\n"
-        f"🏷 **{to_smallcaps('new suffix')}** : `{suffix}`"
+        f"🏷 **{to_smallcaps('new suffix')}** : `{raw_suffix}`\n"
+        f"👀 **{to_smallcaps('preview')}** : `{preview_name}`"
         f"{format_watermark()}",
     )
 
@@ -590,13 +638,13 @@ async def set_suffix_handler(client: Client, message: Message):
 async def del_prefix_suffix(client: Client, message: Message):
     cmd = message.command[0].lower()
     if "prefix" in cmd:
-        await user_repo.update_user(message.from_user.id, {"prefix": None})
+        await user_repo.update_user(message.from_user.id, {"prefix": ""})
         await safe_reply_text(
             message,
             f"🗑 **{to_smallcaps('file prefix removed successfully!')}**{format_watermark()}",
         )
     else:
-        await user_repo.update_user(message.from_user.id, {"suffix": None})
+        await user_repo.update_user(message.from_user.id, {"suffix": ""})
         await safe_reply_text(
             message,
             f"🗑 **{to_smallcaps('file suffix removed successfully!')}**{format_watermark()}",
