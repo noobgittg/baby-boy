@@ -1679,9 +1679,7 @@ def is_valid_url(url: str) -> bool:
 def sanitize_filename(name: str) -> str:
     if not name:
         return "file.mp4"
-    raw = str(name).replace("\\", "/")
-    raw = os.path.basename(raw)
-    cleaned = re.sub(r'[\\/*?:"<>|\x00-\x1f\x7f]', "_", raw)
+    cleaned = re.sub(r'[\\/*?:"<>|\x00-\x1f\x7f]', "_", str(name))
     cleaned = re.sub(r"\.{2,}", ".", cleaned).strip(". ")
     if not cleaned:
         return "file.mp4"

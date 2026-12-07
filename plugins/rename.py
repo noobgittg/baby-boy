@@ -475,34 +475,43 @@ def apply_rename_template(
     name_parts = os.path.splitext(raw_name or "file.mp4")
     base_name = name_parts[0]
     ext = name_parts[1] or ".mp4"
+    if not ext.startswith("."):
+        ext = f".{ext}"
+    ext_clean = ext.lstrip(".")
     mime_hint = getattr(media_obj, "mime_type", "") or "" if media_obj is not None else ""
     is_code = is_code_file(raw_name, mime_hint)
     clean_base = base_name if is_code else (re.sub(r"[._]+", " ", base_name).strip() or base_name)
-    tpl = (user_doc.get("rename_format") if user_doc else None) or ""
+    prefix = str((user_doc.get("prefix") if user_doc else "") or "").strip()
+    suffix = str((user_doc.get("suffix") if user_doc else "") or "").strip()
+    tpl = str((user_doc.get("rename_format") if user_doc else "") or "").strip()
+    tpl_has_prefix = "{prefix}" in tpl
+    tpl_has_suffix = "{suffix}" in tpl
     if tpl:
-        width = getattr(media_obj, "width", 0) or 0
         height = getattr(media_obj, "height", 0) or 0
         res = f"{height}p" if height else "HD"
         dur = time_formatter(seconds=int(getattr(media_obj, "duration", 0) or 0))
         fsize = humanbytes(int(getattr(media_obj, "file_size", 0) or 0))
         rendered = (
-            tpl.replace("{filename}", clean_base)
+            tpl.replace("{prefix}", f"{prefix} " if (prefix and not prefix.endswith((" ", "_", "-", "."))) else prefix)
+            .replace("{suffix}", f" {suffix}" if (suffix and not suffix.startswith((" ", "_", "-", "."))) else suffix)
+            .replace("{filename}", clean_base)
             .replace("{file_name}", clean_base)
             .replace("{original}", base_name)
-            .replace("{ext}", ext.lstrip("."))
+            .replace("{ext}", ext_clean)
             .replace("{resolution}", res)
             .replace("{duration}", dur)
             .replace("{filesize}", fsize)
         )
-        base_name = rendered.strip() or base_name
-    prefix = (user_doc.get("prefix") if user_doc else "") or ""
-    suffix = (user_doc.get("suffix") if user_doc else "") or ""
-    if prefix and not base_name.startswith(prefix):
-        base_name = f"{prefix}{base_name}"
-    if suffix and not base_name.endswith(suffix):
-        base_name = f"{base_name}{suffix}"
-    if not ext.startswith("."):
-        ext = f".{ext}"
+        rendered = re.sub(r"\s{2,}", " ", rendered).strip()
+        if rendered.lower().endswith(ext.lower()):
+            rendered = rendered[: -len(ext)].rstrip(". ")
+        base_name = rendered or base_name
+    if prefix and not tpl_has_prefix and not base_name.startswith(prefix):
+        sep_p = "" if prefix.endswith((" ", "_", "-", ".", "[", "(")) else " "
+        base_name = f"{prefix}{sep_p}{base_name}"
+    if suffix and not tpl_has_suffix and not base_name.endswith(suffix):
+        sep_s = "" if suffix.startswith((" ", "_", "-", ".", "]", ")")) else " "
+        base_name = f"{base_name}{sep_s}{suffix}"
     return sanitize_filename(f"{base_name}{ext}")
 
 
@@ -811,7 +820,7 @@ async def execute_rename_operation(client: Client, query: CallbackQuery):
 
     new_name = await cache.get(f"rename_name_{user_id}_{target_id}")
     if not new_name and query.message and getattr(query.message, "text", None):
-        m = re.search(r"new file name.*?:\s*`?([^`\n]+)`?", query.message.text, re.I)
+        m = re.search(r"(?:new file name|ɴᴇᴡ ꜰɪʟᴇ ɴᴀᴍᴇ).*?:\s*`?([^`\n]+)`?", query.message.text, re.I)
         if m:
             new_name = sanitize_filename(m.group(1).strip())
             await cache.set(f"rename_name_{user_id}_{target_id}", new_name, ttl=1800)
@@ -983,13 +992,18 @@ async def run_rename_workflow(
         )
         if not already_dl:
             try:
-                await download_media_with_auth_recovery(
+                dl_res = await download_media_with_auth_recovery(
                     client=client,
                     message=original_msg,
                     file_name=download_path,
                     progress=progress_for_pyrogram,
                     progress_args=(" 📥 fast downloading file", status_msg, start_time),
                 )
+                if dl_res and os.path.exists(dl_res) and os.path.abspath(dl_res) != os.path.abspath(download_path):
+                    try:
+                        os.replace(dl_res, download_path)
+                    except OSError:
+                        download_path = dl_res
             except Exception as e:
                 if early_thumb_task:
                     early_thumb_task.cancel()
