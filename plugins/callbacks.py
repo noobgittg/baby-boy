@@ -5,7 +5,7 @@ from config import Config
 from database.users_chats_db import db
 from Script import script
 from utils import format_watermark_html, is_admin_sync, safe_edit_message
-from plugins.core_db import user_repo, chat_repo, file_repo
+from plugins.core_db import user_repo, file_repo
 from plugins.core_utils import to_smallcaps, task_manager, safe_reply_text, make_link_preview_options
 from plugins.start import build_home_buttons, build_home_text
 

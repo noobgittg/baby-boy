@@ -24,7 +24,7 @@ except ImportError:
     requests = None
 
 from pyrogram import Client, enums, filters
-from pyrogram.errors import FloodWait, MessageNotModified
+from pyrogram.errors import MessageNotModified
 from pyrogram.types import (
     CallbackQuery,
     InlineKeyboardButton,

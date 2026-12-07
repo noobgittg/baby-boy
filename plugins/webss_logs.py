@@ -19,12 +19,11 @@ from utils import (
     redact_secrets,
     is_admin_sync,
     setup_logging,
-    get_recent_logs_preview,
     get_expanded_logs,
     get_log_analytics,
     safe_edit_message,
 )
-from plugins.core_utils import safe_reply_text, execute_with_floodwait, MEMORY_LOGS, ERROR_LOG_FILE_PATH, make_link_preview_options
+from plugins.core_utils import safe_reply_text, execute_with_floodwait, MEMORY_LOGS, make_link_preview_options
 
 setup_logging()
 logger = logging.getLogger("GokuWebLogs")
@@ -137,7 +136,7 @@ async def web_cmd(client: Client, message: Message):
                     f" <b>ꜰᴇᴛᴄʜᴇᴅ ᴜʀʟ:</b>\n<code>{html.escape(url)}</code>\n\n"
                     f" <b>ᴘʀᴇᴠɪᴇᴡ:</b>\n<pre>{html.escape(escaped_text)}</pre>",
                     parse_mode=enums.ParseMode.HTML,
-                    disable_web_page_preview=True,
+                    link_preview_options=make_link_preview_options(),
                 )
             else:
                 success, paste_url, raw_url = await paste_to_pasty(escaped_text, "html")
@@ -148,7 +147,7 @@ async def web_cmd(client: Client, message: Message):
                         f" <b>ʟɪɴᴋ:</b> <a href='{paste_url}'>ᴏᴘᴇɴ ʜᴇʀᴇ</a>\n"
                         f" <b>ʀᴀᴡ:</b> <a href='{raw_url}'>ᴏᴘᴇɴ ʜᴇʀᴇ</a>",
                         parse_mode=enums.ParseMode.HTML,
-                        disable_web_page_preview=True,
+                        link_preview_options=make_link_preview_options(),
                     )
                 else:
                     file_stream = io.BytesIO(escaped_text.encode("utf-8"))
@@ -165,7 +164,7 @@ async def web_cmd(client: Client, message: Message):
                     f" <b>ꜰᴇᴛᴄʜᴇᴅ ᴜʀʟ:</b>\n<code>{html.escape(url)}</code>\n\n"
                     f" <b>ᴘʀᴇᴠɪᴇᴡ:</b>\n<pre>{html.escape(escaped_text)}</pre>",
                     parse_mode=enums.ParseMode.HTML,
-                    disable_web_page_preview=True,
+                    link_preview_options=make_link_preview_options(),
                 )
             else:
                 file_stream = io.BytesIO(escaped_text.encode("utf-8"))
@@ -221,7 +220,7 @@ async def web_cmdi(client: Client, message: Message):
                 f" <b>ꜰᴇᴛᴄʜᴇᴅ ᴜʀʟ:</b>\n<code>{html.escape(url)}</code>\n\n"
                 f" <b>ᴘʀᴇᴠɪᴇᴡ:</b>\n<pre>{escaped_text}</pre>",
                 parse_mode=enums.ParseMode.HTML,
-                disable_web_page_preview=True,
+                link_preview_options=make_link_preview_options(),
             )
         else:
             success, paste_url, raw_url = await paste_to_pasty(raw_text, "html")
@@ -232,7 +231,7 @@ async def web_cmdi(client: Client, message: Message):
                     f" <b>ʟɪɴᴋ:</b> <a href='{paste_url}'>ᴏᴘᴇɴ ʜᴇʀᴇ</a>\n"
                     f" <b>ʀᴀᴡ:</b> <a href='{raw_url}'>ᴏᴘᴇɴ ʜᴇʀᴇ</a>",
                     parse_mode=enums.ParseMode.HTML,
-                    disable_web_page_preview=True,
+                    link_preview_options=make_link_preview_options(),
                 )
             else:
                 file_stream = io.BytesIO(raw_text.encode("utf-8"))

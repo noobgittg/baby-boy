@@ -10,7 +10,7 @@ from config import Config
 from info import COMMAND_PREFIXES
 from plugins.core_db import file_repo, user_repo
 from plugins.core_utils import cache, to_smallcaps, format_watermark, humanbytes, time_formatter, logger, safe_forward_message, safe_edit_text, safe_reply_text, execute_with_floodwait, make_link_preview_options
-from plugins.media_types import is_code_file, detect_code_language, extract_message_media
+from plugins.media_types import is_code_file, extract_message_media
 from plugins.core_services import telegram_media_metadata
 
 

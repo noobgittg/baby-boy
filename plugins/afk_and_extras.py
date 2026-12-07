@@ -2,7 +2,7 @@ import asyncio
 import html
 import logging
 import time
-from typing import Dict, Set
+from typing import Set
 
 from pyrogram import Client, enums, filters
 from pyrogram.errors import FloodWait
@@ -138,7 +138,16 @@ async def tag_all_cmd(client: Client, message: Message):
                         parse_mode=enums.ParseMode.HTML,
                     )
                 except FloodWait as fw:
-                    await asyncio.sleep(int(getattr(fw, "value", 5)) + 1)
+                    from plugins.core_utils import pro_floodwait_sleep
+                    await pro_floodwait_sleep(int(getattr(fw, "value", 5)) + 1, "tagall", chat_id=chat_id)
+                    try:
+                        await client.send_message(
+                            chat_id,
+                            f" {note_text}\n\n" + " • ".join(batch),
+                            parse_mode=enums.ParseMode.HTML,
+                        )
+                    except Exception:
+                        pass
                 batch.clear()
                 await asyncio.sleep(2.2)
 

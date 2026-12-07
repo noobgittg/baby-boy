@@ -23,9 +23,9 @@ except ImportError:
     aiofiles = None
 
 from config import Config
-from plugins.core_utils import logger, cache, humanbytes, time_formatter, log_action, get_action_logs_summary, task_manager
+from plugins.core_utils import logger, cache, humanbytes, task_manager
 from plugins.core_db import user_repo, chat_repo, file_repo, task_repo, FileRepository
-from plugins.media_types import media_kind, normalize_mime, browser_media_supported, is_code_file, detect_code_language
+from plugins.media_types import media_kind, normalize_mime, browser_media_supported
 
 CHUNK_SIZE = 1024 * 1024
 FIRST_FRAME_SLICE = 128 * 1024
@@ -981,6 +981,7 @@ async def iter_12mbps_file_stream(
             _SENTINEL = object()
 
             async def _prefetch_producer(m_obj, start_off, lim):
+                emitted_error = False
                 try:
                     async for raw_chunk in bot.stream_media(m_obj, offset=start_off, limit=lim):
                         if not raw_chunk:
@@ -990,6 +991,7 @@ async def iter_12mbps_file_stream(
                 except asyncio.CancelledError:
                     return
                 except Exception as prod_err:
+                    emitted_error = True
                     while prefetch_q.full():
                         try:
                             prefetch_q.get_nowait()
@@ -1000,15 +1002,16 @@ async def iter_12mbps_file_stream(
                     except asyncio.QueueFull:
                         pass
                 finally:
-                    while prefetch_q.full():
+                    if not emitted_error:
+                        while prefetch_q.full():
+                            try:
+                                prefetch_q.get_nowait()
+                            except asyncio.QueueEmpty:
+                                break
                         try:
-                            prefetch_q.get_nowait()
-                        except asyncio.QueueEmpty:
-                            break
-                    try:
-                        prefetch_q.put_nowait((_SENTINEL, None))
-                    except asyncio.QueueFull:
-                        pass
+                            prefetch_q.put_nowait((_SENTINEL, None))
+                        except asyncio.QueueFull:
+                            pass
 
             prod_task = asyncio.create_task(
                 _prefetch_producer(
@@ -1615,6 +1618,7 @@ def _resolve_ffmpeg_bin() -> Optional[str]:
 
 
 @api_router.get("/audio/{file_id}/{track_idx}")
+@api_router.head("/audio/{file_id}/{track_idx}")
 async def api_audio_track_endpoint(request: Request, file_id: str, track_idx: int):
     file_id = _validate_file_id(file_id)
     idx = max(0, min(32, int(track_idx)))
@@ -1624,6 +1628,15 @@ async def api_audio_track_endpoint(request: Request, file_id: str, track_idx: in
     ffmpeg_bin = _resolve_ffmpeg_bin()
     if not ffmpeg_bin:
         raise HTTPException(status_code=503, detail="Audio transcoder unavailable.")
+    if request.method == "HEAD":
+        return Response(
+            status_code=200,
+            headers={
+                "Content-Type": "audio/aac",
+                "Cache-Control": "no-store",
+                "Access-Control-Allow-Origin": "*",
+            },
+        )
     local_path = file_doc.get("file_path")
     src_input = local_path if (local_path and os.path.exists(local_path)) else f"http://127.0.0.1:{Config.PORT}/dl/{file_id}?stream=1"
 
@@ -1675,12 +1688,15 @@ async def api_audio_track_endpoint(request: Request, file_id: str, track_idx: in
 
 
 @api_router.get("/subtitles/{file_id}/{track_idx}.vtt")
-async def api_subtitle_vtt_endpoint(file_id: str, track_idx: int):
+@api_router.head("/subtitles/{file_id}/{track_idx}.vtt")
+async def api_subtitle_vtt_endpoint(request: Request, file_id: str, track_idx: int):
     file_id = _validate_file_id(file_id)
     idx = max(0, min(64, int(track_idx)))
     cache_key = f"sub_vtt_{file_id}_{idx}"
     cached_vtt = await cache.get(cache_key)
     if isinstance(cached_vtt, str) and cached_vtt:
+        if request.method == "HEAD":
+            return Response(status_code=200, headers={"Content-Type": "text/vtt; charset=utf-8", "Cache-Control": "public, max-age=600", "Access-Control-Allow-Origin": "*"})
         return Response(content=cached_vtt, media_type="text/vtt; charset=utf-8", headers={"Cache-Control": "public, max-age=600", "Access-Control-Allow-Origin": "*"})
 
     file_doc = await get_cached_file_doc(file_id)
@@ -1709,6 +1725,7 @@ async def api_subtitle_vtt_endpoint(file_id: str, track_idx: int):
         except asyncio.TimeoutError:
             try:
                 proc.kill()
+                await proc.wait()
             except Exception:
                 pass
             raise HTTPException(status_code=504, detail="Subtitle extraction timed out.")
@@ -1716,6 +1733,8 @@ async def api_subtitle_vtt_endpoint(file_id: str, track_idx: int):
             raise HTTPException(status_code=404, detail="Subtitle track not available.")
         vtt_text = out_bytes.decode("utf-8", errors="replace")
         await cache.set(cache_key, vtt_text, ttl=600)
+        if request.method == "HEAD":
+            return Response(status_code=200, headers={"Content-Type": "text/vtt; charset=utf-8", "Cache-Control": "public, max-age=600", "Access-Control-Allow-Origin": "*"})
         return Response(content=vtt_text, media_type="text/vtt; charset=utf-8", headers={"Cache-Control": "public, max-age=600", "Access-Control-Allow-Origin": "*"})
 
 
@@ -1797,9 +1816,10 @@ def create_app(bot_instance=None) -> FastAPI:
                 await send(message)
 
             qs = scope.get("query_string", b"")
+            has_range = any(k.lower() == b"range" for k, _ in scope.get("headers", []))
             is_media_stream = (
                 path.startswith(("/stream/", "/file/", "/download/", "/api/audio/"))
-                or (path.startswith("/dl/") and (b"raw=" in qs or b"stream=" in qs))
+                or (path.startswith("/dl/") and (b"raw=" in qs or b"stream=" in qs or has_range))
             )
             if is_media_stream:
                 await self.app(scope, receive, _send_with_headers)

@@ -1,13 +1,10 @@
-import asyncio
 import datetime
-import html as _html
 import os
 import platform
 import secrets
 import shutil
-import sys
 import time
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Tuple
 
 from pyrogram import Client, filters
 from pyrogram.enums import ChatMemberStatus, ChatMembersFilter, ChatType
@@ -30,7 +27,6 @@ from plugins.core_utils import (
     format_watermark,
     humanbytes,
     log_action,
-    logger,
     safe_edit_text,
     safe_reply_text,
     task_manager,

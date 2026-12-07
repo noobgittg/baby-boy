@@ -29,7 +29,6 @@ from Script import script
 from utils import (
     USER_CACHE,
     format_watermark_html,
-    format_uptime_short,
     get_bot_uptime,
     get_recent_logs_preview,
     is_admin_sync,
@@ -37,16 +36,12 @@ from utils import (
     safe_edit_message,
     temp,
 )
-from plugins.core_db import user_repo, chat_repo, file_repo, mongo
+from plugins.core_db import user_repo, file_repo
 from plugins.core_services import RESTART_MARKER_FILE
 from plugins.core_utils import (
-    MEMORY_LOGS,
     safe_reply_text,
     cache,
-    check_admin,
-    format_watermark,
     humanbytes,
-    is_admin,
     is_devil_mode_active,
     set_devil_mode,
     time_formatter,
@@ -364,7 +359,7 @@ async def admin_help_cmd(client: Client, message: Message):
     )
 
 
-@Client.on_message(filters.command(["dbstatus", "database", "dbstats"], prefixes=COMMAND_PREFIXES) & filters.incoming)
+@Client.on_message(filters.command(["dbstatus", "database"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def dbstatus_cmd(client: Client, message: Message):
     if not message.from_user or not is_admin_sync(message.from_user.id):
         return await message.reply_text(" <b>ᴀᴅᴍɪɴꜱ ᴏɴʟʏ!</b>", parse_mode=enums.ParseMode.HTML)

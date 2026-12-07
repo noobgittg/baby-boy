@@ -9,12 +9,10 @@ from pyrogram.types import CallbackQuery, InlineKeyboardButton, InlineKeyboardMa
 from config import Config
 from database.users_chats_db import db
 from info import COMMAND_PREFIXES
-from plugins.core_db import chat_repo, user_repo
+from plugins.core_db import user_repo
 from plugins.core_utils import (
-    format_watermark,
     humanbytes,
     logger,
-    safe_edit_text,
     safe_reply_text,
     spawn_mega_task,
     to_smallcaps,

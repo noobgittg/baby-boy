@@ -4,7 +4,7 @@ import io
 import os
 import platform
 import time
-from typing import Any, Dict, List
+from typing import Any, List
 
 try:
     import psutil
@@ -25,7 +25,6 @@ from info import BOT_START_TIME, COMMAND_PREFIXES
 from plugins.core_db import mongo
 from plugins.core_utils import (
     ERROR_LOG_FILE_PATH,
-    FLOODWAIT_STATS,
     cache,
     clear_bug_reports,
     execute_with_floodwait,
@@ -38,7 +37,6 @@ from plugins.core_utils import (
     redact_secrets,
     safe_reply_text,
     task_manager,
-    time_formatter,
     to_smallcaps,
 )
 from utils import (

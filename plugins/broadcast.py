@@ -1,11 +1,10 @@
 import time
 import datetime
-import asyncio
 import logging
 from typing import Dict
 from pyrogram import Client, filters, enums
 from pyrogram.types import Message, CallbackQuery, InlineKeyboardMarkup, InlineKeyboardButton
-from info import ADMINS, COMMAND_PREFIXES
+from info import COMMAND_PREFIXES
 from database.users_chats_db import db
 from utils import broadcast_messages, is_admin_sync, make_progress_bar, safe_edit_message
 

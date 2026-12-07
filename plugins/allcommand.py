@@ -8,7 +8,7 @@ from typing import Dict, List, Tuple, Any
 
 from pyrogram import Client, filters, enums
 from pyrogram.types import Message
-from info import ADMINS, LOG_CHANNEL, COMMAND_PREFIXES
+from info import LOG_CHANNEL, COMMAND_PREFIXES
 from utils import to_smallcap, is_admin_sync
 from plugins.core_utils import make_link_preview_options
 

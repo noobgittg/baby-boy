@@ -53,8 +53,10 @@ async def manual_group_clean(client: Client, message: Message):
         f" **{to_smallcaps(f'cleaned {len(msg_ids)} messages successfully!')}**"
         f"{format_watermark()}"
     )
-    await asyncio.sleep(4)
-    try:
-        await status.delete()
-    except Exception:
-        pass
+    async def _del_status():
+        await asyncio.sleep(4)
+        try:
+            await status.delete()
+        except Exception:
+            pass
+    asyncio.create_task(_del_status())

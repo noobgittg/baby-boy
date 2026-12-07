@@ -36,8 +36,6 @@ from plugins.core_services import (
     trim_video,
     parse_time_range,
     resolve_thumbnail,
-    format_caption,
-    schedule_deletion,
     download_media_with_auth_recovery,
     generate_video_screenshots,
     generate_video_sample,
@@ -47,7 +45,7 @@ from plugins.core_services import (
     optimize_code_file,
     compress_file_to_zip,
 )
-from plugins.media_types import is_code_file, detect_code_language, normalize_mime
+from plugins.media_types import is_code_file, detect_code_language
 
 MAX_BOT_FILE_SIZE = 2000 * 1024 * 1024
 
@@ -122,24 +120,6 @@ async def show_file_pro_menu(media_msg: Message, target_msg: Message, is_callbac
         await safe_edit_text(target_msg, text, reply_markup=InlineKeyboardMarkup(buttons))
     else:
         await safe_reply_text(target_msg, text, reply_markup=InlineKeyboardMarkup(buttons), quote=True)
-
-@Client.on_callback_query(filters.regex(r"^back_to_media_(\d+)"))
-async def back_to_media_handler(client: Client, query: CallbackQuery):
-    msg_id = int(query.matches[0].group(1))
-    from plugins.rename import render_media_studio_card
-    original = await client.get_messages(query.message.chat.id, msg_id)
-    if original and original.media:
-        await query.answer(" ᴍᴇᴅɪᴀ ꜱᴛᴜᴅɪᴏ")
-        await render_media_studio_card(
-            client,
-            original,
-            query.from_user.id if query.from_user else 0,
-            target_msg=query.message,
-            is_edit=True,
-        )
-    else:
-        await query.answer(to_smallcaps("media not found!"), show_alert=True)
-
 
 @Client.on_callback_query(filters.regex(r"^pro_mediainfo_(\d+)"))
 async def pro_mediainfo_callback(client: Client, query: CallbackQuery):

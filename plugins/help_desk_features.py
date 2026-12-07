@@ -9,19 +9,9 @@ import time
 from typing import Any, Dict, List, Optional, Tuple, Union
 
 from pyrogram import Client, enums, filters, types
-from pyrogram.errors import (
-    ChatAdminRequired,
-    FloodWait,
-    MessageDeleteForbidden,
-    MessageNotModified,
-    PeerIdInvalid,
-    RPCError,
-    UserAdminInvalid,
-    UserNotParticipant,
-)
+from pyrogram.errors import FloodWait, MessageNotModified, UserNotParticipant
 from pyrogram.types import (
     CallbackQuery,
-    ChatMemberUpdated,
     ChatJoinRequest,
     ChatPermissions,
     ChatPrivileges,
@@ -31,12 +21,10 @@ from pyrogram.types import (
 )
 
 from database.users_chats_db import db
-from info import ADMINS, CHNL_LNK, COMMAND_PREFIXES, GRP_LNK, LOG_CHANNEL, SUPPORT_CHAT
+from info import COMMAND_PREFIXES, LOG_CHANNEL
 from utils import (
     build_safe_type as _build_safe_type,
-    extract_user,
     get_file_id,
-    get_readable_time,
     is_admin_sync,
     last_online,
     safe_edit_message,

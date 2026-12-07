@@ -3,7 +3,7 @@ import re
 import time
 import secrets
 import asyncio
-from typing import Tuple, Optional, Dict, Any, List
+from typing import Tuple, Optional, Dict, Any
 from pyrogram import Client, filters
 from pyrogram.errors import FloodWait
 from pyrogram.types import (
@@ -53,7 +53,6 @@ from plugins.core_services import (
     schedule_deletion,
     download_media_with_auth_recovery,
     get_ffmpeg_status,
-    analyze_code_file,
     optimize_code_file,
     compress_file_to_zip,
 )

@@ -15,16 +15,13 @@ from pyrogram.types import (
 )
 
 from database.users_chats_db import db
-from info import ADMINS, COMMAND_PREFIXES, LOG_CHANNEL
+from info import COMMAND_PREFIXES, LOG_CHANNEL
 from Script import script
 from utils import (
-    get_file_id,
     get_readable_time,
-    is_admin_sync,
     is_chat_or_global_admin,
     parse_Inline_buttons_from_text,
     safe_edit_message,
-    to_smallcaps,
 )
 from plugins.core_utils import make_link_preview_options, safe_set_reaction
 

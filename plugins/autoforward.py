@@ -15,7 +15,7 @@ from pyrogram.types import (
 )
 
 from database.users_chats_db import db
-from info import ADMINS, COMMAND_PREFIXES, LOG_CHANNEL
+from info import COMMAND_PREFIXES
 from utils import (
     format_watermark_html,
     humanbytes,

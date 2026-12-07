@@ -20,7 +20,7 @@ from pyrogram.types import (
 
 from config import Config
 from database.users_chats_db import db
-from info import ADMINS, COMMAND_PREFIXES
+from info import COMMAND_PREFIXES
 from utils import (
     format_watermark_html,
     get_readable_time,

@@ -3,6 +3,10 @@ import asyncio
 import functools
 import traceback
 from typing import Union
+try:
+    import pyromod
+except ImportError:
+    pyromod = None
 from pyrogram import Client, ContinuePropagation, StopPropagation, utils as pyroutils
 from pyrogram.errors import FloodWait, MessageNotModified
 from config import Config
@@ -15,7 +19,6 @@ from plugins.core_utils import (
     to_smallcaps,
     _flood_wait_seconds,
     pro_floodwait_sleep,
-    record_floodwait_event,
     rate_limit_manager,
     record_bug_event,
 )
@@ -222,7 +225,7 @@ class MMWProBot(Client):
             handler.callback = _wrap_handler_with_auto_cache(handler.callback)
         return super().add_handler(handler, group=group)
 
-    async def invoke(self, query, retries: int = 4, timeout: float = 20, sleep_threshold: float = None):
+    async def invoke(self, query, retries: int = 4, timeout: float = 20, sleep_threshold: float = None, *args, **kwargs):
         rpc_name = type(query).__name__
         target_chat_id = _extract_peer_chat_id(query)
 
@@ -239,9 +242,11 @@ class MMWProBot(Client):
             try:
                 res = await super().invoke(
                     query,
+                    *args,
                     retries=retries,
                     timeout=timeout,
                     sleep_threshold=0,
+                    **kwargs,
                 )
                 rate_limit_manager.record_rpc_success()
                 return res

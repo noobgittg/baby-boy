@@ -30,7 +30,7 @@ from pyrogram.types import (
     Message,
 )
 
-from info import ADMINS, BOT_START_TIME, COMMAND_PREFIXES
+from info import BOT_START_TIME, COMMAND_PREFIXES
 from utils import (
     format_uptime_short,
     get_bot_uptime,
@@ -101,11 +101,13 @@ async def alive_handler(client: Client, message: Message):
         f" <b>ᴛᴀᴘ</b> <code>/start</code>, <code>/helpdesk</code>, <code>/channelhelp</code>, ᴏʀ <code>/autoset</code> <b>ꜰᴏʀ ᴍᴏʀᴇ!</b> ",
         parse_mode=enums.ParseMode.HTML,
     )
-    await asyncio.sleep(15)
-    try:
-        await asyncio.gather(sent.delete(), message.delete())
-    except Exception:
-        pass
+    async def _auto_del():
+        await asyncio.sleep(15)
+        try:
+            await asyncio.gather(sent.delete(), message.delete(), return_exceptions=True)
+        except Exception:
+            pass
+    asyncio.create_task(_auto_del())
 
 @Client.on_message(filters.command(["usage", "now"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def live_system_usage(client: Client, message: Message):
@@ -136,7 +138,8 @@ async def live_system_usage(client: Client, message: Message):
             except MessageNotModified:
                 pass
             except FloodWait as e:
-                await asyncio.sleep(e.value + 1)
+                from plugins.core_utils import pro_floodwait_sleep
+                await pro_floodwait_sleep(int(getattr(e, 'value', 3)) + 1, 'live_system_usage', chat_id=message.chat.id)
             except Exception:
                 break
 
@@ -196,7 +199,8 @@ async def status_buttons_cb(client: Client, query: CallbackQuery):
         try:
             await query.message.reply_text(f" <b>ᴘᴏɴɢ!</b> <code>{latency:.2f} ᴍꜱ</code>", parse_mode=enums.ParseMode.HTML)
         except FloodWait as e:
-            await asyncio.sleep(e.value + 1)
+            from plugins.core_utils import pro_floodwait_sleep
+            await pro_floodwait_sleep(int(getattr(e, 'value', 3)) + 1, 'status_buttons_cb', chat_id=query.message.chat.id if query.message else 0)
             await query.message.reply_text(f" <b>ᴘᴏɴɢ!</b> <code>{latency:.2f} ᴍꜱ</code>", parse_mode=enums.ParseMode.HTML)
         return
 

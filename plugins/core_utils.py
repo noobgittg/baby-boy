@@ -14,7 +14,15 @@ import uuid
 from collections import deque, OrderedDict, defaultdict
 from contextlib import asynccontextmanager
 from urllib.parse import urlparse
-from typing import Any, Optional, Dict, List, Tuple, Callable, Awaitable, Set
+from typing import (
+    Any,
+    Optional,
+    Dict,
+    List,
+    Tuple,
+    Callable,
+    Set,
+)
 from config import Config
 try:
     from pyrogram.errors import FloodWait, MessageNotModified

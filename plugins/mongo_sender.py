@@ -601,7 +601,7 @@ async def cmd_help(client: Client, message: Message):
         f"━━━━━━━━━━━━━━━━━━━━━━━\n"
         f"🧭 <b>{to_small_caps('Core Management')}</b>\n"
         f"• <code>/mongo [uri]</code> | <code>/mongo -100id</code> | <code>resume</code> | <code>discard</code>\n"
-        f"• <code>/helpdb</code> | <code>/status</code> | <code>/cachestats</code> | <code>/myid</code>\n"
+        f"• <code>/helpdb</code> | <code>/mongostatus</code> | <code>/cachestats</code> | <code>/mongoid</code>\n"
         f"• <code>/scan [uri]</code> | <code>/dbstats [t]</code> | <code>/collstats [t] [c]</code>\n"
         f"• <code>/listdbs [t]</code> | <code>/listcolls [t]</code> | <code>/countdocs [t] [c]</code>\n\n"
         f"🔄 <b>{to_small_caps('Copy & Transfer Suite')}</b>\n"
@@ -636,7 +636,7 @@ async def cmd_help(client: Client, message: Message):
     await message.reply(text, parse_mode=enums.ParseMode.HTML)
 
 
-@Client.on_message(filters.command("status", prefixes=COMMAND_PREFIXES) & filters.private)
+@Client.on_message(filters.command("mongostatus", prefixes=COMMAND_PREFIXES) & filters.private)
 async def cmd_status(client: Client, message: Message):
     c_stats = SYSTEM_CACHE.stats()
     text = (
@@ -2532,7 +2532,7 @@ async def cmd_resetsessions(client: Client, message: Message):
     await message.reply(f"🧹 <b>{to_small_caps('All user sessions and states have been reset!')}</b>", parse_mode=enums.ParseMode.HTML)
 
 
-@Client.on_message(filters.command("myid", prefixes=COMMAND_PREFIXES) & filters.private)
+@Client.on_message(filters.command("mongoid", prefixes=COMMAND_PREFIXES) & filters.private)
 async def cmd_myid(client: Client, message: Message):
     if not message.from_user:
         return
@@ -2564,7 +2564,7 @@ async def cmd_clearcache(client: Client, message: Message):
         "mongo", "copydb", "copyto", "transferdb", "transferdbpro", "cleandb",
         "cleandbpro", "renamepro", "editname", "backuppro", "restorepro", "readdbpro",
         "readddb", "export", "import", "download", "scan", "delete", "dropall",
-        "clearurl", "dbstats", "collstats", "myid", "cachestats", "clearcache",
+        "clearurl", "dbstats", "collstats", "mongoid", "cachestats", "clearcache",
         "status", "helpdb", "pingdb", "pingall", "mediastats", "findone", "countdocs",
         "listcolls", "listdbs", "indexes", "createindex", "dropindex", "duplicates",
         "removedupes", "schema", "searchdocs", "findbyid", "deletedoc", "emptycolls",
