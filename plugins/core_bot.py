@@ -3,10 +3,6 @@ import asyncio
 import functools
 import traceback
 from typing import Union
-try:
-    import pyromod
-except ImportError:
-    pyromod = None
 from pyrogram import Client, ContinuePropagation, StopPropagation, utils as pyroutils
 from pyrogram.errors import FloodWait, MessageNotModified
 from config import Config
