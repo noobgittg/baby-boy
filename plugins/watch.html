@@ -253,28 +253,6 @@
             flex-wrap: wrap;
             gap: 8px;
         }
-        .net-speed-banner {
-            margin-top: 8px;
-            padding: 9px 14px;
-            border-radius: 14px;
-            background: var(--glass-soft);
-            border: 1px solid var(--border-accent);
-            font-size: 0.76rem;
-            font-weight: 700;
-            color: var(--text);
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            flex-wrap: wrap;
-            gap: 8px;
-        }
-        .net-speed-metrics {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            flex-wrap: wrap;
-            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-        }
 
         .stream-progress-box { margin-top: 14px; padding: 12px 14px; border-radius: 16px; background: var(--glass-soft); border: 1px solid var(--border-accent); font-size: 0.78rem; }
         .progress-top { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
@@ -407,16 +385,6 @@
             <div class="tip-banner">
                 <span>📱 ᴛɪᴘ: ᴄʜʀᴏᴍᴇ / ᴇᴅɢᴇ / sᴀғᴀʀɪ 16.4+ ʀᴇᴄᴏᴍᴍᴇɴᴅᴇᴅ. ғᴏʀ 4ᴋ ᴏʀ ᴅᴛs ᴀᴜᴅɪᴏ, ᴜsᴇ ᴇxᴛᴇʀɴᴀʟ ᴘʟᴀʏᴇʀs ʙᴇʟᴏᴡ.</span>
                 <span id="resumeBadge" class="badge-pill hidden">⏱ ʀᴇsᴜᴍᴇᴅ</span>
-            </div>
-
-            <div class="net-speed-banner">
-                <span>🌐 ʟɪᴠᴇ sᴘᴇᴇᴅ: <strong id="liveSpeedLabel">ᴍᴇᴀsᴜʀɪɴɢ…</strong></span>
-                <div class="net-speed-metrics">
-                    <span id="liveSpeedMbps">0.00 Mbps</span>
-                    <span>•</span>
-                    <span id="liveLatency">-- ms</span>
-                    <span id="liveSpeedMode" style="opacity:0.78;font-size:0.74rem;">⚡ ᴀᴜᴛᴏ 1s</span>
-                </div>
             </div>
 
             {% if metadata.media_kind in ['audio', 'video'] %}
@@ -672,9 +640,19 @@
                 </a>
             </div>
 
+            <details style="margin-top: 12px; border: 1px solid var(--border-accent); border-radius: 12px; padding: 10px 14px; background: var(--glass);">
+                <summary style="cursor: pointer; font-weight: 800; font-size: 0.82rem; color: var(--accent);">🔗 <b>ᴅɪʀᴇᴄᴛ ᴜʀʟs</b> — <i>ᴡᴀᴛᴄʜ · sᴛʀᴇᴀᴍ · ᴅʟ</i></summary>
+                <blockquote style="margin: 8px 0 0; padding: 8px 12px; border-left: 3px solid var(--accent); font-size: 0.8rem; line-height: 1.7; word-break: break-all;">
+                    <div>🎬 <b>ᴡᴀᴛᴄʜ:</b> <a href="/watch/{{ file_id }}" style="color: var(--accent); text-decoration: underline;">/watch/{{ file_id }}</a></div>
+                    <div>⚡ <b>sᴛʀᴇᴀᴍ:</b> <a href="{{ stream_url }}" style="color: var(--accent); text-decoration: underline;">{{ stream_url }}</a></div>
+                    <div>📥 <b>ᴅʟ ʜᴜʙ:</b> <a href="{{ dl_page_url | default(download_url) }}" style="color: var(--accent); text-decoration: underline;">{{ dl_page_url | default(download_url) }}</a> · <a href="{{ download_url }}" style="color: var(--emerald); text-decoration: underline;">⬇ <i>ᴅɪʀᴇᴄᴛ ғɪʟᴇ</i></a></div>
+                </blockquote>
+            </details>
+
             <div class="footer-actions">
                 <div class="controls-row" style="margin-top: 0;">
                     <button type="button" onclick="copyStreamUrl()" class="btn"><span id="copyBtnText">📋 ᴄᴏᴘʏ sᴛʀᴇᴀᴍ ᴜʀʟ</span></button>
+                    <a href="{{ stream_url }}" class="btn">⚡ ᴅɪʀᴇᴄᴛ sᴛʀᴇᴀᴍ</a>
                     <a href="{{ dl_page_url | default(download_url) }}" class="btn">📦 ᴅᴏᴡɴʟᴏᴀᴅ ʜᴜʙ</a>
                 </div>
                 <a href="{{ watermark_url | default('https://t.me/mallumovieworldmain2') }}" target="_blank" rel="noopener noreferrer" style="color: var(--accent); font-size: 0.78rem; font-weight: 700; text-decoration: none;">
@@ -696,9 +674,6 @@
             const watchStreamStats = document.getElementById('watchStreamStats');
             const watchStreamBar = document.getElementById('watchStreamBar');
             const cancelWatchStreamBtn = document.getElementById('cancelWatchStreamBtn');
-            const liveSpeedLabel = document.getElementById('liveSpeedLabel');
-            const liveSpeedMbps = document.getElementById('liveSpeedMbps');
-            const liveLatency = document.getElementById('liveLatency');
             const storageKey = `mmw-playback:${location.pathname}`;
             const speeds = [0.5, 0.75, 1.0, 1.25, 1.5, 2.0, 3.0, 4.0];
             const fits = ['contain', 'cover', 'fill'];
@@ -747,8 +722,6 @@
             let serverSubtitleTracks = {{ (metadata.subtitle_tracks | default([])) | tojson }};
             let activeSubtitleCues = [];
             let activeSubtitleIdx = -1;
-            let speedProbeActive = false;
-            let initialSpeedProbed = false;
             let fallbackTriggered = false;
             const subtitleOverlay = document.getElementById('subtitleOverlay');
             const vttCache = new Map();
@@ -801,13 +774,6 @@
                 return `${rem}s`;
             }
 
-            let smoothedBps = 0;
-            let lastLatencyMs = NaN;
-            let lastBufferedEndSec = 0;
-            let lastBufferedSampleTs = 0;
-            let lastAutoProbeTs = 0;
-            let autoSpeedTimer = null;
-
             function formatTimestamp(sec) {
                 const s = Math.max(0, Math.floor(Number(sec) || 0));
                 const h = Math.floor(s / 3600);
@@ -815,144 +781,6 @@
                 const rem = s % 60;
                 if (h > 0) return `${h}:${String(m).padStart(2, '0')}:${String(rem).padStart(2, '0')}`;
                 return `${m}:${String(rem).padStart(2, '0')}`;
-            }
-
-            function updateNetworkSpeedDisplay(bytesPerSec, latencyMs) {
-                const rawBps = Math.max(0, Number(bytesPerSec) || 0);
-                if (rawBps > 0) {
-                    smoothedBps = smoothedBps > 0 ? (smoothedBps * 0.55 + rawBps * 0.45) : rawBps;
-                }
-                const bps = rawBps > 0 ? smoothedBps : 0;
-                const mbps = (bps * 8) / 1000000;
-                if (liveSpeedLabel) liveSpeedLabel.textContent = bps > 0 ? `${formatBytes(bps)}/s` : 'ʀᴇᴀᴅʏ';
-                if (liveSpeedMbps) liveSpeedMbps.textContent = `${mbps.toFixed(2)} Mbps`;
-                if (Number.isFinite(latencyMs) && latencyMs >= 0) lastLatencyMs = latencyMs;
-                if (liveLatency && Number.isFinite(lastLatencyMs) && lastLatencyMs >= 0) liveLatency.textContent = `${Math.round(lastLatencyMs)} ms`;
-            }
-
-            function sampleMediaBufferSpeed() {
-                const el = getInnerMediaElement() || media;
-                if (!el || !el.buffered || el.buffered.length === 0) return false;
-                const dur = getMediaDuration();
-                if (!(dur > 0) || !(EXPECTED_BYTES > 0)) return false;
-                const cur = getMediaCurrentTime();
-                let bufEnd = 0;
-                for (let i = 0; i < el.buffered.length; i++) {
-                    if (el.buffered.start(i) <= cur + 2 && el.buffered.end(i) >= bufEnd) {
-                        bufEnd = el.buffered.end(i);
-                    }
-                }
-                if (bufEnd <= 0) bufEnd = el.buffered.end(el.buffered.length - 1);
-                const now = performance.now();
-                if (lastBufferedSampleTs > 0 && bufEnd > lastBufferedEndSec) {
-                    const dt = (now - lastBufferedSampleTs) / 1000;
-                    const dSec = bufEnd - lastBufferedEndSec;
-                    if (dt >= 0.25 && dSec > 0.05) {
-                        const estBytes = (dSec / dur) * EXPECTED_BYTES;
-                        const estBps = estBytes / dt;
-                        lastBufferedEndSec = bufEnd;
-                        lastBufferedSampleTs = now;
-                        if (Number.isFinite(estBps) && estBps > 0) {
-                            updateNetworkSpeedDisplay(estBps);
-                            return true;
-                        }
-                    }
-                } else if (bufEnd < lastBufferedEndSec || lastBufferedSampleTs === 0) {
-                    lastBufferedEndSec = bufEnd;
-                    lastBufferedSampleTs = now;
-                }
-                return false;
-            }
-
-            let lastResourceEntryCount = 0;
-
-            function sampleResourceTimingSpeed() {
-                if (typeof performance === 'undefined' || typeof performance.getEntriesByType !== 'function') return false;
-                try {
-                    const entries = performance.getEntriesByType('resource');
-                    if (!entries || entries.length <= lastResourceEntryCount) return false;
-                    let found = false;
-                    for (let i = lastResourceEntryCount; i < entries.length; i++) {
-                        const e = entries[i];
-                        if (!e || !e.name) continue;
-                        const bytes = e.transferSize || e.encodedBodySize || 0;
-                        const durMs = e.duration || 0;
-                        if (bytes > 1024 && durMs > 1) {
-                            const bps = bytes / (durMs / 1000);
-                            const lat = (e.responseStart > 0 && e.requestStart > 0) ? Math.max(0, e.responseStart - e.requestStart) : NaN;
-                            if (Number.isFinite(bps) && bps > 0) {
-                                updateNetworkSpeedDisplay(bps, lat);
-                                found = true;
-                            }
-                        }
-                    }
-                    lastResourceEntryCount = entries.length;
-                    return found;
-                } catch (_) {
-                    return false;
-                }
-            }
-
-            window.measureNetworkSpeed = async (manual = false) => {
-                if (speedProbeActive || !navigator.onLine || document.hidden) return;
-                if (!manual && initialSpeedProbed) return;
-                if (watchAbortController) return;
-                const probeUrl = STREAM_URL || DOWNLOAD_URL;
-                if (!probeUrl) return;
-                speedProbeActive = true;
-                initialSpeedProbed = true;
-                lastAutoProbeTs = performance.now();
-                const probeEnd = EXPECTED_BYTES > 0 ? Math.min(32767, Math.max(0, EXPECTED_BYTES - 1)) : 32767;
-                const tStart = performance.now();
-                const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
-                const abortTimer = ctrl ? setTimeout(() => ctrl.abort(), 3500) : null;
-                try {
-                    const resp = await fetch(probeUrl, {
-                        headers: { Range: `bytes=0-${probeEnd}` },
-                        cache: 'no-store',
-                        signal: ctrl ? ctrl.signal : undefined
-                    });
-                    const tHeaders = performance.now();
-                    if (!resp.ok && resp.status !== 206) throw new Error('HTTP ' + resp.status);
-                    const buf = await resp.arrayBuffer();
-                    const totalBytes = buf.byteLength;
-                    const elapsedSec = Math.max(0.001, (performance.now() - tStart) / 1000);
-                    if (totalBytes > 0) {
-                        updateNetworkSpeedDisplay(totalBytes / elapsedSec, tHeaders - tStart);
-                    }
-                } catch (_) {
-                    if (navigator.connection && Number.isFinite(navigator.connection.downlink) && navigator.connection.downlink > 0) {
-                        const bytesPerSec = (navigator.connection.downlink * 1000000) / 8;
-                        updateNetworkSpeedDisplay(bytesPerSec, navigator.connection.rtt || 0);
-                    }
-                } finally {
-                    if (abortTimer) clearTimeout(abortTimer);
-                    speedProbeActive = false;
-                }
-            };
-
-            function tickAutoSpeedFinder() {
-                if (!navigator.onLine) {
-                    if (liveSpeedLabel) liveSpeedLabel.textContent = 'ᴏғғʟɪɴᴇ';
-                    if (liveSpeedMbps) liveSpeedMbps.textContent = '0.00 Mbps';
-                    return;
-                }
-                if (document.hidden || watchAbortController) return;
-                const gotBuf = sampleMediaBufferSpeed();
-                const gotRes = sampleResourceTimingSpeed();
-                if (!initialSpeedProbed && !gotBuf && !gotRes) {
-                    window.measureNetworkSpeed(false);
-                } else if (!gotBuf && !gotRes && navigator.connection && Number.isFinite(navigator.connection.downlink) && navigator.connection.downlink > 0) {
-                    const bytesPerSec = (navigator.connection.downlink * 1000000) / 8;
-                    const rtt = Number.isFinite(navigator.connection.rtt) && navigator.connection.rtt > 0 ? navigator.connection.rtt : NaN;
-                    updateNetworkSpeedDisplay(bytesPerSec, Number.isFinite(lastLatencyMs) ? lastLatencyMs : rtt);
-                }
-            }
-
-            function startAutoSpeedMonitor() {
-                if (autoSpeedTimer) clearInterval(autoSpeedTimer);
-                tickAutoSpeedFinder();
-                autoSpeedTimer = setInterval(tickAutoSpeedFinder, 1000);
             }
 
             function getCleanTitleFromFileName(name) {
@@ -1865,7 +1693,6 @@
                                         const elapsed = Math.max(0.001, (performance.now() - t0) / 1000);
                                         const speed = received / elapsed;
                                         const pct = Math.min(100, (received / EXPECTED_BYTES) * 100);
-                                        updateNetworkSpeedDisplay(speed);
                                         if (watchStreamBar) watchStreamBar.style.width = pct.toFixed(1) + '%';
                                         if (watchStreamStats) watchStreamStats.textContent = `${pct.toFixed(1)}% • ${formatBytes(received)} • ${formatBytes(speed)}/s`;
                                         if (watchStreamStatus) watchStreamStatus.textContent = '💾 sᴛʀᴇᴀᴍ sᴛᴀᴛᴜs: ᴍᴜʟᴛɪ-ᴛʜʀᴇᴀᴅ 206 sᴛʀᴇᴀᴍɪɴɢ…';
@@ -1910,7 +1737,6 @@
                             const pct = total > 0 ? Math.min(100, (received / total) * 100) : 100;
                             const elapsed = Math.max(0.001, (performance.now() - t0) / 1000);
                             const speed = received / elapsed;
-                            updateNetworkSpeedDisplay(speed);
                             if (watchStreamBar) watchStreamBar.style.width = pct.toFixed(1) + '%';
                             if (watchStreamStats) watchStreamStats.textContent = `${pct.toFixed(1)}% • ${formatBytes(received)} • ${formatBytes(speed)}/s`;
                             if (watchStreamStatus) watchStreamStatus.textContent = '💾 sᴛʀᴇᴀᴍ sᴛᴀᴛᴜs: sᴛʀᴇᴀᴍɪɴɢ ᴄʜᴜɴᴋs ᴛᴏ ᴅɪsᴋ…';
@@ -2324,16 +2150,10 @@
 
             function updateNetwork() {
                 if (network) network.textContent = navigator.onLine ? '🟢 ᴏɴʟɪɴᴇ' : '🔴 ᴏғғʟɪɴᴇ';
-                if (navigator.onLine) tickAutoSpeedFinder();
-                else if (liveSpeedLabel) liveSpeedLabel.textContent = 'ᴏғғʟɪɴᴇ';
             }
             window.addEventListener('online', updateNetwork);
             window.addEventListener('offline', updateNetwork);
-            document.addEventListener('visibilitychange', () => {
-                if (!document.hidden && navigator.onLine) tickAutoSpeedFinder();
-            });
             updateNetwork();
-            startAutoSpeedMonitor();
 
             function applySiteTheme(mode) {
                 const isDark = mode === 'dark';
