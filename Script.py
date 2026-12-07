@@ -59,7 +59,7 @@ class script(object):
 
 <blockquote>○ 🤖 <b>ɴᴀᴍᴇ :</b> <i>ᴍᴜʟᴛɪ ᴛᴀsᴋ ʙᴏᴛ – ᴍᴍᴡ ʙᴏᴛᴢ ™</i>
 ○ 👨‍💻 <b>ᴄʀᴇᴀᴛᴇᴅ ʙʏ :</b> <a href='https://t.me/mallumovieworldmain1'>ᴍᴍᴡ ʙᴏᴛᴢ</a>
-○ 📚 <b>ʟɪʙʀᴀʀʏ : ᴋᴜʀɪɢʀᴀᴍ + ᴘʏʀᴏᴍᴏᴅ</b>
+○ 📚 <b>ʟɪʙʀᴀʀʏ : ᴋᴜʀɪɢʀᴀᴍ</b>
 ○ 🔄 <b>ᴛᴀsᴋ ʀᴇᴄᴏᴠᴇʀʏ :</b> ᴅᴜᴀʟ-ʟᴀʏᴇʀ ᴘᴇʀsɪsᴛᴇɴᴛ ᴀᴜᴛᴏ-ʀᴇsᴜᴍᴇ (<code>/taskreport</code>)
 ○ 💾 <b>ᴅᴀᴛᴀʙᴀsᴇ :</b> <a href='https://www.mongodb.com/'>ᴍᴏɴɢᴏ ᴅʙ</a>
 ○ 🚀 <b>ᴠᴇʀsɪᴏɴ :</b> v1 <i>[ ᴜʟᴛʀᴀ™ ]</i></blockquote></b>"""
