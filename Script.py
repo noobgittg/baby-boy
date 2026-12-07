@@ -1,16 +1,39 @@
 class script(object):
-    START_TXT = """<b><blockquote>👋 ʜᴇʟʟᴏ {} • ✨ ᴡᴇʟᴄᴏᴍᴇ ᴛᴏ ᴍᴜʟᴛɪ ᴛᴀsᴋ ʙᴏᴛ – ᴍᴍᴡ ʙᴏᴛᴢ ™</blockquote>
-🤖 ᴍʏ ɴᴀᴍᴇ ɪs <a href=https://t.me/{}>{}</a> 
-⚡ ɪ ᴀᴍ ᴀɴ <b>ᴜʟᴛʀᴀ-ғᴀsᴛ ᴀʟʟ-ɪɴ-ᴏɴᴇ ɢʀᴏᴜᴘ &amp; ᴄʜᴀɴɴᴇʟ ᴍᴀɴᴀɢᴇʀ, ғᴀᴜʟᴛ-ᴛᴏʟᴇʀᴀɴᴛ ғғᴍᴘᴇɢ ᴄᴏᴍᴘʀᴇssᴏʀ, ʜᴛᴛᴘ 206 4-ᴘʟᴀʏᴇʀ sᴛʀᴇᴀᴍᴇʀ &amp; ᴀᴜᴛᴏ-ʀᴇɴᴀᴍᴇʀ</b> 
+    START_TXT = """<b><blockquote>👋 ʜᴇʟʟᴏ {}, ᴡᴇʟᴄᴏᴍᴇ ᴛᴏ
+✨ ᴍᴜʟᴛɪ ᴛᴀsᴋ ʙᴏᴛ – ᴍᴍᴡ ʙᴏᴛᴢ ™</blockquote>
 
-<blockquote>🎬 <b>ᴜʟᴛʀᴀ ᴍᴇᴅɪᴀ, ʀᴇᴄᴏᴠᴇʀʏ &amp; sᴛʀᴇᴀᴍ sᴜɪᴛᴇ (<code>/autoset</code>):</b>
-• ⚡ <b>ᴀᴜᴛᴏ ᴄᴀᴘᴛɪᴏɴ • ᴀᴜᴛᴏ ʀᴇɴᴀᴍᴇ • ᴀᴜᴛᴏ ғᴏʀᴡᴀʀᴅ • sᴛʀᴇᴀᴍ (ᴘʟᴀʏɪᴛ • ᴍx • ᴠʟᴄ • s ᴘʟᴀʏᴇʀ) • 5-ᴍɪɴ ᴛᴜʀʙᴏ ғғᴍᴘᴇɢ • ᴀᴜᴛᴏ ᴛᴀsᴋ ʀᴇᴄᴏᴠᴇʀʏ • ғɪʟᴇ ᴘʀᴏ sᴛᴜᴅɪᴏ</b></blockquote>
+🤖 ᴍʏ ɴᴀᴍᴇ ɪs <a href="https://t.me/{}">{}</a>
 
-<blockquote>🛡️ <b>ᴘʀᴏ ɢʀᴏᴜᴘ ʜᴇʟᴘᴅᴇsᴋ &amp; ᴄʜᴀɴɴᴇʟ ʜᴇʟᴘᴇʀ (<code>/helpdesk</code> • <code>/channelhelp</code>):</b>
-• 📌 <b>70+ ɢʀᴏᴜᴘ ᴍᴏᴅᴇʀᴀᴛɪᴏɴ &amp; 16 ʟᴏᴄᴋs • 35+ ᴄʜᴀɴɴᴇʟ ᴘᴏsᴛ, sᴄʜᴇᴅᴜʟᴇ &amp; ᴛᴇᴍᴘʟᴀᴛᴇ ᴛᴏᴏʟs • 24/7 ᴜᴘᴛɪᴍᴇ ᴍᴏɴɪᴛᴏʀ (<code>/uptime</code>)</b></blockquote>
+⚡ ɪ ᴀᴍ ᴀɴ ᴜʟᴛʀᴀ-ғᴀsᴛ ᴀʟʟ-ɪɴ-ᴏɴᴇ
+ɢʀᴏᴜᴘ &amp; ᴄʜᴀɴɴᴇʟ ᴍᴀɴᴀɢᴇʀ,
+ғᴀᴜʟᴛ-ᴛᴏʟᴇʀᴀɴᴛ ғғᴍᴘᴇɢ ᴄᴏᴍᴘʀᴇssᴏʀ,
+ʜᴛᴛᴘ 206 4-ᴘʟᴀʏᴇʀ sᴛʀᴇᴀᴍᴇʀ
+&amp; ᴀᴜᴛᴏ-ʀᴇɴᴀᴍᴇʀ.
 
-<blockquote>🚀 <b>ᴛᴀᴘ ᴀɴʏ ᴍᴏᴅᴜʟᴇ ʙᴇʟᴏᴡ ғᴏʀ ɪɴsᴛᴀɴᴛ ᴢᴇʀᴏ-ʟᴀɢ ᴏᴘᴇʀᴀᴛɪᴏɴ!</b></blockquote></b>"""
+<blockquote expandable>🎬 <b>ᴜʟᴛʀᴀ ᴍᴇᴅɪᴀ, ʀᴇᴄᴏᴠᴇʀʏ
+&amp; sᴛʀᴇᴀᴍ sᴜɪᴛᴇ</b> (<code>/autoset</code>)
 
+• ⚡ ᴀᴜᴛᴏ ᴄᴀᴘᴛɪᴏɴ
+• ᴀᴜᴛᴏ ʀᴇɴᴀᴍᴇ
+• ᴀᴜᴛᴏ ғᴏʀᴡᴀʀᴅ
+• sᴛʀᴇᴀᴍ (ᴘʟᴀʏɪᴛ • ᴍx • ᴠʟᴄ • s ᴘʟᴀʏᴇʀ)
+• 5-ᴍɪɴ ᴛᴜʀʙᴏ ғғᴍᴘᴇɢ
+• ᴀᴜᴛᴏ ᴛᴀsᴋ ʀᴇᴄᴏᴠᴇʀʏ
+• ғɪʟᴇ ᴘʀᴏ sᴛᴜᴅɪᴏ</blockquote>
+
+<blockquote expandable>🛡️ <b>ᴘʀᴏ ɢʀᴏᴜᴘ ʜᴇʟᴘᴅᴇsᴋ
+&amp; ᴄʜᴀɴɴᴇʟ ʜᴇʟᴘᴇʀ</b>
+
+(<code>/helpdesk</code> • <code>/channelhelp</code>)
+
+• 📌 70+ ɢʀᴏᴜᴘ ᴍᴏᴅᴇʀᴀᴛɪᴏɴ &amp; 16 ʟᴏᴄᴋs
+• 35+ ᴄʜᴀɴɴᴇʟ ᴘᴏsᴛ, sᴄʜᴇᴅᴜʟᴇ
+  &amp; ᴛᴇᴍᴘʟᴀᴛᴇ ᴛᴏᴏʟs
+• 24/7 ᴜᴘᴛɪᴍᴇ ᴍᴏɴɪᴛᴏʀ (<code>/uptime</code>)</blockquote>
+
+<blockquote>🚀 ᴛᴀᴘ ᴀɴʏ ᴍᴏᴅᴜʟᴇ ʙᴇʟᴏᴡ
+ғᴏʀ ɪɴsᴛᴀɴᴛ ᴢᴇʀᴏ-ʟᴀɢ ᴏᴘᴇʀᴀᴛɪᴏɴ!</blockquote></b>"""
+    
     CUSTOM_FILE_CAPTION = """<b><blockquote>📁 <b>ғɪʟᴇ ɴᴀᴍᴇ :</b> <code>{file_name}</code>
 💾 <b>ғɪʟᴇ sɪᴢᴇ :</b> <code>{file_size}</code></blockquote>
 
