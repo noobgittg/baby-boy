@@ -7,6 +7,8 @@ from plugins.core_utils import to_smallcaps, format_watermark, safe_edit_text, s
 
 @Client.on_message(filters.private & filters.command(["autocaption", "auto_caption"], prefixes=COMMAND_PREFIXES))
 async def toggle_autocaption_cmd(client: Client, message: Message):
+    if not message.from_user:
+        return
     user = await user_repo.get_or_create(message.from_user.id, message.from_user.first_name, message.from_user.username)
     if len(message.command) > 1:
         arg = message.command[1].strip().lower()
@@ -99,6 +101,8 @@ async def set_caption_handler(client: Client, message: Message):
 
 @Client.on_message(filters.private & filters.command(["addcaption", "add_caption"], prefixes=COMMAND_PREFIXES))
 async def add_caption_to_list(client: Client, message: Message):
+    if not message.from_user:
+        return
     if len(message.command) < 2:
         return await safe_reply_text(message, 
             f" **{to_smallcaps('add to cap[] queue')}** \n\n"
@@ -106,8 +110,13 @@ async def add_caption_to_list(client: Client, message: Message):
             f" {to_smallcaps('adds a new template to your dynamic captions list.')}"
             f"{format_watermark()}"
         )
-    caption = message.text.split(None, 1)[1]
+    caption = message.text.split(None, 1)[1].strip()
+    if not caption or len(caption) > 900:
+        return await safe_reply_text(message,
+            f" **{to_smallcaps('caption must be 1–900 characters.')}**{format_watermark()}"
+        )
     await user_repo.add_caption(message.from_user.id, caption)
+    await user_repo.update_user(message.from_user.id, {"auto_caption": True})
     await safe_reply_text(message, 
         f" **{to_smallcaps('caption added')}** \n\n"
         f" **{to_smallcaps('added to your dynamic captions list (cap[])!')}**\n\n"

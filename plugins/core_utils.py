@@ -1727,7 +1727,12 @@ _PROGRESS_TRACKERS: Dict[Tuple[int, int, str], "ProgressTracker"] = {}
 
 def render_progress_bar(percentage: float, width: int = 10) -> str:
     pct = min(100.0, max(0.0, float(percentage or 0.0)))
-    filled = min(width, max(0, int(pct / (100.0 / width))))
+    if pct >= 100.0:
+        filled = width
+    elif pct <= 0.0:
+        filled = 0
+    else:
+        filled = min(width - 1, max(0, int(round((pct / 100.0) * width))))
     return ("▰" * filled) + ("▱" * (width - filled))
 
 
@@ -1863,8 +1868,7 @@ async def progress_for_pyrogram(
 
     tracker = _PROGRESS_TRACKERS.get(msg_key)
     if tracker is None:
-        initial_proc = 0.0 if (total > 0 and current < total and current < max(1, int(total * 0.05))) else float(max(0, current))
-        tracker = ProgressTracker(total=float(total or 0), initial_processed=0.0 if is_done else initial_proc, window=8)
+        tracker = ProgressTracker(total=float(total or 0), initial_processed=0.0, window=8)
         _PROGRESS_TRACKERS[msg_key] = tracker
 
     snap = tracker.update(processed=float(current), total=float(total or 0))
@@ -1892,7 +1896,14 @@ async def progress_for_pyrogram(
         bar = render_progress_bar(percentage, width=10)
         progress = f"[{bar}] `{percentage:.1f}%`\n"
         done_line = f" **{to_smallcaps('done')}** : `{humanbytes(current)} / {humanbytes(total)}`\n"
-        eta_disp = time_formatter(seconds=eta_sec) if (eta_sec > 0 or is_done) else "Calculating..."
+        if is_done:
+            eta_disp = "0s"
+        elif eta_sec > 0:
+            eta_disp = time_formatter(seconds=eta_sec)
+        elif speed > 0 and current < total:
+            eta_disp = "< 1s"
+        else:
+            eta_disp = "Calculating..."
         eta_line = f"⏳ **{to_smallcaps('eta')}** : `{eta_disp}`\n"
     else:
         progress = f"[▰▰▰▰▰▱▱▱▱▱] `{to_smallcaps('streaming')}`\n"

@@ -961,7 +961,17 @@ async def perform_compression_job(
     codec_tag = "HEVC_" if is_hevc else ""
     orig_ext = os.path.splitext(clean_name)[1] or ".mp4"
     is_code_input = is_code_file(clean_name, mime_type)
-    if preset == "codeopt" or (is_code_input and preset not in ("zip", "remux") and not is_target_mode):
+    if u and u.get("auto_rename"):
+        from plugins.rename import apply_rename_template
+        renamed_full = apply_rename_template(clean_name, u, media)
+        ren_base, _ = os.path.splitext(renamed_full)
+        if preset == "codeopt" or (is_code_input and preset not in ("zip", "remux") and not is_target_mode):
+            default_out_name = sanitize_filename(f"{ren_base}{orig_ext}")
+        elif preset == "zip":
+            default_out_name = sanitize_filename(f"{ren_base}{orig_ext}.zip")
+        else:
+            default_out_name = sanitize_filename(f"{ren_base}.mp4")
+    elif preset == "codeopt" or (is_code_input and preset not in ("zip", "remux") and not is_target_mode):
         default_out_name = sanitize_filename(f"optimized_{base_n}{orig_ext}")
     elif preset == "zip":
         default_out_name = sanitize_filename(f"compressed_{base_n}{orig_ext}.zip")
@@ -1101,10 +1111,16 @@ async def perform_compression_job(
                         await asyncio.sleep(1.5 * (dl_attempt + 1))
 
             if not dl_ok or not os.path.exists(input_path):
-                await task_repo.update_task(task_id, {"status": "failed", "stage": "downloading"})
-                task_manager.record_metric(failed=1, error=f"Download failed for {task_id}: {last_dl_err}")
-                clean_temp_files(input_path, download_dir)
-                await safe_edit_text(status, f" **{to_smallcaps('download failed')}** : `{last_dl_err or 'file missing'}`")
+                cur_doc = await task_repo.get_task(task_id) or {}
+                rec_cnt = int(cur_doc.get("recovery_count", 0))
+                if rec_cnt < max_retries:
+                    await task_repo.update_task(task_id, {"status": "interrupted", "stage": "downloading"})
+                    await safe_edit_text(status, f"⏳ **{to_smallcaps('download interrupted; queued for auto-resume')}** : `{last_dl_err or 'retrying'}`")
+                else:
+                    await task_repo.update_task(task_id, {"status": "failed", "stage": "downloading", "retry_count": max_retries})
+                    task_manager.record_metric(failed=1, error=f"Download failed for {task_id}: {last_dl_err}")
+                    clean_temp_files(input_path, download_dir)
+                    await safe_edit_text(status, f" **{to_smallcaps('download failed')}** : `{last_dl_err or 'file missing'}`")
                 return await task_repo.get_task(task_id)
 
             await task_repo.update_task(
@@ -1139,14 +1155,19 @@ async def perform_compression_job(
         is_audio_only = (not is_doc_or_code_mode) and (not streams["has_video"]) and streams["has_audio"]
 
         if is_doc_or_code_mode and not already_encoded:
-            if preset == "codeopt" or (is_code_input and preset != "zip"):
+            if u and u.get("auto_rename"):
+                out_name = sanitize_filename(f"{os.path.splitext(default_out_name)[0]}{orig_ext if (preset == 'codeopt' or (is_code_input and preset != 'zip')) else orig_ext + '.zip'}")
+            elif preset == "codeopt" or (is_code_input and preset != "zip"):
                 out_name = sanitize_filename(f"optimized_{base_n}{orig_ext}")
             else:
                 out_name = sanitize_filename(f"compressed_{base_n}{orig_ext}.zip")
             output_path = os.path.join(download_dir, out_name)
             await task_repo.update_task(task_id, {"output_path": output_path})
         elif is_audio_only and not already_encoded:
-            out_name = sanitize_filename(f"compressed_{base_n}.m4a")
+            if u and u.get("auto_rename"):
+                out_name = sanitize_filename(f"{os.path.splitext(default_out_name)[0]}.m4a")
+            else:
+                out_name = sanitize_filename(f"compressed_{base_n}.m4a")
             output_path = os.path.join(download_dir, out_name)
             await task_repo.update_task(task_id, {"output_path": output_path})
         else:
@@ -1353,7 +1374,7 @@ async def perform_compression_job(
         task_manager.update_stage(task_id, "uploading", "running")
         await task_repo.update_task(task_id, {"status": "running", "stage": "uploading", "progress_pct": 85.0})
 
-        upload_start = time.monotonic()
+        upload_start = time.time()
         await safe_edit_text(status, f" **{to_smallcaps('uploading compressed media...')}**")
 
         target_chat_id = status.chat.id if (status and getattr(status, "chat", None)) else chat_id
@@ -1649,11 +1670,12 @@ async def _recover_single_task(bot: Any, task_doc: Dict[str, Any]) -> str:
                 self.id = int(doc.get("original_message_id", 1) or 1)
                 self.chat = type("Chat", (), {"id": int(doc.get("chat_id", 0) or user_id)})()
                 self.caption = doc.get("params", {}).get("caption", "")
-                self.video = type(
-                    "Video",
+                mime_val = str(doc.get("mime_type", "video/mp4") or "").lower()
+                media_obj = type(
+                    "RecoveredMedia",
                     (),
                     {
-                        "file_name": doc.get("file_name", "video.mp4"),
+                        "file_name": doc.get("file_name", "file.mp4"),
                         "file_size": int(doc.get("file_size", 0) or 0),
                         "mime_type": doc.get("mime_type", "video/mp4"),
                         "duration": int(doc.get("params", {}).get("duration", 0) or 0),
@@ -1663,17 +1685,19 @@ async def _recover_single_task(bot: Any, task_doc: Dict[str, Any]) -> str:
                         "thumbs": None,
                     },
                 )()
-                self.document = None
-                self.audio = None
+                self.video = media_obj if mime_val.startswith("video/") else None
+                self.audio = media_obj if mime_val.startswith("audio/") else None
+                self.document = media_obj if (not self.video and not self.audio) else None
                 self.media = True
         original_msg = _LocalRecoveredMessage(task_doc)
 
     if task_type == "rename":
         from plugins.rename import run_rename_workflow
+        safe_reply = status_msg if status_msg else (original_msg if hasattr(original_msg, "reply_text") else None)
         res_doc = await run_rename_workflow(
             client=bot,
             original_msg=original_msg,
-            reply_msg=status_msg or original_msg,
+            reply_msg=safe_reply,
             user_id=user_id,
             target_id=orig_msg_id,
             new_name=params.get("new_name") or task_doc.get("file_name", "renamed.mp4"),

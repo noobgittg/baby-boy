@@ -1083,6 +1083,16 @@ async def _run_monitored_ffmpeg(
                         fps_val = f_num
                 except ValueError:
                     pass
+            if fps_val is None:
+                raw_frame = block.get("frame", "")
+                if raw_frame and raw_frame.upper() != "N/A":
+                    try:
+                        fr_num = int(raw_frame)
+                        el_s = max(0.25, time.monotonic() - tracker.start_mono)
+                        if fr_num > 0:
+                            fps_val = fr_num / el_s
+                    except ValueError:
+                        pass
 
             enc_bytes = None
             raw_sz = block.get("total_size", "")
@@ -1124,17 +1134,25 @@ async def _run_monitored_ffmpeg(
                 cur_s_int = int(snap["processed"])
                 dur_disp = time_formatter(seconds=int(total_duration)) if total_duration > 0 else "Live"
                 eta_s = 0 if is_end else int(round(snap["eta"]))
-                eta_str = time_formatter(seconds=eta_s) if (eta_s > 0 or is_end) else "Calculating..."
+                if is_end:
+                    eta_str = "0s"
+                elif eta_s > 0:
+                    eta_str = time_formatter(seconds=eta_s)
+                elif snap["speed"] > 0 and total_duration > 0 and cur_s_int < total_duration:
+                    eta_str = "< 1s"
+                else:
+                    eta_str = "Calculating..."
                 sp_str = f"{snap['speed']:.2f}x" if snap["speed"] > 0 else "Calculating..."
                 fps_part = f" • {snap['fps']:.1f} fps" if snap["fps"] > 0 else ""
+                el_str = time_formatter(seconds=int(snap["elapsed"]))
                 cur_sz = humanbytes(snap["encoded_bytes"]) if snap["encoded_bytes"] > 0 else "0 B"
                 text = (
                     f"{header_title}\n\n"
                     f"`[{bar}] {pct:.1f}%`\n\n"
-                    f"• ⏱ **{to_smallcaps('processed')}** : `{time_formatter(seconds=cur_s_int)} / {dur_disp}`\n"
-                    f"• ⏳ **{to_smallcaps('eta')}** : `{eta_str}` |  **{to_smallcaps('speed')}** : `{sp_str}{fps_part}`\n"
-                    f"•  **{to_smallcaps('encoded size')}** : `{cur_sz}`\n"
-                    f"•  **{to_smallcaps('engine')}** : `{engine_label}`"
+                    f"• ⏱ **{to_smallcaps('processed')}** : `{time_formatter(seconds=cur_s_int)} / {dur_disp}` (`{el_str}`)\n"
+                    f"• ⏳ **{to_smallcaps('eta')}** : `{eta_str}` | ⚡ **{to_smallcaps('speed')}** : `{sp_str}{fps_part}`\n"
+                    f"• 💾 **{to_smallcaps('encoded size')}** : `{cur_sz}`\n"
+                    f"• ⚙️ **{to_smallcaps('engine')}** : `{engine_label}`"
                     f"{format_watermark()}"
                 )
                 bg_edit_task = asyncio.create_task(safe_edit_text(progress_message, text))

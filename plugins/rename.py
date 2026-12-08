@@ -478,7 +478,7 @@ async def _process_incoming_file(client: Client, message: Message, user):
     if u.get("auto_rename"):
         name_parts = os.path.splitext(raw_file_name or f"file_{message.id}")
         fallback_ext = ".mp4" if is_video else (".mp3" if is_audio else "")
-        auto_target = sanitize_filename(f"{name_parts[0]}{name_parts[1] or fallback_ext}")
+        auto_target = apply_rename_template(f"{name_parts[0]}{name_parts[1] or fallback_ext}", u, media)
         await cache.set(f"rename_name_{uid}_{message.id}", auto_target, ttl=1800)
         if is_video and u.get("upload_mode", "video") == "video":
             upload_mode = "vid"
@@ -1087,13 +1087,23 @@ async def run_rename_workflow(
         f"</blockquote>"
         f"{format_watermark()}"
     )
-    status_msg = (
-        await safe_edit_text(reply_msg, init_text, parse_mode=ParseMode.HTML)
-        if is_edit
-        else await safe_reply_text(reply_msg, init_text, parse_mode=ParseMode.HTML)
-    )
+    status_msg = None
+    if reply_msg is not None:
+        status_msg = (
+            await safe_edit_text(reply_msg, init_text, parse_mode=ParseMode.HTML)
+            if is_edit
+            else await safe_reply_text(reply_msg, init_text, parse_mode=ParseMode.HTML)
+        )
     if status_msg is None and client:
         status_msg = await safe_send_message(client, chat_id=chat_id, text=init_text, parse_mode=ParseMode.HTML)
+        if status_msg and existing_doc:
+            await task_repo.update_task(
+                task_id,
+                {
+                    "status_chat_id": status_msg.chat.id if getattr(status_msg, "chat", None) else chat_id,
+                    "status_message_id": status_msg.id,
+                },
+            )
 
     params = {"new_name": new_name, "final_name": final_name, "upload_type": upload_type}
     if not existing_doc:
@@ -1157,10 +1167,15 @@ async def run_rename_workflow(
     )
 
     try:
+        saved_stage = str((existing_doc or {}).get("stage") or "").lower()
         already_dl = (
             os.path.exists(download_path)
             and os.path.getsize(download_path) > 0
-            and (expected_size <= 0 or os.path.getsize(download_path) >= expected_size)
+            and (
+                expected_size <= 0
+                or os.path.getsize(download_path) >= int(expected_size * 0.99)
+                or saved_stage in ("downloaded", "uploading")
+            )
         )
         if not already_dl:
             try:
@@ -1180,17 +1195,31 @@ async def run_rename_workflow(
                 if early_thumb_task and not early_thumb_task.done():
                     early_thumb_task.cancel()
                 await task_repo.record_task_error(task_id, f"Download error: {e}", stage="downloading")
-                await task_repo.update_task(
-                    task_id,
-                    {"status": "failed", "stage": "downloading", "retry_count": int(Config.TASK_MAX_RETRIES)},
-                )
-                task_manager.record_metric(failed=1, error=f"Rename download failed: {e}")
-                clean_temp_files(download_path, download_dir)
-                await safe_edit_text(
-                    status_msg,
-                    f"❌ <b>{to_smallcaps('download failed')}</b> : <code>{_esc(e)}</code>{format_watermark()}",
-                    parse_mode=ParseMode.HTML,
-                )
+                cur_doc = await task_repo.get_task(task_id) or {}
+                rec_cnt = int(cur_doc.get("recovery_count", 0)) + 1
+                max_r = int(Config.TASK_MAX_RETRIES)
+                if rec_cnt < max_r:
+                    await task_repo.update_task(
+                        task_id,
+                        {"status": "interrupted", "stage": "downloading", "retry_count": rec_cnt, "recovery_count": rec_cnt},
+                    )
+                    await safe_edit_text(
+                        status_msg,
+                        f"⏳ <b>{to_smallcaps('download interrupted; queued for auto-resume')}</b> : <code>{_esc(e)}</code>{format_watermark()}",
+                        parse_mode=ParseMode.HTML,
+                    )
+                else:
+                    await task_repo.update_task(
+                        task_id,
+                        {"status": "failed", "stage": "downloading", "retry_count": max_r},
+                    )
+                    task_manager.record_metric(failed=1, error=f"Rename download failed: {e}")
+                    clean_temp_files(download_path, download_dir)
+                    await safe_edit_text(
+                        status_msg,
+                        f"❌ <b>{to_smallcaps('download failed')}</b> : <code>{_esc(e)}</code>{format_watermark()}",
+                        parse_mode=ParseMode.HTML,
+                    )
                 return await task_repo.get_task(task_id)
 
         if not os.path.exists(download_path):
@@ -1365,17 +1394,30 @@ async def run_rename_workflow(
                     task_id, f"Rename upload attempt {up_attempt + 1} failed: {e}", stage="uploading"
                 )
                 if up_attempt >= max_retries - 1:
-                    clean_temp_files(download_path, thumb_path, download_dir)
-                    await task_repo.update_task(
-                        task_id,
-                        {"status": "failed", "stage": "uploading", "retry_count": int(max_retries)},
-                    )
-                    task_manager.record_metric(failed=1, error=f"Rename upload failed: {e}")
-                    await safe_edit_text(
-                        status_msg,
-                        f"❌ <b>{to_smallcaps('upload failed')}</b> : <code>{_esc(e)}</code>{format_watermark()}",
-                        parse_mode=ParseMode.HTML,
-                    )
+                    cur_doc = await task_repo.get_task(task_id) or {}
+                    rec_cnt = int(cur_doc.get("recovery_count", 0)) + 1
+                    if rec_cnt < max_retries and os.path.exists(download_path):
+                        await task_repo.update_task(
+                            task_id,
+                            {"status": "interrupted", "stage": "downloaded", "retry_count": rec_cnt, "recovery_count": rec_cnt},
+                        )
+                        await safe_edit_text(
+                            status_msg,
+                            f"⏳ <b>{to_smallcaps('upload temporarily delayed; task queued for automatic recovery')}</b> : <code>{_esc(e)}</code>{format_watermark()}",
+                            parse_mode=ParseMode.HTML,
+                        )
+                    else:
+                        clean_temp_files(download_path, thumb_path, download_dir)
+                        await task_repo.update_task(
+                            task_id,
+                            {"status": "failed", "stage": "uploading", "retry_count": int(max_retries)},
+                        )
+                        task_manager.record_metric(failed=1, error=f"Rename upload failed: {e}")
+                        await safe_edit_text(
+                            status_msg,
+                            f"❌ <b>{to_smallcaps('upload failed')}</b> : <code>{_esc(e)}</code>{format_watermark()}",
+                            parse_mode=ParseMode.HTML,
+                        )
                     return await task_repo.get_task(task_id)
                 await asyncio.sleep(1.5 * (up_attempt + 1))
 
