@@ -274,8 +274,14 @@ async def build_channel_help_view(
                     callback_data=f"chdesk{CH_SEP}toggle{CH_SEP}silent_posts",
                 ),
                 InlineKeyboardButton(
-                    f" ɴᴏ ᴘʀᴇᴠɪᴇᴡ: {_b('disable_preview', True)}",
+                    f"🔗 ɴᴏ ᴘʀᴇᴠɪᴇᴡ: {_b('disable_preview', True)}",
                     callback_data=f"chdesk{CH_SEP}toggle{CH_SEP}disable_preview",
+                ),
+            ],
+            [
+                InlineKeyboardButton(
+                    f"🎭 ᴀᴜᴛᴏ-ʀᴇᴀᴄᴛ: {'🟢 ᴏɴ (' + cfg.get('auto_react_emoji') + ')' if cfg.get('auto_react_emoji') else '🔴 ᴏꜰꜰ'}",
+                    callback_data=f"chdesk{CH_SEP}toggle{CH_SEP}auto_react_emoji",
                 ),
             ],
             [
@@ -952,10 +958,20 @@ async def channel_help_callback_router(client: Client, query: CallbackQuery):
         if not await is_chat_or_global_admin(client, conn_id, user_id=uid):
             return await query.answer(" ᴄʜᴀɴɴᴇʟ ᴀᴅᴍɪɴꜱ/ᴏᴡɴᴇʀ ᴏʀ ʙᴏᴛ ᴀᴅᴍɪɴꜱ ᴏɴʟʏ!", show_alert=True)
         cfg = await db.get_channel_config(conn_id)
-        default_val = field in ("auto_caption_enabled", "disable_preview")
-        new_val = not bool(cfg.get(field, default_val))
-        await db.update_channel_config(conn_id, {field: new_val})
-        await query.answer(f"{'🟢' if new_val else '🔴'} {field}: {'ᴏɴ' if new_val else 'ᴏꜰꜰ'}")
+        if field == "auto_react_emoji":
+            curr = str(cfg.get("auto_react_emoji") or "").strip()
+            if curr:
+                await db.update_channel_config(conn_id, {"auto_react_emoji": "", "last_react_emoji": curr})
+                await query.answer("🔴 ᴀᴜᴛᴏ-ʀᴇᴀᴄᴛ: ᴏꜰꜰ")
+            else:
+                restore = str(cfg.get("last_react_emoji") or "👍").strip() or "👍"
+                await db.update_channel_config(conn_id, {"auto_react_emoji": restore})
+                await query.answer(f"🟢 ᴀᴜᴛᴏ-ʀᴇᴀᴄᴛ: ᴏɴ ({restore})")
+        else:
+            default_val = field in ("auto_caption_enabled", "disable_preview")
+            new_val = not bool(cfg.get(field, default_val))
+            await db.update_channel_config(conn_id, {field: new_val})
+            await query.answer(f"{'🟢' if new_val else '🔴'} {field}: {'ᴏɴ' if new_val else 'ᴏꜰꜰ'}")
         text, markup = await build_channel_help_view(client, uid, "settings", channel_id=conn_id)
         await safe_edit_message(query.message, text, reply_markup=markup, parse_mode=enums.ParseMode.HTML)
         return

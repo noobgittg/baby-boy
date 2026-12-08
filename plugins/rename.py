@@ -1386,11 +1386,12 @@ async def run_rename_workflow(
                 raise
             except Exception as e:
                 cur_thumb = None
-                try:
-                    if hasattr(client, "reset_media_sessions") and callable(client.reset_media_sessions):
-                        await client.reset_media_sessions()
-                except Exception:
-                    pass
+                if any(k in str(e).upper() for k in ("AUTH_BYTES_INVALID", "AUTHBYTESINVALID", "AUTH_KEY_UNREGISTERED")):
+                    try:
+                        if hasattr(client, "reset_media_sessions") and callable(client.reset_media_sessions):
+                            await client.reset_media_sessions()
+                    except Exception:
+                        pass
                 await task_repo.record_task_error(
                     task_id, f"Rename upload attempt {up_attempt + 1} failed: {e}", stage="uploading"
                 )

@@ -524,13 +524,26 @@ def _normalize_preview_kwargs(kwargs: Dict[str, Any]) -> Dict[str, Any]:
 async def safe_set_reaction(client: Any, chat_id: Any, message_id: int, emoji: str) -> bool:
     if not client or not chat_id or not message_id or not emoji:
         return False
+    emoji_str = str(emoji).strip()
+    if not emoji_str:
+        return False
     for attempt in range(3):
         try:
-            if hasattr(client, "set_reaction"):
-                await client.set_reaction(chat_id=chat_id, message_id=int(message_id), emoji=str(emoji))
-            elif hasattr(client, "send_reaction"):
-                await client.send_reaction(chat_id=chat_id, message_id=int(message_id), emoji=str(emoji))
-            else:
+            sent_ok = False
+            if hasattr(client, "send_reaction"):
+                try:
+                    await client.send_reaction(chat_id=chat_id, message_id=int(message_id), emoji=emoji_str)
+                    sent_ok = True
+                except TypeError:
+                    pass
+            if not sent_ok and hasattr(client, "set_reaction"):
+                try:
+                    await client.set_reaction(chat_id=chat_id, message_id=int(message_id), emoji=emoji_str)
+                    sent_ok = True
+                except TypeError:
+                    await client.set_reaction(chat_id=chat_id, message_id=int(message_id), reaction=emoji_str)
+                    sent_ok = True
+            if not sent_ok:
                 return False
             rate_limit_manager.record_rpc_success()
             return True
@@ -540,7 +553,8 @@ async def safe_set_reaction(client: Any, chat_id: Any, message_id: int, emoji: s
                 await pro_floodwait_sleep(wait_s, "safe_set_reaction", chat_id=int(chat_id) if str(chat_id).lstrip("-").isdigit() else 0, attempt=attempt)
                 continue
             return False
-        except Exception:
+        except Exception as exc:
+            logger.debug("safe_set_reaction failed chat=%s msg=%s emoji=%s err=%s", chat_id, message_id, emoji_str, exc)
             return False
     return False
 
@@ -1245,11 +1259,12 @@ async def execute_with_floodwait(
                 )
             )
             if is_transport_or_save_err and attempt < max_retries - 1:
-                if args and hasattr(args[0], "reset_media_sessions") and callable(args[0].reset_media_sessions):
-                    try:
-                        await args[0].reset_media_sessions()
-                    except Exception:
-                        pass
+                if any(k in err_msg for k in ("auth_bytes_invalid", "authbytesinvalid", "auth_key_unregistered")):
+                    if args and hasattr(args[0], "reset_media_sessions") and callable(args[0].reset_media_sessions):
+                        try:
+                            await args[0].reset_media_sessions()
+                        except Exception:
+                            pass
                 await asyncio.sleep(min(1.5, 0.25 * (attempt + 1)))
                 continue
             raise
@@ -1291,11 +1306,12 @@ async def safe_send_document(client: Any, *args: Any, **kwargs: Any) -> Any:
             )
             return await execute_with_floodwait(client.send_document, *args, **fallback_kwargs)
         if any(k in err_msg for k in ("nontype", "iterable", "tcptransport", "closed", "savebigfilepart", "save_file")):
-            if hasattr(client, "reset_media_sessions") and callable(client.reset_media_sessions):
-                try:
-                    await client.reset_media_sessions()
-                except Exception:
-                    pass
+            if any(k in err_msg for k in ("auth_bytes_invalid", "authbytesinvalid", "auth_key_unregistered")):
+                if hasattr(client, "reset_media_sessions") and callable(client.reset_media_sessions):
+                    try:
+                        await client.reset_media_sessions()
+                    except Exception:
+                        pass
             return await execute_with_floodwait(client.send_document, *args, **clean_kwargs)
         raise
 
@@ -1496,10 +1512,14 @@ async def safe_reply_text(target: Any, text: Any = "", **kwargs: Any) -> Any:
     chat = getattr(target, "chat", None)
     if client and chat:
         try:
-            send_kw = {k: v for k, v in kwargs.items() if k != "quote"}
-            return await safe_send_message(client, chat_id=chat.id, text=text, **send_kw)
-        except Exception:
-            pass
+            send_kw = {k: v for k, v in kwargs.items() if k not in ("quote", "reply_to_message_id", "reply_parameters")}
+            sent = await safe_send_message(client, chat_id=chat.id, text=text, **send_kw)
+            if sent is not None:
+                return sent
+            plain_txt = re.sub(r"<[^>]+>", "", str(text or "")).strip() or "Done."
+            return await client.send_message(chat_id=chat.id, text=plain_txt[:4096])
+        except Exception as fb_err:
+            logger.warning("safe_reply_text fallback failed: %s", fb_err)
     return None
 
 
@@ -1764,6 +1784,29 @@ def sanitize_filename(name: str) -> str:
             used += cb
         cleaned = f"{''.join(kept).rstrip('. _-')}{ext_b}".strip(". ")
     return cleaned or "file.mp4"
+
+
+def clean_display_filename(name: str, preserve_ext: bool = False) -> str:
+    if not name:
+        return "file.mp4" if preserve_ext else "file"
+    sanitized = sanitize_filename(name)
+    if sanitized.startswith(".") and sanitized.count(".") == 1:
+        return sanitized
+    stem, ext = os.path.splitext(sanitized)
+    cleaned_stem = re.sub(r"[._\-]+", " ", stem)
+    cleaned_stem = re.sub(r"\s{2,}", " ", cleaned_stem).strip() or stem
+    if preserve_ext and ext:
+        return sanitize_filename(f"{cleaned_stem}{ext}")
+    return cleaned_stem
+
+
+def md_to_telegram_html(text: str) -> str:
+    if not text or not isinstance(text, str):
+        return ""
+    out = re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", text, flags=re.S)
+    out = re.sub(r"(?<!\w)\*([^\n*]+?)\*(?!\w)", r"<i>\1</i>", out)
+    out = re.sub(r"`([^`\n]+)`", r"<code>\1</code>", out)
+    return out
 
 
 def clean_temp_files(*files):

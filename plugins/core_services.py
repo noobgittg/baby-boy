@@ -29,12 +29,15 @@ from plugins.core_utils import (
     logger,
     to_smallcaps,
     format_watermark,
+    format_watermark_html,
     humanbytes,
     time_formatter,
     ProgressTracker,
     render_progress_bar,
     is_valid_url,
     sanitize_filename,
+    clean_display_filename,
+    md_to_telegram_html,
     safe_send_message,
     safe_edit_text,
     safe_delete_messages,
@@ -1973,7 +1976,7 @@ async def format_caption(
         if uid:
             user = await user_repo.get_user(int(uid))
 
-    file_name = sanitize_filename(file_name) if file_name else "file.mp4"
+    file_name = clean_display_filename(file_name, preserve_ext=True) if file_name else "file.mp4"
 
     if isinstance(file_size_str, (int, float)):
         file_size_str = humanbytes(int(file_size_str))
@@ -1984,9 +1987,9 @@ async def format_caption(
     user_custom = user.get("custom_caption") if user else None
     user_caps_list = user.get("captions_list", []) if user else []
     if user is not None and user.get("auto_caption") is False:
-        caption = file_caption or ""
+        caption = md_to_telegram_html(file_caption or "")
         if Config.WATERMARK not in caption:
-            caption += format_watermark()
+            caption += format_watermark_html()
         return caption[:1024]
 
     template = user_custom
@@ -2059,11 +2062,12 @@ async def format_caption(
     except Exception:
         caption = template
 
+    caption = md_to_telegram_html(caption)
     if Config.WATERMARK not in caption:
-        caption += format_watermark()
+        caption += format_watermark_html()
 
     if len(caption) > 1024:
-        wm = format_watermark()
+        wm = format_watermark_html()
         avail = 1024 - len(wm) - 4
         caption = caption[:max(0, avail)] + "...\n" + wm
 

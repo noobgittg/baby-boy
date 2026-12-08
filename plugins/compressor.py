@@ -949,6 +949,7 @@ async def perform_compression_job(
     prefix = str((u.get("prefix") if u else "") or "").strip()
     suffix = str((u.get("suffix") if u else "") or "").strip()
     base_n, _ = os.path.splitext(clean_name)
+    base_n = re.sub(r"[._\-]+", " ", base_n).strip() or base_n
     if prefix and not base_n.startswith(prefix):
         base_n = f"{prefix} {base_n}"
     if suffix and not base_n.endswith(suffix):
@@ -1460,11 +1461,12 @@ async def perform_compression_job(
             except Exception as e:
                 cur_thumb = None
                 last_up_err = e
-                try:
-                    if hasattr(client, "reset_media_sessions") and callable(client.reset_media_sessions):
-                        await client.reset_media_sessions()
-                except Exception:
-                    pass
+                if any(k in str(e).upper() for k in ("AUTH_BYTES_INVALID", "AUTHBYTESINVALID", "AUTH_KEY_UNREGISTERED")):
+                    try:
+                        if hasattr(client, "reset_media_sessions") and callable(client.reset_media_sessions):
+                            await client.reset_media_sessions()
+                    except Exception:
+                        pass
                 task_manager.record_metric(retries=1, error=f"Upload attempt {up_attempt+1} failed: {e}")
                 await task_repo.record_task_error(task_id, f"Upload attempt {up_attempt+1} failed: {e}", stage="uploading")
                 await task_repo.update_task(task_id, {"retry_count": up_attempt + 1, "status": "retrying"})

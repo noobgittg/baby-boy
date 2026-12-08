@@ -793,7 +793,7 @@ async def shift_forward_command(client: Client, message: Message):
             f"• <code>/forward &lt;source_chat_id&gt; &lt;target_chat_id&gt;</code>\n"
             f"• <code>/forward &lt;source_chat_id&gt; &lt;target_chat_id&gt; skip 25</code>\n"
             f"• <code>/forward &lt;source_chat_id&gt; &lt;target_chat_id&gt; skip documents&amp;&amp;video</code>\n"
-            f"• <code>/stopshift</code> — {to_smallcaps('stop your active forward job')}\n\n"
+            f"• <code>/stopforward</code> — {to_smallcaps('stop your active forward job')}\n\n"
             f"🎯 <b>{to_smallcaps('strict filter rules')}:</b>\n"
             f"• ✅ <b>{to_smallcaps('forwarded')}:</b> <code>MKV · Documents · Videos</code>\n"
             f"• 🚫 <b>{to_smallcaps('never forwarded')}:</b> <code>MP4 · MP3 · Audio · Text · Stickers</code>\n\n"
@@ -950,7 +950,7 @@ async def shift_forward_command(client: Client, message: Message):
     await safe_edit_message(status_msg, txt, reply_markup=kb, parse_mode=enums.ParseMode.HTML)
 
 
-@Client.on_message(filters.command(["stopshift"], prefixes=COMMAND_PREFIXES) & filters.incoming)
+@Client.on_message(filters.command(["stopforward"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def shift_stop_command(client: Client, message: Message):
     if not message.from_user:
         return

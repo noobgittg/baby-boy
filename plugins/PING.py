@@ -77,12 +77,24 @@ async def ping_handler(client: Client, message: Message):
             InlineKeyboardButton("📊 ʟɪᴠᴇ ᴜꜱᴀɢᴇ", callback_data="sys:usage"),
         ]
     ])
-    await safe_edit_message(msg, _build_ping_text(latency_ms, uptime), reply_markup=btn, parse_mode=enums.ParseMode.HTML)
+    final_text = _build_ping_text(latency_ms, uptime)
+    edited = await safe_edit_message(msg, final_text, reply_markup=btn, parse_mode=enums.ParseMode.HTML)
+    if not edited:
+        try:
+            await msg.edit_text(final_text, reply_markup=btn, parse_mode=enums.ParseMode.HTML)
+        except MessageNotModified:
+            pass
+        except Exception as edit_err:
+            logger.warning(" /ping edit fallback to reply: %s", edit_err)
+            try:
+                await message.reply_text(final_text, reply_markup=btn, parse_mode=enums.ParseMode.HTML)
+            except Exception:
+                pass
 
 @Client.on_callback_query(filters.regex(r"^ping_refresh$"))
 async def ping_refresh_callback(client: Client, query: CallbackQuery):
     start = time.perf_counter()
-    await query.answer(" ʀᴇꜰʀᴇꜱʜɪɴɢ ᴛᴇʟᴇᴍᴇᴛʀʏ...")
+    await query.answer("🔄 ʀᴇꜰʀᴇꜱʜɪɴɢ ᴛᴇʟᴇᴍᴇᴛʀʏ...")
     latency_ms = (time.perf_counter() - start) * 1000
     uptime = await get_bot_uptime()
     btn = InlineKeyboardMarkup([
@@ -91,7 +103,13 @@ async def ping_refresh_callback(client: Client, query: CallbackQuery):
             InlineKeyboardButton("📊 ʟɪᴠᴇ ᴜꜱᴀɢᴇ", callback_data="sys:usage"),
         ]
     ])
-    await safe_edit_message(query.message, _build_ping_text(latency_ms, uptime), reply_markup=btn, parse_mode=enums.ParseMode.HTML)
+    final_text = _build_ping_text(latency_ms, uptime)
+    edited = await safe_edit_message(query.message, final_text, reply_markup=btn, parse_mode=enums.ParseMode.HTML)
+    if not edited:
+        try:
+            await query.message.edit_text(final_text, reply_markup=btn, parse_mode=enums.ParseMode.HTML)
+        except Exception:
+            pass
 
 @Client.on_message(filters.command("alive", prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def alive_handler(client: Client, message: Message):

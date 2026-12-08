@@ -670,7 +670,10 @@ async def build_group_feature_editor_view(chat_id: int, chat_title: str = "") ->
             InlineKeyboardButton(f"🧼 ᴄʟᴇᴀɴ ᴄᴍᴅꜱ: {_st(cfg.get('clean_commands'))}", callback_data=f"gfeat|toggle|{chat_id}|clean_commands"),
         ],
         [
-            InlineKeyboardButton(f"🎭 ʀᴇᴀᴄᴛ: {greact}", callback_data=f"gfeat|cycle_react|{chat_id}"),
+            InlineKeyboardButton(f"🎭 ᴀᴜᴛᴏ-ʀᴇᴀᴄᴛ: {'🟢 ᴏɴ' if cfg.get('auto_react_emoji') else '🔴 ᴏꜰꜰ'}", callback_data=f"gfeat|toggle_react|{chat_id}"),
+            InlineKeyboardButton(f"✨ ᴇᴍᴏᴊɪ: {greact}", callback_data=f"gfeat|cycle_react|{chat_id}"),
+        ],
+        [
             InlineKeyboardButton(f"✅ ᴠᴇʀɪꜰʏ: {_st(cfg.get('verify_new_members'))}", callback_data=f"gfeat|toggle|{chat_id}|verify_new_members"),
         ],
         [
@@ -814,11 +817,23 @@ async def gfeat_callback_router(client: Client, query: CallbackQuery):
         nxt = seq[(seq.index(curr) + 1) % len(seq)] if curr in seq else "delete"
         await db.update_helpdesk_config(cid, {"blacklist_action": nxt})
         await query.answer(f" ʙʟᴀᴄᴋʟɪꜱᴛ ᴍᴏᴅᴇ: {nxt.upper()}")
-    elif action == "cycle_react":
-        seq = ["", "👍", "🔥", "❤️", "🎉", "🤩", "⚡"]
+    elif action == "toggle_react":
         curr = str(cfg.get("auto_react_emoji") or "").strip()
-        nxt = seq[(seq.index(curr) + 1) % len(seq)] if curr in seq else seq[1]
-        await db.update_helpdesk_config(cid, {"auto_react_emoji": nxt})
+        if curr:
+            await db.update_helpdesk_config(cid, {"auto_react_emoji": "", "last_react_emoji": curr})
+            await query.answer("🔴 ᴀᴜᴛᴏ-ʀᴇᴀᴄᴛ: ᴏꜰꜰ")
+        else:
+            restore = str(cfg.get("last_react_emoji") or "👍").strip() or "👍"
+            await db.update_helpdesk_config(cid, {"auto_react_emoji": restore})
+            await query.answer(f"🟢 ᴀᴜᴛᴏ-ʀᴇᴀᴄᴛ: ᴏɴ ({restore})")
+    elif action == "cycle_react":
+        seq = ["👍", "🔥", "❤️", "🎉", "🤩", "⚡", ""]
+        curr = str(cfg.get("auto_react_emoji") or "").strip()
+        nxt = seq[(seq.index(curr) + 1) % len(seq)] if curr in seq else seq[0]
+        upd = {"auto_react_emoji": nxt}
+        if nxt:
+            upd["last_react_emoji"] = nxt
+        await db.update_helpdesk_config(cid, upd)
         await query.answer(f"🎭 ᴀᴜᴛᴏ-ʀᴇᴀᴄᴛ: {nxt or '🔴 ᴏꜰꜰ'}")
     else:
         await query.answer(" ɢʀᴏᴜᴘ ꜰᴇᴀᴛᴜʀᴇ ᴇᴅɪᴛᴏʀ")
@@ -1046,7 +1061,10 @@ async def build_channel_feature_editor_view(channel_id: int, title: str = "") ->
         ],
         [
             InlineKeyboardButton(f"⏱ ᴀᴜᴛᴏ-ᴅᴇʟ: {del_lbl}", callback_data=f"cfeat|cycle_del|{channel_id}"),
-            InlineKeyboardButton(f"🎭 ʀᴇᴀᴄᴛ: {react_lbl}", callback_data=f"cfeat|cycle_react|{channel_id}"),
+            InlineKeyboardButton(f"🎭 ᴀᴜᴛᴏ-ʀᴇᴀᴄᴛ: {'🟢 ᴏɴ' if cfg.get('auto_react_emoji') else '🔴 ᴏꜰꜰ'}", callback_data=f"cfeat|toggle_react|{channel_id}"),
+        ],
+        [
+            InlineKeyboardButton(f"✨ ʀᴇᴀᴄᴛ ᴇᴍᴏᴊɪ: {react_lbl}", callback_data=f"cfeat|cycle_react|{channel_id}"),
         ],
         [
             InlineKeyboardButton(f"⚡ {to_smallcaps('apply pro watermark preset')}", callback_data=f"cfeat|apply_wm|{channel_id}"),
@@ -1116,11 +1134,23 @@ async def cfeat_callback_router(client: Client, query: CallbackQuery):
         nxt = seq[(seq.index(curr) + 1) % len(seq)] if curr in seq else 300
         await db.update_channel_config(cid, {"auto_delete_seconds": nxt})
         await query.answer(f"⏱ ᴀᴜᴛᴏ-ᴅᴇʟᴇᴛᴇ: {get_readable_time(nxt) if nxt else 'ᴏꜰꜰ'}")
-    elif action == "cycle_react":
-        seq = ["", "👍", "🔥", "❤️", "🎉", "🤩", "⚡"]
+    elif action == "toggle_react":
         curr = str(cfg.get("auto_react_emoji") or "").strip()
-        nxt = seq[(seq.index(curr) + 1) % len(seq)] if curr in seq else seq[1]
-        await db.update_channel_config(cid, {"auto_react_emoji": nxt})
+        if curr:
+            await db.update_channel_config(cid, {"auto_react_emoji": "", "last_react_emoji": curr})
+            await query.answer("🔴 ᴀᴜᴛᴏ-ʀᴇᴀᴄᴛ: ᴏꜰꜰ")
+        else:
+            restore = str(cfg.get("last_react_emoji") or "👍").strip() or "👍"
+            await db.update_channel_config(cid, {"auto_react_emoji": restore})
+            await query.answer(f"🟢 ᴀᴜᴛᴏ-ʀᴇᴀᴄᴛ: ᴏɴ ({restore})")
+    elif action == "cycle_react":
+        seq = ["👍", "🔥", "❤️", "🎉", "🤩", "⚡", ""]
+        curr = str(cfg.get("auto_react_emoji") or "").strip()
+        nxt = seq[(seq.index(curr) + 1) % len(seq)] if curr in seq else seq[0]
+        upd = {"auto_react_emoji": nxt}
+        if nxt:
+            upd["last_react_emoji"] = nxt
+        await db.update_channel_config(cid, upd)
         await query.answer(f"🎭 ᴀᴜᴛᴏ-ʀᴇᴀᴄᴛ: {nxt or '🔴 ᴏꜰꜰ'}")
     elif action == "apply_wm":
         await db.update_channel_config(
