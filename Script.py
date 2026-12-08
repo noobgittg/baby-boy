@@ -1,8 +1,6 @@
-
 class script(object):
-
-    START_TXT = """<blockquote>👋 ʜᴇʟʟᴏ {}, ᴡᴇʟᴄᴏᴍᴇ ᴛᴏ
-✨ ᴍᴜʟᴛɪ ᴛᴀsᴋ ʙᴏᴛ – ᴍᴍᴡ ʙᴏᴛᴢ ™</blockquote>
+    START_TXT = """<blockquote><b>👋 ʜᴇʟʟᴏ {}, ᴡᴇʟᴄᴏᴍᴇ ᴛᴏ
+✨ ᴍᴜʟᴛɪ ᴛᴀsᴋ ʙᴏᴛ – ᴍᴍᴡ ʙᴏᴛᴢ ™</b></blockquote>
 
 🤖 ᴍʏ ɴᴀᴍᴇ ɪs <a href="https://t.me/{}">{}</a>
 
@@ -34,7 +32,7 @@ class script(object):
 • 24/7 ᴜᴘᴛɪᴍᴇ ᴍᴏɴɪᴛᴏʀ (<code>/uptime</code>)</blockquote>
 
 <blockquote>🚀 ᴛᴀᴘ ᴀɴʏ ᴍᴏᴅᴜʟᴇ ʙᴇʟᴏᴡ
-ғᴏʀ ɪɴsᴛᴀɴᴛ ᴢᴇʀᴏ-ʟᴀɢ ᴏᴘᴇʀᴀᴛɪᴏɴ!</blockquote>"""
+ғᴏʀ ɪɴsᴛᴀɴᴛ ᴏᴘᴇʀᴀᴛɪᴏɴ!</blockquote>"""
 
     CUSTOM_FILE_CAPTION = """<blockquote>📁 <b>ғɪʟᴇ ɴᴀᴍᴇ :</b> <code>{file_name}</code>
 💾 <b>ғɪʟᴇ sɪᴢᴇ :</b> <code>{file_size}</code></blockquote>
@@ -45,9 +43,8 @@ class script(object):
 
 <blockquote>⚡ ᴘᴏᴡᴇʀᴇᴅ ʙʏ ᴍᴜʟᴛɪ ᴛᴀsᴋ ʙᴏᴛ – ᴍᴍᴡ ʙᴏᴛᴢ ™ ᴇɴɢɪɴᴇ</blockquote>"""
 
-    STATUS_TXT = """<blockquote>📊 <b>ᴍᴜʟᴛɪ ᴛᴀsᴋ ʙᴏᴛ – ᴍᴍᴡ ʙᴏᴛᴢ ™ &amp; ᴅᴀᴛᴀʙᴀsᴇ sᴛᴀᴛᴜs</b></blockquote>
-
-━━━━━━━━━━━━━━━━━━━━━━
+    STATUS_TXT = """<blockquote><b>📊 ᴍᴜʟᴛɪ ᴛᴀsᴋ ʙᴏᴛ – ᴍᴍᴡ ʙᴏᴛᴢ ™
+&amp; ᴅᴀᴛᴀʙᴀsᴇ sᴛᴀᴛᴜs</b></blockquote>
 
 <blockquote>👥 <b>ʀᴇɢɪsᴛᴇʀᴇᴅ ᴜsᴇʀs :</b> <code>{}</code>
 💬 <b>ᴀᴄᴛɪᴠᴇ ɢʀᴏᴜᴘs :</b> <code>{}</code>
@@ -62,7 +59,7 @@ class script(object):
 • 📦 <b>ᴜsᴇᴅ sᴛᴏʀᴀɢᴇ :</b> <code>{:.2f} ᴍʙ</code>
 • 🟢 <b>ғʀᴇᴇ sᴛᴏʀᴀɢᴇ :</b> <code>{:.2f} ᴍʙ</code></blockquote>"""
 
-    LOG_TEXT_G = """<blockquote>💬 <b>ɴᴇᴡ ɢʀᴏᴜᴘ ʀᴇɢɪsᴛᴇʀᴇᴅ</b></blockquote>
+    LOG_TEXT_G = """<blockquote><b>💬 ɴᴇᴡ ɢʀᴏᴜᴘ ʀᴇɢɪsᴛᴇʀᴇᴅ</b></blockquote>
 
 <blockquote><b>◤ᴍᴜʟᴛɪ ᴛᴀsᴋ ʙᴏᴛ – ᴍᴍᴡ ʙᴏᴛᴢ◢ ™</b></blockquote>
 
@@ -70,7 +67,7 @@ class script(object):
 • 👥 <b>ᴛᴏᴛᴀʟ ᴍᴇᴍʙᴇʀs :</b> <code>{}</code>
 • 👤 <b>ᴀᴅᴅᴇᴅ ʙʏ :</b> {}</blockquote>"""
 
-    LOG_TEXT_C = """<blockquote>📢 <b>ɴᴇᴡ ᴄʜᴀɴɴᴇʟ ᴄᴏɴɴᴇᴄᴛᴇᴅ</b></blockquote>
+    LOG_TEXT_C = """<blockquote><b>📢 ɴᴇᴡ ᴄʜᴀɴɴᴇʟ ᴄᴏɴɴᴇᴄᴛᴇᴅ</b></blockquote>
 
 <blockquote><b>◤ᴍᴜʟᴛɪ ᴛᴀsᴋ ʙᴏᴛ – ᴍᴍᴡ ʙᴏᴛᴢ◢ ™</b></blockquote>
 
@@ -78,14 +75,14 @@ class script(object):
 • 👥 <b>sᴜʙsᴄʀɪʙᴇʀs :</b> <code>{}</code>
 • 👤 <b>ᴄᴏɴɴᴇᴄᴛᴇᴅ ʙʏ :</b> {}</blockquote>"""
 
-    LOG_TEXT_P = """<blockquote>👤 <b>ɴᴇᴡ ᴜsᴇʀ ʀᴇɢɪsᴛᴇʀᴇᴅ</b></blockquote>
+    LOG_TEXT_P = """<blockquote><b>👤 ɴᴇᴡ ᴜsᴇʀ ʀᴇɢɪsᴛᴇʀᴇᴅ</b></blockquote>
 
 <blockquote><b>◤ᴍᴜʟᴛɪ ᴛᴀsᴋ ʙᴏᴛ – ᴍᴍᴡ ʙᴏᴛᴢ◢ ™</b></blockquote>
 
 <blockquote>• 🆔 <b>ɪᴅ :</b> <code>{}</code>
 • ✨ <b>ɴᴀᴍᴇ :</b> {}</blockquote>"""
 
-    ABOUT_TXT = """<blockquote>ℹ️ <b>ᴀʙᴏᴜᴛ ᴍᴜʟᴛɪ ᴛᴀsᴋ ʙᴏᴛ – ᴍᴍᴡ ʙᴏᴛᴢ ™</b></blockquote>
+    ABOUT_TXT = """<blockquote><b>ℹ️ ᴀʙᴏᴜᴛ ᴍᴜʟᴛɪ ᴛᴀsᴋ ʙᴏᴛ – ᴍᴍᴡ ʙᴏᴛᴢ ™</b></blockquote>
 
 <blockquote>○ 🤖 <b>ɴᴀᴍᴇ :</b> <i>ᴍᴜʟᴛɪ ᴛᴀsᴋ ʙᴏᴛ – ᴍᴍᴡ ʙᴏᴛᴢ ™</i>
 ○ 👨‍💻 <b>ᴄʀᴇᴀᴛᴇᴅ ʙʏ :</b> <a href="https://t.me/mallumovieworldmain1">ᴍᴍᴡ ʙᴏᴛᴢ</a>
@@ -94,20 +91,19 @@ class script(object):
 ○ 💾 <b>ᴅᴀᴛᴀʙᴀsᴇ :</b> <a href="https://www.mongodb.com/">ᴍᴏɴɢᴏ ᴅʙ</a>
 ○ 🚀 <b>ᴠᴇʀsɪᴏɴ :</b> v1 <i>[ ᴜʟᴛʀᴀ™ ]</i></blockquote>"""
 
-    HELP = """<blockquote>📖 <b>ᴍᴜʟᴛɪ ᴛᴀsᴋ ʙᴏᴛ – ᴍᴍᴡ ʙᴏᴛᴢ ™ — ᴍᴀsᴛᴇʀ ɢᴜɪᴅᴇ</b></blockquote>
+    HELP = """<blockquote><b>📖 ᴍᴜʟᴛɪ ᴛᴀsᴋ ʙᴏᴛ – ᴍᴍᴡ ʙᴏᴛᴢ ™ — ᴍᴀsᴛᴇʀ ɢᴜɪᴅᴇ</b></blockquote>
 
-━━━━━━━━━━━━━━━━━━━━━━
+<blockquote expandable>🎬 <b>ᴀᴜᴛᴏ, ᴍᴇᴅɪᴀ &amp; ʀᴇᴄᴏᴠᴇʀʏ ᴘʀᴏ ғᴇᴀᴛᴜʀᴇs (<code>/autoset</code>)</b>
 
-<blockquote>🎬 <b>ᴀᴜᴛᴏ, ᴍᴇᴅɪᴀ &amp; ʀᴇᴄᴏᴠᴇʀʏ ᴘʀᴏ ғᴇᴀᴛᴜʀᴇs (<code>/autoset</code>):</b>
 • 📝 <b>ᴀᴜᴛᴏ ᴄᴀᴘᴛɪᴏɴ:</b> <code>/autocaption</code>, <code>/setcaption</code>, <code>/addcaption</code>, <code>/caption</code>, <code>/delcaption</code>
 • ✏️ <b>ᴀᴜᴛᴏ ʀᴇɴᴀᴍᴇ:</b> <code>/autorename</code>, <code>/setformat</code>, <code>/setprefix</code>, <code>/setsuffix</code>, <code>/rename</code>
 • ⚡ <b>ᴄᴏᴍᴘʀᴇss &amp; ʀᴇᴄᴏᴠᴇʀʏ:</b> <code>/compress</code>, <code>/autocompress</code>, <code>/ffmpeg</code>, <code>/recover</code>, <code>/taskreport</code>
 • 🌐 <b>ᴀᴜᴛᴏ &amp; ғɪʟᴇ sᴛʀᴇᴀᴍ:</b> <code>/autostream</code>, <code>/stream</code>, <code>/getfile</code>, <code>/revokestream</code>, <code>/myfiles</code></blockquote>
 
-<blockquote>🛡️ <b>ᴘʀᴏ ɢʀᴏᴜᴘ ᴍᴀɴᴀɢᴇᴍᴇɴᴛ &amp; ʜᴇʟᴘᴅᴇsᴋ (<code>/helpdesk</code>):</b>
+<blockquote expandable>🛡️ <b>ᴘʀᴏ ɢʀᴏᴜᴘ ᴍᴀɴᴀɢᴇᴍᴇɴᴛ &amp; ʜᴇʟᴘᴅᴇsᴋ (<code>/helpdesk</code>)</b>
+
 • 👮 <b>ᴀᴅᴍɪɴ &amp; ʟᴏᴄᴋs:</b> <code>/promote</code>, <code>/demote</code>, <code>/ban</code>, <code>/mute</code>, <code>/warn</code>, <code>/purge</code>, <code>/lock</code>, <code>/unlock</code>, <code>/antiflood</code>, <code>/raidmode</code></blockquote>
 
-<blockquote>📢 <b>ᴘʀᴏ ᴄʜᴀɴɴᴇʟ ᴍᴀɴᴀɢᴇᴍᴇɴᴛ &amp; ʜᴇʟᴘᴇʀ (<code>/channelhelp</code>):</b>
-• 📌 <b>ᴄʜᴀɴɴᴇʟ sᴜɪᴛᴇ:</b> <code>/connect</code>, <code>/cpost</code>, <code>/cedit</code>, <code>/cschedule</code>, <code>/cbatch</code>, <code>/cautostream</code>, <code>/cautocaption</code></blockquote>
+<blockquote expandable>📢 <b>ᴘʀᴏ ᴄʜᴀɴɴᴇʟ ᴍᴀɴᴀɢᴇᴍᴇɴᴛ &amp; ʜᴇʟᴘᴇʀ (<code>/channelhelp</code>)</b>
 
-━━━━━━━━━━━━━━━━━━━━━━"""
+• 📌 <b>ᴄʜᴀɴɴᴇʟ sᴜɪᴛᴇ:</b> <code>/connect</code>, <code>/cpost</code>, <code>/cedit</code>, <code>/cschedule</code>, <code>/cbatch</code>, <code>/cautostream</code>, <code>/cautocaption</code></blockquote>"""
