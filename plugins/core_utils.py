@@ -516,6 +516,8 @@ def _normalize_preview_kwargs(kwargs: Dict[str, Any]) -> Dict[str, Any]:
                 kwargs["link_preview_options"] = lpo
             else:
                 kwargs["disable_web_page_preview"] = bool(val)
+    if "link_preview_options" in kwargs and kwargs["link_preview_options"] is None:
+        kwargs.pop("link_preview_options", None)
     return kwargs
 
 
@@ -725,14 +727,15 @@ class TelegramRateLimitManager:
         self.last_floodwait_ts = now
         self._consecutive_successes = 0
         if getattr(Config, "ADAPTIVE_SLEEP_ENABLED", True):
-            self._adaptive_backoff_factor = min(3.0, round(self._adaptive_backoff_factor + 0.35, 2))
-        self._client_cooldown_until = max(self._client_cooldown_until, now + eff_wait)
-        self._progress_block_until = max(self._progress_block_until, now + eff_wait + 2.0)
+            self._adaptive_backoff_factor = min(2.0, round(self._adaptive_backoff_factor + 0.25, 2))
+        self._progress_block_until = max(self._progress_block_until, now + min(eff_wait, 30) + 2.0)
         if chat_id:
             self._chat_cooldown_until[int(chat_id)] = max(
                 self._chat_cooldown_until.get(int(chat_id), 0.0),
-                now + eff_wait + 1.0,
+                now + min(eff_wait, 30) + 1.0,
             )
+        else:
+            self._client_cooldown_until = max(self._client_cooldown_until, now + min(eff_wait, 15))
 
     async def wait_for_write_slot(
         self,
@@ -751,14 +754,12 @@ class TelegramRateLimitManager:
                 FLOODWAIT_STATS["coalesced_progress_edits"] += 1
                 return False
 
-        while True:
-            rem = self.active_cooldown_seconds(chat_id)
-            if rem <= 0:
-                break
+        rem = self.active_cooldown_seconds(chat_id)
+        if rem > 0:
             if is_optional_progress:
                 FLOODWAIT_STATS["coalesced_progress_edits"] += 1
                 return False
-            await asyncio.sleep(min(rem + 0.1, 5.0))
+            await asyncio.sleep(min(rem + 0.1, 3.0))
 
         if chat_id:
             async with self._chat_locks[int(chat_id)]:
@@ -842,9 +843,10 @@ _TELEGRAM_WRITE_LOCK = asyncio.Lock()
 
 async def _set_write_cooldown(until: float) -> None:
     global _TELEGRAM_WRITE_BLOCK_UNTIL
+    capped = min(until, time.time() + 15.0)
     async with _TELEGRAM_WRITE_LOCK:
-        _TELEGRAM_WRITE_BLOCK_UNTIL = max(_TELEGRAM_WRITE_BLOCK_UNTIL, until)
-        rate_limit_manager._client_cooldown_until = max(rate_limit_manager._client_cooldown_until, until)
+        _TELEGRAM_WRITE_BLOCK_UNTIL = max(_TELEGRAM_WRITE_BLOCK_UNTIL, capped)
+        rate_limit_manager._client_cooldown_until = max(rate_limit_manager._client_cooldown_until, capped)
 
 
 def record_floodwait_event(method_name: str, wait_s: int) -> None:
@@ -1421,8 +1423,18 @@ async def safe_edit_text(message: Any, text: Any = "", **kwargs: Any) -> Any:
                 return message
             except asyncio.CancelledError:
                 raise
+            except TypeError as type_err:
+                if "link_preview_options" in kwargs:
+                    kwargs.pop("link_preview_options", None)
+                    continue
+                logger.warning("telegram status edit TypeError: %s", type_err, exc_info=True)
+                return message
             except Exception as error:
-                logger.warning("telegram status edit failed", exc_info=True, extra={"error_detail": str(error)})
+                err_up = str(error).upper()
+                if ("PARSE" in err_up or "CAN'T PARSE ENTITIES" in err_up or "UNSUPPORTED START TAG" in err_up) and "parse_mode" in kwargs:
+                    kwargs.pop("parse_mode", None)
+                    continue
+                logger.warning("telegram status edit failed: %s", error, exc_info=True)
                 return message
         return message
 
@@ -1445,9 +1457,8 @@ async def safe_reply_text(target: Any, text: Any = "", **kwargs: Any) -> Any:
     if "reply_markup" in kwargs and kwargs["reply_markup"] is not None:
         kwargs["reply_markup"] = _normalize_reply_markup(kwargs["reply_markup"])
     chat_id, _ = _extract_msg_identity(target)
-    for attempt in range(4):
+    for attempt in range(3):
         try:
-            await rate_limit_manager.wait_for_write_slot(rpc_name="SendMessage", chat_id=chat_id)
             sent = await target.reply_text(text, **kwargs)
             rate_limit_manager.record_rpc_success()
             if sent:
@@ -1457,15 +1468,29 @@ async def safe_reply_text(target: Any, text: Any = "", **kwargs: Any) -> Any:
             return sent
         except FloodWait as error:
             wait_for = _flood_wait_seconds(error)
-            await _set_write_cooldown(time.time() + min(wait_for, 60))
-            if attempt < 3:
+            await rate_limit_manager.notify_floodwait("safe_reply_text", wait_for, chat_id=chat_id)
+            if attempt < 2 and wait_for <= 60:
                 await pro_floodwait_sleep(wait_for, "safe_reply_text", chat_id=chat_id, attempt=attempt)
                 continue
             break
         except asyncio.CancelledError:
             raise
+        except TypeError as type_err:
+            if "link_preview_options" in kwargs:
+                kwargs.pop("link_preview_options", None)
+                continue
+            logger.warning("telegram reply TypeError: %s", type_err, exc_info=True)
+            break
         except Exception as error:
-            logger.warning("telegram reply failed", exc_info=True, extra={"error_detail": str(error)})
+            err_up = str(error).upper()
+            if "PARSE" in err_up or "CAN'T PARSE ENTITIES" in err_up or "UNSUPPORTED START TAG" in err_up:
+                if "parse_mode" in kwargs:
+                    kwargs.pop("parse_mode", None)
+                    continue
+            if "BUTTON_URL_INVALID" in err_up and "reply_markup" in kwargs:
+                kwargs.pop("reply_markup", None)
+                continue
+            logger.warning("telegram reply failed: %s", error, exc_info=True)
             break
     client = getattr(target, "_client", None)
     chat = getattr(target, "chat", None)
@@ -1520,24 +1545,36 @@ async def safe_send_message(client: Any, **kwargs: Any) -> Any:
     if "reply_markup" in kwargs and kwargs["reply_markup"] is not None:
         kwargs["reply_markup"] = _normalize_reply_markup(kwargs["reply_markup"])
     chat_id = int(kwargs.get("chat_id", 0) or 0)
-    for attempt in range(4):
+    for attempt in range(3):
         try:
-            await rate_limit_manager.wait_for_write_slot(rpc_name="SendMessage", chat_id=chat_id)
             sent = await client.send_message(**kwargs)
             rate_limit_manager.record_rpc_success()
             cache.auto_clear_after_response_sync()
             return sent
         except FloodWait as error:
             wait_for = _flood_wait_seconds(error)
-            await _set_write_cooldown(time.time() + min(wait_for, 60))
-            if attempt < 3:
+            await rate_limit_manager.notify_floodwait("safe_send_message", wait_for, chat_id=chat_id)
+            if attempt < 2 and wait_for <= 60:
                 await pro_floodwait_sleep(wait_for, "safe_send_message", chat_id=chat_id, attempt=attempt)
                 continue
             return None
         except asyncio.CancelledError:
             raise
+        except TypeError as type_err:
+            if "link_preview_options" in kwargs:
+                kwargs.pop("link_preview_options", None)
+                continue
+            logger.warning("telegram message send TypeError: %s", type_err, exc_info=True)
+            return None
         except Exception as error:
-            logger.warning("telegram message send failed", exc_info=True, extra={"error_detail": str(error)})
+            err_up = str(error).upper()
+            if ("PARSE" in err_up or "CAN'T PARSE ENTITIES" in err_up or "UNSUPPORTED START TAG" in err_up) and "parse_mode" in kwargs:
+                kwargs.pop("parse_mode", None)
+                continue
+            if "BUTTON_URL_INVALID" in err_up and "reply_markup" in kwargs:
+                kwargs.pop("reply_markup", None)
+                continue
+            logger.warning("telegram message send failed: %s", error, exc_info=True)
             return None
     return None
 

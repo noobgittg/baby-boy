@@ -1,3 +1,4 @@
+import asyncio
 
 import html
 
@@ -247,23 +248,31 @@ async def command_start_family(client: Client, message: Message):
         await db.add_user(uid, user.first_name)
 
         if is_new and LOG_CHANNEL and temp.BOT_CONFIG.get("log_new_users", True):
-            try:
-                await client.send_message(
-                    LOG_CHANNEL,
-                    script.LOG_TEXT_P.format(
-                        uid,
-                        user.mention,
-                    ),
-                    parse_mode=enums.ParseMode.HTML,
-                )
-            except Exception:
-                logger.exception("Failed to log new user")
+            async def _bg_log_new_user():
+                try:
+                    await asyncio.wait_for(
+                        client.send_message(
+                            LOG_CHANNEL,
+                            script.LOG_TEXT_P.format(
+                                uid,
+                                user.mention,
+                            ),
+                            parse_mode=enums.ParseMode.HTML,
+                        ),
+                        timeout=10.0,
+                    )
+                except Exception:
+                    logger.debug("New user log skipped for %s", uid)
+            asyncio.create_task(_bg_log_new_user())
 
     if Config.FORCE_SUB_CHANNEL and not is_admin_sync(uid):
         try:
-            member = await client.get_chat_member(
-                Config.FORCE_SUB_CHANNEL,
-                uid,
+            member = await asyncio.wait_for(
+                client.get_chat_member(
+                    Config.FORCE_SUB_CHANNEL,
+                    uid,
+                ),
+                timeout=6.0,
             )
 
             if str(member.status).lower() in (

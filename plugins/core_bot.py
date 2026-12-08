@@ -312,7 +312,7 @@ class MMWProBot(Client):
             handler.callback = _wrap_handler_with_auto_cache(handler.callback)
         return super().add_handler(handler, group=group)
 
-    async def invoke(self, query, retries: int = 4, timeout: float = 20, sleep_threshold: float = None, *args, **kwargs):
+    async def invoke(self, query, *args, retries: int = 4, timeout: float = 20, sleep_threshold: float = None, **kwargs):
         rpc_name = type(query).__name__
         target_chat_id = _extract_peer_chat_id(query)
 
@@ -325,7 +325,7 @@ class MMWProBot(Client):
             )
 
         eff_threshold = sleep_threshold if sleep_threshold is not None else 300
-        for attempt in range(6):
+        for attempt in range(4):
             try:
                 res = await super().invoke(
                     query,
@@ -345,7 +345,7 @@ class MMWProBot(Client):
                 await rate_limit_manager.notify_floodwait(rpc_name, wait_s, chat_id=target_chat_id)
                 if rpc_name == "EditMessage" and wait_s > 60:
                     raise
-                if attempt >= 5:
+                if attempt >= 3:
                     logger.error(
                         "❌ [ᴘʀᴏ ꜰʟᴏᴏᴅᴡᴀɪᴛ ꜱᴏʟᴠᴇʀ] %s exhausted retries after %ss wait (chat=%s)",
                         rpc_name,
