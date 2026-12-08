@@ -362,7 +362,7 @@ async def botguide_command(client: Client, message: Message):
     )
 
 
-@Client.on_message(filters.command(["modsummary", "antispaminfo"], prefixes=COMMAND_PREFIXES) & filters.incoming)
+@Client.on_message(filters.command(["modsummary"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def modsummary_command(client: Client, message: Message):
     if message.chat.type == enums.ChatType.PRIVATE:
         return await safe_reply_text(
@@ -474,7 +474,7 @@ async def pininfo_command(client: Client, message: Message):
     await safe_reply_text(message, txt, reply_markup=markup, parse_mode=enums.ParseMode.HTML, quote=True)
 
 
-@Client.on_message(filters.command(["buglog", "errorlog"], prefixes=COMMAND_PREFIXES) & filters.incoming)
+@Client.on_message(filters.command(["buglog"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def buglog_command(client: Client, message: Message):
     uid = message.from_user.id if message.from_user else 0
     if not is_admin_sync(uid):

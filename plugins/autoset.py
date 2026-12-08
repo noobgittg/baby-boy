@@ -122,7 +122,7 @@ async def build_autoset_view(
     return text, InlineKeyboardMarkup(buttons)
 
 
-@Client.on_message(filters.command(["autoset", "autosetup", "autopro"], prefixes=COMMAND_PREFIXES) & filters.incoming)
+@Client.on_message(filters.command(["autoset"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def autoset_command_handler(client: Client, message: Message):
     """Launch the One-Click Auto-Set Wizard for User, Group, or Channel."""
     uid = message.from_user.id if message.from_user else 0
@@ -226,7 +226,7 @@ async def autoset_callback_router(client: Client, query: CallbackQuery):
     u = await user_repo.get_or_create(uid, query.from_user.first_name if query.from_user else "User")
     if action == "user_all_on":
         prefix = u.get("prefix") or f"[{Config.WATERMARK}]"
-        caption = u.get("custom_caption") or " <b>{filename}</b>\n <b>ꜱɪᴢᴇ:</b> <code>{filesize}</code>\n⏱ <b>ᴅᴜʀᴀᴛɪᴏɴ:</b> <code>{duration}</code>"
+        caption = u.get("custom_caption") or "📄 <b>{filename}</b>\n📦 <b>ꜱɪᴢᴇ:</b> <code>{filesize}</code>\n⏱ <b>ᴅᴜʀᴀᴛɪᴏɴ:</b> <code>{duration}</code>"
         await user_repo.update_user(
             uid,
             {

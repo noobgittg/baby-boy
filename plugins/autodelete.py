@@ -4,14 +4,14 @@ from pyrogram.types import Message, InlineKeyboardMarkup, InlineKeyboardButton, 
 from plugins.core_db import user_repo
 from plugins.core_utils import to_smallcaps, format_watermark, safe_edit_text, safe_reply_text
 
-@Client.on_message(filters.command(["autodelete", "set_timer", "timer"], prefixes=COMMAND_PREFIXES))
+@Client.on_message(filters.command(["autodelete"], prefixes=COMMAND_PREFIXES))
 async def autodelete_command_handler(client: Client, message: Message):
     if len(message.command) > 1 and message.command[1].isdigit():
         seconds = int(message.command[1])
         await user_repo.update_user(message.from_user.id, {"auto_delete_time": seconds})
         return await safe_reply_text(message, 
-            f" **{to_smallcaps('auto-delete timer updated')}** \n\n"
-            f"⏱ **{to_smallcaps('timer set to')}** : `{seconds}s`\n\n"
+            f" <b>{to_smallcaps('auto-delete timer updated')}</b> \n\n"
+            f"⏱ <b>{to_smallcaps('timer set to')}</b> : <code>{seconds}s</code>\n\n"
             f" {to_smallcaps('all new files sent by the bot will automatically be purged after this delay.')}"
             f"{format_watermark()}",
             reply_markup=InlineKeyboardMarkup([[
@@ -43,10 +43,10 @@ async def autodelete_command_handler(client: Client, message: Message):
     ]
 
     await safe_reply_text(message, 
-        f" **{to_smallcaps('auto-delete timer scheduler')}** \n\n"
-        f"• ⏱ **{to_smallcaps('what is auto-delete?')}**\n"
+        f" <b>{to_smallcaps('auto-delete timer scheduler')}</b> \n\n"
+        f"• ⏱ <b>{to_smallcaps('what is auto-delete?')}</b>\n"
         f"  {to_smallcaps('to protect your content, the bot can automatically delete its renamed or compressed output messages after a pre-set time.')}\n\n"
-        f" **{to_smallcaps('select an interval below:')}**"
+        f" <b>{to_smallcaps('select an interval below:')}</b>"
         f"{format_watermark()}",
         reply_markup=InlineKeyboardMarkup(btn)
     )
@@ -77,8 +77,8 @@ async def timer_callbacks(client: Client, query: CallbackQuery):
             ]
         ]
         return await safe_edit_text(query.message, 
-            f" **{to_smallcaps('auto-delete timer scheduler')}** \n\n"
-            f" **{to_smallcaps('select your desired deletion time interval:')}**"
+            f" <b>{to_smallcaps('auto-delete timer scheduler')}</b> \n\n"
+            f" <b>{to_smallcaps('select your desired deletion time interval:')}</b>"
             f"{format_watermark()}",
             reply_markup=InlineKeyboardMarkup(btn)
         )
@@ -86,11 +86,11 @@ async def timer_callbacks(client: Client, query: CallbackQuery):
     seconds = int(query.matches[0].group(2))
     await user_repo.update_user(query.from_user.id, {"auto_delete_time": seconds})
     txt = (
-        f" **{to_smallcaps('auto-delete updated')}** \n\n"
-        f"⏱ **{to_smallcaps('timer set to')}** : `{seconds}s`"
+        f" <b>{to_smallcaps('auto-delete updated')}</b> \n\n"
+        f"⏱ <b>{to_smallcaps('timer set to')}</b> : <code>{seconds}s</code>"
     ) if seconds > 0 else (
-        f" **{to_smallcaps('auto-delete updated')}** \n\n"
-        f" **{to_smallcaps('auto-delete timer is now disabled!')}**"
+        f" <b>{to_smallcaps('auto-delete updated')}</b> \n\n"
+        f" <b>{to_smallcaps('auto-delete timer is now disabled!')}</b>"
     )
 
     await query.answer(to_smallcaps("timer updated!"), show_alert=False)

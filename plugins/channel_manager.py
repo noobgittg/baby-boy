@@ -335,7 +335,7 @@ async def build_channel_help_view(
     return text, nav_buttons
 
 
-@Client.on_message(filters.command(["channelhelp", "chhelp", "cpanel"], prefixes=COMMAND_PREFIXES))
+@Client.on_message(filters.command(["channelhelp"], prefixes=COMMAND_PREFIXES))
 async def channel_help_cmd(client: Client, message: Message):
     """Open the interactive Pro Channel Manager & Helper panel."""
     uid = message.from_user.id if message.from_user else 0
@@ -425,7 +425,7 @@ async def disconnect_channel_cmd(client: Client, message: Message):
     )
 
 
-@Client.on_message(filters.command(["connections", "mychannels"], prefixes=COMMAND_PREFIXES) & filters.incoming)
+@Client.on_message(filters.command(["connections"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def list_connections_cmd(client: Client, message: Message):
     """View active and previously connected channels."""
     uid = message.from_user.id if message.from_user else 0
@@ -952,9 +952,10 @@ async def channel_help_callback_router(client: Client, query: CallbackQuery):
         if not await is_chat_or_global_admin(client, conn_id, user_id=uid):
             return await query.answer(" ᴄʜᴀɴɴᴇʟ ᴀᴅᴍɪɴꜱ/ᴏᴡɴᴇʀ ᴏʀ ʙᴏᴛ ᴀᴅᴍɪɴꜱ ᴏɴʟʏ!", show_alert=True)
         cfg = await db.get_channel_config(conn_id)
-        new_val = not bool(cfg.get(field, False))
+        default_val = field in ("auto_caption_enabled", "disable_preview")
+        new_val = not bool(cfg.get(field, default_val))
         await db.update_channel_config(conn_id, {field: new_val})
-        await query.answer(f" {field}: {'ᴏɴ' if new_val else 'ᴏꜰꜰ'}")
+        await query.answer(f"{'🟢' if new_val else '🔴'} {field}: {'ᴏɴ' if new_val else 'ᴏꜰꜰ'}")
         text, markup = await build_channel_help_view(client, uid, "settings", channel_id=conn_id)
         await safe_edit_message(query.message, text, reply_markup=markup, parse_mode=enums.ParseMode.HTML)
         return
@@ -980,13 +981,14 @@ async def channel_auto_template_watchdog(client: Client, message: Message):
             except Exception:
                 pass
             return
+    orig_txt_or_cap = txt_or_cap
     rep_rules = cfg.get("replace_rules") or {}
     if rep_rules and txt_or_cap:
         for old_w, new_w in rep_rules.items():
             if old_w in txt_or_cap:
                 txt_or_cap = txt_or_cap.replace(old_w, new_w)
 
-    if not message.media:
+    if not (message.document or message.video or message.audio):
         react_emoji = (cfg.get("auto_react_emoji") or "").strip()
         if react_emoji:
             try:
@@ -995,6 +997,23 @@ async def channel_auto_template_watchdog(client: Client, message: Message):
                 pass
 
     if not cfg.get("auto_tag_enabled"):
+        if txt_or_cap != orig_txt_or_cap:
+            try:
+                if message.text is not None:
+                    await message.edit_text(
+                        txt_or_cap,
+                        reply_markup=message.reply_markup,
+                        parse_mode=enums.ParseMode.HTML,
+                        link_preview_options=make_link_preview_options(bool(cfg.get("disable_preview", True))),
+                    )
+                elif message.media:
+                    await message.edit_caption(
+                        txt_or_cap[:1024],
+                        reply_markup=message.reply_markup,
+                        parse_mode=enums.ParseMode.HTML,
+                    )
+            except Exception:
+                pass
         return
 
     header = (cfg.get("header_text") or "").strip()

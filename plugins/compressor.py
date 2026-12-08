@@ -76,7 +76,7 @@ def _get_recovery_lock() -> asyncio.Lock:
 _IN_FLIGHT_IDEMPOTENCY: Dict[str, str] = {}
 
 
-@Client.on_message(filters.command(["ffmpeg", "ffmpeginfo"], prefixes=COMMAND_PREFIXES) & filters.incoming)
+@Client.on_message(filters.command(["ffmpeg"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def ffmpeg_status_cmd(client: Client, message: Message):
     """Display active FFmpeg & FFprobe binary status, version, codecs, and task recovery engine state."""
     st = await get_ffmpeg_status()
@@ -84,14 +84,14 @@ async def ffmpeg_status_cmd(client: Client, message: Message):
     rep = task_manager.get_recovery_report()
     await safe_reply_text(
         message,
-        f" **{to_smallcaps('ffmpeg & media encoder status')}**  \n\n"
-        f"•  **{to_smallcaps('status')}** : `{badge}`\n"
-        f"•  **{to_smallcaps('ffmpeg binary')}** : `{st.get('ffmpeg_bin', 'ffmpeg')}`\n"
-        f"•  **{to_smallcaps('ffprobe binary')}** : `{st.get('ffprobe_bin', 'ffprobe')}`\n"
-        f"•  **{to_smallcaps('version')}** : `{st.get('version', 'Unknown')}`\n"
-        f"•  **{to_smallcaps('video codecs')}** : `libx264 (H.264) • {'libx265 (H.265/HEVC) • ' if st.get('has_h265') else ''}yuv420p • +faststart`\n"
-        f"•  **{to_smallcaps('audio codecs')}** : `AAC • libmp3lame (MP3)`\n"
-        f"•  **{to_smallcaps('task recovery')}** : `Active (Completed: {rep['completed_tasks']} • Recovered: {rep['recovered_tasks']})`\n\n"
+        f" <b>{to_smallcaps('ffmpeg & media encoder status')}</b>  \n\n"
+        f"•  <b>{to_smallcaps('status')}</b> : <code>{badge}</code>\n"
+        f"•  <b>{to_smallcaps('ffmpeg binary')}</b> : <code>{st.get('ffmpeg_bin', 'ffmpeg')}</code>\n"
+        f"•  <b>{to_smallcaps('ffprobe binary')}</b> : <code>{st.get('ffprobe_bin', 'ffprobe')}</code>\n"
+        f"•  <b>{to_smallcaps('version')}</b> : <code>{st.get('version', 'Unknown')}</code>\n"
+        f"•  <b>{to_smallcaps('video codecs')}</b> : <code>libx264 (H.264) • {'libx265 (H.265/HEVC) • ' if st.get('has_h265') else ''}yuv420p • +faststart</code>\n"
+        f"•  <b>{to_smallcaps('audio codecs')}</b> : <code>AAC • libmp3lame (MP3)</code>\n"
+        f"•  <b>{to_smallcaps('task recovery')}</b> : <code>Active (Completed: {rep['completed_tasks']} • Recovered: {rep['recovered_tasks']})</code>\n\n"
         f" {to_smallcaps('use /compress on any video/audio or /autocompress to toggle automatic compression!')}"
         f"{format_watermark()}",
         reply_markup=InlineKeyboardMarkup([[
@@ -120,14 +120,14 @@ def _build_recovery_keyboard() -> InlineKeyboardMarkup:
     ])
 
 
-@Client.on_message(filters.command(["recover", "taskreport", "recoveryreport"], prefixes=COMMAND_PREFIXES) & filters.incoming)
+@Client.on_message(filters.command(["recover", "taskreport"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def task_recovery_report_cmd(client: Client, message: Message):
     """Trigger stage-aware recovery of incomplete tasks without restarting completed stages."""
     cmd = message.command[0].lower()
     if cmd == "recover":
         status = await safe_reply_text(
             message,
-            f" **{to_smallcaps('stage-aware recovery launched in background...')}**\n"
+            f" <b>{to_smallcaps('stage-aware recovery launched in background...')}</b>\n"
             f"•  {to_smallcaps('download tasks finish download then auto-proceed to compress/rename')}\n"
             f"•  {to_smallcaps('compress/rename tasks resume from checkpoint & return final file')}",
             reply_markup=_build_recovery_keyboard(),
@@ -165,7 +165,7 @@ async def task_recovery_callback(client: Client, query: CallbackQuery):
         await query.answer(f" {to_smallcaps(label)}")
         await safe_edit_text(
             query.message,
-            f" **{to_smallcaps(label)}**\n\n"
+            f" <b>{to_smallcaps(label)}</b>\n\n"
             f"•  {to_smallcaps('zero-restart mode: completed stages are preserved automatically')}\n"
             f"•  {to_smallcaps('running asynchronously in background without blocking other users')}",
             reply_markup=_build_recovery_keyboard(),
@@ -195,7 +195,7 @@ async def task_recovery_callback(client: Client, query: CallbackQuery):
     )
 
 
-@Client.on_message(filters.private & filters.command(["autocompress", "auto_compress"], prefixes=COMMAND_PREFIXES))
+@Client.on_message(filters.private & filters.command(["autocompress"], prefixes=COMMAND_PREFIXES))
 async def toggle_autocompress_cmd(client: Client, message: Message):
     user_id = message.from_user.id
     u = await user_repo.get_or_create(user_id, message.from_user.first_name, message.from_user.username)
@@ -207,10 +207,10 @@ async def toggle_autocompress_cmd(client: Client, message: Message):
     state_txt = " ᴇɴᴀʙʟᴇᴅ" if new_state else " ᴅɪꜱᴀʙʟᴇᴅ"
     await safe_reply_text(
         message,
-        f" **{to_smallcaps('auto-compressor mode (ffmpeg)')}** \n\n"
-        f"•  **{to_smallcaps('status')}** : `{state_txt}`\n"
-        f"•  **{to_smallcaps('default preset')}** : `720p HD (Superfast CRF 28)`\n"
-        f"•  **{to_smallcaps('> 2gb files')}** : `{to_smallcaps('auto-prompts for compress or file stream')}`\n\n"
+        f" <b>{to_smallcaps('auto-compressor mode (ffmpeg)')}</b> \n\n"
+        f"•  <b>{to_smallcaps('status')}</b> : <code>{state_txt}</code>\n"
+        f"•  <b>{to_smallcaps('default preset')}</b> : <code>720p HD (Superfast CRF 28)</code>\n"
+        f"•  <b>{to_smallcaps('> 2gb files')}</b> : <code>{to_smallcaps('auto-prompts for compress or file stream')}</code>\n\n"
         f" {to_smallcaps('when enabled, incoming videos <= 2gb are automatically compressed with H.264 + custom thumbnail, caption & 4-player stream links!')}"
         f"{format_watermark()}",
         reply_markup=InlineKeyboardMarkup([[
@@ -229,7 +229,7 @@ async def run_auto_compress_workflow(client: Client, media_msg: Message, user_id
         preset_raw = "turbo"
     status = await safe_reply_text(
         media_msg,
-        f" **{to_smallcaps(f'auto-compressing media with ffmpeg ({scale_h}p {preset_raw})...')}**",
+        f" <b>{to_smallcaps(f'auto-compressing media with ffmpeg ({scale_h}p {preset_raw})...')}</b>",
         quote=True
     )
     return await perform_compression_job(
@@ -347,7 +347,7 @@ async def _get_or_init_custom_comp_cfg(
     return cfg
 
 
-@Client.on_message(filters.private & filters.command(["compress", "comp", "customcompress", "ccomp", "fastcompress"], prefixes=COMMAND_PREFIXES))
+@Client.on_message(filters.private & filters.command(["compress", "customcompress", "fastcompress"], prefixes=COMMAND_PREFIXES))
 async def compress_command_handler(client: Client, message: Message):
     from plugins.rename import resolve_target_media_message
     user_id = message.from_user.id if message.from_user else message.chat.id
@@ -355,9 +355,9 @@ async def compress_command_handler(client: Client, message: Message):
     if not target or extract_message_media(target)[0] is None:
         return await safe_reply_text(
             message,
-            f" **{to_smallcaps('please reply to a video or audio file to compress with ffmpeg.')}**\n\n"
-            f"• **{to_smallcaps('usage 1')}** : {to_smallcaps('reply with')} `/compress` {to_smallcaps('or')} `/customcompress`\n"
-            f"• **{to_smallcaps('usage 2')}** : {to_smallcaps('reply with')} `/compress 450MB 480p` {to_smallcaps('or')} `/compress 700MB`"
+            f" <b>{to_smallcaps('please reply to a video or audio file to compress with ffmpeg.')}</b>\n\n"
+            f"• <b>{to_smallcaps('usage 1')}</b> : {to_smallcaps('reply with')} <code>/compress</code> {to_smallcaps('or')} <code>/customcompress</code>\n"
+            f"• <b>{to_smallcaps('usage 2')}</b> : {to_smallcaps('reply with')} <code>/compress 450MB 480p</code> {to_smallcaps('or')} <code>/compress 700MB</code>"
             f"{format_watermark()}"
         )
 
@@ -416,7 +416,7 @@ async def show_compression_menu(media_msg: Message, target_msg: Message, is_call
     msg_id = media_msg.id
     media = extract_message_media(media_msg)[0]
     raw_file_name = getattr(media, "file_name", None) or "video.mp4"
-    file_name = raw_file_name.replace("`", "'")
+    file_name = sanitize_filename(raw_file_name).replace("`", "'")
     file_size_bytes = getattr(media, "file_size", 0)
     file_size = humanbytes(file_size_bytes)
     dur_val = int(getattr(media, "duration", 0) or 0)
@@ -491,18 +491,18 @@ async def show_compression_menu(media_msg: Message, target_msg: Message, is_call
     ])
 
     oversize_note = (
-        f"\n **{to_smallcaps('oversized file (> 2gb) detected')}** : "
+        f"\n <b>{to_smallcaps('oversized file (> 2gb) detected')}</b> : "
         f"{to_smallcaps('use custom compress or auto-fit below to compress any 3gb+ movie in 5–10 mins!')}\n"
         if is_oversized else ""
     )
 
     text = (
-        f" **{to_smallcaps('ffmpeg pro video & audio compressor')}**  \n\n"
-        f"•  **{to_smallcaps('file name')}** : `{file_name}`\n"
-        f"•  **{to_smallcaps('current size')}** : `{file_size}`\n"
-        f"• ⏱ **{to_smallcaps('duration')}** : `{dur_str}`\n"
+        f" <b>{to_smallcaps('ffmpeg pro video & audio compressor')}</b>  \n\n"
+        f"•  <b>{to_smallcaps('file name')}</b> : <code>{file_name}</code>\n"
+        f"•  <b>{to_smallcaps('current size')}</b> : <code>{file_size}</code>\n"
+        f"• ⏱ <b>{to_smallcaps('duration')}</b> : <code>{dur_str}</code>\n"
         f"{oversize_note}\n"
-        f" **{to_smallcaps('tap custom compress (5-10m) to choose your exact size & quality, or pick a preset:')}**"
+        f" <b>{to_smallcaps('tap custom compress (5-10m) to choose your exact size & quality, or pick a preset:')}</b>"
         f"{format_watermark()}"
     )
     if is_callback:
@@ -525,7 +525,7 @@ async def show_custom_compress_menu(
     msg_id = media_msg.id
     media = extract_message_media(media_msg)[0]
     raw_file_name = getattr(media, "file_name", None) or "video.mp4"
-    file_name = raw_file_name.replace("`", "'")
+    file_name = sanitize_filename(raw_file_name).replace("`", "'")
     orig_size_bytes = int(getattr(media, "file_size", 0) or 0)
     file_size_str = humanbytes(orig_size_bytes)
     dur_val = int(getattr(media, "duration", 0) or 0)
@@ -625,14 +625,14 @@ async def show_custom_compress_menu(
     ]
 
     text = (
-        f" **{to_smallcaps('custom ultra-fast compressor studio (5–10 min)')}**  \n\n"
-        f"•  **{to_smallcaps('file name')}** : `{file_name}`\n"
-        f"•  **{to_smallcaps('original size')}** : `{file_size_str}` | ⏱ **{to_smallcaps('duration')}** : `{dur_str}`\n"
-        f"•  **{to_smallcaps('target size')}** : `{int(target_mb) if target_mb >= 5 else target_mb} MB` (`-{saved_pct}%` {to_smallcaps('reduction')})\n"
-        f"•  **{to_smallcaps('quality / res')}** : `{res_label}` (`~{est_v_kbps} kbps` video)\n"
-        f"•  **{to_smallcaps('audio mode')}** : `{audio_br.upper()}`\n"
-        f"•  **{to_smallcaps('speed engine')}** : `{speed_labels.get(speed, speed_labels['hyper'])}`\n\n"
-        f" **{to_smallcaps('select size, resolution & speed below, then tap start — or tap type custom size/quality:')}**"
+        f" <b>{to_smallcaps('custom ultra-fast compressor studio (5–10 min)')}</b>  \n\n"
+        f"•  <b>{to_smallcaps('file name')}</b> : <code>{file_name}</code>\n"
+        f"•  <b>{to_smallcaps('original size')}</b> : <code>{file_size_str}</code> | ⏱ <b>{to_smallcaps('duration')}</b> : <code>{dur_str}</code>\n"
+        f"•  <b>{to_smallcaps('target size')}</b> : <code>{int(target_mb) if target_mb >= 5 else target_mb} MB</code> (<code>-{saved_pct}%</code> {to_smallcaps('reduction')})\n"
+        f"•  <b>{to_smallcaps('quality / res')}</b> : <code>{res_label}</code> (<code>~{est_v_kbps} kbps</code> video)\n"
+        f"•  <b>{to_smallcaps('audio mode')}</b> : <code>{audio_br.upper()}</code>\n"
+        f"•  <b>{to_smallcaps('speed engine')}</b> : <code>{speed_labels.get(speed, speed_labels['hyper'])}</code>\n\n"
+        f" <b>{to_smallcaps('select size, resolution & speed below, then tap start — or tap type custom size/quality:')}</b>"
         f"{format_watermark()}"
     )
 
@@ -702,7 +702,7 @@ async def custom_compress_callback_handler(client: Client, query: CallbackQuery)
 
     if action == "ask":
         await query.answer(" ᴛʏᴘᴇ ᴄᴜꜱᴛᴏᴍ ꜱɪᴢᴇ & ǫᴜᴀʟɪᴛʏ")
-        raw_file_name = getattr(media, "file_name", None) or "video.mp4"
+        raw_file_name = sanitize_filename(getattr(media, "file_name", None) or "video.mp4")
         await cache.set(
             f"waiting_custom_comp_{user_id}",
             {"msg_id": msg_id, "orig_size": orig_size_bytes, "menu_msg_id": query.message.id},
@@ -712,15 +712,15 @@ async def custom_compress_callback_handler(client: Client, query: CallbackQuery)
             client,
             chat_id=query.message.chat.id,
             text=(
-                f" **{to_smallcaps('enter custom size & quality')}**  \n\n"
-                f"•  **{to_smallcaps('file')}** : `{raw_file_name}` (`{humanbytes(orig_size_bytes)}`)\n\n"
-                f" **{to_smallcaps('send your desired target size and quality/resolution:')}**\n"
-                f"• `{to_smallcaps('examples')}` :\n"
-                f"  • `450MB 480p` _(450 MB at 480p in 5–10 mins)_\n"
-                f"  • `700MB 720p` _(700 MB at 720p HD)_\n"
-                f"  • `300MB 360p` _(300 MB ultra-small fast)_\n"
-                f"  • `1.2GB` {to_smallcaps('or')} `500MB` {to_smallcaps('or')} `40%`\n\n"
-                f" {to_smallcaps('send')} `/cancel` {to_smallcaps('to abort.')}"
+                f" <b>{to_smallcaps('enter custom size & quality')}</b>  \n\n"
+                f"•  <b>{to_smallcaps('file')}</b> : <code>{raw_file_name}</code> (<code>{humanbytes(orig_size_bytes)}</code>)\n\n"
+                f" <b>{to_smallcaps('send your desired target size and quality/resolution:')}</b>\n"
+                f"• <code>{to_smallcaps('examples')}</code> :\n"
+                f"  • <code>450MB 480p</code> _(450 MB at 480p in 5–10 mins)_\n"
+                f"  • <code>700MB 720p</code> _(700 MB at 720p HD)_\n"
+                f"  • <code>300MB 360p</code> _(300 MB ultra-small fast)_\n"
+                f"  • <code>1.2GB</code> {to_smallcaps('or')} <code>500MB</code> {to_smallcaps('or')} <code>40%</code>\n\n"
+                f" {to_smallcaps('send')} <code>/cancel</code> {to_smallcaps('to abort.')}"
                 f"{format_watermark()}"
             ),
             reply_markup=ForceReply(placeholder="e.g. 450MB 480p or 700MB 720p"),
@@ -744,10 +744,10 @@ async def custom_compress_callback_handler(client: Client, query: CallbackQuery)
     cancel_kb = InlineKeyboardMarkup([[InlineKeyboardButton(f"❌ {to_smallcaps('cancel compression')}", callback_data="cancel_op")]])
     status = await safe_edit_text(
         query.message,
-        f" **{to_smallcaps('initializing custom ultra-fast ffmpeg engine...')}**\n\n"
-        f"•  **{to_smallcaps('target size')}** : `{target_mb} MB`\n"
-        f"•  **{to_smallcaps('quality / res')}** : `{f'{scale_h}p' if scale_h > 0 else 'Auto Smart'}`\n"
-        f"•  **{to_smallcaps('speed mode')}** : `{speed.upper()}`",
+        f" <b>{to_smallcaps('initializing custom ultra-fast ffmpeg engine...')}</b>\n\n"
+        f"•  <b>{to_smallcaps('target size')}</b> : <code>{target_mb} MB</code>\n"
+        f"•  <b>{to_smallcaps('quality / res')}</b> : <code>{f'{scale_h}p' if scale_h > 0 else 'Auto Smart'}</code>\n"
+        f"•  <b>{to_smallcaps('speed mode')}</b> : <code>{speed.upper()}</code>",
         reply_markup=cancel_kb,
     )
     await perform_compression_job(
@@ -773,7 +773,7 @@ async def handle_custom_compress_text_input(client: Client, message: Message, wa
 
     original_msg = await client.get_messages(message.chat.id, msg_id)
     if not original_msg or not original_msg.media:
-        return await safe_reply_text(message, f" **{to_smallcaps('original media message no longer exists!')}**")
+        return await safe_reply_text(message, f" <b>{to_smallcaps('original media message no longer exists!')}</b>")
 
     media = extract_message_media(original_msg)[0]
     if orig_size_bytes <= 0:
@@ -809,10 +809,10 @@ async def handle_custom_compress_text_input(client: Client, message: Message, wa
     cancel_kb = InlineKeyboardMarkup([[InlineKeyboardButton(f"❌ {to_smallcaps('cancel compression')}", callback_data="cancel_op")]])
     status = await safe_reply_text(
         message,
-        f" **{to_smallcaps('starting custom ultra-fast compression...')}**\n\n"
-        f"•  **{to_smallcaps('target size')}** : `{target_mb} MB`\n"
-        f"•  **{to_smallcaps('quality / res')}** : `{f'{scale_h}p' if scale_h > 0 else 'Auto Smart'}`\n"
-        f"•  **{to_smallcaps('speed engine')}** : `{speed.upper()}`",
+        f" <b>{to_smallcaps('starting custom ultra-fast compression...')}</b>\n\n"
+        f"•  <b>{to_smallcaps('target size')}</b> : <code>{target_mb} MB</code>\n"
+        f"•  <b>{to_smallcaps('quality / res')}</b> : <code>{f'{scale_h}p' if scale_h > 0 else 'Auto Smart'}</code>\n"
+        f"•  <b>{to_smallcaps('speed engine')}</b> : <code>{speed.upper()}</code>",
         reply_markup=cancel_kb,
     )
     return await perform_compression_job(
@@ -853,7 +853,7 @@ async def execute_compression(client: Client, query: CallbackQuery):
 
     await query.answer(" ꜱᴛᴀʀᴛɪɴɢ ꜰꜰᴍᴘᴇɢ ᴄᴏᴍᴘʀᴇꜱꜱɪᴏɴ...")
     cancel_kb = InlineKeyboardMarkup([[InlineKeyboardButton(f"❌ {to_smallcaps('cancel compression')}", callback_data="cancel_op")]])
-    status = await safe_edit_text(query.message, f"⏳ **{to_smallcaps('initializing ffmpeg compression workflow...')}**", reply_markup=cancel_kb)
+    status = await safe_edit_text(query.message, f"⏳ <b>{to_smallcaps('initializing ffmpeg compression workflow...')}</b>", reply_markup=cancel_kb)
     await perform_compression_job(
         client=client,
         original_msg=original_msg,
@@ -919,8 +919,8 @@ async def perform_compression_job(
                     if status:
                         await safe_edit_text(
                             status,
-                            f" **{to_smallcaps('this compression task was already completed!')}**\n"
-                            f"• 🆔 `{existing_doc['task_id']}`"
+                            f" <b>{to_smallcaps('this compression task was already completed!')}</b>\n"
+                            f"• 🆔 <code>{existing_doc['task_id']}</code>"
                             f"{format_watermark()}"
                         )
                     return existing_doc
@@ -946,19 +946,19 @@ async def perform_compression_job(
     )
 
     u = await user_repo.get_user(user_id)
-    prefix = (u.get("prefix") if u else "") or ""
-    suffix = (u.get("suffix") if u else "") or ""
+    prefix = str((u.get("prefix") if u else "") or "").strip()
+    suffix = str((u.get("suffix") if u else "") or "").strip()
     base_n, _ = os.path.splitext(clean_name)
     if prefix and not base_n.startswith(prefix):
-        base_n = f"{prefix}{base_n}"
+        base_n = f"{prefix} {base_n}"
     if suffix and not base_n.endswith(suffix):
-        base_n = f"{base_n}{suffix}"
+        base_n = f"{base_n} {suffix}"
 
     is_hevc = (preset == "hevc")
     eff_preset = "ultrafast" if is_hevc else preset
     vcodec = "libx265" if is_hevc else "libx264"
-    res_tag = f"{scale_h}p_" if scale_h > 0 else ""
-    codec_tag = "HEVC_" if is_hevc else ""
+    res_tag = f"{scale_h}p " if scale_h > 0 else ""
+    codec_tag = "HEVC " if is_hevc else ""
     orig_ext = os.path.splitext(clean_name)[1] or ".mp4"
     is_code_input = is_code_file(clean_name, mime_type)
     if u and u.get("auto_rename"):
@@ -968,20 +968,20 @@ async def perform_compression_job(
         if preset == "codeopt" or (is_code_input and preset not in ("zip", "remux") and not is_target_mode):
             default_out_name = sanitize_filename(f"{ren_base}{orig_ext}")
         elif preset == "zip":
-            default_out_name = sanitize_filename(f"{ren_base}{orig_ext}.zip")
+            default_out_name = sanitize_filename(f"{ren_base}.zip")
         else:
             default_out_name = sanitize_filename(f"{ren_base}.mp4")
     elif preset == "codeopt" or (is_code_input and preset not in ("zip", "remux") and not is_target_mode):
-        default_out_name = sanitize_filename(f"optimized_{base_n}{orig_ext}")
+        default_out_name = sanitize_filename(f"optimized {base_n}{orig_ext}")
     elif preset == "zip":
-        default_out_name = sanitize_filename(f"compressed_{base_n}{orig_ext}.zip")
+        default_out_name = sanitize_filename(f"compressed {base_n}.zip")
     elif is_target_mode and target_mb:
         safe_target_mb = min(1900.0, float(target_mb))
-        default_out_name = sanitize_filename(f"compressed_{int(safe_target_mb)}MB_{res_tag}{base_n}.mp4")
+        default_out_name = sanitize_filename(f"compressed {int(safe_target_mb)}MB {res_tag}{base_n}.mp4")
     elif preset == "remux":
-        default_out_name = sanitize_filename(f"remuxed_{base_n}.mp4")
+        default_out_name = sanitize_filename(f"remuxed {base_n}.mp4")
     else:
-        default_out_name = sanitize_filename(f"compressed_{codec_tag}{res_tag or 'CRF_'}{base_n}.mp4")
+        default_out_name = sanitize_filename(f"compressed {codec_tag}{res_tag or 'CRF '}{base_n}.mp4")
 
     output_path = (
         existing_task_doc.get("output_path")
@@ -1073,16 +1073,16 @@ async def perform_compression_job(
             if status is None:
                 status = await safe_reply_text(
                     original_msg,
-                    f" **{to_smallcaps('downloading media for ffmpeg')}**... `0%`",
+                    f" <b>{to_smallcaps('downloading media for ffmpeg')}</b>... <code>0%</code>",
                 )
                 if status:
                     await task_repo.update_task(task_id, {"status_message_id": status.id})
             else:
                 await safe_edit_text(
                     status,
-                    f" **{to_smallcaps('recovering & downloading media for ffmpeg' if is_recovery else 'downloading media for ffmpeg')}**...\n\n"
-                    f"[▱▱▱▱▱▱▱▱▱▱] `0%`\n"
-                    f" **{to_smallcaps('file')}** : `{clean_name}`"
+                    f" <b>{to_smallcaps('recovering & downloading media for ffmpeg' if is_recovery else 'downloading media for ffmpeg')}</b>...\n\n"
+                    f"[▱▱▱▱▱▱▱▱▱▱] <code>0%</code>\n"
+                    f" <b>{to_smallcaps('file')}</b> : <code>{clean_name}</code>"
                     f"{format_watermark()}",
                 )
 
@@ -1115,12 +1115,12 @@ async def perform_compression_job(
                 rec_cnt = int(cur_doc.get("recovery_count", 0))
                 if rec_cnt < max_retries:
                     await task_repo.update_task(task_id, {"status": "interrupted", "stage": "downloading"})
-                    await safe_edit_text(status, f"⏳ **{to_smallcaps('download interrupted; queued for auto-resume')}** : `{last_dl_err or 'retrying'}`")
+                    await safe_edit_text(status, f"⏳ <b>{to_smallcaps('download interrupted; queued for auto-resume')}</b> : <code>{last_dl_err or 'retrying'}</code>")
                 else:
                     await task_repo.update_task(task_id, {"status": "failed", "stage": "downloading", "retry_count": max_retries})
                     task_manager.record_metric(failed=1, error=f"Download failed for {task_id}: {last_dl_err}")
                     clean_temp_files(input_path, download_dir)
-                    await safe_edit_text(status, f" **{to_smallcaps('download failed')}** : `{last_dl_err or 'file missing'}`")
+                    await safe_edit_text(status, f" <b>{to_smallcaps('download failed')}</b> : <code>{last_dl_err or 'file missing'}</code>")
                 return await task_repo.get_task(task_id)
 
             await task_repo.update_task(
@@ -1158,16 +1158,16 @@ async def perform_compression_job(
             if u and u.get("auto_rename"):
                 out_name = sanitize_filename(f"{os.path.splitext(default_out_name)[0]}{orig_ext if (preset == 'codeopt' or (is_code_input and preset != 'zip')) else orig_ext + '.zip'}")
             elif preset == "codeopt" or (is_code_input and preset != "zip"):
-                out_name = sanitize_filename(f"optimized_{base_n}{orig_ext}")
+                out_name = sanitize_filename(f"optimized {base_n}{orig_ext}")
             else:
-                out_name = sanitize_filename(f"compressed_{base_n}{orig_ext}.zip")
+                out_name = sanitize_filename(f"compressed {base_n}.zip")
             output_path = os.path.join(download_dir, out_name)
             await task_repo.update_task(task_id, {"output_path": output_path})
         elif is_audio_only and not already_encoded:
             if u and u.get("auto_rename"):
                 out_name = sanitize_filename(f"{os.path.splitext(default_out_name)[0]}.m4a")
             else:
-                out_name = sanitize_filename(f"compressed_{base_n}.m4a")
+                out_name = sanitize_filename(f"compressed {base_n}.m4a")
             output_path = os.path.join(download_dir, out_name)
             await task_repo.update_task(task_id, {"output_path": output_path})
         else:
@@ -1186,22 +1186,22 @@ async def perform_compression_job(
                     if is_doc_or_code_mode:
                         if preset == "codeopt" or (is_code_input and preset != "zip"):
                             lang_lbl = detect_code_language(clean_name, mime_type).upper()
-                            await safe_edit_text(status, f" **{to_smallcaps(f'optimizing & minifying {lang_lbl} code file...')}**")
+                            await safe_edit_text(status, f" <b>{to_smallcaps(f'optimizing & minifying {lang_lbl} code file...')}</b>")
                             encode_success = await optimize_code_file(input_path, output_path, clean_name)
                         else:
-                            await safe_edit_text(status, f" **{to_smallcaps('compressing file to high-speed .zip archive...')}**")
+                            await safe_edit_text(status, f" <b>{to_smallcaps('compressing file to high-speed .zip archive...')}</b>")
                             encode_success = await compress_file_to_zip(input_path, output_path, clean_name)
                     elif is_audio_only:
                         abr_val = str(audio_bitrate if audio_bitrate not in ("auto", "copy") else "96k")
-                        await safe_edit_text(status, f" **{to_smallcaps(f'compressing audio stream with ffmpeg (aac {abr_val})...')}**")
+                        await safe_edit_text(status, f" <b>{to_smallcaps(f'compressing audio stream with ffmpeg (aac {abr_val})...')}</b>")
                         encode_success = await compress_audio(input_path, output_path, bitrate=abr_val)
                     elif is_target_mode and target_mb:
                         safe_target_mb = min(1900.0, float(target_mb))
                         res_disp = f"{scale_h}p" if scale_h > 0 else "Auto Smart"
                         await safe_edit_text(
                             status,
-                            f" **{to_smallcaps('encoding video to target size')}** (`{safe_target_mb} MB • {res_disp}`)...\n\n"
-                            f"•  **{to_smallcaps('engine')}** : `FFmpeg Ultra-Fast ({eff_preset.upper()})`"
+                            f" <b>{to_smallcaps('encoding video to target size')}</b> (<code>{safe_target_mb} MB • {res_disp}</code>)...\n\n"
+                            f"•  <b>{to_smallcaps('engine')}</b> : <code>FFmpeg Ultra-Fast ({eff_preset.upper()})</code>"
                         )
                         encode_success = await compress_to_target_size(
                             input_path=input_path,
@@ -1216,7 +1216,7 @@ async def perform_compression_job(
                             respect_custom_height=respect_custom_height,
                         )
                     elif preset == "remux" and enc_attempt == 0:
-                        await safe_edit_text(status, f" **{to_smallcaps('fast remuxing container to mp4 (stream copy)...')}**")
+                        await safe_edit_text(status, f" <b>{to_smallcaps('fast remuxing container to mp4 (stream copy)...')}</b>")
                         encode_success = await remux_container(input_path, output_path)
                         if not encode_success:
                             encode_success = await compress_media(
@@ -1235,10 +1235,10 @@ async def perform_compression_job(
                         attempt_preset = eff_preset if enc_attempt == 0 else "hyper"
                         await safe_edit_text(
                             status,
-                            f" **{to_smallcaps('encoding video with ffmpeg')} ({'H.265/HEVC' if attempt_vcodec == 'libx265' else 'H.264'})...**\n\n"
-                            f"•  **{to_smallcaps('resolution')}** : `{scale_h if scale_h > 0 else 'Auto/Original'}p`\n"
-                            f"•  **{to_smallcaps('preset')}** : `{attempt_preset}` (CRF `{crf}`)\n"
-                            f"•  **{to_smallcaps('original size')}** : `{humanbytes(orig_size)}`\n\n"
+                            f" <b>{to_smallcaps('encoding video with ffmpeg')} ({'H.265/HEVC' if attempt_vcodec == 'libx265' else 'H.264'})...</b>\n\n"
+                            f"•  <b>{to_smallcaps('resolution')}</b> : <code>{scale_h if scale_h > 0 else 'Auto/Original'}p</code>\n"
+                            f"•  <b>{to_smallcaps('preset')}</b> : <code>{attempt_preset}</code> (CRF <code>{crf}</code>)\n"
+                            f"•  <b>{to_smallcaps('original size')}</b> : <code>{humanbytes(orig_size)}</code>\n\n"
                             f"⏳ _{to_smallcaps('live ffmpeg progress will update automatically...')}_"
                         )
                         encode_success = await compress_media(
@@ -1290,7 +1290,7 @@ async def perform_compression_job(
                 clean_temp_files(input_path, output_path, download_dir)
                 await safe_edit_text(
                     status,
-                    f" **{to_smallcaps('ffmpeg compression failed or timed out!')}**\n\n"
+                    f" <b>{to_smallcaps('ffmpeg compression failed or timed out!')}</b>\n\n"
                     f" {to_smallcaps('ensure the media is a valid video or audio file.')}"
                     f"{format_watermark()}",
                     reply_markup=InlineKeyboardMarkup([[
@@ -1304,7 +1304,7 @@ async def perform_compression_job(
             if comp_size > MAX_BOT_FILE_SIZE and not is_audio_only and os.path.exists(input_path):
                 await safe_edit_text(
                     status,
-                    f" **{to_smallcaps('output exceeded 2gb; running auto-fit pass (< 1.85 gb)...')}**"
+                    f" <b>{to_smallcaps('output exceeded 2gb; running auto-fit pass (< 1.85 gb)...')}</b>"
                 )
                 refit_path = os.path.join(download_dir, f"fit_{out_name}")
                 fit_ok = await compress_to_target_size(
@@ -1362,9 +1362,9 @@ async def perform_compression_job(
             metadata=probe_info
         )
         stats_footer = (
-            f"\n\n **{to_smallcaps('ffmpeg compression stats')}** :\n"
-            f"•  `{clean_name}`  `{out_name}`\n"
-            f"•  `{humanbytes(orig_size)}`  `{humanbytes(comp_size)}` (`{size_delta_str}`)"
+            f"\n\n <b>{to_smallcaps('ffmpeg compression stats')}</b> :\n"
+            f"•  <code>{clean_name}</code>  <code>{out_name}</code>\n"
+            f"•  <code>{humanbytes(orig_size)}</code>  <code>{humanbytes(comp_size)}</code> (<code>{size_delta_str}</code>)"
         )
         if len(base_caption) + len(stats_footer) <= 1024:
             final_caption = base_caption + stats_footer
@@ -1375,7 +1375,7 @@ async def perform_compression_job(
         await task_repo.update_task(task_id, {"status": "running", "stage": "uploading", "progress_pct": 85.0})
 
         upload_start = time.time()
-        await safe_edit_text(status, f" **{to_smallcaps('uploading compressed media...')}**")
+        await safe_edit_text(status, f" <b>{to_smallcaps('uploading compressed media...')}</b>")
 
         target_chat_id = status.chat.id if (status and getattr(status, "chat", None)) else chat_id
         sent_msg = None
@@ -1473,7 +1473,7 @@ async def perform_compression_job(
 
         if sent_msg is None:
             await task_repo.update_task(task_id, {"status": "interrupted", "stage": "encoded"})
-            await safe_edit_text(status, f" **{to_smallcaps('upload temporarily delayed; task queued for automatic recovery')}** : `{last_up_err}`")
+            await safe_edit_text(status, f" <b>{to_smallcaps('upload temporarily delayed; task queued for automatic recovery')}</b> : <code>{last_up_err}</code>")
             return await task_repo.get_task(task_id)
 
         logger.info(
@@ -1579,7 +1579,7 @@ async def perform_compression_job(
 async def checkpoint_active_tasks_before_shutdown(reason: str = "restart") -> int:
     """
     Preserve all in-flight compression/rename/media tasks before a bot restart,
-    server rebuild, container stop, or `/update` so they resume seamlessly on boot.
+    server rebuild, container stop, or <code>/update</code> so they resume seamlessly on boot.
     """
     checkpointed = 0
     for tid, mtask in list(task_manager._tasks.items()):
@@ -1851,22 +1851,22 @@ async def generate_task_execution_report() -> Dict[str, Any]:
 
 def format_task_execution_report_text(report: Dict[str, Any]) -> str:
     errs = report.get("remaining_errors") or []
-    err_str = "\n".join(f"  • `{e}`" for e in errs[:5]) if errs else "  • `None (0 errors)`"
+    err_str = "\n".join(f"  • <code>{e}</code>" for e in errs[:5]) if errs else "  • <code>None (0 errors)</code>"
     confirm = (
-        " **ᴇᴠᴇʀʏ ᴛᴀꜱᴋ ᴡᴀꜱ ꜱᴜᴄᴄᴇꜱꜱꜰᴜʟʟʏ ᴄᴏᴍᴘʟᴇᴛᴇᴅ!**"
+        " <b>ᴇᴠᴇʀʏ ᴛᴀꜱᴋ ᴡᴀꜱ ꜱᴜᴄᴄᴇꜱꜱꜰᴜʟʟʏ ᴄᴏᴍᴘʟᴇᴛᴇᴅ!</b>"
         if report.get("all_tasks_completed")
-        else f"⏳ **ᴀᴄᴛɪᴠᴇ / ᴘᴇɴᴅɪɴɢ ᴛᴀꜱᴋꜱ: `{report.get('in_progress_tasks', 0)}`**"
+        else f"⏳ <b>ᴀᴄᴛɪᴠᴇ / ᴘᴇɴᴅɪɴɢ ᴛᴀꜱᴋꜱ: <code>{report.get('in_progress_tasks', 0)}</code></b>"
     )
     return (
-        f" **{to_smallcaps('persistent task recovery & execution report')}**  \n\n"
-        f"•  **{to_smallcaps('total tasks detected')}** : `{report.get('total_tasks_detected', 0)}`\n"
-        f"•  **{to_smallcaps('completed tasks')}** : `{report.get('completed_tasks', 0)}`\n"
-        f"•  **{to_smallcaps('recovered tasks')}** : `{report.get('recovered_tasks', 0)}`\n"
-        f"•  **{to_smallcaps('failed tasks')}** : `{report.get('failed_tasks', 0)}`\n"
-        f"• ⏭ **{to_smallcaps('skipped tasks')}** : `{report.get('skipped_tasks', 0)}`\n"
-        f"•  **{to_smallcaps('retry counts')}** : `{report.get('retry_counts', 0)}`\n"
-        f"•  **{to_smallcaps('processing status')}** : `{report.get('processing_status', 'READY')}`\n\n"
-        f" **{to_smallcaps('remaining errors')}** :\n{err_str}\n\n"
+        f" <b>{to_smallcaps('persistent task recovery & execution report')}</b>  \n\n"
+        f"•  <b>{to_smallcaps('total tasks detected')}</b> : <code>{report.get('total_tasks_detected', 0)}</code>\n"
+        f"•  <b>{to_smallcaps('completed tasks')}</b> : <code>{report.get('completed_tasks', 0)}</code>\n"
+        f"•  <b>{to_smallcaps('recovered tasks')}</b> : <code>{report.get('recovered_tasks', 0)}</code>\n"
+        f"•  <b>{to_smallcaps('failed tasks')}</b> : <code>{report.get('failed_tasks', 0)}</code>\n"
+        f"• ⏭ <b>{to_smallcaps('skipped tasks')}</b> : <code>{report.get('skipped_tasks', 0)}</code>\n"
+        f"•  <b>{to_smallcaps('retry counts')}</b> : <code>{report.get('retry_counts', 0)}</code>\n"
+        f"•  <b>{to_smallcaps('processing status')}</b> : <code>{report.get('processing_status', 'READY')}</code>\n\n"
+        f" <b>{to_smallcaps('remaining errors')}</b> :\n{err_str}\n\n"
         f"{confirm}"
         f"{format_watermark()}"
     )
@@ -1942,8 +1942,8 @@ async def _render_tasks_list_view(user_id: int) -> Tuple[str, InlineKeyboardMark
     scope_lbl = "ɢʟᴏʙᴀʟ ᴀᴅᴍɪɴ ᴠɪᴇᴡ" if is_admin else "ʏᴏᴜʀ ᴘᴇʀꜱᴏɴᴀʟ ᴛᴀꜱᴋꜱ"
     if not tasks:
         text = (
-            f" **{to_smallcaps('persistent task manager')}** (`{scope_lbl}`)  \n\n"
-            f"ℹ **{to_smallcaps('no persistent tasks found.')}**\n\n"
+            f" <b>{to_smallcaps('persistent task manager')}</b> (<code>{scope_lbl}</code>)  \n\n"
+            f"ℹ <b>{to_smallcaps('no persistent tasks found.')}</b>\n\n"
             f" {to_smallcaps('use /taskreport for recovery metrics or send media to start a task.')}"
             f"{format_watermark()}"
         )
@@ -1956,8 +1956,8 @@ async def _render_tasks_list_view(user_id: int) -> Tuple[str, InlineKeyboardMark
         return text, kb
 
     lines = [
-        f" **{to_smallcaps('persistent task manager')}** (`{scope_lbl}`)  \n",
-        f"•  **{to_smallcaps('showing')}** : `{len(tasks)}` {to_smallcaps('recent task(s)')}\n",
+        f" <b>{to_smallcaps('persistent task manager')}</b> (<code>{scope_lbl}</code>)  \n",
+        f"•  <b>{to_smallcaps('showing')}</b> : <code>{len(tasks)}</code> {to_smallcaps('recent task(s)')}\n",
     ]
     buttons = []
     for t in tasks[:8]:
@@ -1965,13 +1965,13 @@ async def _render_tasks_list_view(user_id: int) -> Tuple[str, InlineKeyboardMark
         st = str(t.get("status", "unknown")).upper()
         ttype = str(t.get("task_type", "media")).upper()
         fname = str(t.get("file_name", "Media"))[:32]
-        lines.append(f"• `{tid}` │ `{ttype}` │ `{st}` │ `{fname}`")
+        lines.append(f"• <code>{tid}</code> │ <code>{ttype}</code> │ <code>{st}</code> │ <code>{fname}</code>")
         buttons.append([
             InlineKeyboardButton(f"🗑️ {to_smallcaps('delete')} {tid[:18]}", callback_data=f"task_del#{tid}")
         ])
 
     lines.append(
-        f"\n {to_smallcaps('commands')}: `/delete_task <id>` • `/clear_tasks` • `/recover`"
+        f"\n {to_smallcaps('commands')}: <code>/delete_task &lt;id&gt;</code> • <code>/clear_tasks</code> • <code>/recover</code>"
         f"{format_watermark()}"
     )
     clear_row = [InlineKeyboardButton(f"🧹 {to_smallcaps('clear finished')}", callback_data="task_clear#mine")]
@@ -1986,7 +1986,7 @@ async def _render_tasks_list_view(user_id: int) -> Tuple[str, InlineKeyboardMark
     return "\n".join(lines), InlineKeyboardMarkup(buttons)
 
 
-@Client.on_message(filters.command(["tasks", "mytasks"], prefixes=COMMAND_PREFIXES) & filters.incoming)
+@Client.on_message(filters.command(["tasks"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def list_tasks_command(client: Client, message: Message):
     if not message.from_user:
         return
@@ -1995,7 +1995,7 @@ async def list_tasks_command(client: Client, message: Message):
     await safe_reply_text(message, text, reply_markup=kb)
 
 
-@Client.on_message(filters.command(["delete_task", "deltask"], prefixes=COMMAND_PREFIXES) & filters.incoming)
+@Client.on_message(filters.command(["delete_task"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def delete_task_command(client: Client, message: Message):
     if not message.from_user:
         return
@@ -2003,22 +2003,22 @@ async def delete_task_command(client: Client, message: Message):
     if len(message.command) < 2:
         return await safe_reply_text(
             message,
-            f" **{to_smallcaps('usage')}** : `/delete_task <task_id>`\n"
+            f" <b>{to_smallcaps('usage')}</b> : <code>/delete_task <task_id></code>\n"
             f" {to_smallcaps('use /tasks to view your task ids.')}"
             f"{format_watermark()}",
         )
     tid = message.command[1].strip()
     doc = await task_repo.get_task(tid)
     if not doc:
-        return await safe_reply_text(message, f" **{to_smallcaps('task not found')}** : `{tid}`{format_watermark()}")
+        return await safe_reply_text(message, f" <b>{to_smallcaps('task not found')}</b> : <code>{tid}</code>{format_watermark()}")
     if int(doc.get("user_id") or 0) != uid and uid not in Config.ADMINS:
-        return await safe_reply_text(message, f" **{to_smallcaps('you are not authorized to delete this task!')}**{format_watermark()}")
+        return await safe_reply_text(message, f" <b>{to_smallcaps('you are not authorized to delete this task!')}</b>{format_watermark()}")
     ok, msg = await _delete_single_task_safely(tid)
-    badge = "" if ok else ""
-    await safe_reply_text(message, f"{badge} **{to_smallcaps(msg)}**{format_watermark()}")
+    badge = "✅" if ok else "❌"
+    await safe_reply_text(message, f"{badge} <b>{to_smallcaps(msg)}</b>{format_watermark()}")
 
 
-@Client.on_message(filters.command(["clear_tasks", "cleartasks"], prefixes=COMMAND_PREFIXES) & filters.incoming)
+@Client.on_message(filters.command(["clear_tasks"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def clear_tasks_command(client: Client, message: Message):
     if not message.from_user:
         return
@@ -2045,9 +2045,9 @@ async def clear_tasks_command(client: Client, message: Message):
     logger.info(" /clear_tasks › ᴜꜱᴇʀ=%s ᴍᴏᴅᴇ=%s ʀᴇᴍᴏᴠᴇᴅ=%s", uid, arg, len(deleted_docs))
     await safe_reply_text(
         message,
-        f" **{to_smallcaps('task cleanup completed')}**  \n\n"
-        f"•  **{to_smallcaps('removed records')}** : `{len(deleted_docs)}`\n"
-        f"•  **{to_smallcaps('scope')}** : `{'Global' if target_uid is None else 'Personal'} ({arg})`"
+        f" <b>{to_smallcaps('task cleanup completed')}</b>  \n\n"
+        f"•  <b>{to_smallcaps('removed records')}</b> : <code>{len(deleted_docs)}</code>\n"
+        f"•  <b>{to_smallcaps('scope')}</b> : <code>{'Global' if target_uid is None else 'Personal'} ({arg})</code>"
         f"{format_watermark()}",
     )
 

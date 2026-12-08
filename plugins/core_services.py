@@ -1148,11 +1148,11 @@ async def _run_monitored_ffmpeg(
                 cur_sz = humanbytes(snap["encoded_bytes"]) if snap["encoded_bytes"] > 0 else "0 B"
                 text = (
                     f"{header_title}\n\n"
-                    f"`[{bar}] {pct:.1f}%`\n\n"
-                    f"• ⏱ **{to_smallcaps('processed')}** : `{time_formatter(seconds=cur_s_int)} / {dur_disp}` (`{el_str}`)\n"
-                    f"• ⏳ **{to_smallcaps('eta')}** : `{eta_str}` | ⚡ **{to_smallcaps('speed')}** : `{sp_str}{fps_part}`\n"
-                    f"• 💾 **{to_smallcaps('encoded size')}** : `{cur_sz}`\n"
-                    f"• ⚙️ **{to_smallcaps('engine')}** : `{engine_label}`"
+                    f"<code>[{bar}] {pct:.1f}%</code>\n\n"
+                    f"• ⏱ <b>{to_smallcaps('processed')}</b> : <code>{time_formatter(seconds=cur_s_int)} / {dur_disp}</code> (<code>{el_str}</code>)\n"
+                    f"• ⏳ <b>{to_smallcaps('eta')}</b> : <code>{eta_str}</code> | ⚡ <b>{to_smallcaps('speed')}</b> : <code>{sp_str}{fps_part}</code>\n"
+                    f"• 💾 <b>{to_smallcaps('encoded size')}</b> : <code>{cur_sz}</code>\n"
+                    f"• ⚙️ <b>{to_smallcaps('engine')}</b> : <code>{engine_label}</code>"
                     f"{format_watermark()}"
                 )
                 bg_edit_task = asyncio.create_task(safe_edit_text(progress_message, text))
@@ -1284,7 +1284,7 @@ async def compress_media(
         output_path
     ]
 
-    header_title = f" **{to_smallcaps('ultra-fast turbo ffmpeg compression')}** "
+    header_title = f" <b>{to_smallcaps('ultra-fast turbo ffmpeg compression')}</b> "
     engine_label = f"{codec_name.upper()} {eff_preset.upper()} + {aud_label} (CRF {crf})"
     if await _run_monitored_ffmpeg(
         primary_cmd, output_path, total_duration, progress_message, header_title, engine_label, task_id=task_id
@@ -1712,7 +1712,7 @@ async def compress_to_target_size(
     ]
 
     res_disp = f"{even_h}p" if even_h > 0 else "Auto"
-    header_title = f" **{to_smallcaps('custom ultra-fast target compression')}** (`{int(effective_mb)} MB • {res_disp}`) "
+    header_title = f" <b>{to_smallcaps('custom ultra-fast target compression')}</b> (<code>{int(effective_mb)} MB • {res_disp}</code>) "
     engine_label = f"{eff_preset.upper()} • Video {video_bitrate_kb}k + {aud_label}"
 
     if await _run_monitored_ffmpeg(
@@ -1904,14 +1904,15 @@ async def resolve_thumbnail(
     return None
 
 DEFAULT_CAPTION = (
-    " {filename}\n\n"
-    "•  ꜱɪᴢᴇ : {filesize}\n"
-    "• ⏱ ᴅᴜʀᴀᴛɪᴏɴ : {duration}\n"
-    "•  ʟᴀɴɢᴜᴀɢᴇ : {language}\n"
-    "•  ᴀᴜᴅɪᴏ : {audio_track}\n"
-    "•  ᴛʏᴘᴇ : {ext}\n"
-    "• 🆔 ꜰɪʟᴇ ɪᴅ : {file_id}\n"
-    "•  ᴡᴀᴛᴇʀᴍᴀʀᴋ : {watermark}"
+    "🎬 <b>{filename}</b>\n\n"
+    "<blockquote>"
+    "📦 <b>ꜱɪᴢᴇ</b> : <code>{filesize}</code>\n"
+    "⏱ <b>ᴅᴜʀᴀᴛɪᴏɴ</b> : <code>{duration}</code>\n"
+    "🌐 <b>ʟᴀɴɢᴜᴀɢᴇ</b> : <code>{language}</code>\n"
+    "🔊 <b>ᴀᴜᴅɪᴏ</b> : <code>{audio_track}</code>\n"
+    "📁 <b>ᴛʏᴘᴇ</b> : <code>{ext}</code>\n"
+    "🆔 <b>ꜰɪʟᴇ ɪᴅ</b> : <code>{file_id}</code>"
+    "</blockquote>"
 )
 
 async def format_caption(
@@ -1938,6 +1939,8 @@ async def format_caption(
         uid = getattr(user_or_id, "id", None) or getattr(user_or_id, "user_id", None)
         if uid:
             user = await user_repo.get_user(int(uid))
+
+    file_name = sanitize_filename(file_name) if file_name else "file.mp4"
 
     if isinstance(file_size_str, (int, float)):
         file_size_str = humanbytes(int(file_size_str))
@@ -2040,7 +2043,7 @@ async def extract_and_format_caption(
     file_id: str = "",
     metadata: Optional[Dict[str, Any]] = None
 ) -> str:
-    file_name = os.path.basename(file_path)
+    file_name = sanitize_filename(os.path.basename(file_path))
     file_size_bytes = os.path.getsize(file_path) if os.path.exists(file_path) else 0
     file_size_str = humanbytes(file_size_bytes)
     ext = os.path.splitext(file_name)[1].replace(".", "").lower()

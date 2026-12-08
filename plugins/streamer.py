@@ -103,7 +103,7 @@ async def invalidate_stream_bot_cache(file_id: str):
     cache.auto_clear_after_response_sync(preserve_workflows=True)
 
 
-@Client.on_message(filters.command(["autostream", "auto_stream"], prefixes=COMMAND_PREFIXES) & filters.incoming)
+@Client.on_message(filters.command(["autostream"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def toggle_autostream_cmd(client: Client, message: Message):
     if not message.from_user:
         return
@@ -172,7 +172,7 @@ async def autostream_toggle_callback(client: Client, query: CallbackQuery):
     cache.auto_clear_after_response_sync(preserve_workflows=True)
 
 
-@Client.on_message(filters.command(["stream", "filestream", "link"], prefixes=COMMAND_PREFIXES) & filters.incoming)
+@Client.on_message(filters.command(["stream"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def stream_command_entry(client: Client, message: Message):
     from plugins.rename import resolve_target_media_message
     user_id = message.from_user.id if message.from_user else message.chat.id
@@ -341,7 +341,7 @@ async def generate_stream_response(client: Client, media_msg: Message, target_re
     cache.auto_clear_after_response_sync(preserve_workflows=True)
 
 
-@Client.on_message(filters.private & filters.command(["getfile", "file"], prefixes=COMMAND_PREFIXES))
+@Client.on_message(filters.private & filters.command(["getfile"], prefixes=COMMAND_PREFIXES))
 async def get_file_command_handler(client: Client, message: Message):
     if len(message.command) < 2:
         return await safe_reply_text(
@@ -431,7 +431,7 @@ async def revoke_stream_by_id(message: Message, file_id: str) -> bool:
     return True
 
 
-@Client.on_message(filters.private & filters.command(["delfile", "revokestream"], prefixes=COMMAND_PREFIXES))
+@Client.on_message(filters.private & filters.command(["revokestream"], prefixes=COMMAND_PREFIXES))
 async def revoke_stream_command_handler(client: Client, message: Message):
     if len(message.command) < 2:
         return await safe_reply_text(

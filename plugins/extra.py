@@ -30,39 +30,39 @@ async def myid_command_handler(client: Client, message: Message):
     chat = message.chat
     reply = message.reply_to_message
 
-    text = f" **{to_smallcaps('user & chat identifier')}** \n\n"
+    text = f" <b>{to_smallcaps('user & chat identifier')}</b> \n\n"
     if user:
         dc_id = getattr(user, "dc_id", "N/A") or "N/A"
         text += (
-            f" **{to_smallcaps('your info')}** :\n"
-            f"• 🆔 **{to_smallcaps('user id')}** : `{user.id}`\n"
-            f"•  **{to_smallcaps('first name')}** : {user.first_name}\n"
-            f"•  **{to_smallcaps('username')}** : @{user.username if user.username else to_smallcaps('none')}\n"
-            f"•  **{to_smallcaps('datacenter')}** : `DC {dc_id}`\n\n"
+            f" <b>{to_smallcaps('your info')}</b> :\n"
+            f"• 🆔 <b>{to_smallcaps('user id')}</b> : <code>{user.id}</code>\n"
+            f"•  <b>{to_smallcaps('first name')}</b> : {user.first_name}\n"
+            f"•  <b>{to_smallcaps('username')}</b> : @{user.username if user.username else to_smallcaps('none')}\n"
+            f"•  <b>{to_smallcaps('datacenter')}</b> : <code>DC {dc_id}</code>\n\n"
         )
     if reply and reply.from_user:
         r_user = reply.from_user
         r_dc = getattr(r_user, "dc_id", "N/A") or "N/A"
         text += (
-            f" **{to_smallcaps('replied user')}** :\n"
-            f"• 🆔 **{to_smallcaps('user id')}** : `{r_user.id}`\n"
-            f"•  **{to_smallcaps('first name')}** : {r_user.first_name}\n"
-            f"•  **{to_smallcaps('username')}** : @{r_user.username if r_user.username else to_smallcaps('none')}\n"
-            f"•  **{to_smallcaps('datacenter')}** : `DC {r_dc}`\n\n"
+            f" <b>{to_smallcaps('replied user')}</b> :\n"
+            f"• 🆔 <b>{to_smallcaps('user id')}</b> : <code>{r_user.id}</code>\n"
+            f"•  <b>{to_smallcaps('first name')}</b> : {r_user.first_name}\n"
+            f"•  <b>{to_smallcaps('username')}</b> : @{r_user.username if r_user.username else to_smallcaps('none')}\n"
+            f"•  <b>{to_smallcaps('datacenter')}</b> : <code>DC {r_dc}</code>\n\n"
         )
     text += (
-        f" **{to_smallcaps('chat details')}** :\n"
-        f"• 🆔 **{to_smallcaps('chat id')}** : `{chat.id}`\n"
-        f"•  **{to_smallcaps('chat type')}** : `{chat.type.name if hasattr(chat.type, 'name') else str(chat.type)}`\n"
-        f"•  **{to_smallcaps('message id')}** : `{message.id}`"
+        f" <b>{to_smallcaps('chat details')}</b> :\n"
+        f"• 🆔 <b>{to_smallcaps('chat id')}</b> : <code>{chat.id}</code>\n"
+        f"•  <b>{to_smallcaps('chat type')}</b> : <code>{chat.type.name if hasattr(chat.type, 'name') else str(chat.type)}</code>\n"
+        f"•  <b>{to_smallcaps('message id')}</b> : <code>{message.id}</code>"
         f"{format_watermark()}"
     )
     await safe_reply_text(message, text)
 
 
-@Client.on_message(filters.command(["speedtest", "speed"], prefixes=COMMAND_PREFIXES) & filters.incoming)
+@Client.on_message(filters.command(["speedtest"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def speedtest_command_handler(client: Client, message: Message):
-    status = await safe_reply_text(message, f" **{to_smallcaps('measuring real server network latency...')}**")
+    status = await safe_reply_text(message, f" <b>{to_smallcaps('measuring real server network latency...')}</b>")
     loop = asyncio.get_running_loop()
 
     targets = [
@@ -84,25 +84,25 @@ async def speedtest_command_handler(client: Client, message: Message):
         ms = await loop.run_in_executor(None, _test_sock)
         results.append((label, ms))
 
-    text = f" **{to_smallcaps('server network latency report')}** \n\n"
+    text = f" <b>{to_smallcaps('server network latency report')}</b> \n\n"
     for label, ms in results:
-        val = f"`{ms} ms`" if ms > 0 else "`Timeout / Blocked`"
-        text += f"•  **{to_smallcaps(label)}** : {val}\n"
+        val = f"<code>{ms} ms</code>" if ms > 0 else "<code>Timeout / Blocked</code>"
+        text += f"•  <b>{to_smallcaps(label)}</b> : {val}\n"
     text += (
-        f"\n•  **{to_smallcaps('stream mode')}** : `adaptive HTTP byte-range ready`\n"
-        f"• ⏱ **{to_smallcaps('server status')}** : `Operational & Ultra-Responsive`"
+        f"\n•  <b>{to_smallcaps('stream mode')}</b> : <code>adaptive HTTP byte-range ready</code>\n"
+        f"• ⏱ <b>{to_smallcaps('server status')}</b> : <code>Operational & Ultra-Responsive</code>"
         f"{format_watermark()}"
     )
     await safe_edit_text(status, text)
 
 
-@Client.on_message(filters.command(["mediainfo", "probe"], prefixes=COMMAND_PREFIXES) & filters.incoming)
+@Client.on_message(filters.command(["mediainfo"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def mediainfo_command_handler(client: Client, message: Message):
     target = message.reply_to_message
     if not target or not target.media:
         return await safe_reply_text(message, 
-            f" **{to_smallcaps('please reply to a video, audio, or document.')}**\n\n"
-            f"• **{to_smallcaps('usage')}** : {to_smallcaps('reply to media with')} `/mediainfo`"
+            f" <b>{to_smallcaps('please reply to a video, audio, or document.')}</b>\n\n"
+            f"• <b>{to_smallcaps('usage')}</b> : {to_smallcaps('reply to media with')} <code>/mediainfo</code>"
             f"{format_watermark()}"
         )
     await generate_mediainfo_response(client, target, message)
@@ -132,12 +132,12 @@ async def generate_mediainfo_response(client: Client, media_msg: Message, target
     if file_size_bytes > 25 * 1024 * 1024:
         res_str = f"{width}x{height}" if width and height else "N/A"
         text = (
-            f" **{to_smallcaps('media information')}** \n\n"
-            f"•  **{to_smallcaps('file name')}** : `{raw_name}`\n"
-            f"•  **{to_smallcaps('file size')}** : `{file_size_str}`\n"
-            f"•  **{to_smallcaps('mime type')}** : `{mime_type}`\n"
-            f"• ⏱ **{to_smallcaps('duration')}** : `{dur_str}`\n"
-            f"•  **{to_smallcaps('resolution')}** : `{res_str}`\n\n"
+            f" <b>{to_smallcaps('media information')}</b> \n\n"
+            f"•  <b>{to_smallcaps('file name')}</b> : <code>{raw_name}</code>\n"
+            f"•  <b>{to_smallcaps('file size')}</b> : <code>{file_size_str}</code>\n"
+            f"•  <b>{to_smallcaps('mime type')}</b> : <code>{mime_type}</code>\n"
+            f"• ⏱ <b>{to_smallcaps('duration')}</b> : <code>{dur_str}</code>\n"
+            f"•  <b>{to_smallcaps('resolution')}</b> : <code>{res_str}</code>\n\n"
             f" {to_smallcaps('for external playback in playit, mx, vlc, or s player, use the stream button below:')}"
             f"{format_watermark()}"
         )
@@ -147,7 +147,7 @@ async def generate_mediainfo_response(client: Client, media_msg: Message, target
         ]
         return await safe_reply_text(target_reply, text, reply_markup=InlineKeyboardMarkup(buttons))
 
-    status = await safe_reply_text(target_reply, f" **{to_smallcaps('extracting deep mediainfo with ffprobe...')}**")
+    status = await safe_reply_text(target_reply, f" <b>{to_smallcaps('extracting deep mediainfo with ffprobe...')}</b>")
 
     temp_dir = os.path.join(Config.DOWNLOAD_DIR, f"probe_{media_msg.id}_{int(time.time())}")
     os.makedirs(temp_dir, exist_ok=True)
@@ -157,7 +157,7 @@ async def generate_mediainfo_response(client: Client, media_msg: Message, target
         await download_media_with_auth_recovery(client, media_msg, file_name=temp_path)
     except Exception as e:
         clean_temp_files(temp_path, temp_dir)
-        return await safe_edit_text(status, f" **{to_smallcaps('extraction failed')}** : `{e}`")
+        return await safe_edit_text(status, f" <b>{to_smallcaps('extraction failed')}</b> : <code>{e}</code>")
 
     info = await get_detailed_mediainfo(temp_path)
     clean_temp_files(temp_path, temp_dir)
@@ -165,12 +165,12 @@ async def generate_mediainfo_response(client: Client, media_msg: Message, target
     if not info:
         res_str = f"{width}x{height}" if width and height else "N/A"
         return await safe_edit_text(status, 
-            f" **{to_smallcaps('media information')}** \n\n"
-            f"•  **{to_smallcaps('file name')}** : `{raw_name}`\n"
-            f"•  **{to_smallcaps('file size')}** : `{file_size_str}`\n"
-            f"•  **{to_smallcaps('mime type')}** : `{mime_type}`\n"
-            f"• ⏱ **{to_smallcaps('duration')}** : `{dur_str}`\n"
-            f"•  **{to_smallcaps('resolution')}** : `{res_str}`"
+            f" <b>{to_smallcaps('media information')}</b> \n\n"
+            f"•  <b>{to_smallcaps('file name')}</b> : <code>{raw_name}</code>\n"
+            f"•  <b>{to_smallcaps('file size')}</b> : <code>{file_size_str}</code>\n"
+            f"•  <b>{to_smallcaps('mime type')}</b> : <code>{mime_type}</code>\n"
+            f"• ⏱ <b>{to_smallcaps('duration')}</b> : <code>{dur_str}</code>\n"
+            f"•  <b>{to_smallcaps('resolution')}</b> : <code>{res_str}</code>"
             f"{format_watermark()}"
         )
 
@@ -179,43 +179,43 @@ async def generate_mediainfo_response(client: Client, media_msg: Message, target
     bitrate_str = f"{round(info.get('bitrate', 0) / 1000)} kbps" if info.get("bitrate") else "N/A"
 
     text = (
-        f" **{to_smallcaps('ffprobe media information')}** \n\n"
-        f" **{to_smallcaps('file')}** : `{raw_name}`\n"
-        f" **{to_smallcaps('size')}** : `{file_size_str}`\n"
-        f" **{to_smallcaps('container')}** : `{container}`\n"
-        f"⏱ **{to_smallcaps('duration')}** : `{dur_str}`\n"
-        f" **{to_smallcaps('overall bitrate')}** : `{bitrate_str}`\n\n"
+        f" <b>{to_smallcaps('ffprobe media information')}</b> \n\n"
+        f" <b>{to_smallcaps('file')}</b> : <code>{raw_name}</code>\n"
+        f" <b>{to_smallcaps('size')}</b> : <code>{file_size_str}</code>\n"
+        f" <b>{to_smallcaps('container')}</b> : <code>{container}</code>\n"
+        f"⏱ <b>{to_smallcaps('duration')}</b> : <code>{dur_str}</code>\n"
+        f" <b>{to_smallcaps('overall bitrate')}</b> : <code>{bitrate_str}</code>\n\n"
     )
 
     if info.get("video_streams"):
         for i, v in enumerate(info["video_streams"], 1):
             text += (
-                f" **{to_smallcaps(f'video stream #{i}')}** :\n"
-                f"  •  **{to_smallcaps('codec')}** : `{v['codec']}` ({v['profile']})\n"
-                f"  •  **{to_smallcaps('resolution')}** : `{v['width']}x{v['height']}` ({v['aspect_ratio']})\n"
-                f"  •  **{to_smallcaps('pixel format')}** : `{v['pix_fmt']}`\n"
-                f"  •  **{to_smallcaps('frame rate')}** : `{v['r_frame_rate']} fps`\n\n"
+                f" <b>{to_smallcaps(f'video stream #{i}')}</b> :\n"
+                f"  •  <b>{to_smallcaps('codec')}</b> : <code>{v['codec']}</code> ({v['profile']})\n"
+                f"  •  <b>{to_smallcaps('resolution')}</b> : <code>{v['width']}x{v['height']}</code> ({v['aspect_ratio']})\n"
+                f"  •  <b>{to_smallcaps('pixel format')}</b> : <code>{v['pix_fmt']}</code>\n"
+                f"  •  <b>{to_smallcaps('frame rate')}</b> : <code>{v['r_frame_rate']} fps</code>\n\n"
             )
 
     if info.get("audio_streams"):
         for i, a in enumerate(info["audio_streams"], 1):
             lang_val = a.get("language") or a.get("lang") or "Undetermined"
             text += (
-                f" **{to_smallcaps(f'audio stream #{i}')}** :\n"
-                f"  •  **{to_smallcaps('codec')}** : `{a['codec']}`\n"
-                f"  •  **{to_smallcaps('channels')}** : `{a['channels']} ({a['channel_layout']})`\n"
-                f"  •  **{to_smallcaps('sampling')}** : `{a['sample_rate']} Hz`\n"
-                f"  •  **{to_smallcaps('language')}** : `{lang_val}`\n\n"
+                f" <b>{to_smallcaps(f'audio stream #{i}')}</b> :\n"
+                f"  •  <b>{to_smallcaps('codec')}</b> : <code>{a['codec']}</code>\n"
+                f"  •  <b>{to_smallcaps('channels')}</b> : <code>{a['channels']} ({a['channel_layout']})</code>\n"
+                f"  •  <b>{to_smallcaps('sampling')}</b> : <code>{a['sample_rate']} Hz</code>\n"
+                f"  •  <b>{to_smallcaps('language')}</b> : <code>{lang_val}</code>\n\n"
             )
 
     if info.get("subtitle_streams"):
-        text += f" **{to_smallcaps('subtitles')}** :\n"
+        text += f" <b>{to_smallcaps('subtitles')}</b> :\n"
         for i, s in enumerate(info["subtitle_streams"], 1):
             lang_val = s.get("language") or s.get("lang") or "Undetermined"
-            text += f"  • #{i} : `{s['codec']}` [{lang_val}] - {s['title']}\n"
+            text += f"  • #{i} : <code>{s['codec']}</code> [{lang_val}] - {s['title']}\n"
         text += "\n"
 
-    text += f" **{to_smallcaps('powered by')}** : [{Config.WATERMARK}]({Config.WATERMARK_URL})"
+    text += f" <b>{to_smallcaps('powered by')}</b> : [{Config.WATERMARK}]({Config.WATERMARK_URL})"
     btn = [[InlineKeyboardButton(f"🔙 {to_smallcaps('back')}", callback_data=f"back_to_media_{media_msg.id}"), InlineKeyboardButton(f"🏠 {to_smallcaps('home')}", callback_data="nav_home"), InlineKeyboardButton(f"❌ {to_smallcaps('close')}", callback_data="close_data")]]
     await safe_edit_text(status, text, reply_markup=InlineKeyboardMarkup(btn))
 
@@ -224,8 +224,8 @@ async def generate_mediainfo_response(client: Client, media_msg: Message, target
 async def search_command_handler(client: Client, message: Message):
     if len(message.command) < 2:
         return await safe_reply_text(message, 
-            f" **{to_smallcaps('usage')}** : `/search [keyword]`\n\n"
-            f"• **{to_smallcaps('example')}** : `/search sample`\n\n"
+            f" <b>{to_smallcaps('usage')}</b> : <code>/search [keyword]</code>\n\n"
+            f"• <b>{to_smallcaps('example')}</b> : <code>/search sample</code>\n\n"
             f" {to_smallcaps('searches your indexed stream files instantly.')}"
             f"{format_watermark()}"
         )
@@ -235,18 +235,18 @@ async def search_command_handler(client: Client, message: Message):
 
     if not files:
         return await safe_reply_text(message, 
-            f" **{to_smallcaps('no files found matching')}** : `{query_str}`\n\n"
+            f" <b>{to_smallcaps('no files found matching')}</b> : <code>{query_str}</code>\n\n"
             f" {to_smallcaps('try another search keyword.')}"
             f"{format_watermark()}"
         )
 
-    text = f" **{to_smallcaps('search results for')}** : `{query_str}` \n\n"
+    text = f" <b>{to_smallcaps('search results for')}</b> : <code>{query_str}</code> \n\n"
     buttons = []
     for i, f in enumerate(files, 1):
         fname = f.get("file_name", "Media")
         fid = f.get("file_id")
         fsize = humanbytes(f.get("file_size", 0))
-        text += f"{i}.  **{fname}** (`{fsize}`)\n"
+        text += f"{i}.  <b>{fname}</b> (<code>{fsize}</code>)\n"
         buttons.append([
             InlineKeyboardButton(f" {i}. {to_smallcaps('watch (4 players)')}", url=f"{Config.BASE_URL}/watch/{fid}"),
             InlineKeyboardButton(f"⬇ {to_smallcaps('download')}", url=f"{Config.BASE_URL}/dl/{fid}?raw=1"),
@@ -271,9 +271,9 @@ async def render_user_vault_view(client: Client, target_msg: Message, user_id: i
         files = await file_repo.get_user_files(user_id, skip=skip, limit=per_page)
 
     text = (
-        f" **{to_smallcaps('private cloud file vault')}**  \n\n"
-        f"•  **{to_smallcaps('user id')}** : `{user_id}`\n"
-        f"•  **{to_smallcaps('indexed files')}** : `{total}` (Page `{page + 1}/{total_pages}`)\n\n"
+        f" <b>{to_smallcaps('private cloud file vault')}</b>  \n\n"
+        f"•  <b>{to_smallcaps('user id')}</b> : <code>{user_id}</code>\n"
+        f"•  <b>{to_smallcaps('indexed files')}</b> : <code>{total}</code> (Page <code>{page + 1}/{total_pages}</code>)\n\n"
     )
     buttons = []
     if not files:
@@ -288,7 +288,7 @@ async def render_user_vault_view(client: Client, target_msg: Message, user_id: i
             fsize = humanbytes(f.get("file_size", 0))
             w_url = f"{Config.BASE_URL}/watch/{fid}"
             d_url = f"{Config.BASE_URL}/dl/{fid}?raw=1"
-            text += f"`{idx}.`  `{fname[:42]}` (`{fsize}`)\n"
+            text += f"<code>{idx}.</code>  <code>{fname[:42]}</code> (<code>{fsize}</code>)\n"
             buttons.append([
                 InlineKeyboardButton(f" #{idx} {to_smallcaps('watch')}", url=w_url),
                 InlineKeyboardButton(f"⬇ {to_smallcaps('dl')}", url=d_url),
@@ -322,7 +322,7 @@ async def render_user_vault_view(client: Client, target_msg: Message, user_id: i
         await safe_reply_text(target_msg, text, reply_markup=InlineKeyboardMarkup(buttons), link_preview_options=make_link_preview_options(True))
 
 
-@Client.on_message(filters.command(["myfiles", "vault", "history", "clearfiles"], prefixes=COMMAND_PREFIXES) & filters.incoming)
+@Client.on_message(filters.command(["myfiles", "clearfiles"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def user_vault_cmd_handler(client: Client, message: Message):
     uid = message.from_user.id if message.from_user else 0
     cmd = message.command[0].lower()
@@ -331,7 +331,7 @@ async def user_vault_cmd_handler(client: Client, message: Message):
         removed = await file_repo.clear_user_files(uid)
         return await safe_reply_text(
             message,
-            f" **{to_smallcaps('cleared')} `{removed}` {to_smallcaps('files from your private vault!')}**{format_watermark()}",
+            f" <b>{to_smallcaps('cleared')} <code>{removed}</code> {to_smallcaps('files from your private vault!')}</b>{format_watermark()}",
         )
     await render_user_vault_view(client, message, uid, page=0, is_edit=False)
 
@@ -393,7 +393,7 @@ async def user_vault_callback_handler(client: Client, query: CallbackQuery):
         await execute_with_floodwait(
             query.message.reply_document,
             document=bio,
-            caption=f" **{to_smallcaps('exported')} `{len(files)}` {to_smallcaps('stream & download links!')}**{format_watermark()}",
+            caption=f" <b>{to_smallcaps('exported')} <code>{len(files)}</code> {to_smallcaps('stream & download links!')}</b>{format_watermark()}",
         )
         return
 
@@ -401,7 +401,7 @@ async def user_vault_callback_handler(client: Client, query: CallbackQuery):
         await query.answer()
         return await safe_edit_text(
             query.message,
-            f" **{to_smallcaps('confirm clear all vault files?')}** \n\n"
+            f" <b>{to_smallcaps('confirm clear all vault files?')}</b> \n\n"
             f"{to_smallcaps('this will revoke all your saved stream links in the vault.')}{format_watermark()}",
             reply_markup=InlineKeyboardMarkup([
                 [
@@ -433,14 +433,14 @@ async def render_user_dashboard_view(target_msg: Message, user_id: int, first_na
     auto_str = " ON" if u.get("auto_stream", False) else " ON-DEMAND"
 
     text = (
-        f" **{to_smallcaps('personal media, preset & task studio')}**  \n\n"
-        f"•  **{to_smallcaps('user')}** : `{first_name}` (`{user_id}`)\n"
-        f"•  **{to_smallcaps('vault files')}** : `{total_files}` │  **{to_smallcaps('active tasks')}** : `{len(user_tasks)}`\n"
-        f"•  **{to_smallcaps('default ffmpeg preset')}** : `{preset.upper()}` (`{res}`)\n"
-        f"•  **{to_smallcaps('rename format')}** : `{tpl}`\n"
-        f"•  **{to_smallcaps('prefix / suffix')}** : `{prefix}` / `{suffix}`\n"
-        f"•  **{to_smallcaps('auto modes')}** : `Rename: {auto_ren} • Compress: {auto_comp} • Stream: {auto_str}`\n\n"
-        f" **{to_smallcaps('tap below to switch your default ffmpeg speed preset or resolution:')}**"
+        f" <b>{to_smallcaps('personal media, preset & task studio')}</b>  \n\n"
+        f"•  <b>{to_smallcaps('user')}</b> : <code>{first_name}</code> (<code>{user_id}</code>)\n"
+        f"•  <b>{to_smallcaps('vault files')}</b> : <code>{total_files}</code> │  <b>{to_smallcaps('active tasks')}</b> : <code>{len(user_tasks)}</code>\n"
+        f"•  <b>{to_smallcaps('default ffmpeg preset')}</b> : <code>{preset.upper()}</code> (<code>{res}</code>)\n"
+        f"•  <b>{to_smallcaps('rename format')}</b> : <code>{tpl}</code>\n"
+        f"•  <b>{to_smallcaps('prefix / suffix')}</b> : <code>{prefix}</code> / <code>{suffix}</code>\n"
+        f"•  <b>{to_smallcaps('auto modes')}</b> : <code>Rename: {auto_ren} • Compress: {auto_comp} • Stream: {auto_str}</code>\n\n"
+        f" <b>{to_smallcaps('tap below to switch your default ffmpeg speed preset or resolution:')}</b>"
         f"{format_watermark()}"
     )
 
@@ -473,7 +473,7 @@ async def render_user_dashboard_view(target_msg: Message, user_id: int, first_na
         await safe_reply_text(target_msg, text, reply_markup=InlineKeyboardMarkup(buttons))
 
 
-@Client.on_message(filters.command(["myprofile", "preset", "setpreset"], prefixes=COMMAND_PREFIXES) & filters.incoming)
+@Client.on_message(filters.command(["myprofile", "preset"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def user_dashboard_cmd_handler(client: Client, message: Message):
     user = message.from_user
     uid = user.id if user else 0

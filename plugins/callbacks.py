@@ -98,17 +98,17 @@ async def render_settings_menu(target_msg: Message, user, is_edit: bool = True):
     mention = user.mention if user else "ꜰʀɪᴇɴᴅ"
 
     u = await user_repo.get_or_create(uid, fname, uname)
-    has_thumb = "" if u.get("thumb_id") else " ᴛʜᴀᴍ_ᴜʀʟ"
-    has_caption = "" if (u.get("custom_caption") or u.get("captions_list")) else " ᴀᴜᴛᴏ"
+    has_thumb = "✅ ᴄᴜꜱᴛᴏᴍ" if u.get("thumb_id") else "🖼️ ᴛʜᴀᴍ_ᴜʀʟ"
+    has_caption = "✅ ᴄᴜꜱᴛᴏᴍ" if (u.get("custom_caption") or u.get("captions_list")) else "✨ ᴀᴜᴛᴏ"
     timer = u.get("auto_delete_time", 0)
     timer_str = f"{timer}s" if timer > 0 else to_smallcaps("disabled")
     prefix_str = html.escape(str(u.get("prefix") or to_smallcaps("none")))
     suffix_str = html.escape(str(u.get("suffix") or to_smallcaps("none")))
-    auto_ren = " ᴏɴ" if u.get("auto_rename") else " ᴏꜰꜰ"
-    auto_comp = " ᴏɴ" if u.get("auto_compress") else " ᴏꜰꜰ"
-    auto_str = " ᴏɴ" if u.get("auto_stream", False) else " ᴏꜰꜰ"
-    auto_cap = " ᴏɴ" if u.get("auto_caption", True) else " ᴏꜰꜰ"
-    up_mode = " ᴠɪᴅᴇᴏ" if u.get("upload_mode", "video") == "video" else " ᴅᴏᴄ"
+    auto_ren = "🟢 ᴏɴ" if u.get("auto_rename") else "🔴 ᴏꜰꜰ"
+    auto_comp = "🟢 ᴏɴ" if u.get("auto_compress") else "🔴 ᴏꜰꜰ"
+    auto_str = "🟢 ᴏɴ" if u.get("auto_stream", False) else "🔴 ᴏꜰꜰ"
+    auto_cap = "🟢 ᴏɴ" if u.get("auto_caption", True) else "🔴 ᴏꜰꜰ"
+    up_mode = "🎬 ᴠɪᴅᴇᴏ" if u.get("upload_mode", "video") == "video" else "📄 ᴅᴏᴄ"
 
     settings_text = (
         f" <b>{to_smallcaps('ultra smart settings & auto dashboard')}</b>  \n\n"

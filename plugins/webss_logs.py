@@ -374,7 +374,7 @@ def _render_logs_header(mode: str, lines_count: int) -> str:
 
 @Client.on_message(
     filters.command(
-        ["logs", "log", "megalogs", "errorlogs", "floodlogs", "medialogs", "logstats"],
+        ["logs", "megalogs", "errorlogs", "floodlogs", "medialogs", "logstats"],
         prefixes=COMMAND_PREFIXES,
     )
     & filters.incoming,

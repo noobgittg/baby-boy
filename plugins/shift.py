@@ -773,7 +773,7 @@ async def _run_shift_worker(bot: Client, status_msg: Message, job: ShiftJob) -> 
         await _maybe_refresh_ui(force=True)
 
 
-@Client.on_message(filters.command(["forward", "shift"], prefixes=COMMAND_PREFIXES) & filters.incoming)
+@Client.on_message(filters.command(["forward"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def shift_forward_command(client: Client, message: Message):
     if not message.from_user:
         return await safe_reply_text(
@@ -950,7 +950,7 @@ async def shift_forward_command(client: Client, message: Message):
     await safe_edit_message(status_msg, txt, reply_markup=kb, parse_mode=enums.ParseMode.HTML)
 
 
-@Client.on_message(filters.command(["stopshift", "cancelshift"], prefixes=COMMAND_PREFIXES) & filters.incoming)
+@Client.on_message(filters.command(["stopshift"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def shift_stop_command(client: Client, message: Message):
     if not message.from_user:
         return

@@ -90,7 +90,7 @@ async def afk_watchdog(client: Client, message: Message):
                     pass
 
 
-@Client.on_message(filters.command(["tagall", "mentionall", "utag"], prefixes=COMMAND_PREFIXES) & filters.incoming)
+@Client.on_message(filters.command(["tagall"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def tag_all_cmd(client: Client, message: Message):
     """Mention group members in batches of 5 with FloodWait protection."""
     ok, _, _, _ = await verify_group_and_permissions(
@@ -168,7 +168,7 @@ async def tag_all_cmd(client: Client, message: Message):
         _ACTIVE_TAGALL_CHATS.discard(chat_id)
 
 
-@Client.on_message(filters.command(["canceltag", "stoptag"], prefixes=COMMAND_PREFIXES) & filters.incoming)
+@Client.on_message(filters.command(["canceltag"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def cancel_tag_cmd(client: Client, message: Message):
     """Stop an active TagAll session in the group."""
     ok, _, _, _ = await verify_group_and_permissions(
@@ -183,7 +183,7 @@ async def cancel_tag_cmd(client: Client, message: Message):
         await message.reply_text("ℹ <b>ɴᴏ ᴀᴄᴛɪᴠᴇ ᴛᴀɢ-ᴀʟʟ ꜱᴇꜱꜱɪᴏɴ ɪɴ ᴛʜɪꜱ ɢʀᴏᴜᴘ.</b>", quote=True, parse_mode=enums.ParseMode.HTML)
 
 
-@Client.on_message(filters.command(["zombies", "clean_deleted", "autobannow"], prefixes=COMMAND_PREFIXES) & filters.incoming)
+@Client.on_message(filters.command(["zombies", "autobannow"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def zombies_cleaner_cmd(client: Client, message: Message):
     """Scan for and ban/remove deleted/deactivated accounts ('Deleted Account') from a group."""
     ok, _, _, _ = await verify_group_and_permissions(
@@ -324,7 +324,7 @@ async def clean_zombies_cb(client: Client, query: CallbackQuery):
     )
 
 
-@Client.on_message(filters.command(["bots", "botlist"], prefixes=COMMAND_PREFIXES) & filters.incoming)
+@Client.on_message(filters.command(["bots"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def list_group_bots_cmd(client: Client, message: Message):
     """List all bots present in the group or channel."""
     if message.chat.type not in (enums.ChatType.GROUP, enums.ChatType.SUPERGROUP, enums.ChatType.CHANNEL):
@@ -348,7 +348,7 @@ async def list_group_bots_cmd(client: Client, message: Message):
     )
 
 
-@Client.on_message(filters.command(["poll", "cpoll"], prefixes=COMMAND_PREFIXES))
+@Client.on_message(filters.command(["poll"], prefixes=COMMAND_PREFIXES))
 async def create_poll_cmd(client: Client, message: Message):
     """Create an interactive Telegram poll in the group or channel."""
     ok, _, _, _ = await verify_group_and_permissions(

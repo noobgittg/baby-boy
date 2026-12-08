@@ -136,7 +136,7 @@ async def get_note_cmd(client: Client, message: Message):
     await _send_saved_payload(client, message, doc)
 
 
-@Client.on_message(filters.command(["notes", "saved"], prefixes=COMMAND_PREFIXES))
+@Client.on_message(filters.command(["notes"], prefixes=COMMAND_PREFIXES))
 async def list_notes_cmd(client: Client, message: Message):
     """List all saved notes in the current group or channel."""
     names = await db.get_all_notes(message.chat.id)
@@ -153,7 +153,7 @@ async def list_notes_cmd(client: Client, message: Message):
     )
 
 
-@Client.on_message(filters.command(["clear", "delnote"], prefixes=COMMAND_PREFIXES))
+@Client.on_message(filters.command(["clear"], prefixes=COMMAND_PREFIXES))
 async def clear_note_cmd(client: Client, message: Message):
     """Delete a specific saved note."""
     ok, _, _, _ = await verify_group_and_permissions(
@@ -266,7 +266,7 @@ def _render_filters_page(chat_id: int, keys: list, page: int = 0) -> tuple[str, 
     return text, kb
 
 
-@Client.on_message(filters.command(["filters", "filterlist"], prefixes=COMMAND_PREFIXES))
+@Client.on_message(filters.command(["filters"], prefixes=COMMAND_PREFIXES))
 async def list_filters_cmd(client: Client, message: Message):
     """List all active custom auto-filters in the chat with pagination buttons."""
     fltrs = await db.get_all_filters(message.chat.id)
@@ -282,7 +282,7 @@ async def list_filters_cmd(client: Client, message: Message):
     )
 
 
-@Client.on_message(filters.command(["stop", "delfilter"], prefixes=COMMAND_PREFIXES))
+@Client.on_message(filters.command(["stop"], prefixes=COMMAND_PREFIXES))
 async def stop_filter_cmd(client: Client, message: Message):
     """Remove a specific custom auto-filter."""
     ok, _, _, _ = await verify_group_and_permissions(
@@ -322,7 +322,7 @@ async def stop_all_filters_cmd(client: Client, message: Message):
     )
 
 
-@Client.on_message(filters.command(["addblacklist", "rmblacklist", "unblacklist", "blacklist", "unblacklistall", "blacklistmode"], prefixes=COMMAND_PREFIXES))
+@Client.on_message(filters.command(["addblacklist", "rmblacklist", "blacklist", "unblacklistall", "blacklistmode"], prefixes=COMMAND_PREFIXES))
 async def blacklist_cmds(client: Client, message: Message):
     """Manage blacklisted words and auto-censor penalty mode in the group."""
     cmd = message.command[0].lower()

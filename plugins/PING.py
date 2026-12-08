@@ -57,7 +57,7 @@ def _build_ping_text(latency_ms: float, uptime: str) -> str:
         f"•  <b>{to_smallcaps('stream engine')}:</b> <code>HTTP 206 Byte-Range (4 Players)</code>"
     )
 
-@Client.on_message(filters.command(["ping", "pong"], prefixes=COMMAND_PREFIXES) & filters.incoming)
+@Client.on_message(filters.command(["ping"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def ping_handler(client: Client, message: Message):
     start = time.perf_counter()
     msg = await message.reply_text(" <b>ᴘɪɴɢɪɴɢ ᴇɴɢɪɴᴇ...</b>", parse_mode=enums.ParseMode.HTML)
@@ -109,7 +109,7 @@ async def alive_handler(client: Client, message: Message):
             pass
     asyncio.create_task(_auto_del())
 
-@Client.on_message(filters.command(["usage", "now"], prefixes=COMMAND_PREFIXES) & filters.incoming)
+@Client.on_message(filters.command(["usage"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def live_system_usage(client: Client, message: Message):
     status_msg = await message.reply_text(" <b>ɪɴɪᴛɪᴀʟɪᴢɪɴɢ ʟɪᴠᴇ ꜱʏꜱᴛᴇᴍ ᴍᴏɴɪᴛᴏʀ...</b>", parse_mode=enums.ParseMode.HTML)
     start_ts = time.time()

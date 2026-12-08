@@ -121,7 +121,7 @@ async def build_autoforward_panel(user_id: int) -> Tuple[str, InlineKeyboardMark
         text += f" <b>{to_smallcaps('configured auto-forward routes')}:</b>\n"
         for idx, r in enumerate(rules[:10], 1):
             rid = r["rule_id"]
-            st = "" if r.get("enabled", True) else ""
+            st = "🟢" if r.get("enabled", True) else "🔴"
             mode = " ᴄᴏᴘʏ" if r.get("copy_mode", True) else "⏩ ꜰᴡᴅ"
             cnt = r.get("forwarded_count", 0)
             s_title = html.escape(str(r.get("source_title", r.get("source_chat_id")))[:22])
@@ -166,7 +166,7 @@ async def build_autoforward_panel(user_id: int) -> Tuple[str, InlineKeyboardMark
     return text, InlineKeyboardMarkup(buttons)
 
 
-@Client.on_message(filters.command(["autoforward", "forwards", "autofwd"], prefixes=COMMAND_PREFIXES) & filters.incoming)
+@Client.on_message(filters.command(["autoforward"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def autoforward_panel_cmd(client: Client, message: Message):
     """Open the interactive Auto-Forward & Batch Clone control center."""
     uid = message.from_user.id if message.from_user else 0
@@ -175,7 +175,7 @@ async def autoforward_panel_cmd(client: Client, message: Message):
     await message.reply_text(text, reply_markup=markup, parse_mode=enums.ParseMode.HTML, link_preview_options=make_link_preview_options(True))
 
 
-@Client.on_message(filters.command(["addforward", "setforward"], prefixes=COMMAND_PREFIXES) & filters.incoming)
+@Client.on_message(filters.command(["addforward"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def add_autoforward_cmd(client: Client, message: Message):
     """Add an automatic forwarding route from a source chat/channel to a target chat/channel."""
     uid = message.from_user.id if message.from_user else 0
@@ -242,7 +242,7 @@ async def add_autoforward_cmd(client: Client, message: Message):
     )
 
 
-@Client.on_message(filters.command(["rmforward", "delforward", "stopforward"], prefixes=COMMAND_PREFIXES) & filters.incoming)
+@Client.on_message(filters.command(["rmforward"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def remove_autoforward_cmd(client: Client, message: Message):
     """Remove an existing auto-forward route by rule_id or source/target IDs."""
     if len(message.command) < 2:
@@ -306,7 +306,7 @@ async def customize_autoforward_template_cmd(client: Client, message: Message):
     )
 
 
-@Client.on_message(filters.command(["clonepost", "ccopy"], prefixes=COMMAND_PREFIXES) & filters.incoming)
+@Client.on_message(filters.command(["clonepost"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def clone_single_post_cmd(client: Client, message: Message):
     """Clone/copy a single Telegram post link into a target or connected channel/chat without forward tag."""
     uid = message.from_user.id if message.from_user else 0
@@ -355,7 +355,7 @@ async def clone_single_post_cmd(client: Client, message: Message):
         await message.reply_text(f" <b>{to_smallcaps('clone failed')}:</b> <code>{html.escape(str(e))}</code>", parse_mode=enums.ParseMode.HTML)
 
 
-@Client.on_message(filters.command(["fbatch", "cbatch"], prefixes=COMMAND_PREFIXES) & filters.incoming)
+@Client.on_message(filters.command(["fbatch"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def batch_clone_posts_cmd(client: Client, message: Message):
     """Batch-copy a range of messages from a source channel/group to a target or connected channel."""
     uid = message.from_user.id if message.from_user else 0

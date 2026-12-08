@@ -87,7 +87,8 @@ to_bold_serif = to_smallcaps
 
 
 def format_watermark() -> str:
-    return f"\n\n📢 **{to_smallcaps('join')}** : [{Config.WATERMARK}]({Config.WATERMARK_URL})"
+    import html as _html
+    return f"\n\n📢 <b>{to_smallcaps('join')} : <a href='{Config.WATERMARK_URL}'>{_html.escape(str(Config.WATERMARK))}</a></b>"
 
 
 def format_watermark_html() -> str:
@@ -658,7 +659,7 @@ class TelegramRateLimitManager:
     - Non-blocking asynchronous token-bucket & interval pacing per chat and globally.
     - Message-edit content deduplication (skips unchanged edits with 0 API calls).
     - Concurrent edit coalescing & automatic deferred execution for essential updates.
-    - Telemetry tracking (`last_rpc_success_ts`, `active_cooldown_seconds`) for KeepAlive health.
+    - Telemetry tracking (<code>last_rpc_success_ts</code>, <code>active_cooldown_seconds</code>) for KeepAlive health.
     """
     def __init__(self):
         self._global_lock = asyncio.Lock()
@@ -742,7 +743,7 @@ class TelegramRateLimitManager:
     ) -> bool:
         """
         Acquire a rate-limited write slot for Telegram RPCs.
-        Returns False if `is_optional_progress` is True and a cooldown or throttle window is active.
+        Returns False if <code>is_optional_progress</code> is True and a cooldown or throttle window is active.
         """
         now = time.time()
         if is_optional_progress:
@@ -1315,6 +1316,9 @@ async def safe_edit_text(message: Any, text: Any = "", **kwargs: Any) -> Any:
     if not isinstance(text, str):
         text = get_msg_text(text)
     kwargs = _normalize_preview_kwargs(kwargs)
+    if "parse_mode" not in kwargs and isinstance(text, str) and re.search(r"<(?:b|i|u|s|code|pre|blockquote|a\s)", text):
+        from pyrogram import enums as _pm_enums
+        kwargs["parse_mode"] = _pm_enums.ParseMode.HTML
     if "reply_markup" in kwargs and kwargs["reply_markup"] is not None:
         kwargs["reply_markup"] = _normalize_reply_markup(kwargs["reply_markup"])
 
@@ -1435,6 +1439,9 @@ async def safe_reply_text(target: Any, text: Any = "", **kwargs: Any) -> Any:
     if not isinstance(text, str):
         text = get_msg_text(text)
     kwargs = _normalize_preview_kwargs(kwargs)
+    if "parse_mode" not in kwargs and isinstance(text, str) and re.search(r"<(?:b|i|u|s|code|pre|blockquote|a\s)", text):
+        from pyrogram import enums as _pm_enums
+        kwargs["parse_mode"] = _pm_enums.ParseMode.HTML
     if "reply_markup" in kwargs and kwargs["reply_markup"] is not None:
         kwargs["reply_markup"] = _normalize_reply_markup(kwargs["reply_markup"])
     chat_id, _ = _extract_msg_identity(target)
@@ -1506,6 +1513,10 @@ async def safe_send_message(client: Any, **kwargs: Any) -> Any:
     if "text" in kwargs and not isinstance(kwargs["text"], str):
         kwargs["text"] = get_msg_text(kwargs["text"])
     kwargs = _normalize_preview_kwargs(kwargs)
+    _msg_txt = kwargs.get("text", "")
+    if "parse_mode" not in kwargs and isinstance(_msg_txt, str) and re.search(r"<(?:b|i|u|s|code|pre|blockquote|a\s)", _msg_txt):
+        from pyrogram import enums as _pm_enums
+        kwargs["parse_mode"] = _pm_enums.ParseMode.HTML
     if "reply_markup" in kwargs and kwargs["reply_markup"] is not None:
         kwargs["reply_markup"] = _normalize_reply_markup(kwargs["reply_markup"])
     chat_id = int(kwargs.get("chat_id", 0) or 0)
@@ -1624,7 +1635,7 @@ async def check_admin(client: Any, message: Any) -> bool:
     if not await is_admin(client, user_id):
         await safe_reply_text(
             message,
-            f" **{to_smallcaps('access denied!')}**\n\n"
+            f" <b>{to_smallcaps('access denied!')}</b>\n\n"
             f" {to_smallcaps('this command is restricted to bot admins only.')}"
             f"{format_watermark()}"
         )
@@ -1680,14 +1691,30 @@ def sanitize_filename(name: str) -> str:
     if not name:
         return "file.mp4"
     cleaned = re.sub(r"[\r\n\t]+", " ", str(name))
-    cleaned = re.sub(r'[\\/*?:"<>|\x00-\x1f\x7f]', "_", cleaned)
-    cleaned = re.sub(r"\s{2,}", " ", cleaned)
-    cleaned = re.sub(r"\.{2,}", ".", cleaned).strip(". ")
+    cleaned = re.sub(r'[\\/*?:"<>|\x00-\x1f\x7f]', " ", cleaned)
+    cleaned = re.sub(r"\s{2,}", " ", cleaned).strip()
     if not cleaned:
         return "file.mp4"
+    base, ext = os.path.splitext(cleaned)
+    ext_low = ext.lower()
+    valid_ext = bool(ext) and (
+        ext_low in (".7z", ".3gp", ".3g2")
+        or bool(re.fullmatch(r"\.[A-Za-z][A-Za-z0-9]{0,9}", ext))
+    )
+    if valid_ext:
+        if ext_low in (".gz", ".bz2", ".xz", ".zst") and base.lower().endswith(".tar"):
+            ext = base[-4:] + ext
+            base = base[:-4]
+    else:
+        base = cleaned
+        ext = ""
+    base = re.sub(r"[._\-–—]+", " ", base)
+    base = re.sub(r"\s{2,}", " ", base).strip()
+    if not base:
+        base = "file"
+    cleaned = f"{base}{ext}".strip()
     max_bytes = 180
     if len(cleaned.encode("utf-8")) > max_bytes:
-        base, ext = os.path.splitext(cleaned)
         ext_b = ext.encode("utf-8")[:24].decode("utf-8", errors="ignore")
         budget = max(1, max_bytes - len(ext_b.encode("utf-8")))
         kept = []
@@ -1698,7 +1725,7 @@ def sanitize_filename(name: str) -> str:
                 break
             kept.append(ch)
             used += cb
-        cleaned = f"{''.join(kept).rstrip('. _')}{ext_b}".strip(". ")
+        cleaned = f"{''.join(kept).rstrip('. _-')}{ext_b}".strip(". ")
     return cleaned or "file.mp4"
 
 
@@ -1894,8 +1921,8 @@ async def progress_for_pyrogram(
 
     if total > 0:
         bar = render_progress_bar(percentage, width=10)
-        progress = f"[{bar}] `{percentage:.1f}%`\n"
-        done_line = f" **{to_smallcaps('done')}** : `{humanbytes(current)} / {humanbytes(total)}`\n"
+        progress = f"[{bar}] <code>{percentage:.1f}%</code>\n"
+        done_line = f" <b>{to_smallcaps('done')}</b> : <code>{humanbytes(current)} / {humanbytes(total)}</code>\n"
         if is_done:
             eta_disp = "0s"
         elif eta_sec > 0:
@@ -1904,18 +1931,18 @@ async def progress_for_pyrogram(
             eta_disp = "< 1s"
         else:
             eta_disp = "Calculating..."
-        eta_line = f"⏳ **{to_smallcaps('eta')}** : `{eta_disp}`\n"
+        eta_line = f"⏳ <b>{to_smallcaps('eta')}</b> : <code>{eta_disp}</code>\n"
     else:
-        progress = f"[▰▰▰▰▰▱▱▱▱▱] `{to_smallcaps('streaming')}`\n"
-        done_line = f" **{to_smallcaps('transferred')}** : `{humanbytes(current)}`\n"
+        progress = f"[▰▰▰▰▰▱▱▱▱▱] <code>{to_smallcaps('streaming')}</code>\n"
+        done_line = f" <b>{to_smallcaps('transferred')}</b> : <code>{humanbytes(current)}</code>\n"
         eta_line = ""
 
     tmp = (
-        f" **{to_smallcaps(ud_type)}**...\n\n"
+        f" <b>{to_smallcaps(ud_type)}</b>...\n\n"
         f"{progress}"
-        f" **{to_smallcaps('speed')}** : `{humanbytes(speed)}/s`\n"
+        f" <b>{to_smallcaps('speed')}</b> : <code>{humanbytes(speed)}/s</code>\n"
         f"{done_line}"
-        f"⏱ **{to_smallcaps('elapsed')}** : `{time_formatter(seconds=elapsed_sec)}`\n"
+        f"⏱ <b>{to_smallcaps('elapsed')}</b> : <code>{time_formatter(seconds=elapsed_sec)}</code>\n"
         f"{eta_line}".rstrip("\n")
         + f"{format_watermark()}"
     )
@@ -1962,7 +1989,7 @@ class MediaTask:
 class TaskManager:
     """
     Fault-tolerant, unlimited-concurrency TaskManager with persistent recovery telemetry.
-    Tracks all active media jobs (`compress`, `rename`, `file_pro`, `stream`), subprocesses,
+    Tracks all active media jobs (<code>compress</code>, <code>rename</code>, <code>file_pro</code>, <code>stream</code>), subprocesses,
     recovery metrics, and execution reports.
     """
     def __init__(self):

@@ -147,7 +147,7 @@ async def verupikkals(bot: Client, message: Message):
     )
 
 
-@Client.on_message(filters.command(["grp_broadcast", "group_broadcast"], prefixes=COMMAND_PREFIXES) & filters.incoming)
+@Client.on_message(filters.command(["grp_broadcast"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def grp_brodcst(bot: Client, message: Message):
     if not message.from_user or not is_admin_sync(message.from_user.id):
         return await message.reply_text(" <b>ᴀᴅᴍɪɴꜱ ᴏɴʟʏ!</b>", parse_mode=enums.ParseMode.HTML)
@@ -225,7 +225,7 @@ async def grp_brodcst(bot: Client, message: Message):
     )
 
 
-@Client.on_message(filters.command(["chnl_broadcast", "channel_broadcast"], prefixes=COMMAND_PREFIXES) & filters.incoming)
+@Client.on_message(filters.command(["chnl_broadcast"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def chnl_brodcst(bot: Client, message: Message):
     if not message.from_user or not is_admin_sync(message.from_user.id):
         return await message.reply_text(" <b>ᴀᴅᴍɪɴꜱ ᴏɴʟʏ!</b>", parse_mode=enums.ParseMode.HTML)

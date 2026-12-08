@@ -1419,7 +1419,7 @@ async def build_upad_users_list_view(page: int = 0, flt: str = "all") -> Tuple[s
         for idx, u in enumerate(page_items, start=start_idx + 1):
             uid = u["user_id"]
             uname = html.escape(str(u.get("name") or f"User {uid}"))
-            status_ico = "" if (u.get("is_banned") or u.get("uptime_disabled")) else ""
+            status_ico = "🔴" if (u.get("is_banned") or u.get("uptime_disabled")) else "🟢"
             tot_m = u["total_monitors"]
             up_m = u["up_monitors"]
             down_m = u["down_monitors"]
@@ -1697,7 +1697,7 @@ async def build_upad_search_results_view(query_str: str) -> Tuple[str, InlineKey
 
 
 @Client.on_message(
-    filters.command(["uptime", "addsite", "monitor"], prefixes=CMD_PREFIXES) & filters.incoming,
+    filters.command(["uptime"], prefixes=CMD_PREFIXES) & filters.incoming,
     group=-1,
 )
 async def uptime_command_handler(client: Client, message: Message):
@@ -1820,7 +1820,7 @@ async def uptime_command_handler(client: Client, message: Message):
 
 
 @Client.on_message(
-    filters.command(["revoke", "deluptime", "rmuptime"], prefixes=CMD_PREFIXES) & filters.incoming,
+    filters.command(["revoke"], prefixes=CMD_PREFIXES) & filters.incoming,
     group=-1,
 )
 async def revoke_command_handler(client: Client, message: Message):
@@ -1949,7 +1949,7 @@ async def revoke_command_handler(client: Client, message: Message):
 
 
 @Client.on_message(
-    filters.command(["listup", "uptimes", "monitors"], prefixes=CMD_PREFIXES) & filters.incoming,
+    filters.command(["listup"], prefixes=CMD_PREFIXES) & filters.incoming,
     group=-1,
 )
 async def listup_command_handler(client: Client, message: Message):

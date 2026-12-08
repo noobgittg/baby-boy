@@ -318,7 +318,7 @@ async def build_global_config_view() -> tuple[str, InlineKeyboardMarkup]:
 
 
 @Client.on_message(
-    filters.command(["adminhelp", "admin", "adminpanel", "panel", "stats"], prefixes=COMMAND_PREFIXES)
+    filters.command(["admin", "stats"], prefixes=COMMAND_PREFIXES)
     & filters.incoming
 )
 async def admin_help_cmd(client: Client, message: Message):
@@ -359,7 +359,7 @@ async def admin_help_cmd(client: Client, message: Message):
     )
 
 
-@Client.on_message(filters.command(["dbstatus", "database"], prefixes=COMMAND_PREFIXES) & filters.incoming)
+@Client.on_message(filters.command(["dbstatus"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def dbstatus_cmd(client: Client, message: Message):
     if not message.from_user or not is_admin_sync(message.from_user.id):
         return await message.reply_text(" <b>ᴀᴅᴍɪɴꜱ ᴏɴʟʏ!</b>", parse_mode=enums.ParseMode.HTML)
@@ -415,7 +415,7 @@ async def render_cache_card(target_msg: Message, is_edit: bool = False):
         await target_msg.reply_text(text, reply_markup=InlineKeyboardMarkup(buttons), parse_mode=enums.ParseMode.HTML, link_preview_options=make_link_preview_options(True))
 
 
-@Client.on_message(filters.command(["user", "inspectuser", "udb"], prefixes=COMMAND_PREFIXES) & filters.incoming)
+@Client.on_message(filters.command(["user"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def admin_userinfo_command(client: Client, message: Message):
     if not message.from_user or not is_admin_sync(message.from_user.id):
         return await message.reply_text(" <b>ᴀᴅᴍɪɴꜱ ᴏɴʟʏ!</b>", parse_mode=enums.ParseMode.HTML)
@@ -528,7 +528,7 @@ async def render_userinfo_card(target_msg: Message, target_id: int, is_edit: boo
         await target_msg.reply_text(text, reply_markup=InlineKeyboardMarkup(buttons), parse_mode=enums.ParseMode.HTML, link_preview_options=make_link_preview_options(True))
 
 
-@Client.on_message(filters.command(["dev", "developer", "devilmod", "devmode"], prefixes=COMMAND_PREFIXES) & filters.incoming)
+@Client.on_message(filters.command(["dev"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def dev_mode_cmd(client: Client, message: Message):
     if not message.from_user or not is_admin_sync(message.from_user.id):
         return await message.reply_text(" <b>ᴀᴄᴄᴇꜱs ᴅᴇɴɪᴇᴅ:</b> ᴅᴇᴠᴇʟᴏᴘᴇʀ / ᴀᴅᴍɪɴ ᴏɴʟʏ ", parse_mode=enums.ParseMode.HTML)
@@ -597,7 +597,7 @@ async def render_dev_console(target_msg: Message, is_edit: bool = False):
 
 
 @Client.on_message(
-    filters.command(["recheck", "resystem", "restart"], prefixes=COMMAND_PREFIXES) & filters.user(ADMINS)
+    filters.command(["restart"], prefixes=COMMAND_PREFIXES) & filters.user(ADMINS)
 )
 async def soft_restart(client: Client, message: Message):
     logger.warning(" ꜱᴏꜰᴛ ʀᴇꜱᴛᴀʀᴛ ᴛʀɪɢɢᴇʀᴇᴅ ʙʏ ᴀᴅᴍɪɴ › %s", message.from_user.id if message.from_user else 0)
@@ -618,7 +618,7 @@ async def soft_restart(client: Client, message: Message):
 
 
 @Client.on_message(
-    filters.command(["update", "reupdate"], prefixes=COMMAND_PREFIXES) & filters.user(ADMINS)
+    filters.command(["update"], prefixes=COMMAND_PREFIXES) & filters.user(ADMINS)
 )
 async def git_update_and_restart(client: Client, message: Message):
     logger.info("⬇ /update ᴛʀɪɢɢᴇʀᴇᴅ ʙʏ ᴀᴅᴍɪɴ › %s", message.from_user.id if message.from_user else 0)
@@ -1129,7 +1129,7 @@ async def admin_panel_callback(client: Client, query: CallbackQuery):
                 cid = g.get("id")
                 title = html.escape(str(g.get("title", "Group"))[:24])
                 dis = g.get("chat_status", {}).get("is_disabled", False)
-                badge = "" if dis else ""
+                badge = "🔴" if dis else "🟢"
                 lines.append(f"<code>{idx}.</code> {badge} <b>{title}</b> (<code>{cid}</code>)")
                 kb_rows.append([
                     InlineKeyboardButton(f"{badge} {g.get('title', 'Group')[:20]} ({cid})", callback_data=f"adm_panel#gview#{cid}")
@@ -1254,7 +1254,7 @@ async def admin_panel_callback(client: Client, query: CallbackQuery):
             for idx, ch in enumerate(slice_c, start=(page - 1) * per_page + 1):
                 cid = ch.get("chat_id")
                 title = html.escape(str(ch.get("title", "Channel"))[:24])
-                st = "" if ch.get("auto_stream_enabled") else ""
+                st = "🟢" if ch.get("auto_stream_enabled") else "🔴"
                 lines.append(f"<code>{idx}.</code> {st} <b>{title}</b> (<code>{cid}</code>)")
                 kb_rows.append([
                     InlineKeyboardButton(f"{st} {ch.get('title', 'Channel')[:20]} ({cid})", callback_data=f"adm_panel#cview#{cid}")
@@ -1647,7 +1647,7 @@ async def _render_upannel_settings(target_uid: int) -> tuple:
     return text, InlineKeyboardMarkup(rows)
 
 
-@Client.on_message(filters.command(["upannel", "upanel"], prefixes=COMMAND_PREFIXES) & filters.incoming)
+@Client.on_message(filters.command(["upannel"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def upannel_command(client: Client, message: Message):
     uid = message.from_user.id if message.from_user else 0
     if not is_admin_sync(uid):

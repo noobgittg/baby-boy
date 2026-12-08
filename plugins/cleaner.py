@@ -23,13 +23,13 @@ async def service_message_cleaner(client: Client, message: Message):
         pass
 
 
-@Client.on_message(filters.group & filters.command(["clean", "cleanall"], prefixes=COMMAND_PREFIXES))
+@Client.on_message(filters.group & filters.command(["clean"], prefixes=COMMAND_PREFIXES))
 async def manual_group_clean(client: Client, message: Message):
     caller_id = message.from_user.id if message.from_user else 0
     sender_cid = message.sender_chat.id if message.sender_chat else 0
     if not await is_chat_or_global_admin(client, message.chat.id, user_id=caller_id, sender_chat_id=sender_cid):
         return await message.reply_text(
-            f" **{to_smallcaps('permission denied')}**\n\n"
+            f" <b>{to_smallcaps('permission denied')}</b>\n\n"
             f"• {to_smallcaps('you must be a group administrator to use /clean.')}"
             f"{format_watermark()}"
         )
@@ -38,7 +38,7 @@ async def manual_group_clean(client: Client, message: Message):
     if len(message.command) > 1 and message.command[1].isdigit():
         count = min(100, int(message.command[1]))
 
-    status = await message.reply_text(f" **{to_smallcaps(f'cleaning {count} recent messages...')}**")
+    status = await message.reply_text(f" <b>{to_smallcaps(f'cleaning {count} recent messages...')}</b>")
     msg_ids = [rid for rid in range(max(1, message.id - count), message.id + 1) if rid != status.id]
 
     if msg_ids:
@@ -49,8 +49,8 @@ async def manual_group_clean(client: Client, message: Message):
 
     logger.info(" /clean ᴇxᴇᴄᴜᴛᴇᴅ › ᴄʜᴀᴛ=%s ᴄᴏᴜɴᴛ=%s", message.chat.id, len(msg_ids))
     await status.edit_text(
-        f" **{to_smallcaps('group cleaner')}** \n\n"
-        f" **{to_smallcaps(f'cleaned {len(msg_ids)} messages successfully!')}**"
+        f" <b>{to_smallcaps('group cleaner')}</b> \n\n"
+        f" <b>{to_smallcaps(f'cleaned {len(msg_ids)} messages successfully!')}</b>"
         f"{format_watermark()}"
     )
     async def _del_status():

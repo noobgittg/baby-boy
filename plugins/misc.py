@@ -48,14 +48,14 @@ def _safe_eval_math(node):
     raise ValueError("Unsupported math expression")
 
 
-@Client.on_message(filters.command(["whois", "uinfo"], prefixes=COMMAND_PREFIXES) & filters.incoming)
+@Client.on_message(filters.command(["whois"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def who_is_handler(client: Client, message: Message):
     """Unified user profile lookup delegating to Helpdesk hd_info_cmd without code duplication."""
     logger.info(" /whois ɪɴᴠᴏᴋᴇᴅ › ᴜꜱᴇʀ=%s ᴄʜᴀᴛ=%s", message.from_user.id if message.from_user else 0, message.chat.id)
     await hd_info_cmd(client, message)
 
 
-@Client.on_message(filters.command(["stickerid", "fileid"], prefixes=COMMAND_PREFIXES) & filters.incoming)
+@Client.on_message(filters.command(["stickerid"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def sticker_file_id_cmd(client: Client, message: Message):
     """Inspect sticker_id, unique_id, and media file_id of any replied message."""
     if not message.reply_to_message:
@@ -89,7 +89,7 @@ async def sticker_file_id_cmd(client: Client, message: Message):
     await message.reply_text(out, quote=True, parse_mode=enums.ParseMode.HTML)
 
 
-@Client.on_message(filters.command(["json", "raw"], prefixes=COMMAND_PREFIXES) & filters.incoming)
+@Client.on_message(filters.command(["json"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def message_json_cmd(client: Client, message: Message):
     """Dump raw Pyrogram Message object as formatted JSON."""
     target_msg = message.reply_to_message or message
@@ -156,7 +156,7 @@ async def paste_text_cmd(client: Client, message: Message):
         await message.reply_document(bio, caption=" <b>ᴘᴀꜱᴛᴇ ꜰɪʟᴇ</b>", parse_mode=enums.ParseMode.HTML)
 
 
-@Client.on_message(filters.command(["tr", "translate"], prefixes=COMMAND_PREFIXES) & filters.incoming)
+@Client.on_message(filters.command(["tr"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def translate_text_cmd(client: Client, message: Message):
     """Translate text into any target language code (default: en) via Google Translate GTX endpoint."""
     target_lang = "en"
@@ -205,7 +205,7 @@ async def translate_text_cmd(client: Client, message: Message):
         await wait.edit_text(f" <b>ᴛʀᴀɴꜱʟᴀᴛɪᴏɴ ꜰᴀɪʟᴇᴅ:</b> <code>{html.escape(str(e))}</code>", parse_mode=enums.ParseMode.HTML)
 
 
-@Client.on_message(filters.command(["calc", "math"], prefixes=COMMAND_PREFIXES) & filters.incoming)
+@Client.on_message(filters.command(["calc"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def safe_calculator_cmd(client: Client, message: Message):
     """Evaluate safe arithmetic expressions."""
     if len(message.command) < 2:

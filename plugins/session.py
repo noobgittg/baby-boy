@@ -109,12 +109,12 @@ async def generate_session_command(client: Client, message: Message):
     await cache.set(f"sess_step_{user_id}", {"lib": "pyro", "step": "phone", "source": "generate"}, ttl=600)
     buttons = [[InlineKeyboardButton(f"❌ {to_smallcaps('cancel')}", callback_data="cancel_op")]]
     await message.reply_text(
-        f" **{to_smallcaps('user string session generator')}** \n\n"
-        f" **{to_smallcaps('linked telegram id')}** : `{user_id}`\n\n"
-        f" **{to_smallcaps('step 1: send your phone number')}**\n\n"
+        f" <b>{to_smallcaps('user string session generator')}</b> \n\n"
+        f" <b>{to_smallcaps('linked telegram id')}</b> : <code>{user_id}</code>\n\n"
+        f" <b>{to_smallcaps('step 1: send your phone number')}</b>\n\n"
         f"• {to_smallcaps('send your phone number in international format (including country code).')}\n"
-        f"• **{to_smallcaps('example')}** : `+919876543210`\n\n"
-        f" {to_smallcaps('send')} `/cancel` {to_smallcaps('anytime to abort.')}"
+        f"• <b>{to_smallcaps('example')}</b> : <code>+919876543210</code>\n\n"
+        f" {to_smallcaps('send')} <code>/cancel</code> {to_smallcaps('anytime to abort.')}"
         f"{format_watermark()}",
         reply_markup=InlineKeyboardMarkup(buttons),
     )
@@ -132,14 +132,14 @@ async def session_generator_command(client: Client, message: Message):
     ]
 
     await message.reply_text(
-        f" **{to_smallcaps('string session generator')}** \n\n"
-        f" **{to_smallcaps('generate secure telegram sessions')}**\n\n"
-        f"•  **{to_smallcaps('pyrogram / pyrofork')}** : {to_smallcaps('used for modern userbots & pyrogram v2 apps.')}\n"
-        f"•  **{to_smallcaps('telethon')}** : {to_smallcaps('used for telethon-based userbots & scripts.')}\n\n"
-        f" **{to_smallcaps('security guarantee')}** :\n"
+        f" <b>{to_smallcaps('string session generator')}</b> \n\n"
+        f" <b>{to_smallcaps('generate secure telegram sessions')}</b>\n\n"
+        f"•  <b>{to_smallcaps('pyrogram / pyrofork')}</b> : {to_smallcaps('used for modern userbots & pyrogram v2 apps.')}\n"
+        f"•  <b>{to_smallcaps('telethon')}</b> : {to_smallcaps('used for telethon-based userbots & scripts.')}\n\n"
+        f" <b>{to_smallcaps('security guarantee')}</b> :\n"
         f"• {to_smallcaps('100% in-memory generation (zero disk storage).')}\n"
         f"• {to_smallcaps('the session string is sent directly to your saved messages.')}\n\n"
-        f" **{to_smallcaps('select your target library below:')}**"
+        f" <b>{to_smallcaps('select your target library below:')}</b>"
         f"{format_watermark()}",
         reply_markup=InlineKeyboardMarkup(btn),
     )
@@ -156,11 +156,11 @@ async def session_lib_choice(client: Client, query: CallbackQuery):
     buttons = [[InlineKeyboardButton(f"❌ {to_smallcaps('cancel')}", callback_data="cancel_op")]]
     await safe_edit_text(
         query.message,
-        f" **{to_smallcaps(f'{lib_name} session generator')}** \n\n"
-        f" **{to_smallcaps('step 1: send your phone number')}**\n\n"
+        f" <b>{to_smallcaps(f'{lib_name} session generator')}</b> \n\n"
+        f" <b>{to_smallcaps('step 1: send your phone number')}</b>\n\n"
         f"• {to_smallcaps('send your phone number in international format (including country code).')}\n"
-        f"• **{to_smallcaps('example')}** : `+919876543210`\n\n"
-        f" {to_smallcaps('send')} `/cancel` {to_smallcaps('anytime to abort.')}"
+        f"• <b>{to_smallcaps('example')}</b> : <code>+919876543210</code>\n\n"
+        f" {to_smallcaps('send')} <code>/cancel</code> {to_smallcaps('anytime to abort.')}"
         f"{format_watermark()}",
         reply_markup=InlineKeyboardMarkup(buttons),
     )
@@ -179,11 +179,11 @@ async def handle_session_text_step(client: Client, message: Message):
         phone = text.replace(" ", "")
         if not phone.startswith("+") or len(phone) < 8:
             return await message.reply_text(
-                f" **{to_smallcaps('invalid phone number format!')}**\n\n"
-                f"• {to_smallcaps('please include country code, e.g.')} `+919876543210`"
+                f" <b>{to_smallcaps('invalid phone number format!')}</b>\n\n"
+                f"• {to_smallcaps('please include country code, e.g.')} <code>+919876543210</code>"
                 f"{format_watermark()}"
             )
-        status = await message.reply_text(f"⏳ **{to_smallcaps('sending login otp code...')}**")
+        status = await message.reply_text(f"⏳ <b>{to_smallcaps('sending login otp code...')}</b>")
         try:
             temp_client = Client(
                 name=f"sess_{user_id}",
@@ -199,21 +199,21 @@ async def handle_session_text_step(client: Client, message: Message):
             state["step"] = "otp"
             await cache.set(f"sess_step_{user_id}", state, ttl=600)
             await status.edit_text(
-                f" **{to_smallcaps('step 2: enter otp code')}** \n\n"
+                f" <b>{to_smallcaps('step 2: enter otp code')}</b> \n\n"
                 f" {to_smallcaps('an otp code has been sent to your telegram account.')}\n"
-                f"• {to_smallcaps('send the code with spaces between digits (e.g.')} `1 2 3 4 5` {to_smallcaps(') so telegram does not block it!')}"
+                f"• {to_smallcaps('send the code with spaces between digits (e.g.')} <code>1 2 3 4 5</code> {to_smallcaps(') so telegram does not block it!')}"
                 f"{format_watermark()}"
             )
         except Exception as e:
             await cache.delete(f"sess_step_{user_id}")
-            return await status.edit_text(f" **{to_smallcaps('failed to send otp')}** : `{e}`{format_watermark()}")
+            return await status.edit_text(f" <b>{to_smallcaps('failed to send otp')}</b> : <code>{e}</code>{format_watermark()}")
 
     elif step == "otp":
         otp_code = text.replace(" ", "").replace("-", "")
         temp_client = ACTIVE_SESS_CLIENTS.get(user_id)
         if not temp_client:
             await cache.delete(f"sess_step_{user_id}")
-            return await message.reply_text(f" **{to_smallcaps('session expired! start again with')}** `/generate`")
+            return await message.reply_text(f" <b>{to_smallcaps('session expired! start again with')}</b> <code>/generate</code>")
 
         try:
             await temp_client.sign_in(state["phone"], state["phone_code_hash"], otp_code)
@@ -222,29 +222,29 @@ async def handle_session_text_step(client: Client, message: Message):
             state["step"] = "2fa"
             await cache.set(f"sess_step_{user_id}", state, ttl=600)
             return await message.reply_text(
-                f" **{to_smallcaps('step 3: two-step verification (2fa)')}** \n\n"
+                f" <b>{to_smallcaps('step 3: two-step verification (2fa)')}</b> \n\n"
                 f"• {to_smallcaps('your account has 2fa enabled. please send your cloud password now:')}"
                 f"{format_watermark()}"
             )
         except (PhoneCodeInvalid, PhoneCodeExpired) as e:
-            return await message.reply_text(f" **{to_smallcaps('invalid or expired otp code')}** : `{e}`")
+            return await message.reply_text(f" <b>{to_smallcaps('invalid or expired otp code')}</b> : <code>{e}</code>")
         except Exception as e:
             await cleanup_sess_client(user_id)
-            return await message.reply_text(f" **{to_smallcaps('sign-in error')}** : `{e}`")
+            return await message.reply_text(f" <b>{to_smallcaps('sign-in error')}</b> : <code>{e}</code>")
 
     elif step == "2fa":
         temp_client = ACTIVE_SESS_CLIENTS.get(user_id)
         if not temp_client:
             await cache.delete(f"sess_step_{user_id}")
-            return await message.reply_text(f" **{to_smallcaps('session expired! start again with')}** `/generate`")
+            return await message.reply_text(f" <b>{to_smallcaps('session expired! start again with')}</b> <code>/generate</code>")
         try:
             await temp_client.check_password(password=text)
             await finalize_session_export(temp_client, message, user_id, lib)
         except PasswordHashInvalid:
-            return await message.reply_text(f" **{to_smallcaps('invalid 2fa password! please try again.')}**")
+            return await message.reply_text(f" <b>{to_smallcaps('invalid 2fa password! please try again.')}</b>")
         except Exception as e:
             await cleanup_sess_client(user_id)
-            return await message.reply_text(f" **{to_smallcaps('2fa error')}** : `{e}`")
+            return await message.reply_text(f" <b>{to_smallcaps('2fa error')}</b> : <code>{e}</code>")
 
 async def finalize_session_export(temp_client: Client, message: Message, user_id: int, lib: str):
     try:
@@ -262,12 +262,12 @@ async def finalize_session_export(temp_client: Client, message: Message, user_id
         await cache.delete(f"sess_step_{user_id}")
 
         caption_txt = (
-            f" **{to_smallcaps('string session generated')}** \n\n"
-            f" **{to_smallcaps('library')}** : `{'Pyrogram / Pyrofork' if lib == 'pyro' else 'Telethon / Pyrogram'}`\n"
-            f" **{to_smallcaps('linked user id')}** : `{user_id}`\n\n"
-            f"`{session_str}`\n\n"
-            f" **{to_smallcaps('session linked and active for')}** `/approval -100xxxx`\n"
-            f" **{to_smallcaps('do not share this string with anyone!')}**"
+            f" <b>{to_smallcaps('string session generated')}</b> \n\n"
+            f" <b>{to_smallcaps('library')}</b> : <code>{'Pyrogram / Pyrofork' if lib == 'pyro' else 'Telethon / Pyrogram'}</code>\n"
+            f" <b>{to_smallcaps('linked user id')}</b> : <code>{user_id}</code>\n\n"
+            f"<code>{session_str}</code>\n\n"
+            f" <b>{to_smallcaps('session linked and active for')}</b> <code>/approval -100xxxx</code>\n"
+            f" <b>{to_smallcaps('do not share this string with anyone!')}</b>"
             f"{format_watermark()}"
         )
         try:
@@ -277,7 +277,7 @@ async def finalize_session_export(temp_client: Client, message: Message, user_id
         await message.reply_text(caption_txt)
     except Exception as e:
         await cleanup_sess_client(user_id)
-        await message.reply_text(f" **{to_smallcaps('session export failed')}** : `{e}`{format_watermark()}")
+        await message.reply_text(f" <b>{to_smallcaps('session export failed')}</b> : <code>{e}</code>{format_watermark()}")
 
 async def cleanup_sess_client(user_id: int):
     await cache.delete(f"sess_step_{user_id}")
@@ -293,16 +293,16 @@ async def approval_command_handler(client: Client, message: Message):
     if not message.from_user:
         return await safe_reply_text(
             message,
-            f" **{to_smallcaps('this command must be run from a user account.')}**{format_watermark()}",
+            f" <b>{to_smallcaps('this command must be run from a user account.')}</b>{format_watermark()}",
         )
 
     user_id = message.from_user.id
     if len(message.command) < 2:
         return await safe_reply_text(
             message,
-            f" **{to_smallcaps('bulk join request approval')}** \n\n"
-            f"• **{to_smallcaps('usage')}** : `/approval -1001234567890`\n"
-            f"• {to_smallcaps('uses your own linked string session from')} `/generate`."
+            f" <b>{to_smallcaps('bulk join request approval')}</b> \n\n"
+            f"• <b>{to_smallcaps('usage')}</b> : <code>/approval -1001234567890</code>\n"
+            f"• {to_smallcaps('uses your own linked string session from')} <code>/generate</code>."
             f"{format_watermark()}",
         )
 
@@ -312,13 +312,13 @@ async def approval_command_handler(client: Client, message: Message):
     except ValueError:
         return await safe_reply_text(
             message,
-            f" **{to_smallcaps('invalid chat id!')}** {to_smallcaps('please provide a valid channel or group id like')} `-1001234567890`."
+            f" <b>{to_smallcaps('invalid chat id!')}</b> {to_smallcaps('please provide a valid channel or group id like')} <code>-1001234567890</code>."
             f"{format_watermark()}",
         )
 
     status_msg = await safe_reply_text(
         message,
-        f"⏳ **{to_smallcaps('connecting your linked session and checking permissions...')}**",
+        f"⏳ <b>{to_smallcaps('connecting your linked session and checking permissions...')}</b>",
     )
 
     lock = _get_user_lock(user_id)
@@ -330,20 +330,20 @@ async def approval_command_handler(client: Client, message: Message):
             if err_code == "NO_SESSION":
                 return await safe_edit_text(
                     status_msg,
-                    f" **{to_smallcaps('no linked string session found for your account!')}**\n\n"
-                    f"• {to_smallcaps('please generate your session first using')} `/generate`."
+                    f" <b>{to_smallcaps('no linked string session found for your account!')}</b>\n\n"
+                    f"• {to_smallcaps('please generate your session first using')} <code>/generate</code>."
                     f"{format_watermark()}",
                 )
             return await safe_edit_text(
                 status_msg,
-                f" **{to_smallcaps('your saved session expired or was revoked.')}**\n\n"
-                f"• {to_smallcaps('please generate a new session using')} `/generate`."
+                f" <b>{to_smallcaps('your saved session expired or was revoked.')}</b>\n\n"
+                f"• {to_smallcaps('please generate a new session using')} <code>/generate</code>."
                 f"{format_watermark()}",
             )
         except Exception as e:
             return await safe_edit_text(
                 status_msg,
-                f" **{to_smallcaps('failed to connect your session')}** : `{e}`{format_watermark()}",
+                f" <b>{to_smallcaps('failed to connect your session')}</b> : <code>{e}</code>{format_watermark()}",
             )
 
         try:
@@ -352,7 +352,7 @@ async def approval_command_handler(client: Client, message: Message):
         except Exception as e:
             return await safe_edit_text(
                 status_msg,
-                f" **{to_smallcaps('unable to verify chat membership in')}** `{target_chat_id}` : `{e}`{format_watermark()}",
+                f" <b>{to_smallcaps('unable to verify chat membership in')}</b> <code>{target_chat_id}</code> : <code>{e}</code>{format_watermark()}",
             )
 
         is_owner = member.status == enums.ChatMemberStatus.OWNER
@@ -363,16 +363,16 @@ async def approval_command_handler(client: Client, message: Message):
         if not (is_owner or (is_admin and can_invite)):
             return await safe_edit_text(
                 status_msg,
-                f" **{to_smallcaps('permission denied!')}**\n\n"
-                f"• **{to_smallcaps('account')}** : `{me.id}`\n"
-                f"• **{to_smallcaps('chat')}** : `{target_chat_id}`\n"
-                f"• {to_smallcaps('your authenticated account must be owner or admin with')} `can_invite_users` {to_smallcaps('permission.')}"
+                f" <b>{to_smallcaps('permission denied!')}</b>\n\n"
+                f"• <b>{to_smallcaps('account')}</b> : <code>{me.id}</code>\n"
+                f"• <b>{to_smallcaps('chat')}</b> : <code>{target_chat_id}</code>\n"
+                f"• {to_smallcaps('your authenticated account must be owner or admin with')} <code>can_invite_users</code> {to_smallcaps('permission.')}"
                 f"{format_watermark()}",
             )
 
         await safe_edit_text(
             status_msg,
-            f" **{to_smallcaps('fetching pending join requests for')}** `{target_chat_id}`...",
+            f" <b>{to_smallcaps('fetching pending join requests for')}</b> <code>{target_chat_id}</code>...",
         )
 
         pending_user_ids = []
@@ -384,16 +384,16 @@ async def approval_command_handler(client: Client, message: Message):
         except Exception as e:
             return await safe_edit_text(
                 status_msg,
-                f" **{to_smallcaps('failed to fetch pending requests')}** : `{e}`{format_watermark()}",
+                f" <b>{to_smallcaps('failed to fetch pending requests')}</b> : <code>{e}</code>{format_watermark()}",
             )
 
         total = len(pending_user_ids)
         if total == 0:
             return await safe_edit_text(
                 status_msg,
-                f" **{to_smallcaps('no pending requests')}** \n\n"
-                f"• **{to_smallcaps('chat')}** : `{target_chat_id}`\n"
-                f"• **{to_smallcaps('session')}** : ` {to_smallcaps('connected (active)')}`"
+                f" <b>{to_smallcaps('no pending requests')}</b> \n\n"
+                f"• <b>{to_smallcaps('chat')}</b> : <code>{target_chat_id}</code>\n"
+                f"• <b>{to_smallcaps('session')}</b> : <code> {to_smallcaps('connected (active)')}</code>"
                 f"{format_watermark()}",
             )
 
@@ -423,24 +423,24 @@ async def approval_command_handler(client: Client, message: Message):
                 bar = make_progress_bar(pct, length=12)
                 await safe_edit_text(
                     status_msg,
-                    f" **{to_smallcaps('approving join requests')}** \n\n"
-                    f"• **{to_smallcaps('chat')}** : `{target_chat_id}`\n"
-                    f"• **{to_smallcaps('progress')}** : `[{bar}] {pct:.1f}%`\n"
-                    f"• **{to_smallcaps('processed')}** : `{idx}/{total}`\n"
-                    f"• **{to_smallcaps('approved')}** : `{approved}` | **{to_smallcaps('failed')}** : `{failed}`"
+                    f" <b>{to_smallcaps('approving join requests')}</b> \n\n"
+                    f"• <b>{to_smallcaps('chat')}</b> : <code>{target_chat_id}</code>\n"
+                    f"• <b>{to_smallcaps('progress')}</b> : <code>[{bar}] {pct:.1f}%</code>\n"
+                    f"• <b>{to_smallcaps('processed')}</b> : <code>{idx}/{total}</code>\n"
+                    f"• <b>{to_smallcaps('approved')}</b> : <code>{approved}</code> | <b>{to_smallcaps('failed')}</b> : <code>{failed}</code>"
                     f"{format_watermark()}",
                 )
 
         final_bar = make_progress_bar(100.0, length=12)
         await safe_edit_text(
             status_msg,
-            f" **{to_smallcaps('approval completed')}** \n\n"
-            f"• **{to_smallcaps('chat')}** : `{target_chat_id}`\n"
-            f"• **{to_smallcaps('account')}** : `{me.id}`\n"
-            f"• **{to_smallcaps('progress')}** : `[{final_bar}] 100.0%`\n"
-            f"• **{to_smallcaps('approved')}** : `{approved}`\n"
-            f"• **{to_smallcaps('failed')}** : `{failed}`\n"
-            f"• **{to_smallcaps('total')}** : `{total}`\n"
-            f"• **{to_smallcaps('session')}** : ` {to_smallcaps('connected (active)')}`"
+            f" <b>{to_smallcaps('approval completed')}</b> \n\n"
+            f"• <b>{to_smallcaps('chat')}</b> : <code>{target_chat_id}</code>\n"
+            f"• <b>{to_smallcaps('account')}</b> : <code>{me.id}</code>\n"
+            f"• <b>{to_smallcaps('progress')}</b> : <code>[{final_bar}] 100.0%</code>\n"
+            f"• <b>{to_smallcaps('approved')}</b> : <code>{approved}</code>\n"
+            f"• <b>{to_smallcaps('failed')}</b> : <code>{failed}</code>\n"
+            f"• <b>{to_smallcaps('total')}</b> : <code>{total}</code>\n"
+            f"• <b>{to_smallcaps('session')}</b> : <code> {to_smallcaps('connected (active)')}</code>"
             f"{format_watermark()}",
         )

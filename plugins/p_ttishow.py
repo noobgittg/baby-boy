@@ -215,7 +215,7 @@ async def gen_invite(bot: Client, message: Message):
     await message.reply(f" <b>ɪɴᴠɪᴛᴇ ʟɪɴᴋ:</b>\n{link.invite_link}", parse_mode=enums.ParseMode.HTML)
 
 
-@Client.on_message(filters.command(["botban", "gban"], prefixes=COMMAND_PREFIXES) & filters.user(ADMINS))
+@Client.on_message(filters.command(["botban"], prefixes=COMMAND_PREFIXES) & filters.user(ADMINS))
 async def ban_a_user(bot: Client, message: Message):
     if len(message.command) == 1:
         return await message.reply(" <b>ᴘʀᴏᴠɪᴅᴇ ᴀ ᴜꜱᴇʀ ɪᴅ ᴏʀ ᴜꜱᴇʀɴᴀᴍᴇ:</b> <code>/botban @user [reason]</code>", parse_mode=enums.ParseMode.HTML)
@@ -254,7 +254,7 @@ async def ban_a_user(bot: Client, message: Message):
     await message.reply(f" {k.mention} (<code>{k.id}</code>) <b>ʙᴀɴɴᴇᴅ ꜰʀᴏᴍ ᴜꜱɪɴɢ ᴛʜᴇ ʙᴏᴛ.</b>", parse_mode=enums.ParseMode.HTML)
 
 
-@Client.on_message(filters.command(["botunban", "ungban"], prefixes=COMMAND_PREFIXES) & filters.user(ADMINS))
+@Client.on_message(filters.command(["botunban"], prefixes=COMMAND_PREFIXES) & filters.user(ADMINS))
 async def unban_a_user(bot: Client, message: Message):
     if len(message.command) == 1:
         return await message.reply(" <b>ᴘʀᴏᴠɪᴅᴇ ᴀ ᴜꜱᴇʀ ɪᴅ ᴏʀ ᴜꜱᴇʀɴᴀᴍᴇ:</b> <code>/botunban @user</code>", parse_mode=enums.ParseMode.HTML)
@@ -316,7 +316,7 @@ async def list_users(bot: Client, message: Message):
         os.remove("users.txt")
 
 
-@Client.on_message(filters.command(["chats", "channels"], prefixes=COMMAND_PREFIXES) & filters.user(ADMINS))
+@Client.on_message(filters.command(["chats"], prefixes=COMMAND_PREFIXES) & filters.user(ADMINS))
 async def list_chats(bot: Client, message: Message):
     raju = await message.reply("⏳ <b>ɢᴇᴛᴛɪɴɢ ᴄʜᴀᴛ &amp; ᴄʜᴀɴɴᴇʟ ʟɪꜱᴛ...</b>", parse_mode=enums.ParseMode.HTML)
 

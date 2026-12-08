@@ -28,8 +28,8 @@ async def join_request_approver(client: Client, request: ChatJoinRequest):
         logger.info(f" Auto-approved user {user.id} in {chat.title} ({chat.id})")
 
         welcome_text = (
-            f" **{to_smallcaps('join request accepted!')}** \n\n"
-            f" **{to_smallcaps('hello')} {user.mention}**, {to_smallcaps('your request to join')} **{chat.title}** "
+            f" <b>{to_smallcaps('join request accepted!')}</b> \n\n"
+            f" <b>{to_smallcaps('hello')} {user.mention}</b>, {to_smallcaps('your request to join')} <b>{chat.title}</b> "
             f"{to_smallcaps('has been automatically accepted!')} "
             f"{format_watermark()}"
         )
@@ -46,7 +46,7 @@ async def join_request_approver(client: Client, request: ChatJoinRequest):
     except Exception as e:
         logger.warning(f"Error approving join request for {user.id} in {chat.id}: {e}")
 
-@Client.on_message(filters.command(["autoapprove", "accept", "autoaccept"], prefixes=COMMAND_PREFIXES) & (filters.group | filters.private | filters.channel))
+@Client.on_message(filters.command(["autoapprove"], prefixes=COMMAND_PREFIXES) & (filters.group | filters.private | filters.channel))
 async def auto_approve_command(client: Client, message: Message):
     chat_id = message.chat.id
     uid = message.from_user.id if message.from_user else 0
@@ -54,7 +54,7 @@ async def auto_approve_command(client: Client, message: Message):
     if str(message.chat.type).lower() not in ("private", "bot", "chattype.private", "chattype.bot"):
         if not await is_chat_or_global_admin(client, chat_id, user_id=uid, sender_chat_id=sender_cid):
             return await message.reply_text(
-                f" **{to_smallcaps('only chat administrators can change auto-accept settings.')}**"
+                f" <b>{to_smallcaps('only chat administrators can change auto-accept settings.')}</b>"
                 f"{format_watermark()}"
             )
     chat_doc = await chat_repo.get_or_create_chat(chat_id, message.chat.title or "Chat", str(message.chat.type))
@@ -78,9 +78,9 @@ async def auto_approve_command(client: Client, message: Message):
         ],
     ])
     await message.reply_text(
-        f" **{to_smallcaps('auto-accept join requests')}** \n\n"
-        f"•  **{to_smallcaps('status')}** : `{status_str}`\n"
-        f"•  **{to_smallcaps('chat')}** : `{message.chat.title or 'Private / Channels'}`\n\n"
+        f" <b>{to_smallcaps('auto-accept join requests')}</b> \n\n"
+        f"•  <b>{to_smallcaps('status')}</b> : <code>{status_str}</code>\n"
+        f"•  <b>{to_smallcaps('chat')}</b> : <code>{message.chat.title or 'Private / Channels'}</code>\n\n"
         f" {to_smallcaps('add the bot as admin in your channel or group with invite users permission to auto-accept all join requests instantly!')}"
         f"{format_watermark()}",
         reply_markup=kb,
@@ -109,9 +109,9 @@ async def approve_toggle_callback(client: Client, query: CallbackQuery):
     from plugins.core_utils import safe_edit_text
     await safe_edit_text(
         query.message,
-        f" **{to_smallcaps('auto-accept join requests')}** \n\n"
-        f"•  **{to_smallcaps('status')}** : `{status_str}`\n"
-        f"•  **{to_smallcaps('chat')}** : `{getattr(query.message.chat, 'title', None) or 'Private / Channels'}`\n\n"
+        f" <b>{to_smallcaps('auto-accept join requests')}</b> \n\n"
+        f"•  <b>{to_smallcaps('status')}</b> : <code>{status_str}</code>\n"
+        f"•  <b>{to_smallcaps('chat')}</b> : <code>{getattr(query.message.chat, 'title', None) or 'Private / Channels'}</code>\n\n"
         f" {to_smallcaps('add the bot as admin in your channel or group with invite users permission to auto-accept all join requests instantly!')}"
         f"{format_watermark()}",
         reply_markup=kb,

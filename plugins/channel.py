@@ -1,6 +1,6 @@
 import os
 import secrets
-from pyrogram import Client, filters
+from pyrogram import Client, enums, filters
 from pyrogram.types import InlineKeyboardButton, InlineKeyboardMarkup, Message
 from config import Config
 from database.users_chats_db import db
@@ -12,6 +12,7 @@ from plugins.core_utils import (
     logger,
     execute_with_floodwait,
     safe_set_reaction,
+    sanitize_filename,
 )
 from plugins.core_services import format_caption, schedule_deletion, telegram_media_metadata
 
@@ -36,7 +37,7 @@ async def channel_media_listener(client: Client, message: Message):
         except Exception:
             pass
 
-    filename = getattr(media, "file_name", None) or "file.mp4"
+    filename = sanitize_filename(getattr(media, "file_name", None) or "file.mp4")
     file_size_bytes = getattr(media, "file_size", 0)
     file_size_str = humanbytes(file_size_bytes)
     duration = getattr(media, "duration", 0)
@@ -64,8 +65,8 @@ async def channel_media_listener(client: Client, message: Message):
             dl_url = f"{Config.BASE_URL}/dl/{file_id}?raw=1"
             rows = [
                 [
-                    InlineKeyboardButton(f" {to_smallcaps('stream (4 players)')}", url=watch_url),
-                    InlineKeyboardButton(f"⬇ {to_smallcaps('fast download')}", url=dl_url),
+                    InlineKeyboardButton(f"🎬 {to_smallcaps('stream (4 players)')}", url=watch_url),
+                    InlineKeyboardButton(f"⬇️ {to_smallcaps('fast download')}", url=dl_url),
                 ]
             ]
             if message.reply_markup and getattr(message.reply_markup, "inline_keyboard", None):
@@ -108,6 +109,7 @@ async def channel_media_listener(client: Client, message: Message):
                 message.edit_caption,
                 caption=(new_caption or curr_caption)[:1024],
                 reply_markup=stream_markup or message.reply_markup,
+                parse_mode=enums.ParseMode.HTML,
             )
         except Exception:
             pass

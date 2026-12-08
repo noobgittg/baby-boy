@@ -21,9 +21,9 @@ async def cancel_command_handler(client: Client, message: Message):
         InlineKeyboardButton(f"❌ {to_smallcaps('close')}", callback_data="close_data"),
     ]]
     await message.reply_text(
-        f" **{to_smallcaps('operation cancelled')}** \n\n"
-        f" **{to_smallcaps('all pending prompts and active tasks have been cancelled successfully.')}** "
-        f"(`{cancelled_tasks}` {to_smallcaps('tasks stopped')})\n\n"
+        f" <b>{to_smallcaps('operation cancelled')}</b> \n\n"
+        f" <b>{to_smallcaps('all pending prompts and active tasks have been cancelled successfully.')}</b> "
+        f"(<code>{cancelled_tasks}</code> {to_smallcaps('tasks stopped')})\n\n"
         f" {to_smallcaps('you can send a new file or command at any time.')}"
         f"{format_watermark()}",
         reply_markup=InlineKeyboardMarkup(btn)

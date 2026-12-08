@@ -504,7 +504,7 @@ def _render_category_panel(
     for i in range(0, len(chunk), 2):
         row = []
         for fkey, flabel, _ in chunk[i : i + 2]:
-            icon = "" if feats.get(fkey, False) else ""
+            icon = "✅" if feats.get(fkey, False) else "❌"
             row.append(
                 InlineKeyboardButton(
                     f"{icon} {to_smallcaps(flabel)}",
@@ -818,9 +818,9 @@ async def apply_extramanager_channel_pipeline(client: Client, message: Message) 
             pass
 
     for r_key, emoji_val in (
-        ("eng_react_thumbsup", ""),
-        ("eng_react_fire", ""),
-        ("eng_react_heart", ""),
+        ("eng_react_thumbsup", "👍"),
+        ("eng_react_fire", "🔥"),
+        ("eng_react_heart", "❤️"),
         ("eng_react_star", "⭐"),
     ):
         if feats.get(r_key):
@@ -831,7 +831,7 @@ async def apply_extramanager_channel_pipeline(client: Client, message: Message) 
             break
 
 
-@Client.on_message(filters.command(["extramanager", "chx", "xmgr"], prefixes=COMMAND_PREFIXES) & filters.incoming)
+@Client.on_message(filters.command(["extramanager"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def extramanager_command(client: Client, message: Message):
     from plugins.core_utils import log_action
     log_action("extramanager_cmd", user_id=message.from_user.id if message.from_user else 0, chat_id=message.chat.id if message.chat else 0)

@@ -92,7 +92,7 @@ async def media_quick_info_cmd(client: Client, message: Message):
     media, fname, fsize, mime, dur = extract_message_media(target)
     if not media:
         await safe_reply_text(message, 
-            f"ℹ️ **{to_smallcaps('Reply to any video, audio, photo, or document with /minfo to inspect its metadata.')}**"
+            f"ℹ️ <b>{to_smallcaps('Reply to any video, audio, photo, or document with /minfo to inspect its metadata.')}</b>"
             f"{format_watermark()}"
         )
         return
@@ -104,20 +104,20 @@ async def media_quick_info_cmd(client: Client, message: Message):
     height = int(getattr(media, "height", 0) or meta.get("height", 0) or 0)
 
     lines = [
-        f"🔎 **{to_smallcaps('Media Inspector')}**\n",
-        f"• **{to_smallcaps('File Name')}** : `{fname}`",
-        f"• **{to_smallcaps('Media Type')}** : `{mtype}`",
-        f"• **{to_smallcaps('MIME Type')}** : `{mime}`",
-        f"• **{to_smallcaps('File Size')}** : `{humanbytes(fsize)}`",
+        f"🔎 <b>{to_smallcaps('Media Inspector')}</b>\n",
+        f"• <b>{to_smallcaps('File Name')}</b> : <code>{fname}</code>",
+        f"• <b>{to_smallcaps('Media Type')}</b> : <code>{mtype}</code>",
+        f"• <b>{to_smallcaps('MIME Type')}</b> : <code>{mime}</code>",
+        f"• <b>{to_smallcaps('File Size')}</b> : <code>{humanbytes(fsize)}</code>",
     ]
     if width and height:
-        lines.append(f"• **{to_smallcaps('Resolution')}** : `{width}x{height}`")
+        lines.append(f"• <b>{to_smallcaps('Resolution')}</b> : <code>{width}x{height}</code>")
     if dur > 0:
-        lines.append(f"• **{to_smallcaps('Duration')}** : `{time_formatter(seconds=dur)}`")
+        lines.append(f"• <b>{to_smallcaps('Duration')}</b> : <code>{time_formatter(seconds=dur)}</code>")
         if fsize > 0:
             kbps = int((fsize * 8) / max(1, dur) / 1000)
-            lines.append(f"• **{to_smallcaps('Est. Bitrate')}** : `{kbps} kbps`")
-    lines.append(f"• **{to_smallcaps('Message ID')}** : `{target.id}`")
+            lines.append(f"• <b>{to_smallcaps('Est. Bitrate')}</b> : <code>{kbps} kbps</code>")
+    lines.append(f"• <b>{to_smallcaps('Message ID')}</b> : <code>{target.id}</code>")
 
     kb = InlineKeyboardMarkup([
         [
@@ -133,14 +133,14 @@ async def media_quick_info_cmd(client: Client, message: Message):
     await safe_reply_text(message, "\n".join(lines) + format_watermark(), reply_markup=kb)
 
 
-@Client.on_message(filters.command(["quicklink", "qlink"], prefixes=COMMAND_PREFIXES) & filters.incoming)
+@Client.on_message(filters.command(["quicklink"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def quicklink_cmd(client: Client, message: Message):
     uid = message.from_user.id if message.from_user else message.chat.id
     target = message.reply_to_message if message.reply_to_message else message
     media, fname, fsize, mime, _ = extract_message_media(target)
     if not media:
         await safe_reply_text(message, 
-            f"🔗 **{to_smallcaps('Reply to any media or file with /quicklink to generate instant watch & download links.')}**"
+            f"🔗 <b>{to_smallcaps('Reply to any media or file with /quicklink to generate instant watch & download links.')}</b>"
             f"{format_watermark()}"
         )
         return
@@ -158,11 +158,11 @@ async def quicklink_cmd(client: Client, message: Message):
     )
     base = Config.BASE_URL.rstrip("/")
     text = (
-        f"⚡ **{to_smallcaps('Instant Stream & Download Links')}**\n\n"
-        f"• **{to_smallcaps('File')}** : `{fname}`\n"
-        f"• **{to_smallcaps('Size')}** : `{humanbytes(fsize)}`\n"
-        f"• **{to_smallcaps('Watch')}** : `{base}/watch/{fid}`\n"
-        f"• **{to_smallcaps('Download')}** : `{base}/dl/{fid}?raw=1`"
+        f"⚡ <b>{to_smallcaps('Instant Stream & Download Links')}</b>\n\n"
+        f"• <b>{to_smallcaps('File')}</b> : <code>{fname}</code>\n"
+        f"• <b>{to_smallcaps('Size')}</b> : <code>{humanbytes(fsize)}</code>\n"
+        f"• <b>{to_smallcaps('Watch')}</b> : <code>{base}/watch/{fid}</code>\n"
+        f"• <b>{to_smallcaps('Download')}</b> : <code>{base}/dl/{fid}?raw=1</code>"
         f"{format_watermark()}"
     )
     log_action("quicklink", user_id=uid, chat_id=message.chat.id, status="ok", detail=f"fid={fid}")
@@ -185,11 +185,11 @@ async def _render_user_queue(uid: int) -> Tuple[str, InlineKeyboardMarkup]:
     failed = [t for t in tasks if str(t.get("status", "")).lower() == "failed"]
 
     lines = [
-        f"📋 **{to_smallcaps('Your Task Queue')}**\n",
-        f"• **{to_smallcaps('Active / Queued')}** : `{len(active)}`",
-        f"• **{to_smallcaps('Completed')}** : `{len(done)}`",
-        f"• **{to_smallcaps('Failed')}** : `{len(failed)}`",
-        f"• **{to_smallcaps('Engine Active Jobs')}** : `{task_manager.active_count}`\n",
+        f"📋 <b>{to_smallcaps('Your Task Queue')}</b>\n",
+        f"• <b>{to_smallcaps('Active / Queued')}</b> : <code>{len(active)}</code>",
+        f"• <b>{to_smallcaps('Completed')}</b> : <code>{len(done)}</code>",
+        f"• <b>{to_smallcaps('Failed')}</b> : <code>{len(failed)}</code>",
+        f"• <b>{to_smallcaps('Engine Active Jobs')}</b> : <code>{task_manager.active_count}</code>\n",
     ]
     if not tasks:
         lines.append(f"ℹ️ {to_smallcaps('No recent tasks found. Send a media file to compress, rename, or stream.')}")
@@ -199,7 +199,7 @@ async def _render_user_queue(uid: int) -> Tuple[str, InlineKeyboardMarkup]:
             st = str(t.get("status", "unknown"))
             stage = str(t.get("stage", "queued"))
             pct = float(t.get("progress_pct", 0.0) or 0.0)
-            lines.append(f"• `{tid}` — `{st}` ({stage}, `{pct:.0f}%`)")
+            lines.append(f"• <code>{tid}</code> — <code>{st}</code> ({stage}, <code>{pct:.0f}%</code>)")
 
     kb = InlineKeyboardMarkup([
         [
@@ -249,16 +249,16 @@ async def _render_syshealth() -> Tuple[str, InlineKeyboardMarkup]:
         pass
 
     text = (
-        f"🩺 **{to_smallcaps('System & Bot Health Dashboard')}**\n\n"
-        f"• **{to_smallcaps('Python')}** : `{platform.python_version()}`\n"
-        f"• **{to_smallcaps('Uptime')}** : `{time_formatter(seconds=uptime_s)}`\n"
-        f"• **{to_smallcaps('CPU / RAM')}** : `{cpu_str}` | `{ram_str}`\n"
-        f"• **{to_smallcaps('Disk Free')}** : `{disk_free} / {disk_total}`\n"
-        f"• **{to_smallcaps('Database')}** : `{db_mode}`\n"
-        f"• **{to_smallcaps('Memory Cache')}** : `{c_stats.get('cached_keys', 0)}` keys (`{c_stats.get('hit_ratio_percent', 100)}%` hit)\n"
-        f"• **{to_smallcaps('Stream Cache')}** : `{chunk_info}`\n"
-        f"• **{to_smallcaps('Active Tasks')}** : `{task_manager.active_count}` / `{Config.MAX_CONCURRENT_TASKS}`\n"
-        f"• **{to_smallcaps('FloodWait Events')}** : `{FLOODWAIT_STATS.get('total_events', 0)}` (`{FLOODWAIT_STATS.get('total_slept_seconds', 0)}s`)"
+        f"🩺 <b>{to_smallcaps('System & Bot Health Dashboard')}</b>\n\n"
+        f"• <b>{to_smallcaps('Python')}</b> : <code>{platform.python_version()}</code>\n"
+        f"• <b>{to_smallcaps('Uptime')}</b> : <code>{time_formatter(seconds=uptime_s)}</code>\n"
+        f"• <b>{to_smallcaps('CPU / RAM')}</b> : <code>{cpu_str}</code> | <code>{ram_str}</code>\n"
+        f"• <b>{to_smallcaps('Disk Free')}</b> : <code>{disk_free} / {disk_total}</code>\n"
+        f"• <b>{to_smallcaps('Database')}</b> : <code>{db_mode}</code>\n"
+        f"• <b>{to_smallcaps('Memory Cache')}</b> : <code>{c_stats.get('cached_keys', 0)}</code> keys (<code>{c_stats.get('hit_ratio_percent', 100)}%</code> hit)\n"
+        f"• <b>{to_smallcaps('Stream Cache')}</b> : <code>{chunk_info}</code>\n"
+        f"• <b>{to_smallcaps('Active Tasks')}</b> : <code>{task_manager.active_count}</code> / <code>{Config.MAX_CONCURRENT_TASKS}</code>\n"
+        f"• <b>{to_smallcaps('FloodWait Events')}</b> : <code>{FLOODWAIT_STATS.get('total_events', 0)}</code> (<code>{FLOODWAIT_STATS.get('total_slept_seconds', 0)}s</code>)"
         f"{format_watermark()}"
     )
     kb = InlineKeyboardMarkup([
@@ -274,11 +274,11 @@ async def _render_syshealth() -> Tuple[str, InlineKeyboardMarkup]:
     return text, kb
 
 
-@Client.on_message(filters.command(["syshealth", "bothealth"], prefixes=COMMAND_PREFIXES) & filters.incoming)
+@Client.on_message(filters.command(["syshealth"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def syshealth_cmd(client: Client, message: Message):
     uid = message.from_user.id if message.from_user else 0
     if not _is_bot_admin(uid):
-        await safe_reply_text(message, f"🔒 **{to_smallcaps('Admin access required.')}**")
+        await safe_reply_text(message, f"🔒 <b>{to_smallcaps('Admin access required.')}</b>")
         return
     text, kb = await _render_syshealth()
     log_action("syshealth", user_id=uid, chat_id=message.chat.id, status="ok")
@@ -301,9 +301,9 @@ async def _render_global_taskqueue() -> Tuple[str, InlineKeyboardMarkup]:
             counts["other"] += 1
 
     lines = [
-        f"🗂 **{to_smallcaps('Admin Global Task Queue')}**\n",
-        f"• **{to_smallcaps('Running')}** : `{counts['running']}` | **{to_smallcaps('Queued')}** : `{counts['queued']}`",
-        f"• **{to_smallcaps('Completed')}** : `{counts['completed']}` | **{to_smallcaps('Failed')}** : `{counts['failed']}`\n",
+        f"🗂 <b>{to_smallcaps('Admin Global Task Queue')}</b>\n",
+        f"• <b>{to_smallcaps('Running')}</b> : <code>{counts['running']}</code> | <b>{to_smallcaps('Queued')}</b> : <code>{counts['queued']}</code>",
+        f"• <b>{to_smallcaps('Completed')}</b> : <code>{counts['completed']}</code> | <b>{to_smallcaps('Failed')}</b> : <code>{counts['failed']}</code>\n",
     ]
     for t in tasks[:8]:
         tid = str(t.get("task_id", "n/a"))[:12]
@@ -311,7 +311,7 @@ async def _render_global_taskqueue() -> Tuple[str, InlineKeyboardMarkup]:
         st = t.get("status", "unknown")
         stg = t.get("stage", "queued")
         pct = float(t.get("progress_pct", 0.0) or 0.0)
-        lines.append(f"• `{tid}` | U:`{u}` | `{st}/{stg}` (`{pct:.0f}%`)")
+        lines.append(f"• <code>{tid}</code> | U:<code>{u}</code> | <code>{st}/{stg}</code> (<code>{pct:.0f}%</code>)")
     if not tasks:
         lines.append(f"ℹ️ {to_smallcaps('No tasks currently recorded in the task journal.')}")
 
@@ -327,22 +327,22 @@ async def _render_global_taskqueue() -> Tuple[str, InlineKeyboardMarkup]:
     return "\n".join(lines) + format_watermark(), kb
 
 
-@Client.on_message(filters.command(["taskqueue", "alltasks"], prefixes=COMMAND_PREFIXES) & filters.incoming)
+@Client.on_message(filters.command(["taskqueue"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def admin_taskqueue_cmd(client: Client, message: Message):
     uid = message.from_user.id if message.from_user else 0
     if not _is_bot_admin(uid):
-        await safe_reply_text(message, f"🔒 **{to_smallcaps('Admin access required.')}**")
+        await safe_reply_text(message, f"🔒 <b>{to_smallcaps('Admin access required.')}</b>")
         return
     text, kb = await _render_global_taskqueue()
     log_action("taskqueue", user_id=uid, chat_id=message.chat.id, status="ok")
     await safe_reply_text(message, text, reply_markup=kb)
 
 
-@Client.on_message(filters.command(["userlookup", "ulookup"], prefixes=COMMAND_PREFIXES) & filters.incoming)
+@Client.on_message(filters.command(["userlookup"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def userlookup_cmd(client: Client, message: Message):
     uid = message.from_user.id if message.from_user else 0
     if not _is_bot_admin(uid):
-        await safe_reply_text(message, f"🔒 **{to_smallcaps('Admin access required.')}**")
+        await safe_reply_text(message, f"🔒 <b>{to_smallcaps('Admin access required.')}</b>")
         return
 
     target_uid = 0
@@ -360,12 +360,12 @@ async def userlookup_cmd(client: Client, message: Message):
                 target_uid = 0
 
     if not target_uid:
-        await safe_reply_text(message, f"ℹ️ **{to_smallcaps('Usage: /userlookup <user_id or @username> (or reply to a user).')}**")
+        await safe_reply_text(message, f"ℹ️ <b>{to_smallcaps('Usage: /userlookup <user_id or @username> (or reply to a user).')}</b>")
         return
 
     udoc = await user_repo.get_user(target_uid) if hasattr(user_repo, "get_user") else None
     if not udoc:
-        await safe_reply_text(message, f"⚠️ **{to_smallcaps('User record not found in database for ID')}** `{target_uid}`.")
+        await safe_reply_text(message, f"⚠️ <b>{to_smallcaps('User record not found in database for ID')}</b> <code>{target_uid}</code>.")
         return
 
     name = udoc.get("first_name") or udoc.get("name") or "Unknown"
@@ -374,12 +374,12 @@ async def userlookup_cmd(client: Client, message: Message):
     autostream = bool(udoc.get("auto_stream", False))
 
     text = (
-        f"👤 **{to_smallcaps('Admin User Lookup')}**\n\n"
-        f"• **{to_smallcaps('User ID')}** : `{target_uid}`\n"
-        f"• **{to_smallcaps('Name')}** : `{name}`\n"
-        f"• **{to_smallcaps('Username')}** : `@{uname}`\n"
-        f"• **{to_smallcaps('Banned')}** : {_fmt_bool(banned)}\n"
-        f"• **{to_smallcaps('Auto-Stream')}** : {_fmt_bool(autostream)}"
+        f"👤 <b>{to_smallcaps('Admin User Lookup')}</b>\n\n"
+        f"• <b>{to_smallcaps('User ID')}</b> : <code>{target_uid}</code>\n"
+        f"• <b>{to_smallcaps('Name')}</b> : <code>{name}</code>\n"
+        f"• <b>{to_smallcaps('Username')}</b> : <code>@{uname}</code>\n"
+        f"• <b>{to_smallcaps('Banned')}</b> : {_fmt_bool(banned)}\n"
+        f"• <b>{to_smallcaps('Auto-Stream')}</b> : {_fmt_bool(autostream)}"
         f"{format_watermark()}"
     )
     kb = InlineKeyboardMarkup([
@@ -414,17 +414,17 @@ async def _render_chataudit(client: Client, chat_id: int) -> Tuple[str, InlineKe
     ]
     missing = [label for label, ok in checks if not ok]
     lines = [
-        f"🛡 **{to_smallcaps('Chat & Bot Permission Audit')}**\n",
-        f"• **{to_smallcaps('Chat')}** : `{getattr(chat, 'title', None) or chat_id}`",
-        f"• **{to_smallcaps('Chat ID')}** : `{chat_id}`",
-        f"• **{to_smallcaps('Type')}** : `{getattr(chat.type, 'value', str(chat.type))}`",
-        f"• **{to_smallcaps('Members')}** : `{getattr(chat, 'members_count', 'N/A')}`",
-        f"• **{to_smallcaps('Bot Admin')}** : {_fmt_bool(is_admin)}\n",
+        f"🛡 <b>{to_smallcaps('Chat & Bot Permission Audit')}</b>\n",
+        f"• <b>{to_smallcaps('Chat')}</b> : <code>{getattr(chat, 'title', None) or chat_id}</code>",
+        f"• <b>{to_smallcaps('Chat ID')}</b> : <code>{chat_id}</code>",
+        f"• <b>{to_smallcaps('Type')}</b> : <code>{getattr(chat.type, 'value', str(chat.type))}</code>",
+        f"• <b>{to_smallcaps('Members')}</b> : <code>{getattr(chat, 'members_count', 'N/A')}</code>",
+        f"• <b>{to_smallcaps('Bot Admin')}</b> : {_fmt_bool(is_admin)}\n",
     ]
     for label, ok in checks:
         lines.append(f"  {_fmt_bool(ok)} {to_smallcaps(label)}")
     if missing:
-        lines.append(f"\n⚠️ {to_smallcaps('Missing')}: `{', '.join(missing[:4])}`")
+        lines.append(f"\n⚠️ {to_smallcaps('Missing')}: <code>{', '.join(missing[:4])}</code>")
 
     kb = InlineKeyboardMarkup([
         [
@@ -435,22 +435,22 @@ async def _render_chataudit(client: Client, chat_id: int) -> Tuple[str, InlineKe
     return "\n".join(lines) + format_watermark(), kb
 
 
-@Client.on_message(filters.command(["chataudit", "botperms"], prefixes=COMMAND_PREFIXES) & filters.incoming)
+@Client.on_message(filters.command(["chataudit"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def chataudit_cmd(client: Client, message: Message):
     if message.chat.type == ChatType.PRIVATE:
-        await safe_reply_text(message, f"ℹ️ **{to_smallcaps('Run /chataudit inside a group or channel to inspect bot permissions.')}**")
+        await safe_reply_text(message, f"ℹ️ <b>{to_smallcaps('Run /chataudit inside a group or channel to inspect bot permissions.')}</b>")
         return
     uid = message.from_user.id if message.from_user else 0
     ok, _ = await _is_chat_admin_or_owner(client, message.chat.id, uid)
     if not ok:
-        await safe_reply_text(message, f"🔒 **{to_smallcaps('Only group/channel admins or owners can run /chataudit.')}**")
+        await safe_reply_text(message, f"🔒 <b>{to_smallcaps('Only group/channel admins or owners can run /chataudit.')}</b>")
         return
     try:
         text, kb = await _render_chataudit(client, message.chat.id)
         log_action("chataudit", user_id=uid, chat_id=message.chat.id, status="ok")
         await safe_reply_text(message, text, reply_markup=kb)
     except Exception as e:
-        await safe_reply_text(message, f"⚠️ **{to_smallcaps('Audit failed')}** : `{e}`")
+        await safe_reply_text(message, f"⚠️ <b>{to_smallcaps('Audit failed')}</b> : <code>{e}</code>")
 
 
 def _extract_perms_dict(perms: Any) -> Dict[str, bool]:
@@ -468,14 +468,14 @@ async def _render_chatlock_panel(client: Client, chat_id: int) -> Tuple[str, Inl
     chat = await execute_with_floodwait(client.get_chat, chat_id)
     p = _extract_perms_dict(getattr(chat, "permissions", None))
     text = (
-        f"🔒 **{to_smallcaps('Group Permission Lock Panel')}**\n\n"
-        f"• **{to_smallcaps('Chat')}** : `{getattr(chat, 'title', chat_id)}`\n"
-        f"• **{to_smallcaps('Send Messages')}** : {_fmt_bool(p['msg'])}\n"
-        f"• **{to_smallcaps('Send Media')}** : {_fmt_bool(p['media'])}\n"
-        f"• **{to_smallcaps('Send Polls')}** : {_fmt_bool(p['polls'])}\n"
-        f"• **{to_smallcaps('Web Previews')}** : {_fmt_bool(p['web'])}\n"
-        f"• **{to_smallcaps('Invite Users')}** : {_fmt_bool(p['invite'])}\n"
-        f"• **{to_smallcaps('Pin Messages')}** : {_fmt_bool(p['pin'])}"
+        f"🔒 <b>{to_smallcaps('Group Permission Lock Panel')}</b>\n\n"
+        f"• <b>{to_smallcaps('Chat')}</b> : <code>{getattr(chat, 'title', chat_id)}</code>\n"
+        f"• <b>{to_smallcaps('Send Messages')}</b> : {_fmt_bool(p['msg'])}\n"
+        f"• <b>{to_smallcaps('Send Media')}</b> : {_fmt_bool(p['media'])}\n"
+        f"• <b>{to_smallcaps('Send Polls')}</b> : {_fmt_bool(p['polls'])}\n"
+        f"• <b>{to_smallcaps('Web Previews')}</b> : {_fmt_bool(p['web'])}\n"
+        f"• <b>{to_smallcaps('Invite Users')}</b> : {_fmt_bool(p['invite'])}\n"
+        f"• <b>{to_smallcaps('Pin Messages')}</b> : {_fmt_bool(p['pin'])}"
         f"{format_watermark()}"
     )
     kb = InlineKeyboardMarkup([
@@ -499,28 +499,28 @@ async def _render_chatlock_panel(client: Client, chat_id: int) -> Tuple[str, Inl
     return text, kb
 
 
-@Client.on_message(filters.command(["chatlock", "lockpanel"], prefixes=COMMAND_PREFIXES) & filters.incoming)
+@Client.on_message(filters.command(["chatlock"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def chatlock_cmd(client: Client, message: Message):
     if message.chat.type not in (ChatType.GROUP, ChatType.SUPERGROUP):
-        await safe_reply_text(message, f"ℹ️ **{to_smallcaps('/chatlock works in groups and supergroups.')}**")
+        await safe_reply_text(message, f"ℹ️ <b>{to_smallcaps('/chatlock works in groups and supergroups.')}</b>")
         return
     uid = message.from_user.id if message.from_user else 0
     ok, _ = await _is_chat_admin_or_owner(client, message.chat.id, uid)
     if not ok:
-        await safe_reply_text(message, f"🔒 **{to_smallcaps('Only group admins or owners can manage chat locks.')}**")
+        await safe_reply_text(message, f"🔒 <b>{to_smallcaps('Only group admins or owners can manage chat locks.')}</b>")
         return
     try:
         text, kb = await _render_chatlock_panel(client, message.chat.id)
         log_action("chatlock", user_id=uid, chat_id=message.chat.id, status="ok")
         await safe_reply_text(message, text, reply_markup=kb)
     except Exception as e:
-        await safe_reply_text(message, f"⚠️ **{to_smallcaps('Could not load chat permissions')}** : `{e}`")
+        await safe_reply_text(message, f"⚠️ <b>{to_smallcaps('Could not load chat permissions')}</b> : <code>{e}</code>")
 
 
-@Client.on_message(filters.command(["adminslist", "stafflist"], prefixes=COMMAND_PREFIXES) & filters.incoming)
+@Client.on_message(filters.command(["adminslist"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def adminslist_cmd(client: Client, message: Message):
     if message.chat.type == ChatType.PRIVATE:
-        await safe_reply_text(message, f"ℹ️ **{to_smallcaps('Use /adminslist inside a group or channel.')}**")
+        await safe_reply_text(message, f"ℹ️ <b>{to_smallcaps('Use /adminslist inside a group or channel.')}</b>")
         return
     owners: List[str] = []
     admins: List[str] = []
@@ -530,7 +530,7 @@ async def adminslist_cmd(client: Client, message: Message):
             u = member.user
             if not u:
                 continue
-            label = f"{u.first_name}" + (f" (@{u.username})" if u.username else f" (`{u.id}`)")
+            label = f"{u.first_name}" + (f" (@{u.username})" if u.username else f" (<code>{u.id}</code>)")
             if member.custom_title:
                 label += f" — _{member.custom_title}_"
             if member.status == ChatMemberStatus.OWNER:
@@ -540,17 +540,17 @@ async def adminslist_cmd(client: Client, message: Message):
             else:
                 admins.append(f"⭐ {label}")
     except Exception as e:
-        await safe_reply_text(message, f"⚠️ **{to_smallcaps('Unable to fetch chat administrators')}** : `{e}`")
+        await safe_reply_text(message, f"⚠️ <b>{to_smallcaps('Unable to fetch chat administrators')}</b> : <code>{e}</code>")
         return
 
     lines = [
-        f"🛡 **{to_smallcaps('Chat Staff Roster')}** — `{message.chat.title or message.chat.id}`\n",
-        f"• **{to_smallcaps('Owner')}** : `{len(owners)}` | **{to_smallcaps('Admins')}** : `{len(admins)}` | **{to_smallcaps('Bots')}** : `{len(bots)}`\n",
+        f"🛡 <b>{to_smallcaps('Chat Staff Roster')}</b> — <code>{message.chat.title or message.chat.id}</code>\n",
+        f"• <b>{to_smallcaps('Owner')}</b> : <code>{len(owners)}</code> | <b>{to_smallcaps('Admins')}</b> : <code>{len(admins)}</code> | <b>{to_smallcaps('Bots')}</b> : <code>{len(bots)}</code>\n",
     ]
     lines.extend(owners)
     lines.extend(admins[:25])
     if bots:
-        lines.append(f"\n**{to_smallcaps('Admin Bots')}**:")
+        lines.append(f"\n<b>{to_smallcaps('Admin Bots')}</b>:")
         lines.extend(bots[:10])
     await safe_reply_text(message, "\n".join(lines) + format_watermark())
 
@@ -558,12 +558,12 @@ async def adminslist_cmd(client: Client, message: Message):
 @Client.on_message(filters.command(["newinvite"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def newinvite_cmd(client: Client, message: Message):
     if message.chat.type == ChatType.PRIVATE:
-        await safe_reply_text(message, f"ℹ️ **{to_smallcaps('Use /newinvite in a group or channel.')}**")
+        await safe_reply_text(message, f"ℹ️ <b>{to_smallcaps('Use /newinvite in a group or channel.')}</b>")
         return
     uid = message.from_user.id if message.from_user else 0
     ok, _ = await _is_chat_admin_or_owner(client, message.chat.id, uid)
     if not ok:
-        await safe_reply_text(message, f"🔒 **{to_smallcaps('Only chat admins or owners can generate invite links.')}**")
+        await safe_reply_text(message, f"🔒 <b>{to_smallcaps('Only chat admins or owners can generate invite links.')}</b>")
         return
     kb = InlineKeyboardMarkup([
         [
@@ -576,7 +576,7 @@ async def newinvite_cmd(client: Client, message: Message):
         ],
     ])
     await safe_reply_text(message, 
-        f"🔗 **{to_smallcaps('Invite Link Generator')}**\n\n{to_smallcaps('Select an invite preset below:')}{format_watermark()}",
+        f"🔗 <b>{to_smallcaps('Invite Link Generator')}</b>\n\n{to_smallcaps('Select an invite preset below:')}{format_watermark()}",
         reply_markup=kb,
     )
 
@@ -584,20 +584,20 @@ async def newinvite_cmd(client: Client, message: Message):
 @Client.on_message(filters.command(["announce"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def announce_cmd(client: Client, message: Message):
     if message.chat.type == ChatType.PRIVATE:
-        await safe_reply_text(message, f"ℹ️ **{to_smallcaps('Use /announce <text> in a group or channel.')}**")
+        await safe_reply_text(message, f"ℹ️ <b>{to_smallcaps('Use /announce &lt;text&gt; in a group or channel.')}</b>")
         return
     uid = message.from_user.id if message.from_user else 0
     ok, _ = await _is_chat_admin_or_owner(client, message.chat.id, uid)
     if not ok:
-        await safe_reply_text(message, f"🔒 **{to_smallcaps('Only chat admins or owners can post announcements.')}**")
+        await safe_reply_text(message, f"🔒 <b>{to_smallcaps('Only chat admins or owners can post announcements.')}</b>")
         return
     body = message.text.split(None, 1)[1].strip() if len(message.command) > 1 else ""
     if not body and message.reply_to_message:
         body = (message.reply_to_message.text or message.reply_to_message.caption or "").strip()
     if not body:
-        await safe_reply_text(message, f"ℹ️ **{to_smallcaps('Usage: /announce <message text>')}**")
+        await safe_reply_text(message, f"ℹ️ <b>{to_smallcaps('Usage: /announce <message text>')}</b>")
         return
-    ann_text = f"📢 **{to_smallcaps('Announcement')}**\n\n{body}{format_watermark()}"
+    ann_text = f"📢 <b>{to_smallcaps('Announcement')}</b>\n\n{body}{format_watermark()}"
     sent = await execute_with_floodwait(
         client.send_message,
         chat_id=message.chat.id,
@@ -654,7 +654,7 @@ async def pro_toolkit_callbacks(client: Client, query: CallbackQuery):
             base = Config.BASE_URL.rstrip("/")
             await safe_edit_text(
                 query.message,
-                f"⚡ **{to_smallcaps('Quick Links Ready')}**\n\n• `{fname}` (`{humanbytes(fsize)}`)\n• `{base}/watch/{fid}`{format_watermark()}",
+                f"⚡ <b>{to_smallcaps('Quick Links Ready')}</b>\n\n• <code>{fname}</code> (<code>{humanbytes(fsize)}</code>)\n• <code>{base}/watch/{fid}</code>{format_watermark()}",
                 reply_markup=InlineKeyboardMarkup(_build_external_player_buttons(fid, fname)),
             )
             await query.answer(to_smallcaps("Links generated"))
@@ -779,7 +779,7 @@ async def pro_toolkit_callbacks(client: Client, query: CallbackQuery):
                 url = getattr(inv, "invite_link", "")
                 await safe_edit_text(
                     query.message,
-                    f"🔗 **{to_smallcaps('Invite Link Created')}** (`{label}`)\n\n`{url}`{format_watermark()}",
+                    f"🔗 <b>{to_smallcaps('Invite Link Created')}</b> (<code>{label}</code>)\n\n<code>{url}</code>{format_watermark()}",
                     reply_markup=InlineKeyboardMarkup([[InlineKeyboardButton(f"🔗 {to_smallcaps('Open Link')}", url=url)]]),
                 )
                 log_action("newinvite_created", user_id=uid, chat_id=chat_id, status="ok", detail=f"preset={preset}")

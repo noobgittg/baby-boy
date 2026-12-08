@@ -29,8 +29,8 @@ async def auto_save_photo_as_thumb(client: Client, message: Message):
         ]
     ]
     await message.reply_text(
-        f" **{to_smallcaps('auto thumbnail saved')}** \n\n"
-        f" **{to_smallcaps('your photo has been automatically saved as your custom thumbnail!')}**\n\n"
+        f" <b>{to_smallcaps('auto thumbnail saved')}</b> \n\n"
+        f" <b>{to_smallcaps('your photo has been automatically saved as your custom thumbnail!')}</b>\n\n"
         f" {to_smallcaps('it will be applied to all your renamed and compressed videos.')}"
         f"{format_watermark()}",
         reply_markup=InlineKeyboardMarkup(buttons),
@@ -38,7 +38,7 @@ async def auto_save_photo_as_thumb(client: Client, message: Message):
     )
 
 
-@Client.on_message(filters.private & filters.command(["setthumb", "set_thumb"], prefixes=COMMAND_PREFIXES))
+@Client.on_message(filters.private & filters.command(["setthumb"], prefixes=COMMAND_PREFIXES))
 async def set_thumb_handler(client: Client, message: Message):
     user_id = message.from_user.id
     if message.reply_to_message and message.reply_to_message.photo:
@@ -46,8 +46,8 @@ async def set_thumb_handler(client: Client, message: Message):
         thumb_id = getattr(r_photo, "file_id", None)
         await user_repo.update_user(user_id, {"thumb_id": thumb_id})
         return await message.reply_text(
-            f" **{to_smallcaps('thumbnail updated')}** \n\n"
-            f" **{to_smallcaps('custom thumbnail saved successfully!')}**\n\n"
+            f" <b>{to_smallcaps('thumbnail updated')}</b> \n\n"
+            f" <b>{to_smallcaps('custom thumbnail saved successfully!')}</b>\n\n"
             f" {to_smallcaps('this thumbnail will be automatically applied to all your renamed and compressed videos.')}"
             f"{format_watermark()}"
         )
@@ -56,30 +56,30 @@ async def set_thumb_handler(client: Client, message: Message):
         url = message.text.split(None, 1)[1].strip()
         if not is_valid_url(url):
             return await message.reply_text(
-                f" **{to_smallcaps('invalid image url provided!')}**\n\n"
+                f" <b>{to_smallcaps('invalid image url provided!')}</b>\n\n"
                 f"• {to_smallcaps('please provide a valid http/https direct image link.')}"
                 f"{format_watermark()}"
             )
         await user_repo.update_user(user_id, {"tham_url": url})
         return await message.reply_text(
-            f" **{to_smallcaps('tham_url updated')}** \n\n"
-            f" **{to_smallcaps('automatic tham_url updated successfully!')}**\n\n"
-            f"•  **{to_smallcaps('cached url')}** : `{url}`"
+            f" <b>{to_smallcaps('tham_url updated')}</b> \n\n"
+            f" <b>{to_smallcaps('automatic tham_url updated successfully!')}</b>\n\n"
+            f"•  <b>{to_smallcaps('cached url')}</b> : <code>{url}</code>"
             f"{format_watermark()}"
         )
 
     await message.reply_text(
-        f" **{to_smallcaps('thumbnail manager guide')}** \n\n"
-        f"•  **{to_smallcaps('auto photo')}** : {to_smallcaps('just send any photo directly to set it as your thumbnail!')}\n"
-        f"•  **{to_smallcaps('reply photo')}** : {to_smallcaps('reply to any photo with')} `/setthumb`.\n"
-        f"•  **{to_smallcaps('via url')}** : `/setthumb [image_direct_url]`\n"
-        f"•  **{to_smallcaps('view active thumbnail')}** : `/thumb`\n"
-        f"•  **{to_smallcaps('delete custom thumbnail')}** : `/delthumb`"
+        f" <b>{to_smallcaps('thumbnail manager guide')}</b> \n\n"
+        f"•  <b>{to_smallcaps('auto photo')}</b> : {to_smallcaps('just send any photo directly to set it as your thumbnail!')}\n"
+        f"•  <b>{to_smallcaps('reply photo')}</b> : {to_smallcaps('reply to any photo with')} <code>/setthumb</code>.\n"
+        f"•  <b>{to_smallcaps('via url')}</b> : <code>/setthumb [image_direct_url]</code>\n"
+        f"•  <b>{to_smallcaps('view active thumbnail')}</b> : <code>/thumb</code>\n"
+        f"•  <b>{to_smallcaps('delete custom thumbnail')}</b> : <code>/delthumb</code>"
         f"{format_watermark()}"
     )
 
 
-@Client.on_message(filters.private & filters.command(["thumb", "viewthumb", "view_thumb"], prefixes=COMMAND_PREFIXES))
+@Client.on_message(filters.private & filters.command(["thumb"], prefixes=COMMAND_PREFIXES))
 async def view_thumb_handler(client: Client, message: Message):
     user_id = message.from_user.id
     u = await user_repo.get_user(user_id)
@@ -98,9 +98,9 @@ async def view_thumb_handler(client: Client, message: Message):
         await message.reply_photo(
             photo=thumb_id,
             caption=(
-                f" **{to_smallcaps('your active custom thumbnail')}** \n\n"
-                f"•  **{to_smallcaps('status')}** : `{to_smallcaps('custom photo active')}`\n"
-                f"•  **{to_smallcaps('auto-apply')}** : `{to_smallcaps('enabled for rename & compress')}`"
+                f" <b>{to_smallcaps('your active custom thumbnail')}</b> \n\n"
+                f"•  <b>{to_smallcaps('status')}</b> : <code>{to_smallcaps('custom photo active')}</code>\n"
+                f"•  <b>{to_smallcaps('auto-apply')}</b> : <code>{to_smallcaps('enabled for rename & compress')}</code>"
                 f"{format_watermark()}"
             ),
             reply_markup=InlineKeyboardMarkup(buttons)
@@ -114,9 +114,9 @@ async def view_thumb_handler(client: Client, message: Message):
             ]
         ]
         await message.reply_text(
-            f" **{to_smallcaps('your thumbnail status')}** \n\n"
-            f"ℹ **{to_smallcaps('no custom photo thumbnail set.')}**\n\n"
-            f"•  **{to_smallcaps('automatic tham_url fallback')}** :\n`{tham_url}`\n\n"
+            f" <b>{to_smallcaps('your thumbnail status')}</b> \n\n"
+            f"ℹ <b>{to_smallcaps('no custom photo thumbnail set.')}</b>\n\n"
+            f"•  <b>{to_smallcaps('automatic tham_url fallback')}</b> :\n<code>{tham_url}</code>\n\n"
             f" {to_smallcaps('simply send any photo to set a custom thumbnail!')}"
             f"{format_watermark()}",
             reply_markup=InlineKeyboardMarkup(buttons),
@@ -124,13 +124,13 @@ async def view_thumb_handler(client: Client, message: Message):
         )
 
 
-@Client.on_message(filters.private & filters.command(["delthumb", "del_thumb"], prefixes=COMMAND_PREFIXES))
+@Client.on_message(filters.private & filters.command(["delthumb"], prefixes=COMMAND_PREFIXES))
 async def del_thumb_handler(client: Client, message: Message):
     user_id = message.from_user.id
     await user_repo.update_user(user_id, {"thumb_id": None})
     await message.reply_text(
-        f" **{to_smallcaps('thumbnail deleted')}** \n\n"
-        f" **{to_smallcaps('your custom thumbnail has been deleted.')}**"
+        f" <b>{to_smallcaps('thumbnail deleted')}</b> \n\n"
+        f" <b>{to_smallcaps('your custom thumbnail has been deleted.')}</b>"
         f"{format_watermark()}",
         reply_markup=InlineKeyboardMarkup([[
             InlineKeyboardButton(f"⚙️ {to_smallcaps('settings')}", callback_data="nav_settings"),

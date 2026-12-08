@@ -122,7 +122,7 @@ def build_start_text(user, bot_username: str, bot_name: str) -> str:
 
 @Client.on_message(
     filters.command(
-        ["start", "help", "helps", "modules", "commands", "guide", "about", "status", "settings"],
+        ["start", "help", "about", "status", "settings"],
         prefixes=COMMAND_PREFIXES,
     ) & filters.incoming
 )

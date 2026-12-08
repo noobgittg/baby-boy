@@ -261,7 +261,7 @@ def build_post_inspector_view(target_msg: Message) -> Tuple[str, InlineKeyboardM
     return text, kb
 
 
-@Client.on_message(filters.command(["editstudio", "posteditor", "editor"], prefixes=COMMAND_PREFIXES) & filters.incoming)
+@Client.on_message(filters.command(["editstudio"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def editstudio_cmd(client: Client, message: Message):
     """Open the interactive Post, Media, Button & Feature Editing Studio."""
     arg = message.text.split(None, 1)[1].strip() if message.text and len(message.text.split(None, 1)) > 1 else ""
@@ -274,7 +274,7 @@ async def editstudio_cmd(client: Client, message: Message):
     await message.reply_text(text, reply_markup=kb, quote=True, parse_mode=enums.ParseMode.HTML, link_preview_options=make_link_preview_options(True))
 
 
-@Client.on_message(filters.command(["editpost", "editmsg"], prefixes=COMMAND_PREFIXES) & filters.incoming)
+@Client.on_message(filters.command(["editpost"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def editpost_cmd(client: Client, message: Message):
     """Edit text or caption (plus inline [Label](buttonurl:...) buttons) of a replied post or channel message."""
     raw_arg = message.text.split(None, 1)[1].strip() if message.text and len(message.text.split(None, 1)) > 1 else ""
@@ -309,7 +309,7 @@ async def editpost_cmd(client: Client, message: Message):
     )
 
 
-@Client.on_message(filters.command(["editcaption", "ecap"], prefixes=COMMAND_PREFIXES) & filters.incoming)
+@Client.on_message(filters.command(["editcaption"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def editcaption_cmd(client: Client, message: Message):
     """Edit the caption of a replied media post or channel post while preserving inline buttons."""
     raw_arg = message.text.split(None, 1)[1].strip() if message.text and len(message.text.split(None, 1)) > 1 else ""
@@ -331,7 +331,7 @@ async def editcaption_cmd(client: Client, message: Message):
     await message.reply_text(f" <b>{to_smallcaps('caption updated on message')} <code>{target_msg.id}</code>!</b>", quote=True, parse_mode=enums.ParseMode.HTML)
 
 
-@Client.on_message(filters.command(["editbuttons", "setbuttons", "addbtn", "delbuttons", "clearbuttons", "rmbuttons"], prefixes=COMMAND_PREFIXES) & filters.incoming)
+@Client.on_message(filters.command(["editbuttons", "addbtn", "delbuttons"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def editbuttons_cmd(client: Client, message: Message):
     """Replace, append, or strip inline URL buttons on any group or channel post."""
     cmd = message.command[0].lower()
@@ -379,7 +379,7 @@ async def editbuttons_cmd(client: Client, message: Message):
     )
 
 
-@Client.on_message(filters.command(["rebrand", "fixcaption"], prefixes=COMMAND_PREFIXES) & filters.incoming)
+@Client.on_message(filters.command(["rebrand"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def rebrand_post_cmd(client: Client, message: Message):
     """Replace @usernames/links or custom find|replace text in a replied post or channel message."""
     raw_arg = message.text.split(None, 1)[1].strip() if message.text and len(message.text.split(None, 1)) > 1 else ""
@@ -463,7 +463,7 @@ async def formatpost_cmd(client: Client, message: Message):
     )
 
 
-@Client.on_message(filters.command(["editmedia", "replacemedia", "swapmedia"], prefixes=COMMAND_PREFIXES) & filters.incoming)
+@Client.on_message(filters.command(["editmedia"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def editmedia_cmd(client: Client, message: Message):
     """Replace the photo/video/audio/document of an existing post in-place while preserving buttons."""
     uid = message.from_user.id if message.from_user else 0
@@ -618,7 +618,7 @@ async def build_group_feature_editor_view(chat_id: int, chat_title: str = "") ->
     locks = cfg.get("locks", {})
 
     def _st(val: Any) -> str:
-        return " ᴏɴ" if val else " ᴏꜰꜰ"
+        return "🟢 ᴏɴ" if val else "🔴 ᴏꜰꜰ"
 
     flim = int(cfg.get("flood_limit", 5) or 5)
     fwin = int(cfg.get("flood_window", 5) or 5)
@@ -644,45 +644,45 @@ async def build_group_feature_editor_view(chat_id: int, chat_title: str = "") ->
 
     kb = InlineKeyboardMarkup([
         [
-            InlineKeyboardButton(f" ꜰʟᴏᴏᴅ: {_st(cfg.get('antiflood_enabled'))}", callback_data=f"gfeat|toggle|{chat_id}|antiflood_enabled"),
-            InlineKeyboardButton(f" ʟɪᴍɪᴛ: {flim}/{fwin}s", callback_data=f"gfeat|cycle_flimit|{chat_id}"),
-            InlineKeyboardButton(f" ꜰʟᴏᴏᴅ: {fact}", callback_data=f"gfeat|cycle_fact|{chat_id}"),
+            InlineKeyboardButton(f"🌊 ꜰʟᴏᴏᴅ: {_st(cfg.get('antiflood_enabled'))}", callback_data=f"gfeat|toggle|{chat_id}|antiflood_enabled"),
+            InlineKeyboardButton(f"📊 ʟɪᴍɪᴛ: {flim}/{fwin}s", callback_data=f"gfeat|cycle_flimit|{chat_id}"),
+            InlineKeyboardButton(f"⚖️ ꜰʟᴏᴏᴅ: {fact}", callback_data=f"gfeat|cycle_fact|{chat_id}"),
         ],
         [
-            InlineKeyboardButton(f" ᴡᴀʀɴ ʟɪᴍɪᴛ: {wlim}", callback_data=f"gfeat|cycle_wlimit|{chat_id}"),
-            InlineKeyboardButton(f" ᴡᴀʀɴ: {wact}", callback_data=f"gfeat|cycle_wact|{chat_id}"),
-            InlineKeyboardButton(f" ʙʟ: {blmode}", callback_data=f"gfeat|cycle_blmode|{chat_id}"),
+            InlineKeyboardButton(f"⚠️ ᴡᴀʀɴ ʟɪᴍɪᴛ: {wlim}", callback_data=f"gfeat|cycle_wlimit|{chat_id}"),
+            InlineKeyboardButton(f"🔨 ᴡᴀʀɴ: {wact}", callback_data=f"gfeat|cycle_wact|{chat_id}"),
+            InlineKeyboardButton(f"🚫 ʙʟ: {blmode}", callback_data=f"gfeat|cycle_blmode|{chat_id}"),
         ],
         [
-            InlineKeyboardButton(f" ᴀɴᴛɪ-ʟɪɴᴋ: {_st(locks.get('links'))}", callback_data=f"gfeat|lock|{chat_id}|links"),
+            InlineKeyboardButton(f"🔗 ᴀɴᴛɪ-ʟɪɴᴋ: {_st(locks.get('links'))}", callback_data=f"gfeat|lock|{chat_id}|links"),
             InlineKeyboardButton(f"⏩ ᴀɴᴛɪ-ꜰᴡᴅ: {_st(locks.get('forward'))}", callback_data=f"gfeat|lock|{chat_id}|forward"),
         ],
         [
-            InlineKeyboardButton(f" ᴀɴᴛɪ-ʙᴏᴛ: {_st(locks.get('bots'))}", callback_data=f"gfeat|lock|{chat_id}|bots"),
-            InlineKeyboardButton(f" ᴀɴᴛɪ-ꜱᴘᴀᴍ: {_st(cfg.get('antispam_enabled'))}", callback_data=f"gfeat|toggle|{chat_id}|antispam_enabled"),
+            InlineKeyboardButton(f"🤖 ᴀɴᴛɪ-ʙᴏᴛ: {_st(locks.get('bots'))}", callback_data=f"gfeat|lock|{chat_id}|bots"),
+            InlineKeyboardButton(f"🛡️ ᴀɴᴛɪ-ꜱᴘᴀᴍ: {_st(cfg.get('antispam_enabled'))}", callback_data=f"gfeat|toggle|{chat_id}|antispam_enabled"),
         ],
         [
-            InlineKeyboardButton(f" ᴀɴᴛɪ-ᴅᴜᴘ: {_st(cfg.get('antidup_enabled'))}", callback_data=f"gfeat|toggle|{chat_id}|antidup_enabled"),
-            InlineKeyboardButton(f" ɴɪɢʜᴛ ᴍᴏᴅᴇ: {_st(cfg.get('nightmode_enabled'))}", callback_data=f"gfeat|night|{chat_id}"),
+            InlineKeyboardButton(f"🔁 ᴀɴᴛɪ-ᴅᴜᴘ: {_st(cfg.get('antidup_enabled'))}", callback_data=f"gfeat|toggle|{chat_id}|antidup_enabled"),
+            InlineKeyboardButton(f"🌙 ɴɪɢʜᴛ ᴍᴏᴅᴇ: {_st(cfg.get('nightmode_enabled'))}", callback_data=f"gfeat|night|{chat_id}"),
         ],
         [
-            InlineKeyboardButton(f" ᴄʟᴇᴀɴ ꜱᴠᴄ: {_st(cfg.get('clean_service'))}", callback_data=f"gfeat|toggle|{chat_id}|clean_service"),
-            InlineKeyboardButton(f" ᴄʟᴇᴀɴ ᴄᴍᴅꜱ: {_st(cfg.get('clean_commands'))}", callback_data=f"gfeat|toggle|{chat_id}|clean_commands"),
+            InlineKeyboardButton(f"🧹 ᴄʟᴇᴀɴ ꜱᴠᴄ: {_st(cfg.get('clean_service'))}", callback_data=f"gfeat|toggle|{chat_id}|clean_service"),
+            InlineKeyboardButton(f"🧼 ᴄʟᴇᴀɴ ᴄᴍᴅꜱ: {_st(cfg.get('clean_commands'))}", callback_data=f"gfeat|toggle|{chat_id}|clean_commands"),
         ],
         [
-            InlineKeyboardButton(f" ʀᴇᴀᴄᴛ: {greact}", callback_data=f"gfeat|cycle_react|{chat_id}"),
-            InlineKeyboardButton(f" ᴠᴇʀɪꜰʏ: {_st(cfg.get('verify_new_members'))}", callback_data=f"gfeat|toggle|{chat_id}|verify_new_members"),
+            InlineKeyboardButton(f"🎭 ʀᴇᴀᴄᴛ: {greact}", callback_data=f"gfeat|cycle_react|{chat_id}"),
+            InlineKeyboardButton(f"✅ ᴠᴇʀɪꜰʏ: {_st(cfg.get('verify_new_members'))}", callback_data=f"gfeat|toggle|{chat_id}|verify_new_members"),
         ],
         [
-            InlineKeyboardButton(" ʜᴇʟᴘᴅᴇꜱᴋ", callback_data="hdesk|home"),
-            InlineKeyboardButton(" ʜᴏᴍᴇ", callback_data="nav_home"),
-            InlineKeyboardButton(" ᴄʟᴏꜱᴇ", callback_data="close_data"),
+            InlineKeyboardButton("❓ ʜᴇʟᴘᴅᴇꜱᴋ", callback_data="hdesk|home"),
+            InlineKeyboardButton("🏠 ʜᴏᴍᴇ", callback_data="nav_home"),
+            InlineKeyboardButton("❌ ᴄʟᴏꜱᴇ", callback_data="close_data"),
         ],
     ])
     return text, kb
 
 
-@Client.on_message(filters.command(["gsettings", "editgroup", "grpconfig"], prefixes=COMMAND_PREFIXES) & filters.incoming)
+@Client.on_message(filters.command(["gsettings"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def gsettings_cmd(client: Client, message: Message):
     """Open the interactive Group Feature & Limits Editor for Group Admin/Owner or Bot ADMINS."""
     uid = message.from_user.id if message.from_user else 0
@@ -771,9 +771,10 @@ async def gfeat_callback_router(client: Client, query: CallbackQuery):
 
     if action == "toggle" and len(parts) > 3:
         field = parts[3]
-        new_val = not bool(cfg.get(field, False))
+        default_val = field in ("welcome_enabled",)
+        new_val = not bool(cfg.get(field, default_val))
         await db.update_helpdesk_config(cid, {field: new_val})
-        await query.answer(f" {field}: {'ᴏɴ' if new_val else 'ᴏꜰꜰ'}")
+        await query.answer(f"{'🟢' if new_val else '🔴'} {field}: {'ᴏɴ' if new_val else 'ᴏꜰꜰ'}")
     elif action == "lock" and len(parts) > 3:
         ltype = parts[3]
         curr = bool(cfg.get("locks", {}).get(ltype, False))
@@ -814,11 +815,11 @@ async def gfeat_callback_router(client: Client, query: CallbackQuery):
         await db.update_helpdesk_config(cid, {"blacklist_action": nxt})
         await query.answer(f" ʙʟᴀᴄᴋʟɪꜱᴛ ᴍᴏᴅᴇ: {nxt.upper()}")
     elif action == "cycle_react":
-        seq = ["", "", "", "", "", "", ""]
-        curr = str(cfg.get("auto_react_emoji") or "")
-        nxt = seq[(seq.index(curr) + 1) % len(seq)] if curr in seq else ""
+        seq = ["", "👍", "🔥", "❤️", "🎉", "🤩", "⚡"]
+        curr = str(cfg.get("auto_react_emoji") or "").strip()
+        nxt = seq[(seq.index(curr) + 1) % len(seq)] if curr in seq else seq[1]
         await db.update_helpdesk_config(cid, {"auto_react_emoji": nxt})
-        await query.answer(f" ᴀᴜᴛᴏ-ʀᴇᴀᴄᴛ: {nxt or 'ᴏꜰꜰ'}")
+        await query.answer(f"🎭 ᴀᴜᴛᴏ-ʀᴇᴀᴄᴛ: {nxt or '🔴 ᴏꜰꜰ'}")
     else:
         await query.answer(" ɢʀᴏᴜᴘ ꜰᴇᴀᴛᴜʀᴇ ᴇᴅɪᴛᴏʀ")
 
@@ -829,7 +830,7 @@ async def gfeat_callback_router(client: Client, query: CallbackQuery):
 
 @Client.on_message(
     filters.command(
-        ["antilink", "antiforward", "antibot", "setantispam", "setantidup", "lockall", "unlockall", "mutechat", "unmutechat", "cleanservice", "silentpin", "loudpin", "stafftitle", "admintitle", "setwelcomebutton", "welcomebutton", "setrulesbutton", "rulesbutton", "gbackup", "grestore"],
+        ["antilink", "antiforward", "antibot", "setantispam", "setantidup", "lockall", "unlockall", "mutechat", "unmutechat", "cleanservice", "silentpin", "loudpin", "stafftitle", "setwelcomebutton", "setrulesbutton", "gbackup", "grestore"],
         prefixes=COMMAND_PREFIXES,
     )
     & filters.incoming
@@ -881,7 +882,7 @@ async def extra_group_admin_skills_cmd(client: Client, message: Message):
         except Exception:
             pass
         return await message.reply_text(
-            f"{'' if lock_state else ''} <b>{to_smallcaps('group chat permissions')}:</b> <code>{'ᴍᴜᴛᴇᴅ / ʟᴏᴄᴋᴇᴅ' if lock_state else 'ᴜɴᴍᴜᴛᴇᴅ / ᴏᴘᴇɴ'}</code>",
+            f"{'🔒' if lock_state else '🔓'} <b>{to_smallcaps('group chat permissions')}:</b> <code>{'ᴍᴜᴛᴇᴅ / ʟᴏᴄᴋᴇᴅ' if lock_state else 'ᴜɴᴍᴜᴛᴇᴅ / ᴏᴘᴇɴ'}</code>",
             quote=True,
             parse_mode=enums.ParseMode.HTML,
         )
@@ -1007,7 +1008,7 @@ async def build_channel_feature_editor_view(channel_id: int, title: str = "") ->
     cfg = await db.get_channel_config(channel_id, title=title or "Channel")
 
     def _b(k: str, d: bool = False) -> str:
-        return " ᴏɴ" if cfg.get(k, d) else " ᴏꜰꜰ"
+        return "🟢 ᴏɴ" if cfg.get(k, d) else "🔴 ᴏꜰꜰ"
 
     del_s = int(cfg.get("auto_delete_seconds", 0) or 0)
     del_lbl = get_readable_time(del_s) if del_s > 0 else "ᴏꜰꜰ"
@@ -1032,34 +1033,34 @@ async def build_channel_feature_editor_view(channel_id: int, title: str = "") ->
 
     kb = InlineKeyboardMarkup([
         [
-            InlineKeyboardButton(f" ᴀᴜᴛᴏ-ᴛᴀɢ: {_b('auto_tag_enabled')}", callback_data=f"cfeat|toggle|{channel_id}|auto_tag_enabled"),
-            InlineKeyboardButton(f" ᴀᴜᴛᴏ-ᴄᴀᴘ: {_b('auto_caption_enabled', True)}", callback_data=f"cfeat|toggle|{channel_id}|auto_caption_enabled"),
+            InlineKeyboardButton(f"🏷️ ᴀᴜᴛᴏ-ᴛᴀɢ: {_b('auto_tag_enabled')}", callback_data=f"cfeat|toggle|{channel_id}|auto_tag_enabled"),
+            InlineKeyboardButton(f"📝 ᴀᴜᴛᴏ-ᴄᴀᴘ: {_b('auto_caption_enabled', True)}", callback_data=f"cfeat|toggle|{channel_id}|auto_caption_enabled"),
         ],
         [
-            InlineKeyboardButton(f" 4-ᴘʟᴀʏᴇʀ ꜱᴛʀᴇᴀᴍ: {_b('auto_stream_enabled')}", callback_data=f"cfeat|toggle|{channel_id}|auto_stream_enabled"),
-            InlineKeyboardButton(f" ᴘʀᴏᴛᴇᴄᴛ: {_b('protect_posts')}", callback_data=f"cfeat|toggle|{channel_id}|protect_posts"),
+            InlineKeyboardButton(f"🎬 4-ᴘʟᴀʏᴇʀ ꜱᴛʀᴇᴀᴍ: {_b('auto_stream_enabled')}", callback_data=f"cfeat|toggle|{channel_id}|auto_stream_enabled"),
+            InlineKeyboardButton(f"🛡️ ᴘʀᴏᴛᴇᴄᴛ: {_b('protect_posts')}", callback_data=f"cfeat|toggle|{channel_id}|protect_posts"),
         ],
         [
-            InlineKeyboardButton(f" ꜱɪʟᴇɴᴛ: {_b('silent_posts')}", callback_data=f"cfeat|toggle|{channel_id}|silent_posts"),
-            InlineKeyboardButton(f" ɴᴏ ᴘʀᴇᴠɪᴇᴡ: {_b('disable_preview', True)}", callback_data=f"cfeat|toggle|{channel_id}|disable_preview"),
+            InlineKeyboardButton(f"🔕 ꜱɪʟᴇɴᴛ: {_b('silent_posts')}", callback_data=f"cfeat|toggle|{channel_id}|silent_posts"),
+            InlineKeyboardButton(f"🔗 ɴᴏ ᴘʀᴇᴠɪᴇᴡ: {_b('disable_preview', True)}", callback_data=f"cfeat|toggle|{channel_id}|disable_preview"),
         ],
         [
             InlineKeyboardButton(f"⏱ ᴀᴜᴛᴏ-ᴅᴇʟ: {del_lbl}", callback_data=f"cfeat|cycle_del|{channel_id}"),
-            InlineKeyboardButton(f" ʀᴇᴀᴄᴛ: {react_lbl}", callback_data=f"cfeat|cycle_react|{channel_id}"),
+            InlineKeyboardButton(f"🎭 ʀᴇᴀᴄᴛ: {react_lbl}", callback_data=f"cfeat|cycle_react|{channel_id}"),
         ],
         [
             InlineKeyboardButton(f"⚡ {to_smallcaps('apply pro watermark preset')}", callback_data=f"cfeat|apply_wm|{channel_id}"),
         ],
         [
-            InlineKeyboardButton(" ᴄʜᴀɴɴᴇʟ ʜᴇʟᴘᴇʀ", callback_data="chdesk|home"),
-            InlineKeyboardButton(" ʜᴏᴍᴇ", callback_data="nav_home"),
-            InlineKeyboardButton(" ᴄʟᴏꜱᴇ", callback_data="close_data"),
+            InlineKeyboardButton("📢 ᴄʜᴀɴɴᴇʟ ʜᴇʟᴘᴇʀ", callback_data="chdesk|home"),
+            InlineKeyboardButton("🏠 ʜᴏᴍᴇ", callback_data="nav_home"),
+            InlineKeyboardButton("❌ ᴄʟᴏꜱᴇ", callback_data="close_data"),
         ],
     ])
     return text, kb
 
 
-@Client.on_message(filters.command(["csettings", "editchannel", "chnlconfig"], prefixes=COMMAND_PREFIXES))
+@Client.on_message(filters.command(["csettings"], prefixes=COMMAND_PREFIXES))
 async def csettings_cmd(client: Client, message: Message):
     """Open the interactive Channel Feature & Template Editor for Channel Admin/Owner or Bot ADMINS."""
     from plugins.channel_manager import resolve_target_channel_and_verify
@@ -1105,9 +1106,10 @@ async def cfeat_callback_router(client: Client, query: CallbackQuery):
 
     if action == "toggle" and len(parts) > 3:
         field = parts[3]
-        new_val = not bool(cfg.get(field, False))
+        default_val = field in ("auto_caption_enabled", "disable_preview")
+        new_val = not bool(cfg.get(field, default_val))
         await db.update_channel_config(cid, {field: new_val})
-        await query.answer(f" {field}: {'ᴏɴ' if new_val else 'ᴏꜰꜰ'}")
+        await query.answer(f"{'🟢' if new_val else '🔴'} {field}: {'ᴏɴ' if new_val else 'ᴏꜰꜰ'}")
     elif action == "cycle_del":
         seq = [0, 300, 900, 1800, 3600, 21600, 86400]
         curr = int(cfg.get("auto_delete_seconds", 0) or 0)
@@ -1115,11 +1117,11 @@ async def cfeat_callback_router(client: Client, query: CallbackQuery):
         await db.update_channel_config(cid, {"auto_delete_seconds": nxt})
         await query.answer(f"⏱ ᴀᴜᴛᴏ-ᴅᴇʟᴇᴛᴇ: {get_readable_time(nxt) if nxt else 'ᴏꜰꜰ'}")
     elif action == "cycle_react":
-        seq = ["", "", "", "", "", "", ""]
-        curr = str(cfg.get("auto_react_emoji") or "")
-        nxt = seq[(seq.index(curr) + 1) % len(seq)] if curr in seq else ""
+        seq = ["", "👍", "🔥", "❤️", "🎉", "🤩", "⚡"]
+        curr = str(cfg.get("auto_react_emoji") or "").strip()
+        nxt = seq[(seq.index(curr) + 1) % len(seq)] if curr in seq else seq[1]
         await db.update_channel_config(cid, {"auto_react_emoji": nxt})
-        await query.answer(f" ᴀᴜᴛᴏ-ʀᴇᴀᴄᴛ: {nxt or 'ᴏꜰꜰ'}")
+        await query.answer(f"🎭 ᴀᴜᴛᴏ-ʀᴇᴀᴄᴛ: {nxt or '🔴 ᴏꜰꜰ'}")
     elif action == "apply_wm":
         await db.update_channel_config(
             cid,
@@ -1141,7 +1143,7 @@ async def cfeat_callback_router(client: Client, query: CallbackQuery):
 
 
 @Client.on_message(
-    filters.command(["creplace", "cwordreplace", "cblacklist", "csignature", "cwatermark", "cclone", "crestore"], prefixes=COMMAND_PREFIXES)
+    filters.command(["creplace", "cblacklist", "csignature", "cclone", "crestore"], prefixes=COMMAND_PREFIXES)
 )
 async def extra_channel_admin_skills_cmd(client: Client, message: Message):
     """Extra Channel Management & Editing Commands for Channel Admin/Owner and Bot ADMINS."""

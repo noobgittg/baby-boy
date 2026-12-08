@@ -181,7 +181,7 @@ async def render_media_studio_card(
     if media is None:
         return None
     raw_file_name = raw_file_name or f"file_{getattr(media_msg, 'id', 0)}"
-    file_name = raw_file_name.replace("`", "'")
+    file_name = sanitize_filename(raw_file_name).replace("`", "'")
     safe_file_name = _esc(file_name)
     safe_mime = _esc(mime_type or "application/octet-stream")
     file_size = humanbytes(file_size_bytes)
@@ -495,7 +495,7 @@ async def _process_incoming_file(client: Client, message: Message, user):
     await render_media_studio_card(client, message, uid, is_edit=False)
 
 
-@Client.on_message(filters.private & filters.command(["autorename", "auto_rename"], prefixes=COMMAND_PREFIXES))
+@Client.on_message(filters.private & filters.command(["autorename"], prefixes=COMMAND_PREFIXES))
 async def toggle_autorename_cmd(client: Client, message: Message):
     user_id = message.from_user.id if message.from_user else message.chat.id
     first_name = message.from_user.first_name if message.from_user else "User"
@@ -543,8 +543,9 @@ def apply_rename_template(
     if ext and not ext.startswith("."):
         ext = f".{ext}"
     ext_clean = ext.lstrip(".")
-    is_code = is_code_file(raw_name, mime_hint)
-    clean_base = base_name if is_code else (re.sub(r"[._]+", " ", base_name).strip() or base_name)
+    clean_base = re.sub(r"[._\-–—]+", " ", base_name)
+    clean_base = re.sub(r"\s{2,}", " ", clean_base).strip() or base_name
+    base_name = clean_base
     prefix = str((user_doc.get("prefix") if user_doc else "") or "").strip()
     suffix = str((user_doc.get("suffix") if user_doc else "") or "").strip()
     tpl = str((user_doc.get("rename_format") if user_doc else "") or "").strip()
@@ -562,7 +563,7 @@ def apply_rename_template(
             .replace("{suffix}", f" {suffix}" if (suffix and not suffix.startswith((" ", "_", "-", "."))) else suffix)
             .replace("{filename}", clean_base)
             .replace("{file_name}", clean_base)
-            .replace("{original}", base_name)
+            .replace("{original}", clean_base)
             .replace("{ext}", ext_clean)
             .replace("{resolution}", res)
             .replace("{duration}", dur)
@@ -571,17 +572,17 @@ def apply_rename_template(
         rendered = re.sub(r"\s{2,}", " ", rendered).strip()
         if ext and rendered.lower().endswith(ext.lower()):
             rendered = rendered[: -len(ext)].rstrip(". ")
-        base_name = rendered or base_name
+        base_name = rendered or clean_base
     if prefix and not tpl_has_prefix and not base_name.startswith(prefix):
-        sep_p = "" if prefix.endswith((" ", "_", "-", ".", "[", "(")) else " "
+        sep_p = "" if prefix.endswith((" ", "[", "(")) else " "
         base_name = f"{prefix}{sep_p}{base_name}"
     if suffix and not tpl_has_suffix and not base_name.endswith(suffix):
-        sep_s = "" if suffix.startswith((" ", "_", "-", ".", "]", ")")) else " "
+        sep_s = "" if suffix.startswith((" ", "]", ")")) else " "
         base_name = f"{base_name}{sep_s}{suffix}"
     return sanitize_filename(f"{base_name}{ext}")
 
 
-@Client.on_message(filters.private & filters.command(["setformat", "renameformat", "delformat"], prefixes=COMMAND_PREFIXES))
+@Client.on_message(filters.private & filters.command(["setformat", "delformat"], prefixes=COMMAND_PREFIXES))
 async def set_rename_format_handler(client: Client, message: Message):
     user_id = message.from_user.id if message.from_user else message.chat.id
     cmd = message.command[0].lower()
@@ -635,7 +636,7 @@ async def set_rename_format_handler(client: Client, message: Message):
     )
 
 
-@Client.on_message(filters.private & filters.command(["setprefix", "prefix"], prefixes=COMMAND_PREFIXES))
+@Client.on_message(filters.private & filters.command(["setprefix"], prefixes=COMMAND_PREFIXES))
 async def set_prefix_handler(client: Client, message: Message):
     user_id = message.from_user.id if message.from_user else message.chat.id
     u = await user_repo.get_user(user_id)
@@ -681,7 +682,7 @@ async def set_prefix_handler(client: Client, message: Message):
     )
 
 
-@Client.on_message(filters.private & filters.command(["setsuffix", "suffix"], prefixes=COMMAND_PREFIXES))
+@Client.on_message(filters.private & filters.command(["setsuffix"], prefixes=COMMAND_PREFIXES))
 async def set_suffix_handler(client: Client, message: Message):
     user_id = message.from_user.id if message.from_user else message.chat.id
     u = await user_repo.get_user(user_id)
@@ -747,7 +748,7 @@ async def del_prefix_suffix(client: Client, message: Message):
         )
 
 
-@Client.on_message(filters.private & filters.command(["rename", "fastrename", "ren"], prefixes=COMMAND_PREFIXES))
+@Client.on_message(filters.private & filters.command(["rename", "fastrename"], prefixes=COMMAND_PREFIXES))
 async def rename_cmd_handler(client: Client, message: Message):
     user_id = message.from_user.id if message.from_user else message.chat.id
     target = await resolve_target_media_message(client, message, user_id=user_id)
@@ -781,7 +782,7 @@ async def rename_cmd_handler(client: Client, message: Message):
 
     cmd_name = (message.command[0] if message.command else "rename").lower()
     if len(message.command) < 2:
-        old_name = getattr(media, "file_name", None) or "file.mp4"
+        old_name = sanitize_filename(getattr(media, "file_name", None) or "file.mp4")
         return await _prompt_rename_input(
             client,
             chat_id=message.chat.id,
@@ -837,7 +838,7 @@ async def rename_callback_ask(client: Client, query: CallbackQuery):
         )
 
     await query.answer(f"✏️ {to_smallcaps('enter new file name')}")
-    old_name = getattr(media, "file_name", None) or "file.mp4"
+    old_name = sanitize_filename(getattr(media, "file_name", None) or "file.mp4")
     await _prompt_rename_input(
         client,
         chat_id=query.message.chat.id,
@@ -976,7 +977,7 @@ async def execute_rename_operation(client: Client, query: CallbackQuery):
 
     new_name = await cache.get(f"rename_name_{user_id}_{target_id}")
     if not new_name and query.message and getattr(query.message, "text", None):
-        m = re.search(r"(?:new file name|ɴᴇᴡ ꜰɪʟᴇ ɴᴀᴍᴇ).*?:\s*`?([^`\n]+)`?", query.message.text, re.I)
+        m = re.search(r"(?:new file name|ɴᴇᴡ [ꜰғ]ɪʟᴇ ɴᴀᴍᴇ).*?:\s*`?([^`\n]+)`?", query.message.text, re.I)
         if m:
             new_name = sanitize_filename(m.group(1).strip())
             await cache.set(f"rename_name_{user_id}_{target_id}", new_name, ttl=1800)
