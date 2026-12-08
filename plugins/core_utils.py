@@ -1807,6 +1807,7 @@ class ProgressTracker:
         self.total: float = max(0.0, float(total or 0.0))
         self.initial_processed: float = max(0.0, float(initial_processed or 0.0))
         self.processed: float = self.initial_processed
+        self.last_sample_work: float = self.initial_processed
         self.samples: deque = deque(maxlen=max(2, int(window)))
         self.last_speed: float = 0.0
         self.last_eta: float = 0.0
@@ -1827,12 +1828,13 @@ class ProgressTracker:
             self.total = float(total)
         if processed is not None and float(processed) >= 0:
             new_proc = max(self.initial_processed, float(processed))
-            delta_work = new_proc - self.processed
-            delta_t = now - self.last_sample_mono
-            if delta_work > 0 and delta_t > 0.01:
-                self.samples.append((delta_work, delta_t))
-                self.last_sample_mono = now
             self.processed = max(self.processed, new_proc)
+            sample_work = self.processed - self.last_sample_work
+            delta_t = now - self.last_sample_mono
+            if sample_work > 0 and delta_t >= 0.05:
+                self.samples.append((sample_work, delta_t))
+                self.last_sample_mono = now
+                self.last_sample_work = self.processed
         if fps is not None and float(fps) > 0:
             self.last_fps = float(fps)
         if encoded_bytes is not None and int(encoded_bytes) > 0:

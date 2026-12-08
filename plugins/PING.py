@@ -47,20 +47,21 @@ def _build_ping_text(latency_ms: float, uptime: str) -> str:
     ram = psutil.virtual_memory().percent
     disk = psutil.disk_usage("/").percent
     return (
-        f" <b>{to_smallcaps('pong! system telemetry')}</b> \n"
-        f"━━━━━━━━━━━━━━━━━━━━━━\n"
-        f"•  <b>{to_smallcaps('latency')}:</b> <code>{latency_ms:.2f} ᴍꜱ</code>\n"
-        f"• ⏱ <b>{to_smallcaps('uptime')}:</b> <code>{uptime}</code>\n"
-        f"•  <b>{to_smallcaps('cpu')}:</b> <code>{cpu:.1f}%</code> [{make_progress_bar(cpu)}]\n"
-        f"•  <b>{to_smallcaps('ram')}:</b> <code>{ram:.1f}%</code> [{make_progress_bar(ram)}]\n"
-        f"•  <b>{to_smallcaps('disk')}:</b> <code>{disk:.1f}%</code> [{make_progress_bar(disk)}]\n"
-        f"•  <b>{to_smallcaps('stream engine')}:</b> <code>HTTP 206 Byte-Range (4 Players)</code>"
+        f"🏓 <b>{to_smallcaps('pong! system telemetry')}</b>\n"
+        f"<blockquote>"
+        f"⚡ <b>{to_smallcaps('latency')}:</b> <code>{latency_ms:.2f} ᴍꜱ</code>\n"
+        f"⏱️ <b>{to_smallcaps('uptime')}:</b> <code>{uptime}</code>\n"
+        f"🖥️ <b>{to_smallcaps('cpu')}:</b> <code>{cpu:.1f}%</code> [{make_progress_bar(cpu)}]\n"
+        f"💾 <b>{to_smallcaps('ram')}:</b> <code>{ram:.1f}%</code> [{make_progress_bar(ram)}]\n"
+        f"💿 <b>{to_smallcaps('disk')}:</b> <code>{disk:.1f}%</code> [{make_progress_bar(disk)}]\n"
+        f"🎬 <b>{to_smallcaps('stream engine')}:</b> <code>HTTP 206 Byte-Range (8 Players + Movi)</code>"
+        f"</blockquote>"
     )
 
 @Client.on_message(filters.command(["ping"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def ping_handler(client: Client, message: Message):
     start = time.perf_counter()
-    msg = await message.reply_text(" <b>ᴘɪɴɢɪɴɢ ᴇɴɢɪɴᴇ...</b>", parse_mode=enums.ParseMode.HTML)
+    msg = await message.reply_text("🏓 <b>ᴘɪɴɢɪɴɢ ᴇɴɢɪɴᴇ...</b>", parse_mode=enums.ParseMode.HTML)
 
     latency_ms = (time.perf_counter() - start) * 1000
     uptime = await get_bot_uptime()
@@ -72,8 +73,8 @@ async def ping_handler(client: Client, message: Message):
 
     btn = InlineKeyboardMarkup([
         [
-            InlineKeyboardButton(" ʀᴇꜰʀᴇꜱʜ", callback_data="ping_refresh"),
-            InlineKeyboardButton(" ʟɪᴠᴇ ᴜꜱᴀɢᴇ", callback_data="sys:usage"),
+            InlineKeyboardButton("🔄 ʀᴇꜰʀᴇꜱʜ", callback_data="ping_refresh"),
+            InlineKeyboardButton("📊 ʟɪᴠᴇ ᴜꜱᴀɢᴇ", callback_data="sys:usage"),
         ]
     ])
     await safe_edit_message(msg, _build_ping_text(latency_ms, uptime), reply_markup=btn, parse_mode=enums.ParseMode.HTML)
@@ -86,8 +87,8 @@ async def ping_refresh_callback(client: Client, query: CallbackQuery):
     uptime = await get_bot_uptime()
     btn = InlineKeyboardMarkup([
         [
-            InlineKeyboardButton(" ʀᴇꜰʀᴇꜱʜ", callback_data="ping_refresh"),
-            InlineKeyboardButton(" ʟɪᴠᴇ ᴜꜱᴀɢᴇ", callback_data="sys:usage"),
+            InlineKeyboardButton("🔄 ʀᴇꜰʀᴇꜱʜ", callback_data="ping_refresh"),
+            InlineKeyboardButton("📊 ʟɪᴠᴇ ᴜꜱᴀɢᴇ", callback_data="sys:usage"),
         ]
     ])
     await safe_edit_message(query.message, _build_ping_text(latency_ms, uptime), reply_markup=btn, parse_mode=enums.ParseMode.HTML)

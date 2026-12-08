@@ -665,8 +665,6 @@ async def check_media_streams(file_path: str) -> Dict[str, Any]:
             tag in fmt_name for tag in ("image2", "png_pipe", "jpeg_pipe", "jpegls_pipe", "webp_pipe", "bmp_pipe", "gif", "tiff_pipe")
         )
         image_codecs = {"mjpeg", "png", "webp", "bmp", "tiff", "ppm", "pgm", "pam"}
-        ext_low = os.path.splitext(str(file_path or ""))[1].lower()
-        is_image_ext = ext_low in {".jpg", ".jpeg", ".png", ".webp", ".bmp", ".tiff", ".tif"}
 
         streams = data.get("streams", [])
         for i, s in enumerate(streams):
@@ -674,7 +672,7 @@ async def check_media_streams(file_path: str) -> Dict[str, Any]:
             disposition = s.get("disposition", {})
             cname = str(s.get("codec_name") or "").lower()
             if ctype == "video" and not disposition.get("attached_pic", False):
-                if is_image_container or is_image_ext or cname in image_codecs:
+                if is_image_container or cname in image_codecs:
                     continue
                 has_video = True
                 if video_index is None:
@@ -1423,30 +1421,49 @@ async def extract_all_audio_tracks(video_path: str, output_dir: str) -> List[Dic
     try:
         data = await _probe_json_cached(video_path)
         audio_streams = [s for s in data.get("streams", []) if s.get("codec_type") == "audio"]
-
-        base_name = sanitize_filename(os.path.splitext(os.path.basename(video_path))[0])
+        fmt = data.get("format") or {}
+        fmt_tags = {str(k).lower(): str(v) for k, v in (fmt.get("tags") or {}).items()}
+        meta_title = fmt_tags.get("title", "").strip()
+        base_stem = os.path.splitext(sanitize_filename(meta_title or os.path.basename(video_path)))[0]
+        container_dur = _parse_ffprobe_duration(data, video_path)
 
         for idx, s in enumerate(audio_streams):
-            raw_lang = s.get("tags", {}).get("language", "und").lower()
+            s_tags = {str(k).lower(): str(v) for k, v in (s.get("tags") or {}).items()}
+            raw_lang = (s_tags.get("language") or "und").strip().lower()
             lang_name = resolve_lang_name(raw_lang)
-            title = s.get("tags", {}).get("title", f"Track {idx+1}")
-            codec = s.get("codec_name", "mp3").lower()
-            channels = int(s.get("channels", 2))
+            title = (s_tags.get("title") or f"Track {idx+1}").strip()
+            codec = str(s.get("codec_name") or "aac").lower()
+            channels = int(s.get("channels") or 2)
+            dur = 0
             try:
-                dur = int(float(s.get("duration", 0)))
+                if s.get("duration") not in (None, "", "N/A"):
+                    dur = int(float(s.get("duration")))
             except (ValueError, TypeError):
                 dur = 0
+            if dur <= 0 and s_tags.get("duration"):
+                parsed_d = _parse_ffmpeg_time_str(s_tags.get("duration", ""))
+                if parsed_d > 0:
+                    dur = int(parsed_d)
+            if dur <= 0:
+                dur = container_dur
 
-            ext = "mp3" if codec in ["mp3", "mpeg"] else ("m4a" if codec in ["aac", "alac"] else "mp3")
-            out_filename = f"{base_name}_audio_{idx+1}_{raw_lang}.{ext}"
+            codec_ext_map = {
+                "mp3": ("mp3", True),
+                "mpeg": ("mp3", True),
+                "aac": ("m4a", True),
+                "alac": ("m4a", True),
+                "opus": ("opus", True),
+                "flac": ("flac", True),
+                "vorbis": ("ogg", True),
+            }
+            ext, can_copy = codec_ext_map.get(codec, ("m4a", False))
+            out_filename = sanitize_filename(f"{base_stem} Audio {idx+1} {lang_name}.{ext}")
             out_filepath = os.path.join(output_dir, out_filename)
 
-            if ext == "mp3" and codec in ["mp3", "mpeg"]:
-                ext_cmd = [FFMPEG_BIN, "-y", "-i", video_path, "-map", f"0:a:{idx}", "-vn", "-c:a", "copy", out_filepath]
-            elif ext == "m4a" and codec in ["aac"]:
+            if can_copy:
                 ext_cmd = [FFMPEG_BIN, "-y", "-i", video_path, "-map", f"0:a:{idx}", "-vn", "-c:a", "copy", out_filepath]
             else:
-                ext_cmd = [FFMPEG_BIN, "-y", "-i", video_path, "-map", f"0:a:{idx}", "-vn", "-c:a", "libmp3lame", "-b:a", "192k", out_filepath]
+                ext_cmd = [FFMPEG_BIN, "-y", "-i", video_path, "-map", f"0:a:{idx}", "-vn", "-c:a", "aac", "-b:a", "192k", out_filepath]
 
             p = await asyncio.create_subprocess_exec(
                 *ext_cmd, stdout=asyncio.subprocess.DEVNULL, stderr=asyncio.subprocess.DEVNULL
@@ -1473,23 +1490,32 @@ async def extract_all_subtitle_tracks(video_path: str, output_dir: str) -> List[
     try:
         data = await _probe_json_cached(video_path)
         sub_streams = [s for s in data.get("streams", []) if s.get("codec_type") == "subtitle"]
-
-        base_name = sanitize_filename(os.path.splitext(os.path.basename(video_path))[0])
+        fmt = data.get("format") or {}
+        fmt_tags = {str(k).lower(): str(v) for k, v in (fmt.get("tags") or {}).items()}
+        meta_title = fmt_tags.get("title", "").strip()
+        base_stem = os.path.splitext(sanitize_filename(meta_title or os.path.basename(video_path)))[0]
 
         for idx, s in enumerate(sub_streams):
-            raw_lang = s.get("tags", {}).get("language", "und").lower()
+            s_tags = {str(k).lower(): str(v) for k, v in (s.get("tags") or {}).items()}
+            raw_lang = (s_tags.get("language") or "und").strip().lower()
             lang_name = resolve_lang_name(raw_lang)
-            title = s.get("tags", {}).get("title", f"Sub {idx+1}")
-            codec = s.get("codec_name", "srt").lower()
+            title = (s_tags.get("title") or f"Sub {idx+1}").strip()
+            codec = str(s.get("codec_name") or "srt").lower()
 
-            ext = "ass" if "ass" in codec or "ssa" in codec else "srt"
-            out_filename = f"{base_name}_sub_{idx+1}_{raw_lang}.{ext}"
-            out_filepath = os.path.join(output_dir, out_filename)
-
-            if ext == "ass":
-                ext_cmd = [FFMPEG_BIN, "-y", "-i", video_path, "-map", f"0:s:{idx}", "-c:s", "copy", out_filepath]
+            if "hdmv_pgs" in codec or "pgssub" in codec:
+                ext, sub_codec = "sup", "copy"
+            elif "dvd_subtitle" in codec or "dvb_subtitle" in codec:
+                ext, sub_codec = "mks", "copy"
+            elif "ass" in codec or "ssa" in codec:
+                ext, sub_codec = "ass", "copy"
+            elif "webvtt" in codec or "vtt" in codec:
+                ext, sub_codec = "vtt", "copy"
             else:
-                ext_cmd = [FFMPEG_BIN, "-y", "-i", video_path, "-map", f"0:s:{idx}", "-c:s", "srt", out_filepath]
+                ext, sub_codec = "srt", "srt"
+
+            out_filename = sanitize_filename(f"{base_stem} Sub {idx+1} {lang_name}.{ext}")
+            out_filepath = os.path.join(output_dir, out_filename)
+            ext_cmd = [FFMPEG_BIN, "-y", "-i", video_path, "-map", f"0:s:{idx}", "-c:s", sub_codec, out_filepath]
 
             p = await asyncio.create_subprocess_exec(
                 *ext_cmd, stdout=asyncio.subprocess.DEVNULL, stderr=asyncio.subprocess.DEVNULL
@@ -2053,9 +2079,25 @@ async def extract_and_format_caption(
     file_name = sanitize_filename(os.path.basename(file_path))
     file_size_bytes = os.path.getsize(file_path) if os.path.exists(file_path) else 0
     file_size_str = humanbytes(file_size_bytes)
-    ext = os.path.splitext(file_name)[1].replace(".", "").lower()
 
     metadata = metadata if metadata is not None else await get_detailed_mediainfo(file_path)
+    fmt_raw = str(metadata.get("format_name") or "").lower()
+    meta_ext = ""
+    if "matroska" in fmt_raw:
+        meta_ext = "mkv"
+    elif "mp4" in fmt_raw or "mov" in fmt_raw:
+        meta_ext = "mp4" if metadata.get("video_streams") else "m4a"
+    elif "webm" in fmt_raw:
+        meta_ext = "webm"
+    elif "mp3" in fmt_raw:
+        meta_ext = "mp3"
+    elif "ogg" in fmt_raw:
+        meta_ext = "ogg"
+    elif "flac" in fmt_raw:
+        meta_ext = "flac"
+    elif "avi" in fmt_raw:
+        meta_ext = "avi"
+    ext = meta_ext or os.path.splitext(file_name)[1].replace(".", "").lower()
     dur_sec = metadata.get("duration", 0)
     duration_str = time_formatter(seconds=dur_sec) if dur_sec > 0 else "0s"
 
