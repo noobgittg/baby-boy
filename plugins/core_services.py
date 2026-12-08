@@ -184,27 +184,20 @@ async def get_ffmpeg_status() -> Dict[str, Any]:
 
 _AUTH_RECOVERY_LOCK = asyncio.Lock()
 
-async def _clear_stale_media_sessions(client: Any) -> None:
-    if client is None:
+async def _clear_stale_media_sessions(client: Any, dc_id: Any = None) -> None:
+    if client is None or getattr(client, "_stopping", False):
         return
     try:
         reset_fn = getattr(client, "reset_media_sessions", None)
         if callable(reset_fn):
-            await reset_fn()
+            await reset_fn(dc_id=dc_id)
             return
         async with _AUTH_RECOVERY_LOCK:
             media_sessions = getattr(client, "media_sessions", None)
             if isinstance(media_sessions, dict) and media_sessions:
-                for ms in list(media_sessions.values()):
-                    try:
-                        stop_fn = getattr(ms, "stop", None)
-                        if callable(stop_fn):
-                            res = stop_fn()
-                            if asyncio.iscoroutine(res):
-                                await res
-                    except Exception:
-                        pass
-                media_sessions.clear()
+                keys = [dc_id] if (dc_id is not None and dc_id in media_sessions) else list(media_sessions.keys())
+                for k in keys:
+                    media_sessions.pop(k, None)
     except Exception:
         pass
 
@@ -280,7 +273,17 @@ async def download_media_with_auth_recovery(
     os.makedirs(os.path.dirname(os.path.abspath(file_name)), exist_ok=True)
     last_err = None
 
-    for attempt in range(4):
+    target_dc = None
+    media_obj = getattr(message, "video", None) or getattr(message, "document", None) or getattr(message, "audio", None)
+    if media_obj is not None and hasattr(client, "_resolve_target_dc"):
+        try:
+            target_dc = client._resolve_target_dc(getattr(media_obj, "file_id", None))
+        except Exception:
+            target_dc = None
+
+    for attempt in range(2):
+        if getattr(client, "_stopping", False) or not getattr(client, "is_connected", True):
+            raise ConnectionError("Client session is stopping or disconnected")
         try:
             res = await message.download(file_name=file_name, **kwargs)
             if res and os.path.exists(res) and os.path.getsize(res) > 0:
@@ -295,7 +298,6 @@ async def download_media_with_auth_recovery(
                 rate_limit_manager.record_rpc_success()
                 return file_name
 
-            await _clear_stale_media_sessions(client)
             fb = await _stream_download_fallback(
                 client,
                 message,
@@ -308,17 +310,18 @@ async def download_media_with_auth_recovery(
         except _PgFloodWait as fw:
             wait_s = _flood_wait_seconds(fw)
             last_err = fw
-            if wait_s > 300 or attempt >= 3:
+            if wait_s > 300 or attempt >= 1:
                 raise
-            await pro_floodwait_sleep(wait_s, f"download_media#{attempt + 1}/4")
+            await pro_floodwait_sleep(wait_s, f"download_media#{attempt + 1}/2")
         except AuthBytesInvalid as first_error:
             last_err = first_error
-            await _clear_stale_media_sessions(client)
+            await _clear_stale_media_sessions(client, dc_id=target_dc)
             try:
                 if os.path.exists(file_name):
                     os.remove(file_name)
             except OSError:
                 pass
+            await asyncio.sleep(0.5 * (attempt + 1))
             fb = await _stream_download_fallback(
                 client,
                 message,
@@ -328,15 +331,19 @@ async def download_media_with_auth_recovery(
             )
             if fb and os.path.exists(fb) and os.path.getsize(fb) > 0:
                 return fb
-            if attempt >= 2:
+            if attempt >= 1:
                 raise first_error
         except asyncio.CancelledError:
             raise
         except Exception as exc:
             last_err = exc
-            err_name = type(exc).__name__.lower()
-            await _clear_stale_media_sessions(client)
-            if any(k in err_name for k in ("timeout", "connection", "network", "oserror")) and attempt < 2:
+            if getattr(client, "_stopping", False):
+                raise
+            err_txt = f"{type(exc).__name__} {exc}".lower()
+            if any(k in err_txt for k in ("auth_bytes_invalid", "auth_key_unregistered", "tcptransport", "closed=true")):
+                await _clear_stale_media_sessions(client, dc_id=target_dc)
+            await asyncio.sleep(0.5 * (attempt + 1))
+            if any(k in err_txt for k in ("timeout", "connection", "network", "oserror", "session stopped")) and attempt < 1:
                 continue
             fb = await _stream_download_fallback(
                 client,
@@ -347,7 +354,7 @@ async def download_media_with_auth_recovery(
             )
             if fb and os.path.exists(fb) and os.path.getsize(fb) > 0:
                 return fb
-            if attempt >= 2:
+            if attempt >= 1:
                 raise
 
     if os.path.exists(file_name) and os.path.getsize(file_name) > 0:
@@ -2347,6 +2354,11 @@ async def schedule_24h_restart(bot, interval: int = 86400, reason: str = ""):
         except Exception:
             pass
         await send_restart_notification(bot)
+        try:
+            setattr(bot, "_stopping", True)
+            await task_manager.cancel_all_background_tasks()
+        except Exception:
+            pass
         try:
             await bot.stop()
         except Exception:

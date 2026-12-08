@@ -1074,20 +1074,24 @@ async def iter_12mbps_file_stream(
                         await asyncio.sleep(wait_s)
                     continue
 
+                if getattr(bot, "_stopping", False) or not getattr(bot, "is_connected", True):
+                    return
                 err_txt = f"{type(inner_err).__name__} {inner_err}".upper()
                 transient_retries += 1
-                if transient_retries <= max_transient_retries:
-                    if any(x in err_txt for x in ("AUTH_BYTES_INVALID", "AUTHBYTESINVALID", "AUTH_KEY_UNREGISTERED", "FILE_REFERENCE")):
+                if transient_retries <= min(2, max_transient_retries):
+                    if any(x in err_txt for x in ("AUTH_BYTES_INVALID", "AUTHBYTESINVALID", "AUTH_KEY_UNREGISTERED")):
+                        media_obj = getattr(active_msg, "video", None) or getattr(active_msg, "document", None) or getattr(active_msg, "audio", None)
+                        target_dc = bot._resolve_target_dc(getattr(media_obj, "file_id", None)) if (media_obj and hasattr(bot, "_resolve_target_dc")) else None
                         reset_fn = getattr(bot, "reset_media_sessions", None)
                         if callable(reset_fn):
-                            await reset_fn()
+                            await reset_fn(dc_id=target_dc)
                         else:
                             try:
                                 from plugins.core_services import _clear_stale_media_sessions
-                                await _clear_stale_media_sessions(bot)
+                                await _clear_stale_media_sessions(bot, dc_id=target_dc)
                             except Exception:
                                 pass
-                    await asyncio.sleep(min(2.0, 0.2 * transient_retries))
+                    await asyncio.sleep(min(2.0, 0.35 * transient_retries))
                     refreshed = await resolve_telegram_message(bot, file_doc, force_refresh=True)
                     if refreshed is not None:
                         active_msg = refreshed

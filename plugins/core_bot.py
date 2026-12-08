@@ -109,24 +109,57 @@ class MMWProBot(Client):
             plugins=dict(root="plugins")
         )
         self._dc_auth_lock = asyncio.Lock()
+        self._active_media_ops = {}
+        self._last_dc_reset_ts = {}
+        self._retired_sessions = []
+        self._stopping = False
 
-    async def reset_media_sessions(self, dc_id=None):
+    async def _stop_session_safely(self, sess):
+        if sess is None:
+            return
+        try:
+            stop_fn = getattr(sess, "stop", None)
+            if callable(stop_fn):
+                res = stop_fn()
+                if asyncio.iscoroutine(res):
+                    await asyncio.wait_for(res, timeout=5.0)
+        except Exception:
+            pass
+
+    async def _drain_retired_sessions(self, dc_id=None, force: bool = False):
+        if not self._retired_sessions:
+            return
+        remaining = []
+        for r_dc, r_sess in list(self._retired_sessions):
+            active_cnt = self._active_media_ops.get(r_dc, 0)
+            if force or (active_cnt <= 0 and (dc_id is None or r_dc == dc_id)):
+                await self._stop_session_safely(r_sess)
+            else:
+                remaining.append((r_dc, r_sess))
+        self._retired_sessions = remaining
+
+    async def reset_media_sessions(self, dc_id=None, force: bool = False):
+        if self._stopping and not force:
+            return
         async with self._dc_auth_lock:
             media_sessions = getattr(self, "media_sessions", None)
             if not isinstance(media_sessions, dict) or not media_sessions:
+                await self._drain_retired_sessions(dc_id=dc_id, force=force)
                 return
+            now_m = time.monotonic()
             keys = [dc_id] if (dc_id is not None and dc_id in media_sessions) else list(media_sessions.keys())
             for k in keys:
+                if not force and (now_m - self._last_dc_reset_ts.get(k, 0.0)) < 5.0:
+                    continue
+                active_cnt = self._active_media_ops.get(k, 0)
                 sess = media_sessions.pop(k, None)
                 if sess is not None:
-                    try:
-                        stop_fn = getattr(sess, "stop", None)
-                        if callable(stop_fn):
-                            res = stop_fn()
-                            if asyncio.iscoroutine(res):
-                                await res
-                    except Exception:
-                        pass
+                    self._last_dc_reset_ts[k] = now_m
+                    if active_cnt > 0 and not force:
+                        self._retired_sessions.append((k, sess))
+                    else:
+                        await self._stop_session_safely(sess)
+            await self._drain_retired_sessions(dc_id=dc_id, force=force)
 
     def _resolve_target_dc(self, file_id):
         dc = getattr(file_id, "dc_id", None)
@@ -142,82 +175,88 @@ class MMWProBot(Client):
         return None
 
     async def get_file(self, *args, **kwargs):
+        if self._stopping or not getattr(self, "is_connected", True):
+            raise ConnectionError("Client session is stopping or disconnected")
         file_id = args[0] if args else kwargs.get("file_id")
         target_dc = self._resolve_target_dc(file_id)
-        for attempt in range(4):
-            yielded_any = False
-            gen = None
-            first_chunk = None
-            used_session = None
-            try:
-                media_sessions = getattr(self, "media_sessions", None)
-                needs_init = isinstance(media_sessions, dict) and (target_dc is None or target_dc not in media_sessions)
-                if needs_init:
-                    async with self._dc_auth_lock:
-                        media_sessions = getattr(self, "media_sessions", None)
-                        still_missing = isinstance(media_sessions, dict) and (target_dc is None or target_dc not in media_sessions)
+        dc_key = target_dc if target_dc is not None else 0
+        self._active_media_ops[dc_key] = self._active_media_ops.get(dc_key, 0) + 1
+        try:
+            for attempt in range(2):
+                if self._stopping or not getattr(self, "is_connected", True):
+                    raise ConnectionError("Client session is stopping or disconnected")
+                yielded_any = False
+                gen = None
+                first_chunk = None
+                try:
+                    media_sessions = getattr(self, "media_sessions", None)
+                    needs_init = isinstance(media_sessions, dict) and (target_dc is None or target_dc not in media_sessions)
+                    if needs_init:
+                        async with self._dc_auth_lock:
+                            media_sessions = getattr(self, "media_sessions", None)
+                            still_missing = isinstance(media_sessions, dict) and (target_dc is None or target_dc not in media_sessions)
+                            gen = super().get_file(*args, **kwargs)
+                            if still_missing:
+                                try:
+                                    first_chunk = await gen.__anext__()
+                                except StopAsyncIteration:
+                                    return
+                    else:
                         gen = super().get_file(*args, **kwargs)
-                        if still_missing:
-                            try:
-                                first_chunk = await gen.__anext__()
-                            except StopAsyncIteration:
-                                return
-                        if isinstance(media_sessions, dict) and target_dc is not None:
-                            used_session = media_sessions.get(target_dc)
-                else:
-                    if isinstance(media_sessions, dict) and target_dc is not None:
-                        used_session = media_sessions.get(target_dc)
-                    gen = super().get_file(*args, **kwargs)
 
-                if first_chunk is not None:
-                    yielded_any = True
-                    yield first_chunk
-                async for chunk in gen:
-                    yielded_any = True
-                    yield chunk
-                return
-            except Exception as exc:
-                err_txt = f"{type(exc).__name__} {exc}".upper()
-                is_auth_err = (
-                    "AUTH_BYTES_INVALID" in err_txt
-                    or "AUTHBYTESINVALID" in err_txt
-                    or "AUTH_KEY_UNREGISTERED" in err_txt
-                )
-                if is_auth_err and not yielded_any and attempt < 3:
-                    logger.warning(
-                        " [ᴍᴇᴅɪᴀ ꜱᴇꜱꜱɪᴏɴ ʀᴇᴄᴏᴠᴇʀʏ] %s on DC=%s (attempt %s/4) — resetting stale media session",
-                        type(exc).__name__,
-                        target_dc,
-                        attempt + 1,
+                    if first_chunk is not None:
+                        yielded_any = True
+                        yield first_chunk
+                    async for chunk in gen:
+                        if self._stopping:
+                            return
+                        yielded_any = True
+                        yield chunk
+                    return
+                except asyncio.CancelledError:
+                    raise
+                except Exception as exc:
+                    if self._stopping:
+                        raise
+                    err_txt = f"{type(exc).__name__} {exc}".upper()
+                    is_auth_err = (
+                        "AUTH_BYTES_INVALID" in err_txt
+                        or "AUTHBYTESINVALID" in err_txt
+                        or "AUTH_KEY_UNREGISTERED" in err_txt
                     )
-                    async with self._dc_auth_lock:
-                        media_sessions = getattr(self, "media_sessions", None)
-                        if isinstance(media_sessions, dict):
-                            current = media_sessions.get(target_dc) if target_dc is not None else None
-                            if target_dc is None or current is None or current is used_session:
-                                keys = [target_dc] if (target_dc is not None and target_dc in media_sessions) else list(media_sessions.keys())
-                                for k in keys:
-                                    sess = media_sessions.pop(k, None)
-                                    if sess is not None:
-                                        try:
-                                            stop_fn = getattr(sess, "stop", None)
-                                            if callable(stop_fn):
-                                                res = stop_fn()
-                                                if asyncio.iscoroutine(res):
-                                                    await res
-                                        except Exception:
-                                            pass
-                    await asyncio.sleep(0.4 * (attempt + 1))
-                    continue
-                raise
-            finally:
-                if gen is not None:
-                    aclose = getattr(gen, "aclose", None)
-                    if callable(aclose):
-                        try:
-                            await aclose()
-                        except Exception:
-                            pass
+                    is_session_stopped = (
+                        "SESSION STOPPED" in err_txt
+                        or "CLIENT HAS NOT BEEN STARTED" in err_txt
+                        or "CONNECTION" in err_txt
+                    )
+                    if (is_auth_err or is_session_stopped) and not yielded_any and attempt < 1:
+                        logger.warning(
+                            "⚠️ [ᴍᴇᴅɪᴀ ꜱᴇꜱꜱɪᴏɴ ʀᴇᴄᴏᴠᴇʀʏ] %s on DC=%s (attempt %s/2)",
+                            type(exc).__name__,
+                            target_dc,
+                            attempt + 1,
+                        )
+                        if is_auth_err:
+                            await self.reset_media_sessions(dc_id=target_dc)
+                        await asyncio.sleep(0.5 * (attempt + 1))
+                        continue
+                    raise
+                finally:
+                    if gen is not None:
+                        aclose = getattr(gen, "aclose", None)
+                        if callable(aclose):
+                            try:
+                                await aclose()
+                            except Exception:
+                                pass
+        finally:
+            cur = self._active_media_ops.get(dc_key, 1) - 1
+            if cur <= 0:
+                self._active_media_ops.pop(dc_key, None)
+                if self._retired_sessions and not self._stopping:
+                    await self._drain_retired_sessions(dc_id=dc_key, force=False)
+            else:
+                self._active_media_ops[dc_key] = cur
 
     def load_plugins(self):
         if not self.plugins or not self.plugins.get("enabled", True):
@@ -320,18 +359,22 @@ class MMWProBot(Client):
                 await pro_floodwait_sleep(min(wait_s, max(1, max_sleep)), f"MMWProBot.invoke({rpc_name})", chat_id=target_chat_id, attempt=attempt)
                 continue
             except (TimeoutError, asyncio.TimeoutError, ConnectionError, OSError, TypeError) as net_err:
+                if self._stopping:
+                    raise
                 err_s = f"{type(net_err).__name__} {net_err}".lower()
                 if isinstance(net_err, TypeError) and not any(k in err_s for k in ("nontype", "iterable", "none", "tcptransport", "closed", "savebigfilepart")):
+                    raise
+                if "session stopped" in err_s and attempt >= 2:
                     raise
                 if any(k in err_s for k in ("tcptransport", "closed=true", "nontype", "iterable", "savebigfilepart", "save_file")):
                     try:
                         await self.reset_media_sessions()
                     except Exception:
                         pass
-                if attempt >= 5:
+                if attempt >= 3:
                     logger.error("❌ [ʀᴘᴄ ɴᴇᴛᴡᴏʀᴋ] %s failed after retries: %s", rpc_name, net_err)
                     raise
-                await asyncio.sleep(min(1.5, 0.25 * (attempt + 1)))
+                await asyncio.sleep(min(1.5, 0.35 * (attempt + 1)))
                 continue
 
     async def send_poll(self, chat_id: Union[int, str], question: str, options: list, *args, **kwargs):
@@ -373,6 +416,7 @@ class MMWProBot(Client):
         temp.BOT_CONFIG.update(bot_cfg)
         temp.MAINTENANCE_MODE = bool(bot_cfg.get("maintenance_mode", False))
 
+        self._stopping = False
         await super().start()
         rate_limit_manager.record_rpc_success()
         me = await self.get_me()
@@ -403,12 +447,20 @@ class MMWProBot(Client):
                 logger.debug(f" {to_smallcaps('log channel startup notify skipped')}: {e}")
 
     async def stop(self, *args):
+        self._stopping = True
         logger.info(f"🛑 {to_smallcaps('shutting down multi task bot – mmw botz ™ client...')}")
         try:
             from plugins.compressor import checkpoint_active_tasks_before_shutdown
             await checkpoint_active_tasks_before_shutdown("bot_stop")
         except Exception as e:
             logger.debug(f"Shutdown task checkpoint notice: {e}")
+        drain_deadline = time.monotonic() + 5.0
+        while sum(self._active_media_ops.values()) > 0 and time.monotonic() < drain_deadline:
+            await asyncio.sleep(0.15)
+        try:
+            await self.reset_media_sessions(force=True)
+        except Exception:
+            pass
         await super().stop(*args)
         logger.info(f"✅ {to_smallcaps('bot disconnected gracefully.')}")
 
