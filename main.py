@@ -83,6 +83,7 @@ async def main():
         await server.serve()
     finally:
         logger.info(f"🛑 {to_smallcaps('gracefully stopping multi task bot – mmw botz ™ & checkpointing active tasks...')}")
+        setattr(bot, "_stopping", True)
         try:
             await checkpoint_active_tasks_before_shutdown("server_shutdown")
             await task_manager.cancel_all_background_tasks()
