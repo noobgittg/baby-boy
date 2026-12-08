@@ -1443,7 +1443,7 @@ async def hd_resetwarn_cmd(client: Client, message: Message):
     await dispatch_mod_log(client, message.chat, "RESET_WARNINGS", message.from_user, target)
 
 
-@Client.on_message(filters.command(["warnings"], prefixes=COMMAND_PREFIXES) & filters.incoming)
+@Client.on_message(filters.command(["warns"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def hd_warnings_cmd(client: Client, message: Message):
     if message.chat.type not in (enums.ChatType.GROUP, enums.ChatType.SUPERGROUP):
         return await message.reply_text(" <b>ᴜꜱᴇ ᴛʜɪꜱ ᴄᴏᴍᴍᴀɴᴅ ɪɴꜱɪᴅᴇ ᴀ ɢʀᴏᴜᴘ!</b>", quote=True, parse_mode=enums.ParseMode.HTML)
@@ -1601,7 +1601,7 @@ async def hd_locks_cmd(client: Client, message: Message):
     await message.reply_text("\n".join(lines), quote=True, parse_mode=enums.ParseMode.HTML)
 
 
-@Client.on_message(filters.command(["setflood"], prefixes=COMMAND_PREFIXES) & filters.incoming)
+@Client.on_message(filters.command(["antiflood"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def hd_antiflood_cmd(client: Client, message: Message):
     ok, _, _, _ = await verify_group_and_permissions(
         client, message, "can_restrict_members", "can_restrict_members"
@@ -1990,7 +1990,7 @@ async def hd_id_cmd(client: Client, message: Message):
     await message.reply_text("\n".join(out), quote=True, parse_mode=enums.ParseMode.HTML)
 
 
-@Client.on_message(filters.command(["info"], prefixes=COMMAND_PREFIXES) & filters.incoming)
+@Client.on_message(filters.command(["userinfo"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def hd_info_cmd(client: Client, message: Message):
     wait = await message.reply_text(" <i>ꜰᴇᴛᴄʜɪɴɢ ᴍᴇᴍʙᴇʀ ᴘʀᴏꜰɪʟᴇ...</i>", quote=True, parse_mode=enums.ParseMode.HTML)
     target, _ = await resolve_target_user_and_reason(client, message)
