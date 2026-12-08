@@ -1,6 +1,6 @@
 from info import COMMAND_PREFIXES
 import html
-from pyrogram import Client, enums, filters
+from pyrogram import Client, filters
 from pyrogram.types import Message, InlineKeyboardMarkup, InlineKeyboardButton, CallbackQuery
 from plugins.core_db import user_repo
 from plugins.core_utils import to_smallcaps, format_watermark, safe_edit_text, safe_reply_text, make_link_preview_options
