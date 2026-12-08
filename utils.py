@@ -48,6 +48,7 @@ from plugins.core_utils import (
     sanitize_filename,
     clean_temp_files,
     task_manager,
+    render_progress_bar,
 )
 
 
@@ -64,9 +65,8 @@ sc = to_smallcaps
 
 
 def make_progress_bar(percent: float, length: int = 10) -> str:
-    """Build a visual progress bar string."""
-    filled = max(0, min(length, int(length * float(percent) / 100.0)))
-    return "▰" * filled + "▱" * (length - filled)
+    """Build an accurate visual progress bar string."""
+    return render_progress_bar(percent, width=length)
 
 
 def build_safe_type(cls, **kwargs):
@@ -167,15 +167,21 @@ async def safe_edit_message(
         if rate_limit_manager.check_and_record_signature(chat_id, msg_id, sig):
             return True
 
-        await rate_limit_manager.wait_for_write_slot(
-            rpc_name="EditMessage",
-            chat_id=chat_id,
-            is_edit=True,
-            is_optional_progress=False,
-        )
+        use_preview_opts = True
+        use_markup = reply_markup
+        use_parse_mode = parse_mode
 
-        for attempt in range(5):
+        for attempt in range(4):
             try:
+                lpo = make_link_preview_options(disable_web_page_preview) if use_preview_opts else None
+                edit_kw = {}
+                if use_markup is not None:
+                    edit_kw["reply_markup"] = use_markup
+                if use_parse_mode is not None:
+                    edit_kw["parse_mode"] = use_parse_mode
+                if lpo is not None:
+                    edit_kw["link_preview_options"] = lpo
+
                 has_media = getattr(message, "media", None) is not None and getattr(message, "text", None) is None
                 if has_media:
                     client = getattr(message, "_client", None)
@@ -183,9 +189,7 @@ async def safe_edit_message(
                         sent = await client.send_message(
                             chat_id=message.chat.id,
                             text=text,
-                            reply_markup=reply_markup,
-                            parse_mode=parse_mode,
-                            link_preview_options=make_link_preview_options(disable_web_page_preview),
+                            **edit_kw,
                         )
                         try:
                             await message.delete()
@@ -196,21 +200,17 @@ async def safe_edit_message(
                             s_chat, s_id = _extract_msg_identity(sent)
                             rate_limit_manager.commit_signature(s_chat, s_id, sig)
                         return bool(sent)
-                    await message.edit_caption(
-                        caption=text[:1024],
-                        reply_markup=reply_markup,
-                        parse_mode=parse_mode,
-                    )
+                    cap_kw = {}
+                    if use_markup is not None:
+                        cap_kw["reply_markup"] = use_markup
+                    if use_parse_mode is not None:
+                        cap_kw["parse_mode"] = use_parse_mode
+                    await message.edit_caption(caption=text[:1024], **cap_kw)
                     rate_limit_manager.record_rpc_success()
                     rate_limit_manager.commit_signature(chat_id, msg_id, sig)
                     return True
 
-                await message.edit_text(
-                    text=text,
-                    reply_markup=reply_markup,
-                    parse_mode=parse_mode,
-                    link_preview_options=make_link_preview_options(disable_web_page_preview),
-                )
+                await message.edit_text(text=text, **edit_kw)
                 rate_limit_manager.record_rpc_success()
                 rate_limit_manager.commit_signature(chat_id, msg_id, sig)
                 cache.auto_clear_after_response_sync()
@@ -222,12 +222,26 @@ async def safe_edit_message(
                 return True
             except FloodWait as fw:
                 wait_s = _flood_wait_seconds(fw)
-                await pro_floodwait_sleep(min(wait_s, 90), f"safe_edit_message#{attempt+1}/5", chat_id=chat_id)
-            except Exception as e:
-                logger.debug(" ꜱᴀꜰᴇ_ᴇᴅɪᴛ ꜰᴀʟʟʙᴀᴄᴋ (ᴀᴛᴛᴇᴍᴘᴛ %s) › %s", attempt + 1, e)
-                if attempt == 0:
-                    parse_mode = enums.ParseMode.DEFAULT
+                await rate_limit_manager.notify_floodwait("safe_edit_message", wait_s, chat_id=chat_id)
+                if attempt < 3 and wait_s <= 60:
+                    await pro_floodwait_sleep(min(wait_s, 60), f"safe_edit_message#{attempt+1}/4", chat_id=chat_id)
                     continue
+                break
+            except TypeError as te:
+                if use_preview_opts:
+                    use_preview_opts = False
+                    continue
+                logger.warning("safe_edit_message TypeError: %s", te)
+                break
+            except Exception as e:
+                err_up = str(e).upper()
+                if ("PARSE" in err_up or "CAN'T PARSE ENTITIES" in err_up or "UNSUPPORTED START TAG" in err_up) and use_parse_mode is not None:
+                    use_parse_mode = None
+                    continue
+                if "BUTTON_URL_INVALID" in err_up and use_markup is not None:
+                    use_markup = None
+                    continue
+                logger.warning("safe_edit_message failed (attempt %s): %s", attempt + 1, e)
                 if attempt < 2:
                     await asyncio.sleep(0.25)
                     continue
