@@ -187,12 +187,18 @@ async def translate_text_cmd(client: Client, message: Message):
         f"https://translate.googleapis.com/translate_a/single"
         f"?client=gtx&sl=auto&tl={quote_plus(target_lang)}&dt=t&q={quote_plus(text_to_tr[:1500])}"
     )
+    if aiohttp is None:
+        return await wait.edit_text(" <b>ᴛʀᴀɴꜱʟᴀᴛɪᴏɴ ᴜɴᴀᴠᴀɪʟᴀʙʟᴇ:</b> <code>aiohttp not installed</code>", parse_mode=enums.ParseMode.HTML)
     try:
-        async with aiohttp.ClientSession() as session:
-            async with session.get(url, timeout=10) as resp:
+        async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=10)) as session:
+            async with session.get(url) as resp:
+                if resp.status != 200:
+                    raise RuntimeError(f"HTTP {resp.status}")
                 data = await resp.json(content_type=None)
-                translated = "".join(part[0] for part in data[0] if part and part[0])
-                src_lang = data[2] if len(data) > 2 else "auto"
+                if not isinstance(data, list) or not data or not isinstance(data[0], list):
+                    raise ValueError("Unexpected translation API response")
+                translated = "".join(str(part[0]) for part in data[0] if isinstance(part, (list, tuple)) and part and part[0])
+                src_lang = data[2] if len(data) > 2 and data[2] else "auto"
         logger.info(" /tr › %s -> %s (%s chars)", src_lang, target_lang, len(translated))
         await wait.edit_text(
             f" <b>ᴛʀᴀɴꜱʟᴀᴛɪᴏɴ ({html.escape(str(src_lang))}  {html.escape(target_lang)})</b> \n"
@@ -252,9 +258,11 @@ async def qr_generator_cmd(client: Client, message: Message):
 
     qr_url = f"https://api.qrserver.com/v1/create-qr-code/?size=512x512&margin=12&data={quote_plus(payload[:900])}"
     logger.info(" /qr ɢᴇɴᴇʀᴀᴛᴇᴅ › ᴜꜱᴇʀ=%s ʟᴇɴ=%s", message.from_user.id if message.from_user else 0, len(payload))
+    if aiohttp is None:
+        return await message.reply_text(" <b>ǫʀ ᴇʀʀᴏʀ:</b> <code>aiohttp not installed</code>", parse_mode=enums.ParseMode.HTML)
     try:
-        async with aiohttp.ClientSession() as session:
-            async with session.get(qr_url, timeout=15) as resp:
+        async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=15)) as session:
+            async with session.get(qr_url) as resp:
                 if resp.status != 200:
                     raise RuntimeError(f"HTTP {resp.status}")
                 img_bytes = await resp.read()

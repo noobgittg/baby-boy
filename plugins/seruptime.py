@@ -48,11 +48,15 @@ try:
 except Exception:
     ADMINS = []
     LOG_CHANNEL = 0
+    COMMAND_PREFIXES = ["/", "!", "."]
 
 try:
     from utils import is_admin_sync, setup_logging, temp
     setup_logging()
 except Exception:
+    def setup_logging(*args: Any, **kwargs: Any) -> None:
+        return None
+
     def is_admin_sync(uid: Any) -> bool:
         try:
             return int(uid) in ADMINS or str(uid) in ADMINS

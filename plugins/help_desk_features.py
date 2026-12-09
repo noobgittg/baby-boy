@@ -1,5 +1,5 @@
 from collections import defaultdict, deque
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 import asyncio
 import html
 import logging
@@ -30,7 +30,7 @@ from utils import (
     safe_edit_message,
     temp,
 )
-from plugins.core_utils import make_link_preview_options, safe_set_reaction
+from plugins.core_utils import make_link_preview_options, safe_get_chat_members_count, safe_set_reaction, spawn_mega_task
 
 logger = logging.getLogger("GokuHelpdesk")
 
@@ -447,7 +447,7 @@ async def dispatch_mod_log(
     )
     reason_line = f"• <b>ʀᴇᴀꜱᴏɴ:</b> <code>{html.escape(reason)}</code>\n" if reason else ""
     extra_line = f"• <b>ᴅᴇᴛᴀɪʟꜱ:</b> {extra}\n" if extra else ""
-    now_str = datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S UTC")
+    now_str = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
 
     log_text = (
         f" <b>ᴍᴍᴡ ʙᴏᴛᴢ ʜᴇʟᴘᴅᴇꜱᴋ ᴍᴏᴅᴇʀᴀᴛɪᴏɴ ʟᴏɢ</b>\n"
@@ -1920,7 +1920,7 @@ async def hd_groupstats_cmd(client: Client, message: Message):
     wait = await message.reply_text(" <i>ɢᴀᴛʜᴇʀɪɴɢ ɢʀᴏᴜᴘ ꜱᴛᴀᴛɪꜱᴛɪᴄꜱ...</i>", quote=True, parse_mode=enums.ParseMode.HTML)
     try:
         chat_full = await client.get_chat(message.chat.id)
-        members_cnt = await client.get_chat_members_count(message.chat.id)
+        members_cnt = await safe_get_chat_members_count(client, message.chat.id)
         cfg = await db.get_helpdesk_config(message.chat.id)
         locks = cfg.get("locks", {})
         active_locks = [k for k, v in locks.items() if v]
@@ -2591,7 +2591,7 @@ async def hd_welcome_and_raid_handler(client: Client, message: Message):
             mem_count = 0
             if "{count}" in tpl:
                 try:
-                    mem_count = await client.get_chat_members_count(chat_id)
+                    mem_count = await safe_get_chat_members_count(client, chat_id)
                 except Exception:
                     mem_count = 0
             chat_title_esc = html.escape(message.chat.title or "Group")
@@ -2715,7 +2715,7 @@ async def hd_security_and_flood_watchdog(client: Client, message: Message):
                 await msg_obj.delete()
             except Exception:
                 pass
-        asyncio.create_task(_del_cmd_later(message))
+        spawn_mega_task(_del_cmd_later(message), name="mmw-hd-delcmd")
     locks = cfg.get("locks", {})
     any_lock = any(locks.values())
     antiflood = cfg.get("antiflood_enabled", False)

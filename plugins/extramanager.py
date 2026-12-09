@@ -640,7 +640,7 @@ def apply_caption_transforms(
     if feats.get("cap_add_post_number") and post_number > 0:
         meta_bits.append(f"#{post_number}")
     if feats.get("cap_add_timestamp"):
-        meta_bits.append(datetime.datetime.utcnow().strftime("%Y-%m-%d %H:%M UTC"))
+        meta_bits.append(datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d %H:%M UTC"))
     if meta_bits:
         lines.append(" • ".join(meta_bits))
 
@@ -731,7 +731,7 @@ async def apply_extramanager_channel_pipeline(client: Client, message: Message) 
     if feats.get("idx_latest_post_id"):
         stats["latest_post_id"] = int(message.id)
     if feats.get("idx_daily_counter"):
-        today = datetime.datetime.utcnow().strftime("%Y-%m-%d")
+        today = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d")
         if stats.get("daily_date") != today:
             stats["daily_date"] = today
             stats["daily_count"] = 1

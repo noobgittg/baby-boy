@@ -250,7 +250,7 @@ def _render_filters_page(chat_id: int, keys: list, page: int = 0) -> tuple[str, 
     page = max(0, min(int(page), total_pages - 1))
     start = page * per_page
     page_keys = keys[start : start + per_page]
-    bullets = "\n".join(f"`{idx}.` • <code>{html.escape(k)}</code>" for idx, k in enumerate(page_keys, start=start + 1))
+    bullets = "\n".join(f"<code>{idx}.</code> • <code>{html.escape(k)}</code>" for idx, k in enumerate(page_keys, start=start + 1))
     text = (
         f" <b>ᴀᴄᴛɪᴠᴇ ᴀᴜᴛᴏ-ꜰɪʟᴛᴇʀꜱ ({total}) — ᴘᴀɢᴇ {page + 1}/{total_pages}:</b>\n"
         f"━━━━━━━━━━━━━━━━━━━━━━\n"

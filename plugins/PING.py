@@ -31,6 +31,7 @@ from pyrogram.types import (
 )
 
 from info import BOT_START_TIME, COMMAND_PREFIXES
+from plugins.core_utils import spawn_mega_task
 from utils import (
     format_uptime_short,
     get_bot_uptime,
@@ -126,7 +127,7 @@ async def alive_handler(client: Client, message: Message):
             await asyncio.gather(sent.delete(), message.delete(), return_exceptions=True)
         except Exception:
             pass
-    asyncio.create_task(_auto_del())
+    spawn_mega_task(_auto_del(), name="mmw-ping-autodel")
 
 @Client.on_message(filters.command(["usage"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def live_system_usage(client: Client, message: Message):

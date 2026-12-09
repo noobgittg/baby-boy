@@ -9,6 +9,7 @@ except ImportError:
 import os
 import io
 import html
+import ipaddress
 import logging
 from io import BytesIO
 from typing import Optional, Tuple
@@ -44,9 +45,24 @@ def _is_safe_public_url(raw_url: str) -> bool:
         parsed = urlparse(raw_url)
         if parsed.scheme not in ("http", "https") or not parsed.netloc:
             return False
-        host = (parsed.hostname or "").lower()
-        if host in ("localhost", "127.0.0.1", "0.0.0.0", "::1") or host.startswith(("10.", "192.168.", "169.254.")):
+        host = (parsed.hostname or "").strip().lower().rstrip(".")
+        if not host or host in ("localhost", "localhost.localdomain", "127.0.0.1", "0.0.0.0", "::1"):
             return False
+        if host.endswith((".local", ".internal", ".localhost")):
+            return False
+        try:
+            ip = ipaddress.ip_address(host)
+            if (
+                ip.is_private
+                or ip.is_loopback
+                or ip.is_link_local
+                or ip.is_multicast
+                or ip.is_reserved
+                or ip.is_unspecified
+            ):
+                return False
+        except ValueError:
+            pass
         return True
     except Exception:
         return False
@@ -66,8 +82,8 @@ async def paste_to_pasty(content: str, extension: str = "txt") -> Tuple[bool, Op
                 return False, None, None
             pid = data['id']
             return True, f'https://pasty.lus.pm/{pid}.{extension}', f'https://pasty.lus.pm/{pid}/raw'
-        async with aiohttp.ClientSession(headers=HEADERS) as session:
-            async with session.post(url, json=payload, timeout=10) as resp:
+        async with aiohttp.ClientSession(headers=HEADERS, timeout=aiohttp.ClientTimeout(total=10)) as session:
+            async with session.post(url, json=payload) as resp:
                 if resp.status != 200:
                     return False, None, None
                 data = await resp.json()
@@ -198,18 +214,47 @@ async def web_cmdi(client: Client, message: Message):
     status_msg = await safe_reply_text(message, " <b>ꜰᴇᴛᴄʜɪɴɢ ᴜʀʟ...</b>", parse_mode=enums.ParseMode.HTML)
 
     try:
-        async with aiohttp.ClientSession() as session:
-            async with session.get(url, timeout=10) as resp:
-                if resp.status != 200:
-                    await safe_edit_message(status_msg, 
-                        f" <b>ꜰᴀɪʟᴇᴅ:</b> ʜᴛᴛᴘ {resp.status} — {resp.reason}",
-                        parse_mode=enums.ParseMode.HTML,
-                    )
-                    return
-                raw_text = resp if isinstance(resp, str) else (await resp.text() if callable(getattr(resp, 'text', None)) else str(getattr(resp, 'text', '') or ''))
-                if len(raw_text) > 5 * 1024 * 1024:
-                    await safe_edit_message(status_msg, " <b>ᴛᴇxᴛ ᴛᴏᴏ ʟᴀʀɢᴇ</b> (&gt;5ᴍʙ). ᴄᴀɴ'ᴛ ꜰᴇᴛᴄʜ.", parse_mode=enums.ParseMode.HTML)
-                    return
+        max_bytes = 5 * 1024 * 1024
+        if aiohttp is not None:
+            async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=10)) as session:
+                async with session.get(url) as resp:
+                    if resp.status != 200:
+                        await safe_edit_message(status_msg,
+                            f" <b>ꜰᴀɪʟᴇᴅ:</b> ʜᴛᴛᴘ {resp.status} — {resp.reason}",
+                            parse_mode=enums.ParseMode.HTML,
+                        )
+                        return
+                    raw_bytes = await resp.content.read(max_bytes + 1)
+                    if len(raw_bytes) > max_bytes:
+                        await safe_edit_message(status_msg, " <b>ᴛᴇxᴛ ᴛᴏᴏ ʟᴀʀɢᴇ</b> (&gt;5ᴍʙ). ᴄᴀɴ'ᴛ ꜰᴇᴛᴄʜ.", parse_mode=enums.ParseMode.HTML)
+                        return
+                    encoding = resp.charset or "utf-8"
+                    raw_text = raw_bytes.decode(encoding, errors="replace")
+        else:
+            def _sync_fetch():
+                with requests.get(url, timeout=10, stream=True) as r:
+                    if r.status_code != 200:
+                        return r.status_code, r.reason or "Error", None
+                    chunks = []
+                    total = 0
+                    for chunk in r.iter_content(chunk_size=65536):
+                        if not chunk:
+                            continue
+                        total += len(chunk)
+                        if total > max_bytes:
+                            return 200, "TOO_LARGE", None
+                        chunks.append(chunk)
+                    return 200, "OK", b"".join(chunks).decode(r.encoding or "utf-8", errors="replace")
+            st_code, reason_txt, raw_text = await asyncio.to_thread(_sync_fetch)
+            if st_code != 200:
+                await safe_edit_message(status_msg,
+                    f" <b>ꜰᴀɪʟᴇᴅ:</b> ʜᴛᴛᴘ {st_code} — {reason_txt}",
+                    parse_mode=enums.ParseMode.HTML,
+                )
+                return
+            if raw_text is None:
+                await safe_edit_message(status_msg, " <b>ᴛᴇxᴛ ᴛᴏᴏ ʟᴀʀɢᴇ</b> (&gt;5ᴍʙ). ᴄᴀɴ'ᴛ ꜰᴇᴛᴄʜ.", parse_mode=enums.ParseMode.HTML)
+                return
 
         escaped_text = html.escape(raw_text)
         text_len = len(escaped_text)

@@ -47,6 +47,7 @@ from plugins.core_utils import (
     time_formatter,
     to_smallcaps,
     make_link_preview_options,
+    safe_get_chat_members_count,
 )
 
 logger = logging.getLogger("MMWAdminPanel")
@@ -1164,7 +1165,7 @@ async def admin_panel_callback(client: Client, query: CallbackQuery):
         try:
             cobj = await client.get_chat(cid)
             title = cobj.title or str(cid)
-            members_cnt = await client.get_chat_members_count(cid)
+            members_cnt = await safe_get_chat_members_count(client, cid)
         except Exception:
             pass
         text = (

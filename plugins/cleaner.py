@@ -4,7 +4,7 @@ from pyrogram.types import Message
 from database.users_chats_db import db
 from info import COMMAND_PREFIXES
 from utils import is_chat_or_global_admin, temp
-from plugins.core_utils import to_smallcaps, format_watermark, logger
+from plugins.core_utils import to_smallcaps, format_watermark, logger, spawn_mega_task
 
 
 @Client.on_message(filters.group & filters.service, group=8)
@@ -59,4 +59,4 @@ async def manual_group_clean(client: Client, message: Message):
             await status.delete()
         except Exception:
             pass
-    asyncio.create_task(_del_status())
+    spawn_mega_task(_del_status(), name="mmw-cleaner-del")

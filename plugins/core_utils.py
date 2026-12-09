@@ -521,6 +521,26 @@ def _normalize_preview_kwargs(kwargs: Dict[str, Any]) -> Dict[str, Any]:
     return kwargs
 
 
+async def safe_get_chat_members_count(client: Any, chat_id: Any) -> int:
+    """Kurigram/Pyrogram-compatible chat member counter with graceful fallback."""
+    try:
+        getter = getattr(client, "get_chat_members_count", None)
+        if callable(getter):
+            val = await getter(chat_id)
+            if isinstance(val, int) and val >= 0:
+                return val
+    except Exception:
+        pass
+    try:
+        chat_obj = await client.get_chat(chat_id)
+        cnt = getattr(chat_obj, "members_count", None)
+        if isinstance(cnt, int) and cnt >= 0:
+            return cnt
+    except Exception:
+        pass
+    return 0
+
+
 async def safe_set_reaction(client: Any, chat_id: Any, message_id: int, emoji: str) -> bool:
     if not client or not chat_id or not message_id or not emoji:
         return False

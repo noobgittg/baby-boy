@@ -835,10 +835,25 @@ async def gfeat_callback_router(client: Client, query: CallbackQuery):
             upd["last_react_emoji"] = nxt
         await db.update_helpdesk_config(cid, upd)
         await query.answer(f"🎭 ᴀᴜᴛᴏ-ʀᴇᴀᴄᴛ: {nxt or '🔴 ᴏꜰꜰ'}")
+    elif action == "home":
+        await query.answer(" ɢʀᴏᴜᴘ ꜰᴇᴀᴛᴜʀᴇ ᴇᴅɪᴛᴏʀ")
     else:
         await query.answer(" ɢʀᴏᴜᴘ ꜰᴇᴀᴛᴜʀᴇ ᴇᴅɪᴛᴏʀ")
 
-    title = query.message.chat.title if (query.message and query.message.chat.id == cid) else str(cid)
+    title = query.message.chat.title if (query.message and query.message.chat.id == cid) else ""
+    if not title:
+        try:
+            chat_doc = await db.get_chat(cid)
+            if isinstance(chat_doc, dict) and chat_doc.get("title"):
+                title = str(chat_doc["title"])
+        except Exception:
+            pass
+    if not title:
+        try:
+            chat_obj = await client.get_chat(cid)
+            title = getattr(chat_obj, "title", None) or str(cid)
+        except Exception:
+            title = str(cid)
     text, kb = await build_group_feature_editor_view(cid, title)
     await safe_edit_message(query.message, text, reply_markup=kb, parse_mode=enums.ParseMode.HTML)
 

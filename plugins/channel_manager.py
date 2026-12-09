@@ -23,7 +23,7 @@ from utils import (
     parse_Inline_buttons_from_text,
     safe_edit_message,
 )
-from plugins.core_utils import make_link_preview_options, safe_set_reaction
+from plugins.core_utils import make_link_preview_options, safe_get_chat_members_count, safe_set_reaction, spawn_mega_task
 
 logger = logging.getLogger("MMWChannelMgr")
 
@@ -386,7 +386,7 @@ async def connect_channel_cmd(client: Client, message: Message):
     await db.connect_user_channel(uid, chat_obj.id, title=chat_obj.title or "Channel")
     members_cnt = 0
     try:
-        members_cnt = await client.get_chat_members_count(chat_obj.id)
+        members_cnt = await safe_get_chat_members_count(client, chat_obj.id)
     except Exception:
         pass
 
@@ -589,7 +589,7 @@ async def channel_schedule_post_cmd(client: Client, message: Message):
         except Exception as e:
             logger.error(" ꜱᴄʜᴇᴅᴜʟᴇᴅ ᴘᴏꜱᴛ ꜰᴀɪʟᴇᴅ › ᴄʜᴀɴɴᴇʟ=%s ᴇʀʀ=%s", chat_obj.id, e)
 
-    asyncio.create_task(_delayed_publish())
+    spawn_mega_task(_delayed_publish(), name="mmw-ch-schedpost")
 
 
 @Client.on_message(filters.command("cedit", prefixes=COMMAND_PREFIXES))
@@ -793,7 +793,7 @@ async def channel_info_cmds(client: Client, message: Message):
 
     subs = 0
     try:
-        subs = await client.get_chat_members_count(chat_obj.id)
+        subs = await safe_get_chat_members_count(client, chat_obj.id)
     except Exception:
         pass
     uname = f"@{chat_obj.username}" if chat_obj.username else "<code>ᴘʀɪᴠᴀᴛᴇ</code>"

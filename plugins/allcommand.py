@@ -1,6 +1,7 @@
 import os
 import re
 import io
+import html
 import time
 import logging
 from datetime import datetime
@@ -231,14 +232,14 @@ async def extract_all_commands_handler(client: Client, message: Message):
         return await message.reply_text(
             f" <b>{to_smallcap('Access Restricted')}</b>\n\n"
             f" {to_smallcap('This command is strictly reserved for Authorized Admins only.')}",
-            parse_mode=enums.ParseMode.MARKDOWN,
+            parse_mode=enums.ParseMode.HTML,
         )
 
     start_time = time.time()
     status_msg = await message.reply_text(
-        f" <b>{to_smallcap('Scanning Repository & Plugins')}</b>...\n"
+        f" <b>{to_smallcap('Scanning Repository &amp; Plugins')}</b>...\n"
         f" {to_smallcap('Parsing all forward slash commands in real-time')}...",
-        parse_mode=enums.ParseMode.MARKDOWN,
+        parse_mode=enums.ParseMode.HTML,
     )
 
     try:
@@ -253,7 +254,7 @@ async def extract_all_commands_handler(client: Client, message: Message):
 
         title_tag = f" <b>{to_smallcap('Bot Commands Extraction Report')}</b> "
         stats_block = (
-            f" <b>{to_smallcap('Bot')}</b> : <code>{bot_title}</code>\n"
+            f" <b>{to_smallcap('Bot')}</b> : <code>{html.escape(str(bot_title))}</code>\n"
             f" <b>{to_smallcap('Total Commands')}</b> : <code>{total_found}</code>\n"
             f" <b>{to_smallcap('Admin Commands')}</b> : <code>{len(admin_cmds)}</code>\n"
             f" <b>{to_smallcap('User Commands')}</b> : <code>{len(user_cmds)}</code>\n"
@@ -296,13 +297,13 @@ async def extract_all_commands_handler(client: Client, message: Message):
         await message.reply_document(
             document=record_file,
             caption=caption_text,
-            parse_mode=enums.ParseMode.MARKDOWN,
+            parse_mode=enums.ParseMode.HTML,
         )
 
         if len(message_text) <= 4096:
             await message.reply_text(
                 text=message_text,
-                parse_mode=enums.ParseMode.MARKDOWN,
+                parse_mode=enums.ParseMode.HTML,
                 link_preview_options=make_link_preview_options(True),
             )
 
@@ -312,7 +313,7 @@ async def extract_all_commands_handler(client: Client, message: Message):
             try:
                 log_text = (
                     f" <b>{to_smallcap('Admin Audit Log')} : {to_smallcap('Commands Extracted')}</b>\n\n"
-                    f" <b>{to_smallcap('Admin')}</b> : [{user_name}](tg://user?id={user_id}) (<code>{user_id}</code>)\n"
+                    f" <b>{to_smallcap('Admin')}</b> : <a href=\"tg://user?id={user_id}\">{html.escape(str(user_name))}</a> (<code>{user_id}</code>)\n"
                     f" <b>{to_smallcap('Total Commands')}</b> : <code>{total_found}</code>\n"
                     f" <b>{to_smallcap('Admin Commands')}</b> : <code>{len(admin_cmds)}</code>\n"
                     f" <b>{to_smallcap('User Commands')}</b> : <code>{len(user_cmds)}</code>\n"
@@ -321,7 +322,7 @@ async def extract_all_commands_handler(client: Client, message: Message):
                 await client.send_message(
                     chat_id=LOG_CHANNEL,
                     text=log_text,
-                    parse_mode=enums.ParseMode.MARKDOWN,
+                    parse_mode=enums.ParseMode.HTML,
                 )
             except Exception as log_err:
                 logger.warning(" ᴄᴏᴜʟᴅ ɴᴏᴛ ᴅɪꜱᴘᴀᴛᴄʜ ʟᴏɢ ᴍᴇꜱꜱᴀɢᴇ ᴛᴏ ʟᴏɢ_ᴄʜᴀɴɴᴇʟ: %s", log_err)
@@ -330,11 +331,11 @@ async def extract_all_commands_handler(client: Client, message: Message):
         logger.error(" ᴇʀʀᴏʀ ᴅᴜʀɪɴɢ ᴄᴏᴍᴍᴀɴᴅ ᴇxᴛʀᴀᴄᴛɪᴏɴ: %s", e, exc_info=True)
         try:
             await status_msg.edit_text(
-                f" <b>{to_smallcap('Extraction Failed')}</b>\n<code>{str(e)}</code>",
-                parse_mode=enums.ParseMode.MARKDOWN,
+                f" <b>{to_smallcap('Extraction Failed')}</b>\n<code>{html.escape(str(e))}</code>",
+                parse_mode=enums.ParseMode.HTML,
             )
         except Exception:
             await message.reply_text(
-                f" <b>{to_smallcap('Extraction Failed')}</b>\n<code>{str(e)}</code>",
-                parse_mode=enums.ParseMode.MARKDOWN,
+                f" <b>{to_smallcap('Extraction Failed')}</b>\n<code>{html.escape(str(e))}</code>",
+                parse_mode=enums.ParseMode.HTML,
             )

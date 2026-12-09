@@ -10,6 +10,7 @@ from info import *
 from Script import script
 from utils import *
 from database.users_chats_db import db
+from plugins.core_utils import safe_get_chat_members_count
 
 logger = logging.getLogger("MMWChatAdmin")
 
@@ -23,7 +24,7 @@ async def save_group(bot: Client, message: Message):
         if not await db.get_chat(message.chat.id):
             total = 0
             try:
-                total = await bot.get_chat_members_count(message.chat.id)
+                total = await safe_get_chat_members_count(bot, message.chat.id)
             except Exception:
                 pass
             if LOG_CHANNEL and temp.BOT_CONFIG.get("log_new_groups", True):

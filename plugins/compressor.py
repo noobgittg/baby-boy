@@ -1524,7 +1524,7 @@ async def perform_compression_job(
                                     await file_repo.update_file(fid_val, {"chat_id": fwd.chat.id, "message_id": fwd.id})
                             except Exception:
                                 pass
-                        asyncio.create_task(_bg_fwd_comp(new_fid, sent_msg, bin_chan))
+                        spawn_mega_task(_bg_fwd_comp(new_fid, sent_msg, bin_chan), name="mmw-comp-fwd")
                 else:
                     on_demand_btns = [
                         InlineKeyboardButton(f"🎬 {to_smallcaps('generate file stream')}", callback_data=f"stream_{sent_msg.id}"),

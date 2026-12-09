@@ -8,6 +8,7 @@ import hashlib
 import mimetypes
 import shutil
 from collections import defaultdict, OrderedDict
+from contextlib import asynccontextmanager
 from urllib.parse import quote
 from typing import Optional, Dict, Any, AsyncGenerator, List, Tuple
 import uvicorn
@@ -1743,30 +1744,32 @@ async def api_subtitle_vtt_endpoint(request: Request, file_id: str, track_idx: i
 
 
 def create_app(bot_instance=None) -> FastAPI:
+    @asynccontextmanager
+    async def _lifespan(_app: FastAPI):
+        start_auto_cache_cleaner()
+        try:
+            yield
+        finally:
+            await stop_auto_cache_cleaner()
+
     fastapi_app = FastAPI(
         title="MULTI TASK BOT – MMW BOTZ ™ Turbo Stream Server",
         version="8.0.0",
         docs_url=None,
         openapi_url=None,
         redoc_url=None,
+        lifespan=_lifespan,
     )
     fastapi_app.state.bot = bot_instance
     fastapi_app.state.start_time = float(time.time())
 
-    @fastapi_app.on_event("startup")
-    async def _startup_cache_cleaner():
-        start_auto_cache_cleaner()
-
-    @fastapi_app.on_event("shutdown")
-    async def _shutdown_cache_cleaner():
-        await stop_auto_cache_cleaner()
-
     fastapi_app.add_middleware(
         CORSMiddleware,
         allow_origins=["*"],
-        allow_credentials=True,
+        allow_credentials=False,
         allow_methods=["*"],
         allow_headers=["*"],
+        expose_headers=["Content-Length", "Content-Range", "Accept-Ranges", "Content-Disposition", "ETag"],
     )
 
     class SelectiveGZipMiddleware:

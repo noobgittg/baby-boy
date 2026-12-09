@@ -1,4 +1,5 @@
 import datetime
+import inspect
 import os
 import platform
 import secrets
@@ -454,14 +455,52 @@ async def chataudit_cmd(client: Client, message: Message):
 
 
 def _extract_perms_dict(perms: Any) -> Dict[str, bool]:
+    media_val = getattr(perms, "can_send_media_messages", None)
+    if media_val is None:
+        granular = [
+            getattr(perms, k, None)
+            for k in ("can_send_photos", "can_send_videos", "can_send_documents", "can_send_audios")
+        ]
+        granular_bools = [bool(x) for x in granular if x is not None]
+        media_val = any(granular_bools) if granular_bools else True
     return {
         "msg": bool(getattr(perms, "can_send_messages", True)),
-        "media": bool(getattr(perms, "can_send_media_messages", True)),
+        "media": bool(media_val),
         "polls": bool(getattr(perms, "can_send_polls", True)),
         "web": bool(getattr(perms, "can_add_web_page_previews", True)),
         "invite": bool(getattr(perms, "can_invite_users", True)),
         "pin": bool(getattr(perms, "can_pin_messages", False)),
     }
+
+
+def _build_safe_chat_permissions(p: Dict[str, bool]) -> ChatPermissions:
+    candidate = {
+        "can_send_messages": p["msg"],
+        "can_send_media_messages": p["media"],
+        "can_send_photos": p["media"],
+        "can_send_videos": p["media"],
+        "can_send_documents": p["media"],
+        "can_send_audios": p["media"],
+        "can_send_video_notes": p["media"],
+        "can_send_voice_notes": p["media"],
+        "can_send_other_messages": p["media"],
+        "can_send_polls": p["polls"],
+        "can_add_web_page_previews": p["web"],
+        "can_invite_users": p["invite"],
+        "can_pin_messages": p["pin"],
+    }
+    try:
+        params = inspect.signature(ChatPermissions.__init__).parameters
+        filtered = {k: v for k, v in candidate.items() if k in params}
+        return ChatPermissions(**filtered)
+    except Exception:
+        return ChatPermissions(
+            can_send_messages=p["msg"],
+            can_send_polls=p["polls"],
+            can_add_web_page_previews=p["web"],
+            can_invite_users=p["invite"],
+            can_pin_messages=p["pin"],
+        )
 
 
 async def _render_chatlock_panel(client: Client, chat_id: int) -> Tuple[str, InlineKeyboardMarkup]:
@@ -744,14 +783,7 @@ async def pro_toolkit_callbacks(client: Client, query: CallbackQuery):
                         p[k] = True
                 elif key in p:
                     p[key] = not p[key]
-                new_perms = ChatPermissions(
-                    can_send_messages=p["msg"],
-                    can_send_media_messages=p["media"],
-                    can_send_polls=p["polls"],
-                    can_add_web_page_previews=p["web"],
-                    can_invite_users=p["invite"],
-                    can_pin_messages=p["pin"],
-                )
+                new_perms = _build_safe_chat_permissions(p)
                 await execute_with_floodwait(client.set_chat_permissions, chat_id=chat_id, permissions=new_perms)
                 text, kb = await _render_chatlock_panel(client, chat_id)
                 await safe_edit_text(query.message, text, reply_markup=kb)

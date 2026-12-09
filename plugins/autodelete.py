@@ -7,6 +7,11 @@ from plugins.core_utils import to_smallcaps, format_watermark, safe_edit_text, s
 @Client.on_message(filters.command(["autodelete"], prefixes=COMMAND_PREFIXES))
 async def autodelete_command_handler(client: Client, message: Message):
     if len(message.command) > 1 and message.command[1].isdigit():
+        if not message.from_user:
+            return await safe_reply_text(
+                message,
+                f"⚠️ <b>{to_smallcaps('cannot identify user account for auto-delete settings.')}</b>",
+            )
         seconds = int(message.command[1])
         await user_repo.update_user(message.from_user.id, {"auto_delete_time": seconds})
         return await safe_reply_text(message, 

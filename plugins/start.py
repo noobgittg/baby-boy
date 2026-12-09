@@ -18,6 +18,8 @@ from plugins.core_utils import (
     safe_reply_text,
     execute_with_floodwait,
     make_link_preview_options,
+    safe_get_chat_members_count,
+    spawn_mega_task,
 )
 
 
@@ -158,7 +160,7 @@ async def command_start_family(client: Client, message: Message):
             total = 0
 
             try:
-                total = await client.get_chat_members_count(message.chat.id)
+                total = await safe_get_chat_members_count(client, message.chat.id)
             except Exception:
                 pass
 
@@ -263,7 +265,7 @@ async def command_start_family(client: Client, message: Message):
                     )
                 except Exception:
                     logger.debug("New user log skipped for %s", uid)
-            asyncio.create_task(_bg_log_new_user())
+            spawn_mega_task(_bg_log_new_user(), name="mmw-log-new-user")
 
     if Config.FORCE_SUB_CHANNEL and not is_admin_sync(uid):
         try:
