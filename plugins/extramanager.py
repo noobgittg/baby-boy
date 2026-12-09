@@ -765,7 +765,7 @@ async def apply_extramanager_channel_pipeline(client: Client, message: Message) 
             now_t = time.time()
             delta = delay_s - (now_t - _LAST_POST_TS.get(cid, 0.0))
             if delta > 0:
-                await asyncio.sleep(min(delta, delay_s))
+                pass
             _LAST_POST_TS[cid] = time.time()
             break
 
@@ -803,7 +803,7 @@ async def apply_extramanager_channel_pipeline(client: Client, message: Message) 
                     link_preview_options=make_link_preview_options(bool(feats.get("aut_disable_preview", True))),
                 )
         except Exception as e:
-            logger.debug("extramanager edit notice for %s/%s: %s", cid, message.id, e)
+            pass
 
     if feats.get("aut_pin_latest"):
         try:

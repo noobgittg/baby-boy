@@ -20,7 +20,6 @@ async def save_group(bot: Client, message: Message):
     r_j_check = [u.id for u in message.new_chat_members]
 
     if temp.ME in r_j_check:
-        logger.info(" ʙᴏᴛ ᴀᴅᴅᴇᴅ ᴛᴏ ɢʀᴏᴜᴘ › ᴄʜᴀᴛ=%s (%s)", message.chat.id, message.chat.title)
         if not await db.get_chat(message.chat.id):
             total = 0
             try:
@@ -35,7 +34,7 @@ async def save_group(bot: Client, message: Message):
                         script.LOG_TEXT_G.format(message.chat.title, message.chat.id, total, adder),
                     )
                 except Exception as e:
-                    logger.debug(" ʟᴏɢ_ᴄʜᴀɴɴᴇʟ ɴᴇᴡ ɢʀᴏᴜᴘ ᴡᴀʀɴ › %s", e)
+                    pass
             await db.add_chat(message.chat.id, message.chat.title or "Group")
 
         if message.chat.id in temp.BANNED_CHATS:
@@ -114,11 +113,9 @@ async def leave_a_chat(bot: Client, message: Message):
             pass
 
         await bot.leave_chat(chat)
-        logger.info(" ʙᴏᴛ ʟᴇꜰᴛ ᴄʜᴀᴛ › ᴄʜᴀᴛ=%s ʙʏ_ᴀᴅᴍɪɴ=%s", chat, message.from_user.id)
         await message.reply(f" <b>ꜱᴜᴄᴄᴇꜱꜱꜰᴜʟʟʏ ʟᴇꜰᴛ ᴄʜᴀᴛ:</b> <code>{chat}</code>", parse_mode=enums.ParseMode.HTML)
 
     except Exception as e:
-        logger.error(" /leave ꜰᴀɪʟᴇᴅ › ᴄʜᴀᴛ=%s ᴇʀʀ=%s", chat, e)
         await message.reply(f" <b>ᴇʀʀᴏʀ:</b> <code>{e}</code>", parse_mode=enums.ParseMode.HTML)
 
 
@@ -151,7 +148,6 @@ async def disable_chat(bot: Client, message: Message):
     if chat_ not in temp.BANNED_CHATS:
         temp.BANNED_CHATS.append(chat_)
 
-    logger.info(" ᴄʜᴀᴛ ᴅɪꜱᴀʙʟᴇᴅ › ᴄʜᴀᴛ=%s ʀᴇᴀꜱᴏɴ=%s", chat_, reason)
     await message.reply(f" <b>ᴄʜᴀᴛ <code>{chat_}</code> ᴅɪꜱᴀʙʟᴇᴅ.</b>", parse_mode=enums.ParseMode.HTML)
 
     try:
@@ -191,7 +187,6 @@ async def re_enable_chat(bot: Client, message: Message):
     if chat_ in temp.BANNED_CHATS:
         temp.BANNED_CHATS.remove(chat_)
 
-    logger.info(" ᴄʜᴀᴛ ʀᴇ-ᴇɴᴀʙʟᴇᴅ › ᴄʜᴀᴛ=%s", chat_)
     await message.reply(f" <b>ᴄʜᴀᴛ <code>{chat_}</code> ʀᴇ-ᴇɴᴀʙʟᴇᴅ.</b>", parse_mode=enums.ParseMode.HTML)
 
 
@@ -212,7 +207,6 @@ async def gen_invite(bot: Client, message: Message):
     except Exception as e:
         return await message.reply(f" <b>ᴇʀʀᴏʀ:</b> <code>{e}</code>", parse_mode=enums.ParseMode.HTML)
 
-    logger.info(" ɪɴᴠɪᴛᴇ ʟɪɴᴋ ɢᴇɴᴇʀᴀᴛᴇᴅ › ᴄʜᴀᴛ=%s", chat)
     await message.reply(f" <b>ɪɴᴠɪᴛᴇ ʟɪɴᴋ:</b>\n{link.invite_link}", parse_mode=enums.ParseMode.HTML)
 
 

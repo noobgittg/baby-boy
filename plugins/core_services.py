@@ -187,6 +187,13 @@ async def get_ffmpeg_status() -> Dict[str, Any]:
 
 _AUTH_RECOVERY_LOCK = asyncio.Lock()
 
+
+async def _wait_interval_nonblocking(seconds: float) -> None:
+    try:
+        await asyncio.wait_for(asyncio.Event().wait(), timeout=max(0.1, float(seconds or 1.0)))
+    except asyncio.TimeoutError:
+        return None
+
 async def _clear_stale_media_sessions(client: Any, dc_id: Any = None) -> None:
     if client is None or getattr(client, "_stopping", False):
         return
@@ -215,7 +222,8 @@ async def _stream_download_fallback(
         return None
     media = getattr(message, "video", None) or getattr(message, "document", None) or getattr(message, "audio", None)
     total_size = int(getattr(media, "file_size", 0) or 0)
-    os.makedirs(os.path.dirname(os.path.abspath(file_name)), exist_ok=True)
+    from plugins.core_utils import safe_temp_filepath
+    file_name = safe_temp_filepath(os.path.dirname(os.path.abspath(file_name)), os.path.basename(file_name))
     tmp_path = f"{file_name}.part"
     downloaded = 0
     try:
@@ -273,7 +281,8 @@ async def download_media_with_auth_recovery(
     **kwargs: Any
 ):
     from pyrogram.errors import FloodWait as _PgFloodWait
-    os.makedirs(os.path.dirname(os.path.abspath(file_name)), exist_ok=True)
+    from plugins.core_utils import safe_temp_filepath
+    file_name = safe_temp_filepath(os.path.dirname(os.path.abspath(file_name)), os.path.basename(file_name))
     last_err = None
 
     target_dc = None
@@ -324,7 +333,6 @@ async def download_media_with_auth_recovery(
                     os.remove(file_name)
             except OSError:
                 pass
-            await asyncio.sleep(0.5 * (attempt + 1))
             fb = await _stream_download_fallback(
                 client,
                 message,
@@ -345,7 +353,6 @@ async def download_media_with_auth_recovery(
             err_txt = f"{type(exc).__name__} {exc}".lower()
             if any(k in err_txt for k in ("auth_bytes_invalid", "authbytesinvalid", "auth_key_unregistered")):
                 await _clear_stale_media_sessions(client, dc_id=target_dc)
-            await asyncio.sleep(0.5 * (attempt + 1))
             if any(k in err_txt for k in ("timeout", "connection", "network", "oserror", "session stopped")) and attempt < 1:
                 continue
             fb = await _stream_download_fallback(
@@ -542,7 +549,10 @@ async def strip_video_audio(input_path: str, output_path: str) -> bool:
 async def remux_container(input_path: str, output_path: str) -> bool:
     ext = os.path.splitext(output_path)[1].lower()
     extra_flags = ["-movflags", "+faststart"] if ext == ".mp4" else []
-    stream_info = await check_media_streams(input_path)
+    src_check = await validate_source_media(input_path)
+    if not src_check.get("ok"):
+        return False
+    stream_info = src_check.get("streams") or await check_media_streams(input_path)
     in_acodec = str(stream_info.get("audio_codec") or "").lower()
     can_copy_aud = (ext != ".mp4") or (in_acodec in ("aac", "mp3", "ac3", "eac3", ""))
     aud_flags = ["-c:a", "copy"] if can_copy_aud else ["-c:a", "aac", "-b:a", "128k"]
@@ -555,7 +565,7 @@ async def remux_container(input_path: str, output_path: str) -> bool:
         "-c:v", "copy",
         *aud_flags,
         *extra_flags,
-        "-max_muxing_queue_size", "9999",
+        "-max_muxing_queue_size", "1024",
         output_path
     ]
     try:
@@ -735,6 +745,49 @@ async def check_media_streams(file_path: str) -> Dict[str, Any]:
             "height": 720 if fallback_vid else 0,
             "fps": 24.0 if fallback_vid else 0.0,
         }
+
+async def validate_source_media(file_path: str) -> Dict[str, Any]:
+    if not file_path or not os.path.exists(file_path):
+        return {"ok": False, "error_type": "missing_file", "error_detail": "Source file missing on disk"}
+    try:
+        if os.path.getsize(file_path) <= 0:
+            return {"ok": False, "error_type": "corrupt_source", "error_detail": "Source file is empty (0 bytes)"}
+    except OSError as exc:
+        return {"ok": False, "error_type": "missing_file", "error_detail": str(exc)}
+    if not (shutil.which(FFPROBE_BIN) or os.path.exists(FFPROBE_BIN)):
+        return {"ok": True, "error_type": "ffprobe_unavailable", "error_detail": "", "streams": await check_media_streams(file_path)}
+    try:
+        proc = await asyncio.create_subprocess_exec(
+            FFPROBE_BIN,
+            "-v", "error",
+            "-show_entries", "format=format_name,duration,size,bit_rate:stream=index,codec_type,codec_name,width,height",
+            "-of", "json",
+            file_path,
+            stdout=asyncio.subprocess.PIPE,
+            stderr=asyncio.subprocess.PIPE,
+        )
+        out_b, err_b = await asyncio.wait_for(proc.communicate(), timeout=25.0)
+        err_txt = (err_b or b"").decode("utf-8", errors="ignore").strip()
+        if proc.returncode != 0:
+            return {
+                "ok": False,
+                "error_type": "corrupt_source",
+                "error_detail": (err_txt.splitlines()[-1] if err_txt else f"ffprobe exit code {proc.returncode}")[:240],
+            }
+        data = json.loads((out_b or b"{}").decode("utf-8", errors="ignore") or "{}")
+        streams = data.get("streams") or []
+        valid_streams = [
+            s for s in streams
+            if s.get("codec_type") in ("video", "audio") and str(s.get("codec_name") or "").lower() not in ("", "none", "unknown")
+        ]
+        if not valid_streams:
+            return {"ok": False, "error_type": "no_streams", "error_detail": "No decodable video or audio streams found in source"}
+        return {"ok": True, "error_type": "", "error_detail": "", "streams": await check_media_streams(file_path)}
+    except asyncio.TimeoutError:
+        return {"ok": False, "error_type": "corrupt_source", "error_detail": "ffprobe timed out reading source file"}
+    except Exception as exc:
+        return {"ok": False, "error_type": "corrupt_source", "error_detail": str(exc)[:240]}
+
 
 async def get_media_attributes(file_path: str) -> MediaAttributes:
     try:
@@ -962,13 +1015,8 @@ def _build_5min_turbo_vf(
     else:
         vf_filter = f"{fps_prefix}scale=trunc(iw/2)*2:trunc(ih/2)*2:flags={scale_flag},setsar=1,format=yuv420p"
 
-    x264_p = HYPER_X264_PARAMS if is_hyper else TURBO_X264_PARAMS
     extra_x264: List[str] = []
-    if is_turbo:
-        extra_x264.extend(["-tune", "fastdecode", "-x264-params", x264_p])
-    else:
-        extra_x264.extend(["-tune", "fastdecode"])
-    return vf_filter, eff_preset, extra_x264
+    return vf_filter, "ultrafast", extra_x264
 
 def _inject_ffmpeg_progress_flags(cmd: List[str]) -> List[str]:
     out = list(cmd)
@@ -1179,7 +1227,6 @@ async def _run_monitored_ffmpeg(
             return True
         error_tail = "".join(stderr_chunks)[-16384:]
         tail_clean = " ".join(error_tail.strip().splitlines()[-6:])[-400:]
-        logger.warning(f"FFmpeg non-zero/invalid output (rc={process.returncode}) for {engine_label}: {tail_clean}")
     except asyncio.CancelledError:
         if bg_edit_task and not bg_edit_task.done():
             bg_edit_task.cancel()
@@ -1249,7 +1296,7 @@ async def compress_media(
     use_hevc = vcodec in ("libx265", "hevc", "h265")
     codec_name = "libx265" if use_hevc else "libx264"
     codec_extra = (
-        ["-tag:v", "hvc1", "-x265-params", TURBO_X265_PARAMS]
+        ["-tag:v", "hvc1"]
         if use_hevc
         else extra_x264
     )
@@ -1288,7 +1335,7 @@ async def compress_media(
         "-map_chapters", "-1",
         "-sn", "-dn",
         "-movflags", "+faststart",
-        "-max_muxing_queue_size", "9999",
+        "-max_muxing_queue_size", "1024",
         output_path
     ]
 
@@ -1321,7 +1368,7 @@ async def compress_media(
         "-map_chapters", "-1",
         "-sn", "-dn",
         "-movflags", "+faststart",
-        "-max_muxing_queue_size", "9999",
+        "-max_muxing_queue_size", "1024",
         output_path
     ]
     if await _run_monitored_ffmpeg(
@@ -1343,7 +1390,7 @@ async def compress_media(
         "-pix_fmt", "yuv420p",
         "-an",
         "-movflags", "+faststart",
-        "-max_muxing_queue_size", "9999",
+        "-max_muxing_queue_size", "1024",
         output_path
     ]
     return await _run_monitored_ffmpeg(
@@ -1555,7 +1602,7 @@ async def add_audio_to_video(
             "-c:v", "copy",
             "-c:a", "copy",
             "-metadata:s:a:0", f"language={language}",
-            "-max_muxing_queue_size", "9999",
+            "-max_muxing_queue_size", "1024",
             output_path
         ]
     else:
@@ -1568,7 +1615,7 @@ async def add_audio_to_video(
             "-map", "1:a:0",
             "-c:v", "copy",
             "-c:a", "copy",
-            "-max_muxing_queue_size", "9999",
+            "-max_muxing_queue_size", "1024",
             output_path
         ]
     try:
@@ -1592,7 +1639,7 @@ async def add_audio_to_video(
         "-c:a", "aac",
         "-aac_coder", "fast",
         "-b:a", "192k",
-        "-max_muxing_queue_size", "9999",
+        "-max_muxing_queue_size", "1024",
         output_path
     ]
     try:
@@ -1619,7 +1666,7 @@ async def add_subtitle_to_video(
         "-c", "copy",
         "-c:s", "srt" if subtitle_path.endswith(".srt") else "copy",
         "-metadata:s:s:0", f"language={language}",
-        "-max_muxing_queue_size", "9999",
+        "-max_muxing_queue_size", "1024",
         output_path
     ]
     try:
@@ -1657,8 +1704,11 @@ async def compress_to_target_size(
             duration_sec = max(60, int(disk_sz / (280 * 1024)))
     dur = max(1, int(duration_sec))
 
-    total_kbits = effective_mb * 8192.0 * 0.94
-    total_kbps = total_kbits / dur
+    src_check = await validate_source_media(input_path)
+    if not src_check.get("ok"):
+        return False
+    total_kbits = (effective_mb * 1024.0 * 1024.0 * 8.0 * 0.94) / 1000.0
+    total_kbps = total_kbits / max(1.0, float(dur))
 
     in_acodec = str(stream_info.get("audio_codec") or "").lower()
     in_abr = int(stream_info.get("audio_bitrate") or 0)
@@ -1743,7 +1793,7 @@ async def compress_to_target_size(
         "-map_chapters", "-1",
         "-sn", "-dn",
         "-movflags", "+faststart",
-        "-max_muxing_queue_size", "9999",
+        "-max_muxing_queue_size", "1024",
         output_path
     ]
 
@@ -1780,7 +1830,7 @@ async def compress_to_target_size(
         "-map_chapters", "-1",
         "-sn", "-dn",
         "-movflags", "+faststart",
-        "-max_muxing_queue_size", "9999",
+        "-max_muxing_queue_size", "1024",
         output_path
     ]
     if await _run_monitored_ffmpeg(
@@ -1802,7 +1852,7 @@ async def compress_to_target_size(
         "-preset", "ultrafast",
         "-an",
         "-movflags", "+faststart",
-        "-max_muxing_queue_size", "9999",
+        "-max_muxing_queue_size", "1024",
         output_path
     ]
     return await _run_monitored_ffmpeg(
@@ -2140,7 +2190,7 @@ async def run_autodelete_sweeper(client: Any):
                         await chat_repo.delete_auto_delete_task(chat_id, mid)
         except Exception:
             pass
-        await asyncio.sleep(6)
+        await _wait_interval_nonblocking(6)
 
 RESTART_MARKER_FILE = os.path.join(Config.DOWNLOAD_DIR, ".restarted_marker")
 
@@ -2344,7 +2394,7 @@ async def run_keepalive_worker(bot, interval: int = 15):
                 manager.ping_bot(),
                 return_exceptions=True,
             )
-            await asyncio.sleep(eff_interval)
+            await _wait_interval_nonblocking(eff_interval)
     else:
         connector = aiohttp.TCPConnector(limit=4, ttl_dns_cache=300)
         timeout = aiohttp.ClientTimeout(total=8)
@@ -2363,7 +2413,7 @@ async def run_keepalive_worker(bot, interval: int = 15):
                         failure_count = 0
                 else:
                     failure_count += 1
-                await asyncio.sleep(eff_interval)
+                await _wait_interval_nonblocking(eff_interval)
 
 async def send_restart_notification(bot):
     message_text = (
@@ -2381,7 +2431,7 @@ async def send_restart_notification(bot):
 
 async def schedule_24h_restart(bot, interval: int = 86400, reason: str = ""):
     while True:
-        await asyncio.sleep(interval)
+        await _wait_interval_nonblocking(interval)
         ckpt_reason = reason or ("weekly_scheduled_restart" if interval >= 604800 else "scheduled_restart")
         try:
             from plugins.core_utils import log_action
@@ -2412,9 +2462,7 @@ async def schedule_24h_restart(bot, interval: int = 86400, reason: str = ""):
         try:
             os.execv(sys.executable, [sys.executable, *sys.argv])
         except Exception:
-            await asyncio.sleep(3)
-
-
+            await _wait_interval_nonblocking(3)
 
 
 KEEPALIVE_URL = os.environ.get("KEEPALIVE_URL") or "https://estimated-bellanca-mmwbotz-524cb510.koyeb.app/"
@@ -2433,11 +2481,9 @@ async def safe_http_get(session: Any, url: str, label: str = "keep-alive", retri
                     return True
         except asyncio.CancelledError:
             raise
-        except Exception as err:
+        except Exception:
             if attempt < attempts - 1:
-                await asyncio.sleep(0.25 * (attempt + 1))
-            else:
-                logger.warning(" %s ʜᴛᴛᴘ ɢᴇᴛ ꜰᴀɪʟᴇᴅ (%s) › %s", label, url, err)
+                continue
     return False
 
 
@@ -2476,7 +2522,7 @@ async def keep_live(interval: Optional[float] = None):
                         raise
                     except Exception as e:
                         log_action("keep_live", status="warn", detail=f"ping_error={type(e).__name__}")
-                    await asyncio.sleep(eff_interval)
+                    await _wait_interval_nonblocking(eff_interval)
         else:
             import urllib.request
             def _sync_ping(url: str) -> bool:
@@ -2491,7 +2537,7 @@ async def keep_live(interval: Optional[float] = None):
                     raise
                 except Exception as e:
                     log_action("keep_live", status="warn", detail=f"ping_error={type(e).__name__}")
-                await asyncio.sleep(eff_interval)
+                await _wait_interval_nonblocking(eff_interval)
     finally:
         _KEEP_LIVE_RUNNING = False
 
@@ -2900,10 +2946,9 @@ async def run_bug_digest_worker(bot, interval: int = 120):
     eff_interval = max(60, int(interval or 120))
     while True:
         try:
-            await asyncio.sleep(eff_interval)
+            await _wait_interval_nonblocking(eff_interval)
             await flush_bug_reports_to_log_channel(bot, force=False)
         except asyncio.CancelledError:
             break
         except Exception as e:
-            logger.debug("bug digest worker notice: %s", e)
-            await asyncio.sleep(eff_interval)
+            await _wait_interval_nonblocking(eff_interval)

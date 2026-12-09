@@ -51,7 +51,6 @@ def _safe_eval_math(node):
 @Client.on_message(filters.command(["whois"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def who_is_handler(client: Client, message: Message):
     """Unified user profile lookup delegating to Helpdesk hd_info_cmd without code duplication."""
-    logger.info(" /whois ɪɴᴠᴏᴋᴇᴅ › ᴜꜱᴇʀ=%s ᴄʜᴀᴛ=%s", message.from_user.id if message.from_user else 0, message.chat.id)
     await hd_info_cmd(client, message)
 
 
@@ -73,7 +72,6 @@ async def sticker_file_id_cmd(client: Client, message: Message):
             parse_mode=enums.ParseMode.HTML,
         )
 
-    logger.info(" /stickerid › ᴛʏᴘᴇ=%s ᴄʜᴀᴛ=%s", finfo.message_type, message.chat.id)
     out = (
         f" <b>ᴍᴇᴅɪᴀ &amp; ꜱᴛɪᴄᴋᴇʀ ɪɴꜱᴘᴇᴄᴛᴏʀ</b> \n"
         f"━━━━━━━━━━━━━━━━━━━━━━\n"
@@ -94,7 +92,6 @@ async def message_json_cmd(client: Client, message: Message):
     """Dump raw Pyrogram Message object as formatted JSON."""
     target_msg = message.reply_to_message or message
     raw_str = str(target_msg)
-    logger.info(" /json ɪɴᴠᴏᴋᴇᴅ › ᴍꜱɢ_ɪᴅ=%s ʟᴇɴ=%s", target_msg.id, len(raw_str))
 
     if len(raw_str) <= 3800:
         await message.reply_text(
@@ -131,7 +128,6 @@ async def paste_text_cmd(client: Client, message: Message):
 
     wait = await message.reply_text("⏳ <b>ᴜᴘʟᴏᴀᴅɪɴɢ ᴛᴏ ᴄʟᴏᴜᴅ ᴘᴀꜱᴛᴇ...</b>", quote=True, parse_mode=enums.ParseMode.HTML)
     ok, paste_url, raw_url = await paste_to_pasty(content, "txt")
-    logger.info(" /paste › ʟᴇɴ=%s ꜱᴜᴄᴄᴇꜱs=%s", len(content), ok)
 
     if ok and paste_url:
         btn = InlineKeyboardMarkup([
@@ -199,7 +195,6 @@ async def translate_text_cmd(client: Client, message: Message):
                     raise ValueError("Unexpected translation API response")
                 translated = "".join(str(part[0]) for part in data[0] if isinstance(part, (list, tuple)) and part and part[0])
                 src_lang = data[2] if len(data) > 2 and data[2] else "auto"
-        logger.info(" /tr › %s -> %s (%s chars)", src_lang, target_lang, len(translated))
         await wait.edit_text(
             f" <b>ᴛʀᴀɴꜱʟᴀᴛɪᴏɴ ({html.escape(str(src_lang))}  {html.escape(target_lang)})</b> \n"
             f"━━━━━━━━━━━━━━━━━━━━━━\n"
@@ -207,7 +202,6 @@ async def translate_text_cmd(client: Client, message: Message):
             parse_mode=enums.ParseMode.HTML,
         )
     except Exception as e:
-        logger.error(" /tr ꜰᴀɪʟᴇᴅ › %s", e)
         await wait.edit_text(f" <b>ᴛʀᴀɴꜱʟᴀᴛɪᴏɴ ꜰᴀɪʟᴇᴅ:</b> <code>{html.escape(str(e))}</code>", parse_mode=enums.ParseMode.HTML)
 
 
@@ -224,7 +218,6 @@ async def safe_calculator_cmd(client: Client, message: Message):
     try:
         tree = ast.parse(expr, mode="eval")
         res = _safe_eval_math(tree)
-        logger.info(" /calc › %s = %s", expr, res)
         await message.reply_text(
             f" <b>ᴄᴀʟᴄᴜʟᴀᴛᴏʀ</b> \n"
             f"• <b>ᴇxᴘʀᴇꜱꜱɪᴏɴ:</b> <code>{html.escape(expr)}</code>\n"
@@ -257,7 +250,6 @@ async def qr_generator_cmd(client: Client, message: Message):
         )
 
     qr_url = f"https://api.qrserver.com/v1/create-qr-code/?size=512x512&margin=12&data={quote_plus(payload[:900])}"
-    logger.info(" /qr ɢᴇɴᴇʀᴀᴛᴇᴅ › ᴜꜱᴇʀ=%s ʟᴇɴ=%s", message.from_user.id if message.from_user else 0, len(payload))
     if aiohttp is None:
         return await message.reply_text(" <b>ǫʀ ᴇʀʀᴏʀ:</b> <code>aiohttp not installed</code>", parse_mode=enums.ParseMode.HTML)
     try:

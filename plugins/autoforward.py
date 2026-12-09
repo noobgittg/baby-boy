@@ -169,7 +169,6 @@ async def build_autoforward_panel(user_id: int) -> Tuple[str, InlineKeyboardMark
 async def autoforward_panel_cmd(client: Client, message: Message):
     """Open the interactive Auto-Forward & Batch Clone control center."""
     uid = message.from_user.id if message.from_user else 0
-    logger.info(" /autoforward ɪɴᴠᴏᴋᴇᴅ › ᴜꜱᴇʀ=%s ᴄʜᴀᴛ=%s", uid, message.chat.id)
     text, markup = await build_autoforward_panel(uid)
     await message.reply_text(text, reply_markup=markup, parse_mode=enums.ParseMode.HTML, link_preview_options=make_link_preview_options(True))
 
@@ -217,7 +216,6 @@ async def add_autoforward_cmd(client: Client, message: Message):
         copy_mode=copy_mode,
     )
     rid = rule["rule_id"]
-    logger.info(" ᴀᴜᴛᴏ-ꜰᴏʀᴡᴀʀᴅ ʀᴜʟᴇ ᴄʀᴇᴀᴛᴇᴅ › ɪᴅ=%s ᴜꜱᴇʀ=%s", rid, uid)
 
     btn = InlineKeyboardMarkup([
         [
@@ -342,7 +340,6 @@ async def clone_single_post_cmd(client: Client, message: Message):
         if not src_msg or src_msg.empty:
             return await message.reply_text(f" <b>{to_smallcaps('source message not found or inaccessible!')}</b>", parse_mode=enums.ParseMode.HTML)
         copied = await src_msg.copy(chat_id=target_chat_id)
-        logger.info(" /clonepost ꜱᴜᴄᴄᴇꜱs › %s/%s  %s (ʙʏ %s)", src_chat_ref, msg_id, target_chat_id, uid)
         await message.reply_text(
             f" <b>{to_smallcaps('post cloned successfully!')}</b> \n"
             f"•  <b>{to_smallcaps('target chat')}:</b> <code>{target_chat_id}</code>\n"
@@ -350,7 +347,6 @@ async def clone_single_post_cmd(client: Client, message: Message):
             parse_mode=enums.ParseMode.HTML,
         )
     except Exception as e:
-        logger.error(" /clonepost ꜰᴀɪʟᴇᴅ › %s", e)
         await message.reply_text(f" <b>{to_smallcaps('clone failed')}:</b> <code>{html.escape(str(e))}</code>", parse_mode=enums.ParseMode.HTML)
 
 
@@ -418,7 +414,6 @@ async def batch_clone_posts_cmd(client: Client, message: Message):
                 continue
             await msg.copy(chat_id=target_chat_id)
             copied_cnt += 1
-            await asyncio.sleep(0.15)
             if (copied_cnt + skipped_cnt) % 10 == 0:
                 await safe_edit_message(
                     sts,
@@ -430,7 +425,6 @@ async def batch_clone_posts_cmd(client: Client, message: Message):
         except FloodWait as fw:
             wait_s = int(getattr(fw, "value", 5)) + 2
             wait_s = min(max(wait_s, 1), 90)
-            logger.warning(" ʙᴀᴛᴄʜ ᴄʟᴏɴᴇ ꜰʟᴏᴏᴅᴡᴀɪᴛ › sleeping %ss (retrying msg %s)", wait_s, mid)
             await asyncio.sleep(wait_s)
             try:
                 msg_retry = await client.get_messages(src1, mid)
@@ -442,7 +436,6 @@ async def batch_clone_posts_cmd(client: Client, message: Message):
         except Exception:
             skipped_cnt += 1
 
-    logger.info(" /fbatch ᴄᴏᴍᴘʟᴇᴛᴇᴅ › ᴄᴏᴘɪᴇᴅ=%s ꜱᴋɪᴘᴘᴇᴅ=%s ᴛᴀʀɢᴇᴛ=%s", copied_cnt, skipped_cnt, target_chat_id)
     await safe_edit_message(
         sts,
         f" <b>{to_smallcaps('batch clone completed!')}</b> \n"
@@ -632,11 +625,9 @@ async def live_autoforward_dispatcher(client: Client, message: Message):
 
             new_cnt = int(rule.get("forwarded_count", 0)) + 1
             await db.update_autoforward_rule(rid, {"forwarded_count": new_cnt})
-            logger.info(" ᴀᴜᴛᴏ-ꜰᴏʀᴡᴀʀᴅᴇᴅ ᴍꜱɢ %s › %s  %s (ᴄᴏᴜɴᴛ=%s)", message.id, message.chat.id, target_cid, new_cnt)
         except FloodWait as fw:
             wait_s = int(getattr(fw, "value", 3)) + 2
             wait_s = min(max(wait_s, 1), 60)
-            logger.warning(" ᴀᴜᴛᴏ-ꜰᴏʀᴡᴀʀᴅ ꜰʟᴏᴏᴅᴡᴀɪᴛ › sleeping %ss", wait_s)
             await asyncio.sleep(wait_s)
         except Exception as e:
-            logger.debug(" ᴀᴜᴛᴏ-ꜰᴏʀᴡᴀʀᴅ ᴇʀʀᴏʀ (%s) › %s", rid, e)
+            pass

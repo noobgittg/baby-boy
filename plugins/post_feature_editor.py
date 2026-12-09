@@ -301,7 +301,6 @@ async def editpost_cmd(client: Client, message: Message):
     if not success:
         return await message.reply_text(f" <b>{to_smallcaps('edit failed')}:</b> {status_note}", quote=True, parse_mode=enums.ParseMode.HTML)
 
-    logger.info(" /editpost › ᴄʜᴀᴛ=%s ᴍꜱɢ=%s ʙʏ=%s", target_msg.chat.id, target_msg.id, message.from_user.id if message.from_user else 0)
     await message.reply_text(
         f"{status_note}\n•  <b>{to_smallcaps('chat')}:</b> <code>{target_msg.chat.id}</code> │ 🆔 <b>{to_smallcaps('msg')}:</b> <code>{target_msg.id}</code>",
         quote=True,
@@ -522,7 +521,6 @@ async def editmedia_cmd(client: Client, message: Message):
             media=media_input,
             reply_markup=final_kb,
         )
-        logger.info(" /editmedia ꜱᴜᴄᴄᴇꜱs › ᴄʜᴀᴛ=%s ᴍꜱɢ=%s ʙʏ=%s", chat_obj.id, mid, uid)
         await message.reply_text(
             f" <b>{to_smallcaps('media replaced in-place on post')} <code>{mid}</code>!</b> ",
             quote=True,

@@ -25,7 +25,6 @@ async def join_request_approver(client: Client, request: ChatJoinRequest):
 
     try:
         await client.approve_chat_join_request(chat_id=chat.id, user_id=user.id)
-        logger.info(f" Auto-approved user {user.id} in {chat.title} ({chat.id})")
 
         welcome_text = (
             f" <b>{to_smallcaps('join request accepted!')}</b> \n\n"
@@ -44,7 +43,7 @@ async def join_request_approver(client: Client, request: ChatJoinRequest):
         except Exception:
             pass
     except Exception as e:
-        logger.warning(f"Error approving join request for {user.id} in {chat.id}: {e}")
+        pass
 
 @Client.on_message(filters.command(["autoapprove"], prefixes=COMMAND_PREFIXES) & (filters.group | filters.private | filters.channel))
 async def auto_approve_command(client: Client, message: Message):

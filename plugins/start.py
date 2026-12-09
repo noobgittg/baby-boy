@@ -100,10 +100,6 @@ async def command_start_family(client: Client, message: Message):
     uid = user.id if user else 0
     cmd = message.command[0].lower() if message.command else "start"
 
-    logger.info(
-        "/%s invoked | user=%s | chat=%s | type=%s",
-        cmd, uid, message.chat.id, message.chat.type,
-    )
 
     if uid and await user_repo.is_banned(uid):
         return await safe_reply_text(
@@ -122,7 +118,7 @@ async def command_start_family(client: Client, message: Message):
             try:
                 total = await safe_get_chat_members_count(client, message.chat.id)
             except Exception:
-                logger.debug("Could not get member count for %s", message.chat.id)
+                pass
 
             if LOG_CHANNEL and temp.BOT_CONFIG.get("log_new_groups", True):
                 async def _log_group():
@@ -139,7 +135,7 @@ async def command_start_family(client: Client, message: Message):
                             parse_mode=enums.ParseMode.HTML,
                         )
                     except Exception:
-                        logger.exception("Failed to log new group")
+                        pass
 
                 spawn_mega_task(_log_group(), name="mmw-log-new-group")
 
@@ -180,7 +176,7 @@ async def command_start_family(client: Client, message: Message):
             link_preview_options=make_link_preview_options(True),
         )
 
-    # Register the user, but do not wait for optional log-channel delivery.
+
     if user:
         is_new = not await db.is_user_exist(uid)
         await user_repo.get_or_create(uid, user.first_name, user.username)
@@ -198,7 +194,7 @@ async def command_start_family(client: Client, message: Message):
                         timeout=8.0,
                     )
                 except Exception:
-                    logger.debug("New user log skipped for %s", uid)
+                    pass
 
             spawn_mega_task(_log_new_user(), name="mmw-log-new-user")
 
@@ -238,7 +234,7 @@ async def command_start_family(client: Client, message: Message):
                 link_preview_options=make_link_preview_options(True),
             )
 
-    # Deep-link payloads are handled only for /start.
+
     if cmd == "start" and len(message.command) > 1:
         payload = message.command[1].strip()
         low_arg = payload.lower()
@@ -317,7 +313,6 @@ async def command_start_family(client: Client, message: Message):
                     parse_mode=enums.ParseMode.HTML,
                 )
             except Exception as exc:
-                logger.exception("Error copying media file: %s", file_id)
                 return await safe_reply_text(
                     message,
                     f"❌ {to_smallcaps('failed to send file')} : "
@@ -428,11 +423,6 @@ async def send_msg_to_user(bot: Client, message: Message):
             message.reply_to_message.copy,
             chat_id=target_user.id,
         )
-        logger.info(
-            "/send delivered | admin=%s | target=%s",
-            message.from_user.id if message.from_user else 0,
-            target_user.id,
-        )
         return await safe_reply_text(
             message,
             f"✅ {to_smallcaps('message sent to')} "
@@ -447,7 +437,6 @@ async def send_msg_to_user(bot: Client, message: Message):
             parse_mode=enums.ParseMode.HTML,
         )
     except Exception as exc:
-        logger.exception("/send failed | target=%s", target_uid)
         return await safe_reply_text(
             message,
             f"❌ {to_smallcaps('error')}: "

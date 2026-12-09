@@ -117,7 +117,6 @@ async def tag_all_cmd(client: Client, message: Message):
         note_text = " <b>ᴀᴛᴛᴇɴᴛɪᴏɴ ᴇᴠᴇʀʏᴏɴᴇ!</b>"
 
     _ACTIVE_TAGALL_CHATS.add(chat_id)
-    logger.info(" /tagall ꜱᴛᴀʀᴛᴇᴅ › ᴄʜᴀᴛ=%s ᴀᴅᴍɪɴ=%s", chat_id, message.from_user.id if message.from_user else 0)
 
     batch = []
     total_tagged = 0
@@ -149,7 +148,6 @@ async def tag_all_cmd(client: Client, message: Message):
                     except Exception:
                         pass
                 batch.clear()
-                await asyncio.sleep(2.2)
 
         if batch and chat_id in _ACTIVE_TAGALL_CHATS:
             await client.send_message(
@@ -163,7 +161,7 @@ async def tag_all_cmd(client: Client, message: Message):
             parse_mode=enums.ParseMode.HTML,
         )
     except Exception as e:
-        logger.error(" /tagall ᴇʀʀᴏʀ › %s", e)
+        pass
     finally:
         _ACTIVE_TAGALL_CHATS.discard(chat_id)
 
@@ -242,7 +240,6 @@ async def zombies_cleaner_cmd(client: Client, message: Message):
     for zid in zombie_ids:
         try:
             await client.ban_chat_member(message.chat.id, zid)
-            await asyncio.sleep(0.2)
             if cmd != "autobannow":
                 await client.unban_chat_member(message.chat.id, zid)
             banned += 1
@@ -260,7 +257,6 @@ async def zombies_cleaner_cmd(client: Client, message: Message):
             }
         },
     )
-    logger.info(" /%s ᴄᴏᴍᴘʟᴇᴛᴇᴅ › ᴄʜᴀᴛ=%s ꜱᴄᴀɴɴᴇᴅ=%s ʙᴀɴɴᴇᴅ=%s", cmd, message.chat.id, total_scanned, banned)
     await wait.edit_text(
         f" <b>ᴀᴜᴛᴏ-ʙᴀɴ ꜱᴄᴀɴ ᴄᴏᴍᴘʟᴇᴛᴇ!</b>\n"
         f"•  <b>ꜱᴄᴀɴɴᴇᴅ:</b> <code>{total_scanned}</code>\n"
@@ -310,7 +306,6 @@ async def clean_zombies_cb(client: Client, query: CallbackQuery):
             if m.user and m.user.is_deleted:
                 try:
                     await client.ban_chat_member(chat_id, m.user.id)
-                    await asyncio.sleep(0.2)
                     await client.unban_chat_member(chat_id, m.user.id)
                     kicked += 1
                 except Exception:
@@ -387,6 +382,5 @@ async def create_poll_cmd(client: Client, message: Message):
             options=options,
             is_anonymous=False if message.chat.type != enums.ChatType.CHANNEL else True,
         )
-        logger.info(" /poll ᴄʀᴇᴀᴛᴇᴅ › ᴄʜᴀᴛ=%s ᴏᴘᴛɪᴏɴꜱ=%s", message.chat.id, len(options))
     except Exception as e:
         await message.reply_text(f" <b>ᴘᴏʟʟ ᴇʀʀᴏʀ:</b> <code>{html.escape(str(e))}</code>", quote=True, parse_mode=enums.ParseMode.HTML)

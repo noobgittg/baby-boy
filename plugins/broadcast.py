@@ -67,12 +67,6 @@ async def verupikkals(bot: Client, message: Message):
     if total_users == 0:
         return await message.reply_text("ℹ <b>ɴᴏ ʀᴇɢɪꜱᴛᴇʀᴇᴅ ᴜꜱᴇʀꜱ ꜰᴏᴜɴᴅ ɪɴ ᴅᴀᴛᴀʙᴀꜱᴇ.</b>", parse_mode=enums.ParseMode.HTML)
 
-    logger.info(
-        " ᴜꜱᴇʀ ʙʀᴏᴀᴅᴄᴀꜱᴛ ꜱᴛᴀʀᴛᴇᴅ › ᴀᴅᴍɪɴ=%s ᴛᴏᴛᴀʟ_ᴜꜱᴇʀꜱ=%s ᴘɪɴ=%s",
-        message.from_user.id,
-        total_users,
-        pin_mode,
-    )
 
     sts = await message.reply_text(
         f" <b>{' ᴘɪɴ ' if pin_mode else ''}ʙʀᴏᴀᴅᴄᴀꜱᴛ ɪɴɪᴛɪᴀᴛᴇᴅ...</b>\n"
@@ -127,11 +121,6 @@ async def verupikkals(bot: Client, message: Message):
     time_taken = datetime.timedelta(seconds=int(time.time() - start_time))
     await db.update_bot_config({"total_broadcasts": int((await db.get_bot_config()).get("total_broadcasts", 0)) + 1})
     header = " <b>ʙʀᴏᴀᴅᴄᴀꜱᴛ ᴄᴀɴᴄᴇʟʟᴇᴅ!</b>" if cancelled else " <b>ʙʀᴏᴀᴅᴄᴀꜱᴛ ᴄᴏᴍᴘʟᴇᴛᴇᴅ!</b> "
-    logger.info(
-        "%s › ᴅᴏɴᴇ=%s ꜱᴜᴄᴄᴇꜱs=%s ʙʟᴏᴄᴋᴇᴅ=%s ᴅᴇʟᴇᴛᴇᴅ=%s ꜰᴀɪʟᴇᴅ=%s ᴛɪᴍᴇ=%s",
-        " ᴄᴀɴᴄᴇʟʟᴇᴅ" if cancelled else " ᴄᴏᴍᴘʟᴇᴛᴇᴅ",
-        done, success, blocked, deleted, failed, time_taken,
-    )
     await safe_edit_message(
         sts,
         f"{header}\n"
@@ -164,7 +153,6 @@ async def grp_brodcst(bot: Client, message: Message):
     if total_chats == 0:
         return await message.reply_text("ℹ <b>ɴᴏ ʀᴇɢɪꜱᴛᴇʀᴇᴅ ɢʀᴏᴜᴘꜱ ꜰᴏᴜɴᴅ ɪɴ ᴅᴀᴛᴀʙᴀꜱᴇ.</b>", parse_mode=enums.ParseMode.HTML)
 
-    logger.info(" ɢʀᴏᴜᴘ ʙʀᴏᴀᴅᴄᴀꜱᴛ ꜱᴛᴀʀᴛᴇᴅ › ᴛᴏᴛᴀʟ_ᴄʜᴀᴛꜱ=%s", total_chats)
     sts = await message.reply_text(
         f" <b>ɢʀᴏᴜᴘ ʙʀᴏᴀᴅᴄᴀꜱᴛ ɪɴɪᴛɪᴀᴛᴇᴅ...</b>\n"
         f" <b>ᴛᴀʀɢᴇᴛ ɢʀᴏᴜᴘꜱ:</b> <code>{total_chats}</code>",
@@ -211,7 +199,6 @@ async def grp_brodcst(bot: Client, message: Message):
     time_taken = datetime.timedelta(seconds=int(time.time() - start_time))
     await db.update_bot_config({"total_broadcasts": int((await db.get_bot_config()).get("total_broadcasts", 0)) + 1})
     header = " <b>ɢʀᴏᴜᴘ ʙʀᴏᴀᴅᴄᴀꜱᴛ ᴄᴀɴᴄᴇʟʟᴇᴅ!</b>" if cancelled else " <b>ɢʀᴏᴜᴘ ʙʀᴏᴀᴅᴄᴀꜱᴛ ᴄᴏᴍᴘʟᴇᴛᴇᴅ!</b> "
-    logger.info(" ɢʀᴏᴜᴘ ʙʀᴏᴀᴅᴄᴀꜱᴛ ꜰɪɴɪꜱʜᴇᴅ › ᴅᴏɴᴇ=%s ꜱᴜᴄᴄᴇꜱs=%s ꜰᴀɪʟᴇᴅ=%s", done, success, failed)
     await safe_edit_message(
         sts,
         f"{header}\n"
@@ -239,7 +226,6 @@ async def chnl_brodcst(bot: Client, message: Message):
     channels = await db.get_all_channels()
     b_msg = message.reply_to_message
     total_chnls = len(channels)
-    logger.info(" ᴄʜᴀɴɴᴇʟ ʙʀᴏᴀᴅᴄᴀꜱᴛ ꜱᴛᴀʀᴛᴇᴅ › ᴛᴏᴛᴀʟ_ᴄʜᴀɴɴᴇʟꜱ=%s", total_chnls)
 
     if total_chnls == 0:
         return await message.reply_text("ℹ <b>ɴᴏ ᴄᴏɴɴᴇᴄᴛᴇᴅ ᴄʜᴀɴɴᴇʟꜱ ꜰᴏᴜɴᴅ ɪɴ ᴅᴀᴛᴀʙᴀꜱᴇ.</b>", parse_mode=enums.ParseMode.HTML)
@@ -290,7 +276,6 @@ async def chnl_brodcst(bot: Client, message: Message):
     time_taken = datetime.timedelta(seconds=int(time.time() - start_time))
     await db.update_bot_config({"total_broadcasts": int((await db.get_bot_config()).get("total_broadcasts", 0)) + 1})
     header = " <b>ᴄʜᴀɴɴᴇʟ ʙʀᴏᴀᴅᴄᴀꜱᴛ ᴄᴀɴᴄᴇʟʟᴇᴅ!</b>" if cancelled else " <b>ᴄʜᴀɴɴᴇʟ ʙʀᴏᴀᴅᴄᴀꜱᴛ ᴄᴏᴍᴘʟᴇᴛᴇᴅ!</b> "
-    logger.info(" ᴄʜᴀɴɴᴇʟ ʙʀᴏᴀᴅᴄᴀꜱᴛ ꜰɪɴɪꜱʜᴇᴅ › ᴅᴏɴᴇ=%s ꜱᴜᴄᴄᴇꜱs=%s ꜰᴀɪʟᴇᴅ=%s", done, success, failed)
     await safe_edit_message(
         sts,
         f"{header}\n"

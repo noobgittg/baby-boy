@@ -100,7 +100,7 @@ async def speedtest_command_handler(client: Client, message: Message):
 async def mediainfo_command_handler(client: Client, message: Message):
     target = message.reply_to_message
     if not target or not target.media:
-        return await safe_reply_text(message, 
+        return await safe_reply_text(message,
             f" <b>{to_smallcaps('please reply to a video, audio, or document.')}</b>\n\n"
             f"• <b>{to_smallcaps('usage')}</b> : {to_smallcaps('reply to media with')} <code>/mediainfo</code>"
             f"{format_watermark()}"
@@ -164,7 +164,7 @@ async def generate_mediainfo_response(client: Client, media_msg: Message, target
 
     if not info:
         res_str = f"{width}x{height}" if width and height else "N/A"
-        return await safe_edit_text(status, 
+        return await safe_edit_text(status,
             f" <b>{to_smallcaps('media information')}</b> \n\n"
             f"•  <b>{to_smallcaps('file name')}</b> : <code>{raw_name}</code>\n"
             f"•  <b>{to_smallcaps('file size')}</b> : <code>{file_size_str}</code>\n"
@@ -223,7 +223,7 @@ async def generate_mediainfo_response(client: Client, media_msg: Message, target
 @Client.on_message(filters.command("search", prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def search_command_handler(client: Client, message: Message):
     if len(message.command) < 2:
-        return await safe_reply_text(message, 
+        return await safe_reply_text(message,
             f" <b>{to_smallcaps('usage')}</b> : <code>/search [keyword]</code>\n\n"
             f"• <b>{to_smallcaps('example')}</b> : <code>/search sample</code>\n\n"
             f" {to_smallcaps('searches your indexed stream files instantly.')}"
@@ -234,7 +234,7 @@ async def search_command_handler(client: Client, message: Message):
     files = await file_repo.search_files(query_str, limit=10)
 
     if not files:
-        return await safe_reply_text(message, 
+        return await safe_reply_text(message,
             f" <b>{to_smallcaps('no files found matching')}</b> : <code>{query_str}</code>\n\n"
             f" {to_smallcaps('try another search keyword.')}"
             f"{format_watermark()}"
@@ -326,7 +326,6 @@ async def render_user_vault_view(client: Client, target_msg: Message, user_id: i
 async def user_vault_cmd_handler(client: Client, message: Message):
     uid = message.from_user.id if message.from_user else 0
     cmd = message.command[0].lower()
-    logger.info(" /%s ɪɴᴠᴏᴋᴇᴅ › ᴜꜱᴇʀ=%s", cmd, uid)
     if cmd == "clearfiles":
         removed = await file_repo.clear_user_files(uid)
         return await safe_reply_text(
@@ -340,7 +339,6 @@ async def user_vault_cmd_handler(client: Client, message: Message):
 async def user_vault_callback_handler(client: Client, query: CallbackQuery):
     uid = query.from_user.id if query.from_user else 0
     act = query.matches[0].group(1)
-    logger.info(" ᴘᴠᴛ_ᴠᴀᴜʟᴛ › ᴜꜱᴇʀ=%s ᴀᴄᴛ=%s", uid, act)
 
     if act.startswith("page_"):
         pg = int(act.split("_", 1)[1]) if act.split("_", 1)[1].isdigit() else 0
@@ -359,7 +357,7 @@ async def user_vault_callback_handler(client: Client, query: CallbackQuery):
                 await execute_with_floodwait(src_msg.copy, chat_id=query.message.chat.id)
                 return
         except Exception as exc:
-            logger.warning("Vault copy failed for %s: %s", fid, exc)
+            pass
         return await query.answer(" ᴏʀɪɢɪɴᴀʟ ᴍᴇᴅɪᴀ ᴜɴᴀᴠᴀɪʟᴀʙʟᴇ ɪɴ ꜱᴛᴏʀᴀɢᴇ.", show_alert=True)
 
     if act.startswith("del_"):

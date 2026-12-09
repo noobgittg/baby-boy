@@ -231,7 +231,7 @@ async def render_media_studio_card(
                         if fwd and getattr(fwd, "chat", None) and getattr(fwd, "id", None):
                             await file_repo.update_file(fid, {"chat_id": fwd.chat.id, "message_id": fwd.id})
                     except Exception as exc:
-                        logger.debug(" 🗂 ʙɢ ʙɪɴ_ᴄʜᴀɴɴᴇʟ ꜰᴏʀᴡᴀʀᴅ ꜱᴋɪᴘᴘᴇᴅ › %s", exc)
+                        pass
 
                 spawn_mega_task(_bg_archive_to_bin(cached_fid, media_msg, bin_chan), name=f"bin-fwd-{cached_fid}")
         watch_url = f"{Config.BASE_URL}/watch/{cached_fid}"
@@ -450,15 +450,6 @@ async def _process_incoming_file(client: Client, message: Message, user):
     is_audio = bool(message.audio or message.voice or is_audio_mime(normalized_mime))
     is_compressible = is_video or is_audio or is_code_file(raw_file_name, normalized_mime)
 
-    logger.info(
-        "📥 ɪɴᴄᴏᴍɪɴɢ ᴍᴇᴅɪᴀ › ᴜꜱᴇʀ=%s ᴍꜱɢ=%s ɴᴀᴍᴇ='%s' ꜱɪᴢᴇ=%s (%s) ᴍɪᴍᴇ=%s",
-        uid,
-        message.id,
-        raw_file_name,
-        humanbytes(file_size_bytes),
-        file_size_bytes,
-        mime_type,
-    )
 
     if u.get("auto_compress") and is_compressible:
         from plugins.compressor import run_auto_compress_workflow
@@ -469,10 +460,6 @@ async def _process_incoming_file(client: Client, message: Message, user):
         return
 
     if file_size_bytes > MAX_BOT_FILE_SIZE:
-        logger.info(
-            "⚠️ >2ɢʙ ᴍᴇᴅɪᴀ ᴅᴇᴛᴇᴄᴛᴇᴅ (%s ʙʏᴛᴇꜱ) › ʀᴇɴᴀᴍᴇ ʀᴇꜱᴛʀɪᴄᴛᴇᴅ; ᴘʀᴏᴍᴘᴛɪɴɢ ᴄᴏᴍᴘʀᴇꜱꜱ / ꜰɪʟᴇ ꜱᴛʀᴇᴀᴍ",
-            file_size_bytes,
-        )
         return await render_media_studio_card(client, message, uid, is_edit=False)
 
     if u.get("auto_rename"):
@@ -1421,16 +1408,7 @@ async def run_rename_workflow(
                             parse_mode=ParseMode.HTML,
                         )
                     return await task_repo.get_task(task_id)
-                await asyncio.sleep(1.5 * (up_attempt + 1))
 
-        logger.info(
-            "✅ ʀᴇɴᴀᴍᴇ ᴡᴏʀᴋꜰʟᴏᴡ ᴄᴏᴍᴘʟᴇᴛᴇ › ᴛᴀꜱᴋ=%s ᴜꜱᴇʀ=%s ᴏʀɪɢ='%s' ɴᴇᴡ='%s' ᴇʟᴀᴘꜱᴇᴅ=%.1fs",
-            task_id,
-            user_id,
-            orig_file_name,
-            final_name,
-            time.time() - start_time,
-        )
 
         if sent_msg:
             try:

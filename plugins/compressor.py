@@ -6,7 +6,7 @@ from pyrogram.types import Message, InlineKeyboardMarkup, InlineKeyboardButton, 
 from config import Config
 from info import COMMAND_PREFIXES, LOG_CHANNEL
 from plugins.core_db import user_repo, file_repo, task_repo
-from plugins.core_utils import cache, to_smallcaps, format_watermark, humanbytes, time_formatter, clean_temp_files, sanitize_filename, progress_for_pyrogram, safe_edit_text, safe_reply_text, safe_send_message, safe_forward_message, bounded_media_job, execute_with_floodwait, safe_send_document, pro_floodwait_sleep, _flood_wait_seconds, task_manager, spawn_mega_task
+from plugins.core_utils import cache, to_smallcaps, format_watermark, humanbytes, time_formatter, clean_temp_files, sanitize_filename, safe_temp_filepath, progress_for_pyrogram, safe_edit_text, safe_reply_text, safe_send_message, safe_forward_message, bounded_media_job, execute_with_floodwait, safe_send_document, pro_floodwait_sleep, _flood_wait_seconds, task_manager, spawn_mega_task
 from plugins.core_services import get_media_attributes, get_detailed_mediainfo, telegram_media_metadata, compress_media, compress_audio, compress_to_target_size, remux_container, validate_media_output, check_media_streams, resolve_thumbnail, extract_and_format_caption, schedule_deletion, download_media_with_auth_recovery, get_ffmpeg_status, optimize_code_file, compress_file_to_zip
 from plugins.media_types import is_code_file, detect_code_language, is_audio_mime, is_video_mime, normalize_mime, extract_message_media
 
@@ -76,7 +76,7 @@ async def run_auto_compress_workflow(client, media_msg, user_id):
     status = await safe_reply_text(media_msg, f" <b>{to_smallcaps(f'auto-compressing media ({scale_h}p {preset})...')}</b>", quote=True)
     return await perform_compression_job(client, media_msg, status, user_id, scale_h, 28, preset, False, None)
 
-# FAST PARSER: single pass, no duplicate regex on same string
+
 _RE_RES = re.compile(r"\b(240|360|480|540|720|1080)p\b")
 _RE_CRF = re.compile(r"\bcrf\s*(\d{2})\b")
 _RE_AUD = re.compile(r"\b(48k|64k|96k|128k|160k|192k|copy)\b")
@@ -190,14 +190,14 @@ async def show_custom_compress_menu(media_msg, target_msg, user_id, is_callback=
     mid=media_msg.id; media=extract_message_media(media_msg)[0]
     fname=sanitize_filename(getattr(media,"file_name",None) or "video.mp4").replace("`","'")
     orig=int(getattr(media,"file_size",0) or 0); dur=int(getattr(media,"duration",0) or 0)
-    # PROPER CALC - once
+
     orig_mb=orig/1048576.0 if orig>0 else 1000.0
     est_dur=max(60,dur) if dur>0 else (max(60,int(orig/(280*1024))) if orig>5242880 else 1800)
     dur_str=time_formatter(seconds=dur) if dur>0 else (f"~{time_formatter(seconds=est_dur)} (Auto)" if orig>5242880 else "Auto-Detect")
     cfg=await _get_or_init_custom_comp_cfg(user_id,mid,orig,dur)
     target_mb=float(cfg.get("target_mb") or 500.0); scale_h=int(cfg.get("scale_h") or 0); speed=str(cfg.get("speed") or "hyper"); audio_br=str(cfg.get("audio_br") or "auto")
     saved=round(max(0.0,(1.0-target_mb/max(0.1,orig_mb))*100.0),1) if orig_mb>target_mb else 0.0
-    total_kbps=int(target_mb*8192.0*0.94/max(1,est_dur)); v_kbps=max(65,total_kbps-64)  # audio reserve 64k
+    total_kbps=int(target_mb*8192.0*0.94/max(1,est_dur)); v_kbps=max(65,total_kbps-64)
     res_label=f"{scale_h}p" if scale_h>0 else "Auto Smart"
     labels={"hyper":" 5–10 Min Hyper Turbo","turbo":" 10–15 Min Fast Turbo","superfast":" 15–20 Min HD Quality"}
     short={"hyper":" 5-10m","turbo":" 10-15m","superfast":" 15-20m"}.get(speed," 5-10m")
@@ -303,7 +303,7 @@ async def perform_compression_job(client, original_msg, status, user_id, scale_h
     existing=await task_repo.get_task(task_id)
     dl_dir=existing["work_dir"] if (existing and existing.get("work_dir")) else os.path.abspath(os.path.join(Config.DOWNLOAD_DIR,"persistent_tasks",task_id))
     os.makedirs(dl_dir,exist_ok=True)
-    input_path=existing.get("input_path") if (existing and existing.get("input_path")) else os.path.join(dl_dir,f"in_{clean_name}")
+    input_path=existing.get("input_path") if (existing and existing.get("input_path")) else safe_temp_filepath(dl_dir, clean_name, prefix="in_")
     u=await user_repo.get_user(user_id)
     from plugins.core_utils import clean_display_filename
     prefix=str((u.get("prefix") if u else "") or "").strip(); suffix=str((u.get("suffix") if u else "") or "").strip()
@@ -321,7 +321,7 @@ async def perform_compression_job(client, original_msg, status, user_id, scale_h
     elif is_target_mode and target_mb: default_out_name=sanitize_filename(f"compressed {int(min(1900.0,float(target_mb)))}MB {res_tag}{base}.mp4")
     elif preset=="remux": default_out_name=sanitize_filename(f"remuxed {base}.mp4")
     else: default_out_name=sanitize_filename(f"compressed {codec_tag}{res_tag or 'CRF '}{base}.mp4")
-    output_path=existing.get("output_path") if (existing and existing.get("output_path")) else os.path.join(dl_dir,default_out_name)
+    output_path=existing.get("output_path") if (existing and existing.get("output_path")) else safe_temp_filepath(dl_dir, default_out_name)
     status_chat=status.chat.id if (status and getattr(status,"chat",None)) else chat_id; status_id=status.id if status else 0
     params={"scale_h":scale_h,"crf":crf,"preset":preset,"is_target_mode":is_target_mode,"target_mb":target_mb,"audio_bitrate":audio_bitrate,"respect_custom_height":respect_custom_height,"clean_name":clean_name,"expected_input_size":exp_size}
     if not existing: await task_repo.create_task(task_id=task_id,task_type="compress",user_id=user_id,chat_id=chat_id,original_message_id=mid,status_chat_id=status_chat,status_message_id=status_id,file_name=clean_name,file_size=exp_size,mime_type=mime,tg_file_id=tg_fid,work_dir=dl_dir,input_path=input_path,output_path=output_path,params=params,idempotency_key=key,max_retries=Config.TASK_MAX_RETRIES)
@@ -348,7 +348,7 @@ async def perform_compression_job(client, original_msg, status, user_id, scale_h
                 except asyncio.CancelledError: raise
                 except Exception as e:
                     last_err=e; task_manager.record_metric(retries=1,error=str(e)); await task_repo.record_task_error(task_id,f"Download attempt {a+1} failed: {e}",stage="downloading"); await task_repo.update_task(task_id,{"retry_count":a+1,"status":"retrying"})
-                    if a<max_retries-1: await asyncio.sleep(1.5*(a+1))
+                    pass
             if not ok:
                 cur=await task_repo.get_task(task_id) or {}
                 if int(cur.get("recovery_count",0))<max_retries: await task_repo.update_task(task_id,{"status":"interrupted","stage":"downloading"}); await safe_edit_text(status,f"⏳ <b>{to_smallcaps('download interrupted; queued for auto-resume')}</b> : <code>{last_err or 'retrying'}</code>")
@@ -358,7 +358,16 @@ async def perform_compression_job(client, original_msg, status, user_id, scale_h
         orig_size=os.path.getsize(input_path) if os.path.exists(input_path) else int(exp_size or os.path.getsize(output_path))
         is_doc=bool(preset in ("codeopt","zip") or is_code)
         if not is_doc:
-            if os.path.exists(input_path): streams=await check_media_streams(input_path); attrs=await get_media_attributes(input_path)
+            if os.path.exists(input_path):
+                from plugins.core_services import validate_source_media
+                src_probe = await validate_source_media(input_path)
+                if not src_probe.get('ok') and src_probe.get('error_type') == 'corrupt_source':
+                    await task_repo.update_task(task_id, {'status': 'failed', 'stage': 'validation'})
+                    task_manager.record_metric(failed=1, error=src_probe.get('error_detail', 'corrupt source'))
+                    clean_temp_files(input_path, output_path, dl_dir)
+                    await safe_edit_text(status, f"❌ <b>{to_smallcaps('corrupt source media detected by ffprobe!')}</b>\n• <code>{src_probe.get('error_detail', 'unreadable media')}</code>{format_watermark()}")
+                    return await task_repo.get_task(task_id)
+                streams=src_probe.get('streams') or await check_media_streams(input_path); attrs=await get_media_attributes(input_path)
             else: streams=await check_media_streams(output_path); attrs=await get_media_attributes(output_path)
             if not streams.get("has_video") and not streams.get("has_audio"): is_doc=True
         else: streams={"has_video":False,"has_audio":False,"duration":0}; attrs={"width":0,"height":0,"duration":0}
@@ -394,11 +403,11 @@ async def perform_compression_job(client, original_msg, status, user_id, scale_h
                         success=await compress_media(input_path,output_path,crf,pr,scale_h,status,tg_dur,max_mb,vc,audio_bitrate,task_id,respect_custom_height)
                     if success and ((is_doc and os.path.exists(output_path) and os.path.getsize(output_path)>0) or await validate_media_output(output_path)): break
                     success=False; await task_repo.record_task_error(task_id,f"Encode attempt {a+1}/{max_retries} failed",stage="encoding"); await task_repo.update_task(task_id,{"retry_count":a+1,"status":"retrying"})
-                    if a<max_retries-1: await asyncio.sleep(1.5*(a+1))
+                    pass
                 except asyncio.CancelledError: raise
                 except Exception as e:
                     success=False; await task_repo.record_task_error(task_id,f"Encode exception: {e}",stage="encoding"); await task_repo.update_task(task_id,{"retry_count":a+1,"status":"retrying"})
-                    if a<max_retries-1: await asyncio.sleep(1.5*(a+1))
+                    pass
             if not success or not ((is_doc and os.path.exists(output_path) and os.path.getsize(output_path)>0) or await validate_media_output(output_path)):
                 await task_repo.update_task(task_id,{"status":"failed","stage":"encoding"}); task_manager.record_metric(failed=1,error="encode failed"); clean_temp_files(input_path,output_path,dl_dir)
                 await safe_edit_text(status,f" <b>{to_smallcaps('ffmpeg compression failed!')}</b>{format_watermark()}",reply_markup=InlineKeyboardMarkup([[InlineKeyboardButton(f"🔙 {to_smallcaps('back to media')}",callback_data=f"back_to_media_{mid}"),InlineKeyboardButton(f"🏠 {to_smallcaps('home')}",callback_data="nav_home")]]))
@@ -437,7 +446,7 @@ async def perform_compression_job(client, original_msg, status, user_id, scale_h
             except asyncio.CancelledError: raise
             except Exception as e:
                 cur_thumb=None; last_err=e; await task_repo.record_task_error(task_id,f"Upload attempt {a+1} failed: {e}",stage="uploading"); await task_repo.update_task(task_id,{"retry_count":a+1,"status":"retrying"})
-                if a<max_retries-1: await asyncio.sleep(1.5*(a+1))
+                pass
         if sent is None: await task_repo.update_task(task_id,{"status":"interrupted","stage":"encoded"}); await safe_edit_text(status,f" <b>{to_smallcaps('upload delayed; queued for auto-recovery')}</b> : <code>{last_err}</code>"); return await task_repo.get_task(task_id)
         if sent:
             try:
@@ -453,7 +462,7 @@ async def perform_compression_job(client, original_msg, status, user_id, scale_h
                                 fwd=await safe_forward_message(s_msg,b_ch)
                                 if fwd and getattr(fwd,"chat",None): await file_repo.update_file(fid_val,{"chat_id":fwd.chat.id,"message_id":fwd.id})
                             except Exception: pass
-                        spawn_mega_task(_bg_fwd(fid,new_fid if False else fid,sent,bin_chan) if False else _bg_fwd(fid,sent,bin_chan),name="mmw-comp-fwd")
+                        spawn_mega_task(_bg_fwd(fid,sent,bin_chan),name="mmw-comp-fwd")
                 else:
                     btns=[InlineKeyboardButton(f"🎬 {to_smallcaps('generate file stream')}",callback_data=f"stream_{sent.id}")]
                     if comp_size<=MAX_BOT_FILE_SIZE: btns.append(InlineKeyboardButton(f"✏️ {to_smallcaps('rename')}",callback_data=f"rename_{sent.id}"))
@@ -550,13 +559,18 @@ def format_task_execution_report_text(report):
     return f" <b>{to_smallcaps('persistent task recovery & execution report')}</b>\n\n• <b>{to_smallcaps('total tasks detected')}</b> : <code>{report.get('total_tasks_detected',0)}</code>\n• <b>{to_smallcaps('completed tasks')}</b> : <code>{report.get('completed_tasks',0)}</code>\n• <b>{to_smallcaps('recovered tasks')}</b> : <code>{report.get('recovered_tasks',0)}</code>\n• <b>{to_smallcaps('failed tasks')}</b> : <code>{report.get('failed_tasks',0)}</code>\n• ⏭ <b>{to_smallcaps('skipped tasks')}</b> : <code>{report.get('skipped_tasks',0)}</code>\n• <b>{to_smallcaps('retry counts')}</b> : <code>{report.get('retry_counts',0)}</code>\n• <b>{to_smallcaps('processing status')}</b> : <code>{report.get('processing_status','READY')}</code>\n\n <b>{to_smallcaps('remaining errors')}</b> :\n{err_str}\n\n{confirm}{format_watermark()}"
 
 async def run_task_recovery_watchdog(bot, interval=None):
-    eff=max(5,int(interval or getattr(Config,"TASK_WATCHDOG_INTERVAL",15))); await asyncio.sleep(2.0)
+    eff=max(5,int(interval or getattr(Config,"TASK_WATCHDOG_INTERVAL",15))); _wd_ev=asyncio.Event()
     try: await recover_and_complete_pending_tasks(bot,trigger_source="startup_recovery")
     except asyncio.CancelledError: raise
     except Exception: pass
     while True:
         try:
-            await asyncio.sleep(eff); rec=await task_repo.get_recoverable_tasks(sync_journal=False)
+            try:
+                await asyncio.wait_for(_wd_ev.wait(), timeout=eff)
+                break
+            except asyncio.TimeoutError:
+                pass
+            rec=await task_repo.get_recoverable_tasks(sync_journal=False)
             if [t for t in rec if not task_manager.get_task(str(t.get("task_id","")))]: await recover_and_complete_pending_tasks(bot,trigger_source="watchdog")
         except asyncio.CancelledError: raise
         except Exception: pass

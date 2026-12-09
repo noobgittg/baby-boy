@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <html lang="en" data-theme="light">
 <head>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="dns-prefetch" href="https://cdn.jsdelivr.net">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="color-scheme" content="light dark">
@@ -325,7 +327,7 @@
     <main id="mainContainer" class="main-container">
         <div id="playerContainer" class="player-box {% if metadata.media_kind == 'audio' %}is-audio{% elif metadata.media_kind == 'video' %}is-video{% else %}is-doc{% endif %}">
             {% if metadata.media_kind == 'audio' %}
-            <audio id="mediaPlayer" autoplay playsinline crossorigin="anonymous" preload="auto" controls>
+            <audio id="mediaPlayer" autoplay playsinline crossorigin="anonymous" preload="metadata" controls>
                 <source src="{{ stream_url }}" type="{{ metadata.mime_type | default(mime_type | default('audio/mpeg')) }}">
             </audio>
             <button type="button" id="unmuteAutoplayBtn" onclick="playWithAudio()" class="unmute-overlay-btn hidden">▶ ᴛᴀᴘ ᴛᴏ ᴘʟᴀʏ ᴡɪᴛʜ ᴀᴜᴅɪᴏ</button>
@@ -333,7 +335,7 @@
             <movi-player id="mediaPlayer"
                    controls
                    autoplay
-                   preload="auto"
+                   preload="metadata"
                    playsinline
                    webkit-playsinline
                    crossorigin="anonymous"

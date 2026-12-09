@@ -81,7 +81,6 @@ def _wrap_handler_with_auto_cache(callback):
                     level="ERROR",
                     tb_text=traceback.format_exc(),
                 )
-                logger.exception("Handler %s failed: %s", h_name, handler_exc)
                 if update is not None and hasattr(update, "answer") and hasattr(update, "data"):
                     try:
                         await update.answer(f"⚠️ {to_smallcaps('an error occurred. please try again.')}", show_alert=False)
@@ -107,9 +106,9 @@ class MMWProBot(Client):
             api_hash=Config.API_HASH,
             bot_token=Config.BOT_TOKEN,
             in_memory=True,
-            workers=Config.WORKERS,
-            sleep_threshold=300,
-            max_concurrent_transmissions=Config.TG_TRANSMISSION_WORKERS,
+            workers=max(32, int(getattr(Config, "WORKERS", 64) or 64)),
+            sleep_threshold=0,
+            max_concurrent_transmissions=max(16, int(getattr(Config, "TG_TRANSMISSION_WORKERS", 16) or 16)),
             plugins=dict(root="plugins")
         )
         self._dc_auth_lock = asyncio.Lock()
@@ -119,7 +118,20 @@ class MMWProBot(Client):
         self._deferred_dc_resets = set()
         self._last_dc_reset_ts = {}
         self._retired_sessions = []
+        self._media_session_pool = {}
+        self._pool_lock = asyncio.Lock()
+        self._pyrospeed_enabled = False
         self._stopping = False
+        try:
+            import pyrospeed
+            if hasattr(pyrospeed, "install"):
+                pyrospeed.install(self)
+                self._pyrospeed_enabled = True
+            elif hasattr(pyrospeed, "patch"):
+                pyrospeed.patch(self)
+                self._pyrospeed_enabled = True
+        except Exception:
+            self._pyrospeed_enabled = False
 
     async def _stop_session_safely(self, sess):
         if sess is None:
@@ -177,6 +189,11 @@ class MMWProBot(Client):
             self._active_media_tasks.add(cur_task)
         self._active_transfers += 1
         try:
+            for _fw_try in range(4):
+                try:
+                    return await super().download_media(*args, **kwargs)
+                except FloodWait as e:
+                    await asyncio.sleep(max(1, int(getattr(e, "value", 1) or 1)))
             return await super().download_media(*args, **kwargs)
         finally:
             self._active_transfers = max(0, self._active_transfers - 1)
@@ -197,6 +214,11 @@ class MMWProBot(Client):
             self._active_media_tasks.add(cur_task)
         self._active_transfers += 1
         try:
+            for _fw_try in range(4):
+                try:
+                    return await super().save_file(*args, **kwargs)
+                except FloodWait as e:
+                    await asyncio.sleep(max(1, int(getattr(e, "value", 1) or 1)))
             return await super().save_file(*args, **kwargs)
         finally:
             self._active_transfers = max(0, self._active_transfers - 1)
@@ -266,6 +288,11 @@ class MMWProBot(Client):
                     return
                 except asyncio.CancelledError:
                     raise
+                except FloodWait as e:
+                    await asyncio.sleep(max(1, int(getattr(e, "value", 1) or 1)))
+                    if not yielded_any and attempt < 1:
+                        continue
+                    raise
                 except Exception as exc:
                     if self._stopping:
                         raise
@@ -281,15 +308,8 @@ class MMWProBot(Client):
                         or "CONNECTION" in err_txt
                     )
                     if (is_auth_err or is_session_stopped) and not yielded_any and attempt < 1:
-                        logger.warning(
-                            "⚠️ [ᴍᴇᴅɪᴀ ꜱᴇꜱꜱɪᴏɴ ʀᴇᴄᴏᴠᴇʀʏ] %s on DC=%s (attempt %s/2)",
-                            type(exc).__name__,
-                            target_dc,
-                            attempt + 1,
-                        )
                         if is_auth_err:
                             await self.reset_media_sessions(dc_id=target_dc)
-                        await asyncio.sleep(0.5 * (attempt + 1))
                         continue
                     raise
                 finally:
@@ -313,6 +333,140 @@ class MMWProBot(Client):
                         await self._drain_retired_sessions(dc_id=dc_key, force=False)
             else:
                 self._active_media_ops[dc_key] = cur
+
+
+    async def _get_parallel_media_sessions(self, dc_id: int, pool_size: int = 3):
+        pool_size = max(1, min(4, int(pool_size or 3)))
+        existing = self._media_session_pool.get(dc_id)
+        if existing and len(existing) >= pool_size:
+            return existing
+        async with self._pool_lock:
+            existing = self._media_session_pool.get(dc_id)
+            if existing and len(existing) >= pool_size:
+                return existing
+            sessions = list(existing or [])
+            try:
+                from pyrogram.session import Session, Auth
+                from pyrogram.raw.functions.auth import ExportAuthorization, ImportAuthorization
+                own_dc = await self.storage.dc_id()
+                is_test = await self.storage.test_mode()
+                while len(sessions) < pool_size:
+                    if dc_id == own_dc:
+                        auth_key = await self.storage.auth_key()
+                        s = Session(self, dc_id, auth_key, is_test, is_media=True)
+                        await s.start()
+                        sessions.append(s)
+                    else:
+                        auth_key = await Auth(self, dc_id, is_test).create()
+                        s = Session(self, dc_id, auth_key, is_test, is_media=True)
+                        await s.start()
+                        exported = await self.invoke(ExportAuthorization(dc_id=dc_id))
+                        await s.invoke(ImportAuthorization(id=exported.id, bytes=exported.bytes))
+                        sessions.append(s)
+            except Exception:
+                pass
+            if sessions:
+                self._media_session_pool[dc_id] = sessions
+            return sessions
+
+    async def _close_media_session_pool(self):
+        async with self._pool_lock:
+            for sess_list in list(self._media_session_pool.values()):
+                for s in sess_list:
+                    await self._stop_session_safely(s)
+            self._media_session_pool.clear()
+
+    async def parallel_get_file(self, file_id, offset_chunk: int = 0, chunk_count: int = 1, chunk_size: int = 1024 * 1024, concurrency: int = 4):
+        if self._stopping or not getattr(self, "is_connected", True):
+            raise ConnectionError("Client session is stopping or disconnected")
+        if chunk_count <= 1:
+            async for chunk in self.get_file(file_id, limit=max(1, chunk_count), offset=max(0, offset_chunk)):
+                yield chunk
+            return
+        try:
+            from pyrogram.file_id import FileId, FileType
+            from pyrogram.raw.functions.upload import GetFile
+            from pyrogram.raw.types import InputDocumentFileLocation, InputPhotoFileLocation
+            decoded = file_id if isinstance(file_id, FileId) else FileId.decode(file_id)
+            dc_id = getattr(decoded, "dc_id", None)
+            if dc_id is None:
+                raise ValueError("Missing dc_id")
+            if decoded.file_type in (FileType.PHOTO, FileType.THUMBNAIL, FileType.CHAT_PHOTO):
+                location = InputPhotoFileLocation(
+                    id=decoded.media_id,
+                    access_hash=decoded.access_hash,
+                    file_reference=decoded.file_reference,
+                    thumb_size=decoded.thumbnail_size or "",
+                )
+            else:
+                location = InputDocumentFileLocation(
+                    id=decoded.media_id,
+                    access_hash=decoded.access_hash,
+                    file_reference=decoded.file_reference,
+                    thumb_size=decoded.thumbnail_size or "",
+                )
+            pool = await self._get_parallel_media_sessions(dc_id, pool_size=min(concurrency, 3))
+            if not pool:
+                raise RuntimeError("No media pool sessions")
+        except Exception:
+            async for chunk in self.get_file(file_id, limit=chunk_count, offset=offset_chunk):
+                yield chunk
+            return
+
+        workers = max(1, min(concurrency, len(pool) * 2, chunk_count))
+        sem = asyncio.Semaphore(workers)
+
+        async def _fetch_one(idx: int) -> bytes:
+            byte_offset = (offset_chunk + idx) * chunk_size
+            sess = pool[idx % len(pool)]
+            async with sem:
+                for _attempt in range(3):
+                    try:
+                        res = await sess.invoke(
+                            GetFile(location=location, offset=byte_offset, limit=chunk_size),
+                            sleep_threshold=0,
+                        )
+                        return getattr(res, "bytes", b"") or b""
+                    except FloodWait as e:
+                        await asyncio.sleep(max(1, int(getattr(e, "value", 1) or 1)))
+                    except Exception:
+                        if _attempt >= 2:
+                            raise
+            return b""
+
+        window = max(workers, 4)
+        idx = 0
+        pending = {}
+        next_to_schedule = 0
+        while idx < chunk_count:
+            while next_to_schedule < chunk_count and len(pending) < window:
+                pending[next_to_schedule] = asyncio.create_task(_fetch_one(next_to_schedule))
+                next_to_schedule += 1
+            task = pending.pop(idx)
+            try:
+                data = await task
+            except Exception:
+                for p in pending.values():
+                    p.cancel()
+                if pending:
+                    await asyncio.gather(*pending.values(), return_exceptions=True)
+                async for fallback_chunk in self.get_file(file_id, limit=chunk_count - idx, offset=offset_chunk + idx):
+                    yield fallback_chunk
+                return
+            if not data:
+                for p in pending.values():
+                    p.cancel()
+                if pending:
+                    await asyncio.gather(*pending.values(), return_exceptions=True)
+                return
+            yield data
+            if len(data) < chunk_size:
+                for p in pending.values():
+                    p.cancel()
+                if pending:
+                    await asyncio.gather(*pending.values(), return_exceptions=True)
+                return
+            idx += 1
 
     def load_plugins(self):
         if not self.plugins or not self.plugins.get("enabled", True):
@@ -340,7 +494,6 @@ class MMWProBot(Client):
             try:
                 module = importlib.import_module(module_path)
             except Exception as exc:
-                logger.error("Failed loading plugin %s: %s", module_path, exc, exc_info=True)
                 continue
             loaded_modules += 1
             for obj in list(vars(module).values()):
@@ -361,7 +514,6 @@ class MMWProBot(Client):
                     registered.add(dedup_key)
                     self.add_handler(handler, group)
                     loaded_handlers += 1
-        logger.info("🔌 %s: %s ᴍᴏᴅᴜʟᴇꜱ • %s ʜᴀɴᴅʟᴇʀꜱ", to_smallcaps("plugins loaded"), loaded_modules, loaded_handlers)
 
     def add_handler(self, handler, group: int = 0):
         if hasattr(handler, "callback") and callable(handler.callback):
@@ -404,12 +556,6 @@ class MMWProBot(Client):
                 if rpc_name == "EditMessage" and wait_s > 60:
                     raise
                 if attempt >= 3:
-                    logger.error(
-                        "❌ [ᴘʀᴏ ꜰʟᴏᴏᴅᴡᴀɪᴛ ꜱᴏʟᴠᴇʀ] %s exhausted retries after %ss wait (chat=%s)",
-                        rpc_name,
-                        wait_s,
-                        target_chat_id,
-                    )
                     raise
                 max_sleep = min(int(eff_threshold), int(getattr(Config, "FLOODWAIT_MAX_SLEEP_SEC", 180)))
                 if wait_s > max_sleep and max_sleep > 0:
@@ -430,9 +576,7 @@ class MMWProBot(Client):
                     except Exception:
                         pass
                 if attempt >= 3:
-                    logger.error("❌ [ʀᴘᴄ ɴᴇᴛᴡᴏʀᴋ] %s failed after retries: %s", rpc_name, net_err)
                     raise
-                await asyncio.sleep(min(1.5, 0.35 * (attempt + 1)))
                 continue
 
     async def send_poll(self, chat_id: Union[int, str], question: str, options: list, *args, **kwargs):
@@ -465,7 +609,6 @@ class MMWProBot(Client):
 
     async def start(self):
         t0 = time.perf_counter()
-        logger.info(f"🚀 {to_smallcaps('initializing multi task bot – mmw botz ™ client engine...')}")
         await db.ensure_indexes()
         b_users, b_chats = await db.get_banned()
         temp.BANNED_USERS = b_users
@@ -480,16 +623,12 @@ class MMWProBot(Client):
         me = await self.get_me()
         temp.ME, temp.U_NAME, temp.B_NAME = me.id, me.username, me.first_name
         boot_ms = (time.perf_counter() - t0) * 1000.0
-        logger.info(f"✅ {to_smallcaps('bot connected as')} @{me.username} (ɪᴅ={me.id}) ɪɴ {boot_ms:.0f}ᴍs")
-        logger.info(f"🎬 {to_smallcaps('adaptive range stream & watermark engine')}: {Config.WATERMARK}")
-        logger.info(f"📋 {to_smallcaps('boot configuration summary')}:\n{LOG_STR}")
 
         try:
             from plugins.seruptime import resume_uptime_monitors
             resumed_cnt = await resume_uptime_monitors(self)
-            logger.info(f" {to_smallcaps('24/7 uptime monitor engine ready')} › ᴀᴄᴛɪᴠᴇ={resumed_cnt}")
         except Exception as e:
-            logger.warning(f" {to_smallcaps('uptime monitor resume notice')} › {e}")
+            pass
 
         if LOG_CHANNEL:
             try:
@@ -502,19 +641,16 @@ class MMWProBot(Client):
                     f"•  <b>{to_smallcaps('modules')}:</b> <code>/admin</code> │ <code>/helpdesk</code> │ <code>/channelhelp</code> │ <code>/autoset</code> │ <code>/codepro</code>",
                 )
             except Exception as e:
-                logger.debug(f" {to_smallcaps('log channel startup notify skipped')}: {e}")
+                pass
 
     async def stop(self, *args):
         self._stopping = True
-        logger.info(f"🛑 {to_smallcaps('shutting down multi task bot – mmw botz ™ client...')}")
         try:
             from plugins.compressor import checkpoint_active_tasks_before_shutdown
             await checkpoint_active_tasks_before_shutdown("bot_stop")
         except Exception as e:
-            logger.debug(f"Shutdown task checkpoint notice: {e}")
-        drain_deadline = time.monotonic() + 10.0
-        while (sum(self._active_media_ops.values()) + self._active_transfers) > 0 and time.monotonic() < drain_deadline:
-            await asyncio.sleep(0.15)
+            pass
+        await self._close_media_session_pool()
         pending_media = [t for t in list(self._active_media_tasks) if not t.done() and t is not asyncio.current_task()]
         for t in pending_media:
             t.cancel()
@@ -526,7 +662,6 @@ class MMWProBot(Client):
         except Exception:
             pass
         await super().stop(*args)
-        logger.info(f"✅ {to_smallcaps('bot disconnected gracefully.')}")
 
     async def iter_messages(self, chat_id: Union[int, str], limit: int, offset: int = 0):
         current = offset
@@ -556,4 +691,3 @@ class MMWProBot(Client):
                 if msg:
                     yield msg
             current += len(ids)
-            await asyncio.sleep(0.05)

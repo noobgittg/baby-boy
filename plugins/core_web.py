@@ -321,14 +321,23 @@ async def auto_sweep_stream_cache_once() -> int:
 
 
 async def _auto_cache_cleaner_loop():
+    _stop = asyncio.Event()
     while True:
         try:
-            await asyncio.sleep(AUTO_CACHE_CLEAR_INTERVAL)
+            try:
+                await asyncio.wait_for(_stop.wait(), timeout=AUTO_CACHE_CLEAR_INTERVAL)
+                break
+            except asyncio.TimeoutError:
+                pass
             await auto_sweep_stream_cache_once()
         except asyncio.CancelledError:
             break
         except Exception:
-            await asyncio.sleep(AUTO_CACHE_CLEAR_INTERVAL)
+            try:
+                await asyncio.wait_for(_stop.wait(), timeout=AUTO_CACHE_CLEAR_INTERVAL)
+                break
+            except asyncio.TimeoutError:
+                pass
 
 
 def start_auto_cache_cleaner() -> Optional[asyncio.Task]:
@@ -416,8 +425,11 @@ def parse_range_header(value: Optional[str], file_size: int):
 
 
 def content_disposition(disposition: str, file_name: str) -> str:
-    safe = "".join(ch if ch.isprintable() and ch not in '\"\\\r\n' else "_" for ch in (file_name or "download.bin"))
-    return f"{disposition}; filename=\"{safe}\"; filename*=UTF-8''{quote(safe)}"
+    from plugins.core_utils import sanitize_filename
+    safe = sanitize_filename(file_name or 'download.bin', max_bytes=180)
+    safe = ''.join(ch if ch.isprintable() and ch not in '"\
+' else '_' for ch in safe)
+    return f'{disposition}; filename="{safe}"; filename*=UTF-8\'\'{quote(safe)}'
 
 
 def compute_etag(file_id: str, file_size: int) -> str:
@@ -808,7 +820,6 @@ async def resolve_telegram_message(bot: Any, file_doc: Dict[str, Any], force_ref
                         await asyncio.sleep(wait_s)
                     continue
                 if attempt < 2 and any(x in f"{type(e).__name__} {e}".upper() for x in ("TIMEOUT", "CONNECTION", "RESET", "BROKEN")):
-                    await asyncio.sleep(0.25 * (attempt + 1))
                     continue
                 break
     return None
@@ -866,7 +877,6 @@ async def _get_or_fetch_edge_chunk(bot: Any, file_doc: Dict[str, Any], chunk_idx
                     refreshed = await resolve_telegram_message(bot, file_doc, force_refresh=True)
                     if refreshed is not None:
                         active_msg = refreshed
-                    await asyncio.sleep(0.2 * (attempt + 1))
                     continue
                 return None
     return None
@@ -927,9 +937,10 @@ async def iter_12mbps_file_stream(
             return
 
         offset_chunks = start // CHUNK_SIZE
+        end_chunk = end // CHUNK_SIZE
         first_part_cut = start % CHUNK_SIZE
         last_part_cut = (end % CHUNK_SIZE) + 1
-        part_count = math.ceil((end + 1) / CHUNK_SIZE) - offset_chunks
+        part_count = (end_chunk - offset_chunks) + 1
 
         if part_count == 1 and offset_chunks in (0, last_chunk_index):
             edge_chunk = await _get_or_fetch_edge_chunk(bot, file_doc, offset_chunks)
@@ -986,7 +997,18 @@ async def iter_12mbps_file_stream(
             async def _prefetch_producer(m_obj, start_off, lim):
                 emitted_error = False
                 try:
-                    async for raw_chunk in bot.stream_media(m_obj, offset=start_off, limit=lim):
+                    media_ref = (
+                        getattr(m_obj, "video", None)
+                        or getattr(m_obj, "document", None)
+                        or getattr(m_obj, "audio", None)
+                        or getattr(m_obj, "animation", None)
+                    )
+                    tg_fid_raw = getattr(media_ref, "file_id", None)
+                    if tg_fid_raw and lim > 1 and hasattr(bot, "parallel_get_file"):
+                        chunk_iter = bot.parallel_get_file(tg_fid_raw, offset_chunk=start_off, chunk_count=lim, chunk_size=CHUNK_SIZE, concurrency=4)
+                    else:
+                        chunk_iter = bot.stream_media(m_obj, offset=start_off, limit=lim)
+                    async for raw_chunk in chunk_iter:
                         if not raw_chunk:
                             break
                         chunk_b = bytes(raw_chunk) if not isinstance(raw_chunk, bytes) else raw_chunk
@@ -1093,7 +1115,6 @@ async def iter_12mbps_file_stream(
                                 await _clear_stale_media_sessions(bot, dc_id=target_dc)
                             except Exception:
                                 pass
-                    await asyncio.sleep(min(2.0, 0.35 * transient_retries))
                     refreshed = await resolve_telegram_message(bot, file_doc, force_refresh=True)
                     if refreshed is not None:
                         active_msg = refreshed

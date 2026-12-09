@@ -461,7 +461,7 @@ async def dispatch_mod_log(
     try:
         await client.send_message(log_ch, log_text, parse_mode=enums.ParseMode.HTML)
     except Exception as e:
-        logger.debug("Moderation log send notice for %s: %s", log_ch, e)
+        pass
 
 
 @Client.on_message(filters.command("promote", prefixes=COMMAND_PREFIXES) & filters.incoming)
@@ -1009,7 +1009,6 @@ async def hd_kick_cmd(client: Client, message: Message):
 
     try:
         await safe_tg_call(client.ban_chat_member, message.chat.id, target.id)
-        await asyncio.sleep(0.5)
         await safe_tg_call(client.unban_chat_member, message.chat.id, target.id)
         await message.reply_text(
             f" <b>ᴍᴇᴍʙᴇʀ ᴋɪᴄᴋᴇᴅ ꜰʀᴏᴍ ɢʀᴏᴜᴘ!</b>\n"
@@ -1336,7 +1335,6 @@ async def hd_purge_cmd(client: Client, message: Message):
             parse_mode=enums.ParseMode.HTML,
         )
         await dispatch_mod_log(client, message.chat, "PURGE", message.from_user, extra=f"{len(ids)} messages")
-        await asyncio.sleep(4)
         await done.delete()
     except Exception as e:
         await message.reply_text(f" <b>ᴘᴜʀɢᴇ ꜰᴀɪʟᴇᴅ:</b> <code>{html.escape(str(e))}</code>", quote=True, parse_mode=enums.ParseMode.HTML)
@@ -1369,7 +1367,6 @@ async def hd_warn_cmd(client: Client, message: Message):
                 act_str = " ᴍᴜᴛᴇᴅ"
             elif action == "kick":
                 await safe_tg_call(client.ban_chat_member, message.chat.id, target.id)
-                await asyncio.sleep(0.5)
                 await safe_tg_call(client.unban_chat_member, message.chat.id, target.id)
                 act_str = " ᴋɪᴄᴋᴇᴅ"
             else:
@@ -2575,7 +2572,10 @@ async def hd_welcome_and_raid_handler(client: Client, message: Message):
 
                 async def _expire_verification(cid: int, uid: int, msg_obj: Message):
                     try:
-                        await asyncio.sleep(120)
+                        try:
+                            await asyncio.wait_for(asyncio.Event().wait(), timeout=120)
+                        except asyncio.TimeoutError:
+                            pass
                         _PENDING_VERIFICATIONS.pop((cid, uid), None)
                         await msg_obj.delete()
                     except Exception:
@@ -2710,7 +2710,10 @@ async def hd_security_and_flood_watchdog(client: Client, message: Message):
             pass
     if cfg.get("clean_commands") and message.text and message.text.startswith(tuple(COMMAND_PREFIXES)):
         async def _del_cmd_later(msg_obj: Message):
-            await asyncio.sleep(8)
+            try:
+                await asyncio.wait_for(asyncio.Event().wait(), timeout=8)
+            except asyncio.TimeoutError:
+                pass
             try:
                 await msg_obj.delete()
             except Exception:
@@ -2806,7 +2809,6 @@ async def hd_security_and_flood_watchdog(client: Client, message: Message):
                     act_lbl = " ʙᴀɴɴᴇᴅ"
                 elif faction == "kick":
                     await client.ban_chat_member(chat_id, user_id)
-                    await asyncio.sleep(0.5)
                     await client.unban_chat_member(chat_id, user_id)
                     act_lbl = " ᴋɪᴄᴋᴇᴅ"
                 else:

@@ -69,7 +69,7 @@ async def _send_saved_payload(
             quote=True,
         )
     except Exception as e:
-        logger.debug(" _ꜱᴇɴᴅ_ꜱᴀᴠᴇᴅ_ᴘᴀʏʟᴏᴀᴅ ᴇʀʀᴏʀ › %s", e)
+        pass
 
 
 @Client.on_message(filters.command("save", prefixes=COMMAND_PREFIXES))
@@ -132,7 +132,6 @@ async def get_note_cmd(client: Client, message: Message):
     doc = await db.get_note(message.chat.id, name)
     if not doc:
         return await message.reply_text(f" <b>ɴᴏᴛᴇ <code>#{html.escape(name)}</code> ɴᴏᴛ ꜰᴏᴜɴᴅ.</b>", quote=True, parse_mode=enums.ParseMode.HTML)
-    logger.info(" /get ɴᴏᴛᴇ › ᴄʜᴀᴛ=%s ɴᴀᴍᴇ=%s", message.chat.id, name)
     await _send_saved_payload(client, message, doc)
 
 
@@ -425,7 +424,6 @@ async def notes_filters_blacklist_watchdog(client: Client, message: Message):
         note_name = raw_txt[1:].strip().lower()
         doc = await db.get_note(chat_id, note_name)
         if doc:
-            logger.info(" #ɴᴏᴛᴇ ᴛʀɪɢɢᴇʀᴇᴅ › ᴄʜᴀᴛ=%s ɴᴀᴍᴇ=%s", chat_id, note_name)
             await _send_saved_payload(client, message, doc)
             return
 
@@ -441,7 +439,6 @@ async def notes_filters_blacklist_watchdog(client: Client, message: Message):
                 except Exception:
                     pass
                 mode = bl_cfg.get("mode", "warn").lower()
-                logger.info(" ʙʟᴀᴄᴋʟɪꜱᴛ ᴛʀɪɢɢᴇʀᴇᴅ › ᴄʜᴀᴛ=%s ᴜꜱᴇʀ=%s ᴡᴏʀᴅ=%s ᴍᴏᴅᴇ=%s", chat_id, user_id, matched_word, mode)
                 if mode == "warn":
                     cnt, _ = await db.add_warning(chat_id, user_id, f"Blacklisted word: {matched_word}", 0)
                     await client.send_message(
@@ -467,7 +464,6 @@ async def notes_filters_blacklist_watchdog(client: Client, message: Message):
                     )
                 elif mode == "kick":
                     await client.ban_chat_member(chat_id, user_id)
-                    await asyncio.sleep(0.5)
                     await client.unban_chat_member(chat_id, user_id)
                 return
 
@@ -476,6 +472,5 @@ async def notes_filters_blacklist_watchdog(client: Client, message: Message):
         low_txt = raw_txt.lower()
         for trig, fdoc in fltrs.items():
             if low_txt == trig or re.search(rf"(?:^|\W){re.escape(trig)}(?:$|\W)", low_txt):
-                logger.info(" ᴀᴜᴛᴏ-ꜰɪʟᴛᴇʀ ᴍᴀᴛᴄʜᴇᴅ › ᴄʜᴀᴛ=%s ᴛʀɪɢɢᴇʀ=%s", chat_id, trig)
                 await _send_saved_payload(client, message, fdoc)
                 break

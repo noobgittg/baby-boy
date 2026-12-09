@@ -104,11 +104,6 @@ async def resolve_target_channel_and_verify(
         sender_chat_id=sender_chat_id,
     )
     if not authorized:
-        logger.warning(
-            " ᴜɴᴀᴜᴛʜᴏʀɪᴢᴇᴅ ᴄʜᴀɴɴᴇʟ ᴄᴍᴅ › ᴜꜱᴇʀ=%s ᴄʜᴀɴɴᴇʟ=%s",
-            caller_id,
-            chat_obj.id,
-        )
         await message.reply_text(
             " <b>ᴀᴄᴄᴇꜱs ᴅᴇɴɪᴇᴅ!</b>\n"
             "<i>ᴏɴʟʏ ᴛʜᴇ ᴄʜᴀɴɴᴇʟ ᴏᴡɴᴇʀ, ᴄʜᴀɴɴᴇʟ ᴀᴅᴍɪɴꜱ, ᴏʀ ʙᴏᴛ ᴀᴅᴍɪɴꜱ ᴄᴀɴ ᴍᴀɴᴀɢᴇ ᴛʜɪꜱ ᴄʜᴀɴɴᴇʟ.</i>",
@@ -346,7 +341,6 @@ async def channel_help_cmd(client: Client, message: Message):
     """Open the interactive Pro Channel Manager & Helper panel."""
     uid = message.from_user.id if message.from_user else 0
     cid = message.chat.id if message.chat.type == enums.ChatType.CHANNEL else None
-    logger.info(" /channelhelp ɪɴᴠᴏᴋᴇᴅ › ᴜꜱᴇʀ=%s ᴄʜᴀᴛ=%s", uid, message.chat.id)
     text, markup = await build_channel_help_view(client, uid, "home", channel_id=cid)
     await message.reply_text(
         text,
@@ -501,7 +495,6 @@ async def channel_post_cmd(client: Client, message: Message):
                 protect_content=protect,
                 disable_notification=silent,
             )
-        logger.info(" /cpost ᴘᴜʙʟɪꜱʜᴇᴅ › ᴄʜᴀɴɴᴇʟ=%s ᴍꜱɢ_ɪᴅ=%s", chat_obj.id, sent.id)
         if message.chat.id != chat_obj.id:
             await message.reply_text(
                 f" <b>ᴘᴏꜱᴛ ᴘᴜʙʟɪꜱʜᴇᴅ ᴛᴏ {html.escape(chat_obj.title or 'Channel')}!</b> \n"
@@ -515,7 +508,6 @@ async def channel_post_cmd(client: Client, message: Message):
             except Exception:
                 pass
     except Exception as e:
-        logger.error(" /cpost ꜰᴀɪʟᴇᴅ › ᴄʜᴀɴɴᴇʟ=%s ᴇʀʀ=%s", chat_obj.id, e)
         await message.reply_text(f" <b>ᴘᴏꜱᴛ ꜰᴀɪʟᴇᴅ:</b> <code>{html.escape(str(e))}</code>", quote=True, parse_mode=enums.ParseMode.HTML)
 
 
@@ -564,7 +556,10 @@ async def channel_schedule_post_cmd(client: Client, message: Message):
     )
 
     async def _delayed_publish():
-        await asyncio.sleep(delay_s)
+        try:
+            await asyncio.wait_for(asyncio.Event().wait(), timeout=max(0.1, float(delay_s)))
+        except asyncio.TimeoutError:
+            pass
         try:
             if reply and reply.media:
                 await reply.copy(
@@ -585,9 +580,8 @@ async def channel_schedule_post_cmd(client: Client, message: Message):
                     protect_content=protect,
                     disable_notification=silent,
                 )
-            logger.info("⏰ ꜱᴄʜᴇᴅᴜʟᴇᴅ ᴄʜᴀɴɴᴇʟ ᴘᴏꜱᴛ ᴘᴜʙʟɪꜱʜᴇᴅ › ᴄʜᴀɴɴᴇʟ=%s", chat_obj.id)
         except Exception as e:
-            logger.error(" ꜱᴄʜᴇᴅᴜʟᴇᴅ ᴘᴏꜱᴛ ꜰᴀɪʟᴇᴅ › ᴄʜᴀɴɴᴇʟ=%s ᴇʀʀ=%s", chat_obj.id, e)
+            pass
 
     spawn_mega_task(_delayed_publish(), name="mmw-ch-schedpost")
 
@@ -620,7 +614,6 @@ async def channel_edit_cmd(client: Client, message: Message):
     try:
         target_msg = await client.get_messages(chat_obj.id, msg_id)
         await safe_edit_message(target_msg, final_text, reply_markup=markup, parse_mode=enums.ParseMode.HTML)
-        logger.info(" /cedit ꜱᴜᴄᴄᴇꜱs › ᴄʜᴀɴɴᴇʟ=%s ᴍꜱɢ_ɪᴅ=%s", chat_obj.id, msg_id)
         await message.reply_text(
             f" <b>ᴄʜᴀɴɴᴇʟ ᴘᴏꜱᴛ <code>{msg_id}</code> ᴜᴘᴅᴀᴛᴇᴅ!</b> ",
             quote=True,
@@ -647,7 +640,6 @@ async def channel_del_cmd(client: Client, message: Message):
 
     try:
         await client.delete_messages(chat_obj.id, [msg_id])
-        logger.info(" /cdel ꜱᴜᴄᴄᴇꜱs › ᴄʜᴀɴɴᴇʟ=%s ᴍꜱɢ_ɪᴅ=%s", chat_obj.id, msg_id)
         await message.reply_text(f" <b>ᴅᴇʟᴇᴛᴇᴅ ᴄʜᴀɴɴᴇʟ ᴘᴏꜱᴛ <code>{msg_id}</code>!</b>", quote=True, parse_mode=enums.ParseMode.HTML)
     except Exception as e:
         await message.reply_text(f" <b>ᴅᴇʟᴇᴛᴇ ꜰᴀɪʟᴇᴅ:</b> <code>{html.escape(str(e))}</code>", quote=True, parse_mode=enums.ParseMode.HTML)
@@ -664,7 +656,6 @@ async def channel_pin_cmds(client: Client, message: Message):
     if cmd == "cunpinall":
         try:
             await client.unpin_all_chat_messages(chat_obj.id)
-            logger.info(" /cunpinall › ᴄʜᴀɴɴᴇʟ=%s", chat_obj.id)
             return await message.reply_text(
                 f" <b>ᴜɴᴘɪɴɴᴇᴅ ᴀʟʟ ᴍᴇꜱꜱᴀɢᴇꜱ ɪɴ {html.escape(chat_obj.title or 'Channel')}!</b>",
                 quote=True,
@@ -783,7 +774,6 @@ async def channel_info_cmds(client: Client, message: Message):
         payload = json.dumps(cfg, indent=2, default=str)
         bio = io.BytesIO(payload.encode("utf-8"))
         bio.name = f"channel_backup_{chat_obj.id}.json"
-        logger.info(" /cbackup ᴇxᴘᴏʀᴛᴇᴅ › ᴄʜᴀɴɴᴇʟ=%s", chat_obj.id)
         return await message.reply_document(
             document=bio,
             caption=f" <b>ᴄʜᴀɴɴᴇʟ ᴄᴏɴꜰɪɢ ʙᴀᴄᴋᴜᴘ — {html.escape(chat_obj.title or 'Channel')} (<code>{chat_obj.id}</code>)</b>",
@@ -942,7 +932,6 @@ async def channel_help_callback_router(client: Client, query: CallbackQuery):
     action = parts[1] if len(parts) > 1 else "home"
     chat_id = query.message.chat.id if (query.message and query.message.chat.type == enums.ChatType.CHANNEL) else None
 
-    logger.info(" ᴄʜᴅᴇꜱᴋ_ᴄʙ › ᴜꜱᴇʀ=%s ᴀᴄᴛɪᴏɴ=%s", uid, action)
 
     if action in ("home", "posting", "templates", "branding", "settings"):
         await query.answer()
@@ -993,7 +982,6 @@ async def channel_auto_template_watchdog(client: Client, message: Message):
         if any(str(w).lower() in low_txt for w in blocked_words if w):
             try:
                 await message.delete()
-                logger.info(" ᴄʜᴀɴɴᴇʟ ʙʟᴏᴄᴋᴇᴅ ᴡᴏʀᴅ ᴘᴏꜱᴛ ᴅᴇʟᴇᴛᴇᴅ › ᴄʜᴀɴɴᴇʟ=%s ᴍꜱɢ=%s", message.chat.id, message.id)
             except Exception:
                 pass
             return
@@ -1058,6 +1046,5 @@ async def channel_auto_template_watchdog(client: Client, message: Message):
                 reply_markup=new_markup,
                 parse_mode=enums.ParseMode.HTML,
             )
-        logger.info(" ᴄʜᴀɴɴᴇʟ ᴀᴜᴛᴏ-ᴛᴀɢ ᴀᴘᴘʟɪᴇᴅ › ᴄʜᴀɴɴᴇʟ=%s ᴍꜱɢ_ɪᴅ=%s", message.chat.id, message.id)
     except Exception as e:
-        logger.debug(" ᴄʜᴀɴɴᴇʟ ᴀᴜᴛᴏ-ᴛᴀɢ ꜱᴋɪᴘ › %s", e)
+        pass

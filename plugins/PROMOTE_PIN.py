@@ -71,13 +71,6 @@ async def _tier_promote_helper(
                 await client.set_administrator_title(message.chat.id, target.id, custom_title[:16])
             except Exception:
                 pass
-        logger.info(
-            " ᴛɪᴇʀ ᴘʀᴏᴍᴏᴛᴇ ꜱᴜᴄᴄᴇꜱs › ᴄʜᴀᴛ=%s ᴛᴀʀɢᴇᴛ=%s ᴛɪᴇʀ=%s ᴛɪᴛʟᴇ=%s",
-            message.chat.id,
-            target.id,
-            tier_label,
-            custom_title[:16] if custom_title else "None",
-        )
         await status_msg.edit_text(
             f" <b>{tier_label} ᴘʀᴏᴍᴏᴛɪᴏɴ ꜱᴜᴄᴄᴇꜱꜱꜰᴜʟ!</b> \n"
             f"━━━━━━━━━━━━━━━━━━━━━━\n"
@@ -95,7 +88,6 @@ async def _tier_promote_helper(
             extra=f"Title: {custom_title[:16] if custom_title else 'None'}",
         )
     except Exception as e:
-        logger.error(" ᴛɪᴇʀ ᴘʀᴏᴍᴏᴛᴇ ꜰᴀɪʟᴇᴅ › ᴄʜᴀᴛ=%s ᴛᴀʀɢᴇᴛ=%s ᴇʀʀ=%s", message.chat.id, target.id, e)
         await status_msg.edit_text(
             f" <b>ᴘʀᴏᴍᴏᴛɪᴏɴ ꜰᴀɪʟᴇᴅ:</b> <code>{e}</code>",
             parse_mode=enums.ParseMode.HTML,

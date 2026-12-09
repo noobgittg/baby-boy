@@ -45,7 +45,6 @@ async def ban_reply(bot: Client, message: Message):
         return
     ban = await db.get_ban_status(message.from_user.id)
     reason = ban.get("ban_reason", "ɴᴏ ʀᴇᴀꜱᴏɴ")
-    logger.warning(" ʙʟᴏᴄᴋᴇᴅ ʙᴀɴɴᴇᴅ ᴜꜱᴇʀ › ᴜꜱᴇʀ=%s ʀᴇᴀꜱᴏɴ=%s", message.from_user.id, reason)
     await message.reply(
         f" <b>ꜱᴏʀʀʏ, ʏᴏᴜ ᴀʀᴇ ʙᴀɴɴᴇᴅ ꜰʀᴏᴍ ᴜꜱɪɴɢ ᴍᴇ!</b>\n"
         f" <b>ʀᴇᴀꜱᴏɴ:</b> <code>{reason}</code>\n"
@@ -59,7 +58,6 @@ async def ban_reply(bot: Client, message: Message):
 async def maintenance_reply(bot: Client, message: Message):
     if not message.from_user:
         return
-    logger.info(" ᴍᴀɪɴᴛᴇɴᴀɴᴄᴇ ᴍᴏᴅᴇ ʙʟᴏᴄᴋᴇᴅ ᴘᴍ › ᴜꜱᴇʀ=%s", message.from_user.id)
     await message.reply(
         " <b>ʙᴏᴛ ɪꜱ ᴄᴜʀʀᴇɴᴛʟʏ ᴜɴᴅᴇʀ ᴍᴀɪɴᴛᴇɴᴀɴᴄᴇ!</b> \n\n"
         "<i>ᴏᴜʀ ᴀᴅᴍɪɴꜱ ᴀʀᴇ ᴘᴇʀꜰᴏʀᴍɪɴɢ ꜱʏꜱᴛᴇᴍ ᴜᴘɢʀᴀᴅᴇꜱ. ᴘʟᴇᴀꜱᴇ ᴛʀʏ ᴀɢᴀɪɴ ꜱʜᴏʀᴛʟʏ.</i>",
@@ -77,7 +75,6 @@ async def grp_bd(bot: Client, message: Message):
     reply_markup = InlineKeyboardMarkup(buttons)
     vazha = await db.get_chat(message.chat.id)
     reason = vazha.get("reason", "ɴᴏ ʀᴇᴀꜱᴏɴ") if isinstance(vazha, dict) else "ɴᴏ ʀᴇᴀꜱᴏɴ"
-    logger.warning(" ᴅɪꜱᴀʙʟᴇᴅ ɢʀᴏᴜᴘ ᴛʀɪɢɢᴇʀᴇᴅ › ᴄʜᴀᴛ=%s ʀᴇᴀꜱᴏɴ=%s", message.chat.id, reason)
     k = await message.reply(
         text=(
             f" <b>ᴄʜᴀᴛ ɴᴏᴛ ᴀʟʟᴏᴡᴇᴅ</b> \n\n"

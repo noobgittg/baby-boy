@@ -328,7 +328,6 @@ async def admin_help_cmd(client: Client, message: Message):
         return await message.reply_text(" <b>ᴀᴅᴍɪɴꜱ ᴏɴʟʏ!</b>", parse_mode=enums.ParseMode.HTML)
 
     cmd = message.command[0].lower()
-    logger.info(" /%s ɪɴᴠᴏᴋᴇᴅ › ᴀᴅᴍɪɴ=%s ᴄʜᴀᴛ=%s", cmd, uid, message.chat.id)
 
     if cmd == "stats":
         text = await build_stats_formatted_text()
@@ -601,7 +600,6 @@ async def render_dev_console(target_msg: Message, is_edit: bool = False):
     filters.command(["restart"], prefixes=COMMAND_PREFIXES) & filters.user(ADMINS)
 )
 async def soft_restart(client: Client, message: Message):
-    logger.warning(" ꜱᴏꜰᴛ ʀᴇꜱᴛᴀʀᴛ ᴛʀɪɢɢᴇʀᴇᴅ ʙʏ ᴀᴅᴍɪɴ › %s", message.from_user.id if message.from_user else 0)
     msg = await message.reply_text(" <b>ᴄʜᴇᴄᴋᴘᴏɪɴᴛɪɴɢ ᴛᴀꜱᴋꜱ &amp; ʀᴇꜱᴛᴀʀᴛɪɴɢ ʙᴏᴛ...</b>", parse_mode=enums.ParseMode.HTML)
     try:
         from plugins.compressor import checkpoint_active_tasks_before_shutdown
@@ -613,7 +611,6 @@ async def soft_restart(client: Client, message: Message):
             f.write(f"{float(time.time())}")
     except Exception:
         pass
-    await asyncio.sleep(1.0)
     await safe_edit_message(msg, " <b>ʀᴇꜱᴛᴀʀᴛ ɪɴɪᴛɪᴀᴛᴇᴅ!</b> ", parse_mode=enums.ParseMode.HTML)
     os.execl(sys.executable, sys.executable, *sys.argv)
 
@@ -622,7 +619,6 @@ async def soft_restart(client: Client, message: Message):
     filters.command(["update"], prefixes=COMMAND_PREFIXES) & filters.user(ADMINS)
 )
 async def git_update_and_restart(client: Client, message: Message):
-    logger.info("⬇ /update ᴛʀɪɢɢᴇʀᴇᴅ ʙʏ ᴀᴅᴍɪɴ › %s", message.from_user.id if message.from_user else 0)
     msg = await message.reply_text("⬇ <b>ᴘᴜʟʟɪɴɢ ʟᴀᴛᴇꜱᴛ ᴜᴘᴅᴀᴛᴇ...</b>", parse_mode=enums.ParseMode.HTML)
     try:
         proc = await asyncio.create_subprocess_exec(
@@ -647,7 +643,6 @@ async def git_update_and_restart(client: Client, message: Message):
         except Exception:
             pass
         await safe_edit_message(msg, " <b>ᴜᴘᴅᴀᴛᴇ ᴅᴏɴᴇ • ʀᴇꜱᴛᴀʀᴛɪɴɢ...</b>", parse_mode=enums.ParseMode.HTML)
-        await asyncio.sleep(1.5)
         os.execl(sys.executable, sys.executable, *sys.argv)
     except (asyncio.TimeoutError, subprocess.TimeoutExpired):
         await msg.edit_text("⌛ <b>ᴜᴘᴅᴀᴛᴇ ᴛɪᴍᴇᴅ ᴏᴜᴛ.</b>", parse_mode=enums.ParseMode.HTML)
@@ -657,14 +652,12 @@ async def git_update_and_restart(client: Client, message: Message):
 
 @Client.on_message(filters.command("reboot", prefixes=COMMAND_PREFIXES) & filters.user(ADMINS))
 async def full_reboot_command(client: Client, message: Message):
-    logger.warning(" /reboot ᴛʀɪɢɢᴇʀᴇᴅ ʙʏ ᴀᴅᴍɪɴ › %s", message.from_user.id if message.from_user else 0)
     msg = await message.reply_text("<b> ʀᴇʙᴏᴏᴛɪɴɢ ʙᴏᴛ...</b>", parse_mode=enums.ParseMode.HTML)
     try:
         from plugins.compressor import checkpoint_active_tasks_before_shutdown
         await checkpoint_active_tasks_before_shutdown("admin_reboot")
     except Exception:
         pass
-    await asyncio.sleep(1.5)
     await safe_edit_message(msg, "<b> ʀᴇʙᴏᴏᴛ ꜱᴇǫᴜᴇɴᴄᴇ ꜱᴛᴀʀᴛᴇᴅ</b>", parse_mode=enums.ParseMode.HTML)
     os.execl(sys.executable, sys.executable, *sys.argv)
 
@@ -785,7 +778,6 @@ async def admin_panel_callback(client: Client, query: CallbackQuery):
     raw_action = query.data.split("#", 1)[1]
     parts = raw_action.split("#")
     action = parts[0]
-    logger.info(" ᴀᴅᴍ_ᴘᴀɴᴇʟ_ᴄʙ › ᴀᴅᴍɪɴ=%s ᴀᴄᴛɪᴏɴ=%s", query.from_user.id, raw_action)
 
     if action == "home":
         await query.answer(" ᴀᴅᴍɪɴ ᴘᴀɴᴇʟ")

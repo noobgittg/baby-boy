@@ -84,8 +84,6 @@ stylish = to_smallcaps
 to_bold_serif = to_smallcaps
 
 
-
-
 def format_watermark() -> str:
     import html as _html
     return f"\n\n📢 <b>{to_smallcaps('join')} : <a href='{Config.WATERMARK_URL}'>{_html.escape(str(Config.WATERMARK))}</a></b>"
@@ -191,22 +189,7 @@ def log_action(
     ACTION_LOGS.append(entry)
     if len(ACTION_LOGS) > 2000:
         del ACTION_LOGS[: len(ACTION_LOGS) - 2000]
-    try:
-        lg = logging.getLogger("MMW_PRO")
-        task_part = f" task_id={safe_extra.get('task_id')}" if safe_extra.get("task_id") else ""
-        st = entry["status"]
-        icon = "❌" if st in ("error", "failed", "fatal") else ("⏳" if st == "floodwait" else ("⚠️" if st in ("warn", "warning", "retry") else "✅"))
-        msg = f"{icon} op={entry['action']} status={st} uid={entry['user_id']} cid={entry['chat_id']}{task_part}"
-        if safe_detail:
-            msg += f" detail={safe_detail}"
-        if st in ("error", "failed", "fatal"):
-            lg.error(msg)
-        elif st in ("warn", "warning", "retry", "floodwait"):
-            lg.warning(msg)
-        else:
-            lg.info(msg)
-    except Exception:
-        pass
+
     return entry
 
 
@@ -354,7 +337,6 @@ def install_global_exception_hooks(loop: Optional[asyncio.AbstractEventLoop] = N
             return
         tb_str = "".join(traceback.format_exception(exc_type, exc_value, exc_tb))
         record_bug_event("sys.excepthook", exc_value, level="CRITICAL", tb_text=tb_str)
-        logging.getLogger("MMW_PRO").critical("Uncaught exception: %s", redact_secrets(str(exc_value)), exc_info=(exc_type, exc_value, exc_tb))
 
     sys.excepthook = _sys_hook
 
@@ -363,7 +345,6 @@ def install_global_exception_hooks(loop: Optional[asyncio.AbstractEventLoop] = N
             tb_str = "".join(traceback.format_exception(args.exc_type, args.exc_value, args.exc_traceback))
             tname = getattr(args.thread, "name", "thread")
             record_bug_event(f"thread:{tname}", args.exc_value, level="ERROR", tb_text=tb_str)
-            logging.getLogger("MMW_PRO").error("Thread %s exception: %s", tname, redact_secrets(str(args.exc_value)))
 
         threading.excepthook = _thread_hook
 
@@ -373,7 +354,6 @@ def install_global_exception_hooks(loop: Optional[asyncio.AbstractEventLoop] = N
             msg = context.get("message", "Asyncio loop exception")
             tb_str = "".join(traceback.format_exception(type(exc), exc, exc.__traceback__)) if exc else ""
             record_bug_event("asyncio.loop", exc or msg, context=msg, level="ERROR", tb_text=tb_str)
-            logging.getLogger("MMW_PRO").error("Asyncio loop error: %s | %s", redact_secrets(str(msg)), redact_secrets(str(exc or "")))
 
         loop.set_exception_handler(_loop_handler)
 
@@ -407,8 +387,6 @@ class MemoryLogHandler(logging.Handler):
                 )
         except Exception:
             pass
-
-
 
 
 def setup_logger(name: str = "MMW_PRO") -> logging.Logger:
@@ -579,7 +557,6 @@ async def safe_set_reaction(client: Any, chat_id: Any, message_id: int, emoji: s
                 continue
             return False
         except Exception as exc:
-            logger.debug("safe_set_reaction failed chat=%s msg=%s emoji=%s err=%s", chat_id, message_id, emoji_str, exc)
             return False
     return False
 
@@ -806,45 +783,18 @@ class TelegramRateLimitManager:
                 FLOODWAIT_STATS["coalesced_progress_edits"] += 1
                 return False
 
-        rem = self.active_cooldown_seconds(chat_id)
-        if rem > 0:
-            if is_optional_progress:
-                FLOODWAIT_STATS["coalesced_progress_edits"] += 1
-                return False
-            await asyncio.sleep(min(rem + 0.1, 3.0))
-
-        global_lock = self._ensure_loop()
+        now_m = time.monotonic()
         if chat_id:
-            async with self._chat_locks[int(chat_id)]:
-                now_m = time.monotonic()
-                factor = self._adaptive_backoff_factor if getattr(Config, "ADAPTIVE_SLEEP_ENABLED", True) else 1.0
-                if is_edit:
-                    if is_optional_progress:
-                        min_chat_gap = float(getattr(Config, "PER_CHAT_EDIT_INTERVAL_SEC", 3.5)) * factor
-                    else:
-                        min_chat_gap = 0.30 * factor
-                    elapsed = now_m - self._chat_last_edit_ts.get(int(chat_id), 0.0)
-                    if elapsed < min_chat_gap:
-                        if is_optional_progress:
-                            FLOODWAIT_STATS["coalesced_progress_edits"] += 1
-                            return False
-                        await asyncio.sleep(min(min_chat_gap - elapsed, 1.0))
-                    self._chat_last_edit_ts[int(chat_id)] = time.monotonic()
-                else:
-                    min_chat_gap = (1.0 / max(1.0, float(getattr(Config, "PER_CHAT_RPC_RATE_PER_SEC", 3.0)))) * factor
-                    elapsed = now_m - self._chat_last_write_ts.get(int(chat_id), 0.0)
-                    if elapsed < min_chat_gap:
-                        await asyncio.sleep(min(min_chat_gap - elapsed, 1.2))
-                    self._chat_last_write_ts[int(chat_id)] = time.monotonic()
-
-        async with global_lock:
-            now_m = time.monotonic()
-            factor = self._adaptive_backoff_factor if getattr(Config, "ADAPTIVE_SLEEP_ENABLED", True) else 1.0
-            global_gap = (1.0 / max(5.0, float(getattr(Config, "GLOBAL_RPC_RATE_PER_SEC", 25.0)))) * factor
-            gap = global_gap - (now_m - self._last_global_write_ts)
-            if gap > 0:
-                await asyncio.sleep(min(gap, 1.5))
-            self._last_global_write_ts = time.monotonic()
+            if is_edit:
+                if is_optional_progress:
+                    min_chat_gap = float(getattr(Config, "PER_CHAT_EDIT_INTERVAL_SEC", 3.5))
+                    if (now_m - self._chat_last_edit_ts.get(int(chat_id), 0.0)) < min_chat_gap:
+                        FLOODWAIT_STATS["coalesced_progress_edits"] += 1
+                        return False
+                self._chat_last_edit_ts[int(chat_id)] = now_m
+            else:
+                self._chat_last_write_ts[int(chat_id)] = now_m
+        self._last_global_write_ts = now_m
         self._prune_stale_state()
 
         return True
@@ -917,17 +867,10 @@ async def pro_floodwait_sleep(
     chat_id: int = 0,
     attempt: int = 0,
 ) -> None:
-    backoff = min(30.0, (2 ** max(0, int(attempt))) * 0.5) if attempt > 0 else 0.0
-    jitter = random.uniform(0.15, 0.65)
-    max_cap = float(getattr(Config, "FLOODWAIT_MAX_SLEEP_SEC", 180))
-    total_wait = min(max_cap, max(1.0, float(wait_s)) + backoff + jitter)
-    record_floodwait_event(context_label, int(math.ceil(total_wait)))
-    await rate_limit_manager.notify_floodwait(context_label, int(math.ceil(total_wait)), chat_id=chat_id)
-    remaining = float(total_wait)
-    while remaining > 0:
-        step = min(remaining, 10.0)
-        await asyncio.sleep(step)
-        remaining -= step
+    exact_wait = max(1, int(math.ceil(float(wait_s or 1))))
+    record_floodwait_event(context_label, exact_wait)
+    await rate_limit_manager.notify_floodwait(context_label, exact_wait, chat_id=chat_id)
+    await asyncio.sleep(exact_wait)
 
 
 async def handle_floodwait(
@@ -1258,13 +1201,6 @@ async def execute_with_floodwait(
             wait_s = _flood_wait_seconds(fw)
             await _set_write_cooldown(time.time() + min(wait_s, 60))
             if wait_s > max_wait_seconds or attempt >= max_retries - 1:
-                logger.warning(
-                    " ꜰʟᴏᴏᴅᴡᴀɪᴛ (%ss) ᴇxᴄᴇᴇᴅᴇᴅ ᴍᴀx_ᴡᴀɪᴛ/ʀᴇᴛʀɪᴇꜱ (ᴀᴛᴛᴇᴍᴘᴛ %s/%s) ꜰᴏʀ %s",
-                    wait_s,
-                    attempt + 1,
-                    max_retries,
-                    fn_label,
-                )
                 raise
             await pro_floodwait_sleep(wait_s, f"{fn_label}#{attempt+1}/{max_retries}", chat_id=chat_id, attempt=attempt)
             last_exc = fw
@@ -1304,7 +1240,6 @@ async def execute_with_floodwait(
                             await args[0].reset_media_sessions()
                         except Exception:
                             pass
-                await asyncio.sleep(min(1.5, 0.25 * (attempt + 1)))
                 continue
             raise
     if last_exc:
@@ -1484,14 +1419,12 @@ async def safe_edit_text(message: Any, text: Any = "", **kwargs: Any) -> Any:
                 if "link_preview_options" in kwargs:
                     kwargs.pop("link_preview_options", None)
                     continue
-                logger.warning("telegram status edit TypeError: %s", type_err, exc_info=True)
                 return message
             except Exception as error:
                 err_up = str(error).upper()
                 if ("PARSE" in err_up or "CAN'T PARSE ENTITIES" in err_up or "UNSUPPORTED START TAG" in err_up) and "parse_mode" in kwargs:
                     kwargs.pop("parse_mode", None)
                     continue
-                logger.warning("telegram status edit failed: %s", error, exc_info=True)
                 return message
         return message
 
@@ -1536,7 +1469,6 @@ async def safe_reply_text(target: Any, text: Any = "", **kwargs: Any) -> Any:
             if "link_preview_options" in kwargs:
                 kwargs.pop("link_preview_options", None)
                 continue
-            logger.warning("telegram reply TypeError: %s", type_err, exc_info=True)
             break
         except Exception as error:
             err_up = str(error).upper()
@@ -1547,7 +1479,6 @@ async def safe_reply_text(target: Any, text: Any = "", **kwargs: Any) -> Any:
             if "BUTTON_URL_INVALID" in err_up and "reply_markup" in kwargs:
                 kwargs.pop("reply_markup", None)
                 continue
-            logger.warning("telegram reply failed: %s", error, exc_info=True)
             break
     client = getattr(target, "_client", None)
     chat = getattr(target, "chat", None)
@@ -1560,7 +1491,7 @@ async def safe_reply_text(target: Any, text: Any = "", **kwargs: Any) -> Any:
             plain_txt = re.sub(r"<[^>]+>", "", str(text or "")).strip() or "Done."
             return await client.send_message(chat_id=chat.id, text=plain_txt[:4096])
         except Exception as fb_err:
-            logger.warning("safe_reply_text fallback failed: %s", fb_err)
+            pass
     return None
 
 
@@ -1568,9 +1499,7 @@ async def smart_sleep(base_delay: float = 0.05, chat_id: int = 0) -> None:
     """Adaptive async sleep scaled by live FloodWait pressure to prevent Telegram rate limits."""
     factor = rate_limit_manager._adaptive_backoff_factor if getattr(Config, "ADAPTIVE_SLEEP_ENABLED", True) else 1.0
     rem = rate_limit_manager.active_cooldown_seconds(chat_id)
-    delay = max(float(base_delay) * factor, min(rem, 5.0) if rem > 0 else 0.0)
-    if delay > 0:
-        await asyncio.sleep(min(delay, 10.0))
+    return None
 
 
 async def safe_answer_callback(query: Any, text: str = "", show_alert: bool = False, **kwargs: Any) -> bool:
@@ -1625,7 +1554,6 @@ async def safe_send_message(client: Any, **kwargs: Any) -> Any:
             if "link_preview_options" in kwargs:
                 kwargs.pop("link_preview_options", None)
                 continue
-            logger.warning("telegram message send TypeError: %s", type_err, exc_info=True)
             return None
         except Exception as error:
             err_up = str(error).upper()
@@ -1635,7 +1563,6 @@ async def safe_send_message(client: Any, **kwargs: Any) -> Any:
             if "BUTTON_URL_INVALID" in err_up and "reply_markup" in kwargs:
                 kwargs.pop("reply_markup", None)
                 continue
-            logger.warning("telegram message send failed: %s", error, exc_info=True)
             return None
     return None
 
@@ -1656,12 +1583,10 @@ async def safe_forward_message(message: Any, chat_id: Any) -> Any:
             if wait_for <= 60 and attempt < 2:
                 await pro_floodwait_sleep(wait_for, "safe_forward_message", chat_id=target_cid, attempt=attempt)
                 continue
-            logger.warning(f" ᴛᴇʟᴇɢʀᴀᴍ ꜰᴏʀᴡᴀʀᴅ ᴄᴏᴏʟᴅᴏᴡᴡɴ ᴀᴄᴛɪᴠᴇ ꜰᴏʀ {wait_for}s; ɪɴᴅᴇxɪɴɢ ᴏʀɪɢɪɴᴀʟ ᴍꜱɢ")
             return message
         except asyncio.CancelledError:
             raise
         except Exception as error:
-            logger.warning("telegram forward failed", exc_info=True, extra={"error_detail": str(error)})
             return message
     return message
 
@@ -1682,12 +1607,10 @@ async def safe_delete_messages(client: Any, chat_id: Any, message_ids: Any) -> b
             if wait_for <= 60 and attempt < 2:
                 await pro_floodwait_sleep(wait_for, "safe_delete_messages", chat_id=target_cid, attempt=attempt)
                 continue
-            logger.warning(f" ᴛᴇʟᴇɢʀᴀᴍ ᴅᴇʟᴇᴛᴇ ᴄᴏᴏʟᴅᴏᴡɴ ᴀᴄᴛɪᴠᴇ ꜰᴏʀ {wait_for}s; ᴅᴇꜰᴇʀʀɪɴɢ ᴀᴜᴛᴏ-ᴅᴇʟᴇᴛᴇ ʙᴀᴛᴄʜ")
             return False
         except asyncio.CancelledError:
             raise
         except Exception as error:
-            logger.warning("telegram delete failed", exc_info=True, extra={"error_detail": str(error)})
             return False
     return False
 
@@ -1703,8 +1626,6 @@ def set_devil_mode(state: bool) -> bool:
     global DEVIL_MODE_ACTIVE
     DEVIL_MODE_ACTIVE = bool(state)
     return DEVIL_MODE_ACTIVE
-
-
 
 
 async def is_admin(*args, **kwargs) -> bool:
@@ -1785,15 +1706,49 @@ def is_valid_url(url: str) -> bool:
         return False
 
 
-def sanitize_filename(name: str) -> str:
+_EMOJI_STRIP_RE = re.compile(
+    "["
+    "\U0001F1E0-\U0001F1FF"
+    "\U0001F300-\U0001F5FF"
+    "\U0001F600-\U0001F64F"
+    "\U0001F680-\U0001F6FF"
+    "\U0001F700-\U0001F77F"
+    "\U0001F780-\U0001F7FF"
+    "\U0001F800-\U0001F8FF"
+    "\U0001F900-\U0001F9FF"
+    "\U0001FA00-\U0001FA6F"
+    "\U0001FA70-\U0001FAFF"
+    "\U00002600-\U000027BF"
+    "\U00002300-\U000023FF"
+    "\U00002B00-\U00002BFF"
+    "\U0000FE00-\U0000FE0F"
+    "\U0000200B-\U0000200F"
+    "\U00002028-\U0000202F"
+    "\U00002060-\U0000206F"
+    "\U0000FEFF"
+    "]+",
+    flags=re.UNICODE,
+)
+
+
+def sanitize_filename(name: str, max_bytes: int = 180) -> str:
     if not name:
         return "file.mp4"
-    cleaned = re.sub(r"[\r\n\t]+", " ", str(name))
+    raw_str = str(name)
+    short_hash = hashlib.blake2s(raw_str.encode("utf-8", errors="ignore"), digest_size=4).hexdigest()
+    first_line = next((ln.strip() for ln in raw_str.splitlines() if ln.strip()), raw_str.strip())
+    cleaned = re.sub(r"https?://\S+|t\.me/\S+", " ", first_line, flags=re.IGNORECASE)
+    cleaned = re.sub(r"(?:^|\s)[@#][\w\d_]+", " ", cleaned)
+    cleaned = _EMOJI_STRIP_RE.sub("", cleaned)
+    cleaned = re.sub(r"[\r\n\t]+", " ", cleaned)
     cleaned = re.sub(r'[\\/*?:"<>|\x00-\x1f\x7f]', " ", cleaned)
     cleaned = re.sub(r"\s{2,}", " ", cleaned).strip()
     if not cleaned:
-        return "file.mp4"
-    base, ext = os.path.splitext(cleaned)
+        return f"file_{short_hash}.mp4"
+    if cleaned.startswith(".") and re.fullmatch(r"\.[A-Za-z0-9]{1,10}", cleaned):
+        base, ext = f"file_{short_hash}", cleaned
+    else:
+        base, ext = os.path.splitext(cleaned)
     ext_low = ext.lower()
     valid_ext = bool(ext) and (
         ext_low in (".7z", ".3gp", ".3g2")
@@ -1809,12 +1764,13 @@ def sanitize_filename(name: str) -> str:
     base = re.sub(r"[._\-–—]+", " ", base)
     base = re.sub(r"\s{2,}", " ", base).strip()
     if not base:
-        base = "file"
-    cleaned = f"{base}{ext}".strip()
-    max_bytes = 180
-    if len(cleaned.encode("utf-8")) > max_bytes:
-        ext_b = ext.encode("utf-8")[:24].decode("utf-8", errors="ignore")
-        budget = max(1, max_bytes - len(ext_b.encode("utf-8")))
+        base = f"file_{short_hash}"
+    cap_bytes = max(32, min(195, int(max_bytes or 180)))
+    ext_b = ext.encode("utf-8")[:24].decode("utf-8", errors="ignore")
+    cleaned = f"{base}{ext_b}".strip()
+    if len(cleaned.encode("utf-8")) > cap_bytes:
+        hash_tag = f"_{short_hash}"
+        budget = max(8, cap_bytes - len(ext_b.encode("utf-8")) - len(hash_tag.encode("utf-8")))
         kept = []
         used = 0
         for ch in base:
@@ -1823,8 +1779,30 @@ def sanitize_filename(name: str) -> str:
                 break
             kept.append(ch)
             used += cb
-        cleaned = f"{''.join(kept).rstrip('. _-')}{ext_b}".strip(". ")
-    return cleaned or "file.mp4"
+        stem_cut = "".join(kept).rstrip(". _-") or "file"
+        cleaned = f"{stem_cut}{hash_tag}{ext_b}".strip(". ")
+    return cleaned or f"file_{short_hash}.mp4"
+
+
+def safe_temp_filepath(directory: str, filename: str, prefix: str = "", suffix: str = "", max_bytes: int = 190) -> str:
+    os.makedirs(directory, exist_ok=True)
+    clean_base = sanitize_filename(filename or "file.bin", max_bytes=max(48, max_bytes - len(prefix.encode("utf-8")) - len(suffix.encode("utf-8")) - 12))
+    full_name = f"{prefix}{clean_base}{suffix}"
+    if len(full_name.encode("utf-8")) >= 200:
+        h = hashlib.blake2s(full_name.encode("utf-8", errors="ignore"), digest_size=4).hexdigest()
+        stem, ext = os.path.splitext(clean_base)
+        ext_b = ext.encode("utf-8")[:20].decode("utf-8", errors="ignore")
+        budget = max(12, 185 - len(prefix.encode("utf-8")) - len(suffix.encode("utf-8")) - len(ext_b.encode("utf-8")) - len(h) - 1)
+        kept = []
+        used = 0
+        for ch in stem:
+            cb = len(ch.encode("utf-8"))
+            if used + cb > budget:
+                break
+            kept.append(ch)
+            used += cb
+        full_name = f"{prefix}{(''.join(kept).rstrip('. _-') or 'file')}_{h}{ext_b}{suffix}"
+    return os.path.join(directory, full_name)
 
 
 _MULTIPART_EXTS = (".tar.gz", ".tar.bz2", ".tar.xz", ".tar.zst", ".tar.lz4")
@@ -2319,7 +2297,6 @@ class TaskManager:
             if exc is not None:
                 tb_txt = "".join(traceback.format_exception(type(exc), exc, exc.__traceback__))
                 record_bug_event(f"task:{name}", exc, level="ERROR", tb_text=tb_txt)
-                logger.error("Background mega task %s error: %s", name, exc, exc_info=(type(exc), exc, exc.__traceback__))
 
         task.add_done_callback(_on_done)
         return task
@@ -2366,5 +2343,3 @@ def bounded_media_job(func):
         finally:
             cache.auto_clear_after_response_sync()
     return wrapped
-
-

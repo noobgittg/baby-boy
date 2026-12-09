@@ -386,7 +386,7 @@ def _save_local_backup() -> None:
         with open(LOCAL_BACKUP_FILE, "w", encoding="utf-8") as f:
             json.dump(serializable, f, indent=2)
     except Exception as e:
-        logger.debug("Local uptime backup save warning: %s", e)
+        pass
 
 
 def _load_local_backup() -> Dict[str, Dict[str, Any]]:
@@ -409,7 +409,7 @@ def _save_local_user_meta() -> None:
         with open(LOCAL_USER_META_FILE, "w", encoding="utf-8") as f:
             json.dump(serializable, f, indent=2)
     except Exception as e:
-        logger.debug("Local user meta save warning: %s", e)
+        pass
 
 
 def _load_local_user_meta() -> Dict[int, Dict[str, Any]]:
@@ -438,7 +438,7 @@ async def _ensure_indexes() -> None:
             await UPTIME_USERS_COL.create_index("user_id", unique=True, background=True)
         _INDEX_ENSURED = True
     except Exception as e:
-        logger.debug("Uptime index creation notice: %s", e)
+        pass
 
 
 async def save_monitor_doc(doc: Dict[str, Any]) -> None:
@@ -456,7 +456,7 @@ async def save_monitor_doc(doc: Dict[str, Any]) -> None:
                     upsert=True,
                 )
             except Exception as e:
-                logger.warning("MongoDB uptime save warning for %s: %s", mid, e)
+                pass
 
 
 async def delete_monitor_doc(mid: str) -> bool:
@@ -470,7 +470,7 @@ async def delete_monitor_doc(mid: str) -> bool:
                 if res and res.deleted_count > 0:
                     existed = True
             except Exception as e:
-                logger.warning("MongoDB uptime delete warning for %s: %s", mid, e)
+                pass
         return existed
 
 
@@ -517,7 +517,7 @@ async def save_user_meta(user_id: int, updates: Dict[str, Any]) -> Dict[str, Any
                     upsert=True,
                 )
             except Exception as e:
-                logger.warning("MongoDB user meta save warning for %s: %s", uid, e)
+                pass
         return meta
 
 
@@ -543,7 +543,7 @@ async def load_all_monitors_from_db() -> List[Dict[str, Any]]:
                     if mid:
                         MONITORS_STORE[mid] = clean
             except Exception as e:
-                logger.warning("MongoDB uptime load warning: %s", e)
+                pass
 
         if UPTIME_USERS_COL is not None:
             try:
@@ -554,7 +554,7 @@ async def load_all_monitors_from_db() -> List[Dict[str, Any]]:
                     if uid is not None:
                         USER_META_STORE[int(uid)] = clean_u
             except Exception as e:
-                logger.debug("MongoDB user meta load notice: %s", e)
+                pass
 
         _save_local_backup()
         _save_local_user_meta()
@@ -592,7 +592,7 @@ async def get_all_registered_users_merged() -> List[Dict[str, Any]]:
                     "in_users_db": True,
                 }
         except Exception as e:
-            logger.debug("get_all_registered_users_merged db fetch warning: %s", e)
+            pass
 
     for uid, meta in USER_META_STORE.items():
         entry = merged.setdefault(
@@ -818,12 +818,11 @@ async def _send_status_alert(doc: Dict[str, Any], is_recovery: bool) -> None:
             link_preview_options=make_link_preview_options(True),
         )
     except Exception as e:
-        logger.debug("Alert notification skipped for user %s: %s", uid, e)
+        pass
 
 
 async def _monitor_loop(mid: str) -> None:
     """Continuous async keep-alive worker for a single monitor."""
-    logger.info(" [Uptime] Started worker for monitor %s", mid)
     try:
         while True:
             doc = MONITORS_STORE.get(mid)
@@ -831,7 +830,10 @@ async def _monitor_loop(mid: str) -> None:
                 break
 
             if not doc.get("enabled", True):
-                await asyncio.sleep(5)
+                try:
+                    await asyncio.wait_for(asyncio.Event().wait(), timeout=5)
+                except asyncio.TimeoutError:
+                    pass
                 continue
 
             await execute_monitor_check(mid)
@@ -840,12 +842,14 @@ async def _monitor_loop(mid: str) -> None:
             if not doc:
                 break
             interval = max(MIN_INTERVAL_SECONDS, int(doc.get("interval", DEFAULT_INTERVAL_SECONDS)))
-            await asyncio.sleep(interval)
+            try:
+                await asyncio.wait_for(asyncio.Event().wait(), timeout=interval)
+            except asyncio.TimeoutError:
+                pass
     except asyncio.CancelledError:
-        logger.info(" [Uptime] Worker cancelled for monitor %s", mid)
         raise
     except Exception as e:
-        logger.error(" [Uptime] Worker error for %s: %s", mid, e)
+        pass
     finally:
         MONITOR_TASKS.pop(mid, None)
         if hasattr(temp, "ACTIVE_TASKS"):
@@ -892,7 +896,7 @@ async def resume_uptime_monitors(client: Optional[Client] = None) -> int:
             start_monitor_worker(mid)
             started += 1
     if started:
-        logger.info(" [Uptime] Resumed %d active uptime monitor(s)", started)
+        pass
     return started
 
 
@@ -1983,7 +1987,6 @@ async def upad_admin_command_handler(client: Client, message: Message):
     user_id = message.from_user.id if message.from_user else None
 
     if not is_authorized_admin(user_id):
-        logger.warning(" Unauthorized /upad attempt by user_id=%s", user_id)
         await message.reply_text(
             " <b>ᴀᴄᴄᴇꜱs ᴅᴇɴɪᴇᴅ:</b> <code>/upad</code> ɪꜱ ꜱᴛʀɪᴄᴛʟʏ ʀᴇꜱᴇʀᴠᴇᴅ ꜰᴏʀ ʙᴏᴛ <b>ᴀᴅᴍɪɴꜱ</b> ",
             parse_mode=enums.ParseMode.HTML,
@@ -2233,7 +2236,6 @@ async def upad_admin_callback_handler(client: Client, query: CallbackQuery):
     user_id = query.from_user.id if query.from_user else None
 
     if not is_authorized_admin(user_id):
-        logger.warning(" Unauthorized upad_ callback attempt by user_id=%s data=%s", user_id, query.data)
         return await query.answer(" Access Denied: Administrators Only!", show_alert=True)
 
     data = query.data
@@ -2432,7 +2434,7 @@ async def upad_admin_callback_handler(client: Client, query: CallbackQuery):
                     if hasattr(temp, "BANNED_USERS") and target_uid in temp.BANNED_USERS:
                         temp.BANNED_USERS.remove(target_uid)
             except Exception as e:
-                logger.debug("users_db ban sync notice: %s", e)
+                pass
 
         for doc in get_user_monitors(target_uid):
             mid = doc["monitor_id"]

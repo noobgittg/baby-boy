@@ -37,7 +37,7 @@ async def _save_user_session(user_id: int, session_str: str):
             {"string_session": session_str, "session_updated_at": float(time.time())},
         )
     except Exception as e:
-        logger.warning(f"Failed to persist string session for user {user_id} in DB: {e}")
+        pass
 
 async def _get_user_session_string(user_id: int) -> str:
     cached = await cache.get(f"user_string_session_{user_id}")
@@ -51,7 +51,7 @@ async def _get_user_session_string(user_id: int) -> str:
                 await cache.set(f"user_string_session_{user_id}", sess.strip(), ttl=86400 * 30)
                 return sess.strip()
     except Exception as e:
-        logger.warning(f"Failed to load string session for user {user_id} from DB: {e}")
+        pass
     return ""
 
 async def _clear_user_session_record(user_id: int):

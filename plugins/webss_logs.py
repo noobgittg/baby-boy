@@ -101,7 +101,7 @@ async def paste_to_pasty(content: str, extension: str = "txt") -> Tuple[bool, Op
 async def web_cmd(client: Client, message: Message):
     args = message.command
     if len(args) == 1:
-        return await safe_reply_text(message, 
+        return await safe_reply_text(message,
             " <b>ᴜꜱᴀɢᴇ:</b>\n"
             "• <code>/web &lt;url&gt;</code>\n"
             "• <code>/web d &lt;url&gt;</code>\n"
@@ -120,7 +120,6 @@ async def web_cmd(client: Client, message: Message):
     if not _is_safe_public_url(url):
         return await safe_reply_text(message, " <b>ɪɴᴠᴀʟɪᴅ ᴏʀ ʀᴇꜱᴛʀɪᴄᴛᴇᴅ ᴜʀʟ.</b> ᴜꜱᴇ ᴀ ᴠᴀʟɪᴅ <code>https://</code> ᴜʀʟ.", parse_mode=enums.ParseMode.HTML)
 
-    logger.info(" /web ɪɴᴠᴏᴋᴇᴅ › ᴜꜱᴇʀ=%s ᴍᴏᴅᴇ=%s ᴜʀʟ=%s", message.from_user.id if message.from_user else 0, subcmd, url)
     status_msg = await safe_reply_text(message, " <b>ꜰᴇᴛᴄʜɪɴɢ ᴜʀʟ...</b>", parse_mode=enums.ParseMode.HTML)
 
     try:
@@ -148,7 +147,7 @@ async def web_cmd(client: Client, message: Message):
 
         elif subcmd == "pl":
             if text_len <= MAX_MSG_LEN:
-                await safe_edit_message(status_msg, 
+                await safe_edit_message(status_msg,
                     f" <b>ꜰᴇᴛᴄʜᴇᴅ ᴜʀʟ:</b>\n<code>{html.escape(url)}</code>\n\n"
                     f" <b>ᴘʀᴇᴠɪᴇᴡ:</b>\n<pre>{html.escape(escaped_text)}</pre>",
                     parse_mode=enums.ParseMode.HTML,
@@ -157,7 +156,7 @@ async def web_cmd(client: Client, message: Message):
             else:
                 success, paste_url, raw_url = await paste_to_pasty(escaped_text, "html")
                 if success:
-                    await safe_edit_message(status_msg, 
+                    await safe_edit_message(status_msg,
                         f" <b>ꜰᴇᴛᴄʜᴇᴅ ᴜʀʟ:</b>\n<code>{html.escape(url)}</code>\n\n"
                         f" <b>ᴄᴏɴᴛᴇɴᴛ ᴛᴏᴏ ʟᴏɴɢ</b> — ᴜᴘʟᴏᴀᴅᴇᴅ ᴛᴏ ᴘᴀꜱᴛʏ:\n\n"
                         f" <b>ʟɪɴᴋ:</b> <a href='{paste_url}'>ᴏᴘᴇɴ ʜᴇʀᴇ</a>\n"
@@ -176,7 +175,7 @@ async def web_cmd(client: Client, message: Message):
                     )
         else:
             if text_len <= MAX_MSG_LEN:
-                await safe_edit_message(status_msg, 
+                await safe_edit_message(status_msg,
                     f" <b>ꜰᴇᴛᴄʜᴇᴅ ᴜʀʟ:</b>\n<code>{html.escape(url)}</code>\n\n"
                     f" <b>ᴘʀᴇᴠɪᴇᴡ:</b>\n<pre>{html.escape(escaped_text)}</pre>",
                     parse_mode=enums.ParseMode.HTML,
@@ -210,7 +209,6 @@ async def web_cmdi(client: Client, message: Message):
     if not _is_safe_public_url(url):
         return await safe_reply_text(message, " <b>ɪɴᴠᴀʟɪᴅ ᴏʀ ʀᴇꜱᴛʀɪᴄᴛᴇᴅ ᴜʀʟ.</b>", parse_mode=enums.ParseMode.HTML)
 
-    logger.info(" /webi ɪɴᴠᴏᴋᴇᴅ › ᴜꜱᴇʀ=%s ᴜʀʟ=%s", message.from_user.id if message.from_user else 0, url)
     status_msg = await safe_reply_text(message, " <b>ꜰᴇᴛᴄʜɪɴɢ ᴜʀʟ...</b>", parse_mode=enums.ParseMode.HTML)
 
     try:
@@ -261,7 +259,7 @@ async def web_cmdi(client: Client, message: Message):
         MAX_MSG_LEN = 3800
 
         if text_len <= MAX_MSG_LEN:
-            await safe_edit_message(status_msg, 
+            await safe_edit_message(status_msg,
                 f" <b>ꜰᴇᴛᴄʜᴇᴅ ᴜʀʟ:</b>\n<code>{html.escape(url)}</code>\n\n"
                 f" <b>ᴘʀᴇᴠɪᴇᴡ:</b>\n<pre>{escaped_text}</pre>",
                 parse_mode=enums.ParseMode.HTML,
@@ -270,7 +268,7 @@ async def web_cmdi(client: Client, message: Message):
         else:
             success, paste_url, raw_url = await paste_to_pasty(raw_text, "html")
             if success:
-                await safe_edit_message(status_msg, 
+                await safe_edit_message(status_msg,
                     f" <b>ꜰᴇᴛᴄʜᴇᴅ ᴜʀʟ:</b>\n<code>{html.escape(url)}</code>\n\n"
                     " <b>ᴄᴏɴᴛᴇɴᴛ ᴛᴏᴏ ʟᴏɴɢ</b> — ᴜᴘʟᴏᴀᴅᴇᴅ ᴛᴏ ᴘᴀꜱᴛʏ:\n\n"
                     f" <b>ʟɪɴᴋ:</b> <a href='{paste_url}'>ᴏᴘᴇɴ ʜᴇʀᴇ</a>\n"
@@ -304,7 +302,6 @@ async def webss_cmd(client: Client, message: Message):
     if not _is_safe_public_url(url):
         return await safe_reply_text(message, " <b>ɪɴᴠᴀʟɪᴅ ᴏʀ ʀᴇꜱᴛʀɪᴄᴛᴇᴅ ᴜʀʟ.</b>", parse_mode=enums.ParseMode.HTML)
 
-    logger.info(" /%s ɪɴᴠᴏᴋᴇᴅ › ᴜꜱᴇʀ=%s ᴜʀʟ=%s", cmd, message.from_user.id if message.from_user else 0, url)
     progress_msg = await safe_reply_text(message, "⏳ <b>ɢᴇɴᴇʀᴀᴛɪɴɢ ᴡᴇʙ ꜱᴄʀᴇᴇɴꜱʜᴏᴛ...</b>", parse_mode=enums.ParseMode.HTML)
 
     try:
@@ -431,7 +428,6 @@ async def handle_logs_cmds(client: Client, message: Message):
         return
 
     cmd = message.command[0].lower()
-    logger.info(" /%s ɪɴᴠᴏᴋᴇᴅ › ᴀᴅᴍɪɴ=%s ᴀʀɢꜱ=%s", cmd, user_id, message.command[1:])
 
     has_file = os.path.isfile(LOG_FILE_PATH) and os.path.getsize(LOG_FILE_PATH) > 0
     if not has_file and not MEMORY_LOGS:
@@ -578,7 +574,6 @@ async def logs_action_cb(client: Client, query: CallbackQuery):
         return await query.answer(" ᴀᴅᴍɪɴꜱ ᴏɴʟʏ!", show_alert=True)
 
     act = query.data.split("#", 1)[1]
-    logger.info(" ʟᴏɢꜱ_ᴀᴄᴛ › ᴀᴅᴍɪɴ=%s ᴀᴄᴛɪᴏɴ=%s", query.from_user.id, act)
 
     if act == "download":
         has_file = os.path.isfile(LOG_FILE_PATH) and os.path.getsize(LOG_FILE_PATH) > 0
@@ -693,7 +688,6 @@ async def logs_action_cb(client: Client, query: CallbackQuery):
             with open(LOG_FILE_PATH, "w", encoding="utf-8") as f:
                 f.write("")
             MEMORY_LOGS.clear()
-            logger.info(" ʟᴏɢꜱ ᴄʟᴇᴀʀᴇᴅ ʙʏ ᴀᴅᴍɪɴ › %s", query.from_user.id)
             await query.answer(" ʟᴏɢꜱ ᴄʟᴇᴀʀᴇᴅ!", show_alert=True)
             await safe_edit_message(
                 query.message,

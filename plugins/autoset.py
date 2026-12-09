@@ -136,7 +136,6 @@ async def autoset_command_handler(client: Client, message: Message):
                 parse_mode=enums.ParseMode.HTML,
             )
 
-    logger.info(" /autoset ɪɴᴠᴏᴋᴇᴅ › ᴜꜱᴇʀ=%s ᴄʜᴀᴛ=%s ᴛʏᴘᴇ=%s", uid, message.chat.id, message.chat.type)
     text, markup = await build_autoset_view(client, uid, message.chat.id, message.chat.type, message.chat.title or "")
     await message.reply_text(text, reply_markup=markup, parse_mode=enums.ParseMode.HTML, link_preview_options=make_link_preview_options(True))
 

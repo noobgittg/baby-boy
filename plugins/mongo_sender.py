@@ -307,7 +307,6 @@ async def safe_edit_message(msg: Message, text: str, reply_markup: Optional[Inli
         except FloodWait as fw:
             await asyncio.sleep(max(1, int(getattr(fw, "value", 1))))
         except Exception as e:
-            logger.warning("Safe edit failed: %s", e)
             return
 
 
@@ -353,7 +352,6 @@ async def batch_flush_insert(collection, batch: list) -> Tuple[int, int]:
         dupes = sum(1 for e in bwe.details.get("writeErrors", []) if e.get("code") == 11000)
         return inserted, dupes
     except Exception as e:
-        logger.error("Bulk insert failed: %s", e)
         return 0, len(batch)
 
 
@@ -3097,7 +3095,6 @@ async def _emit_log(
 ) -> None:
     uid = int(user_id or (job.owner if job else 0) or 0)
     clean_detail = str(detail or "").strip()
-    logger.info("[mongo_sender:%s] owner=%s %s", event, uid, clean_detail)
 
     if to_channel and LOG_CHANNEL:
         try:
@@ -3127,7 +3124,7 @@ async def _emit_log(
                 disable_notification=True,
             )
         except Exception as log_exc:
-            logger.debug("Failed sending /mongo log to LOG_CHANNEL %s: %s", LOG_CHANNEL, log_exc)
+            pass
 
 
 def _parse_args(command: List[str]) -> Tuple[Tuple[Tuple[int, Optional[int]], ...], Optional[int], Optional[str]]:
@@ -3352,13 +3349,12 @@ async def _dispatch_single_doc(client: Client, chat_id: int, doc: Dict[str, Any]
             )
             return True
         except (MediaEmpty, FileIdInvalid):
-            logger.debug("Cached tg_file_id invalid/expired for %s; falling back to copy_message", doc.get("file_id"))
+            pass
         except FloodWait:
             raise
         except Exception as e:
             if not (doc.get("chat_id") and doc.get("message_id")):
                 raise e
-            logger.debug("send_cached_media failed (%s); trying copy_message fallback", e)
 
     src_chat = int(doc.get("chat_id") or 0)
     src_msg = int(doc.get("message_id") or 0)
@@ -3429,7 +3425,6 @@ async def _run_send_worker(client: Client, status_msg: Message, job: SendJob) ->
                     await _wait_or_stop(job, wait_sec)
                     job.errors = ""
                 except Exception as exc:
-                    logger.exception("Failed sending MongoDB file %s to %s", doc.get("file_id") or doc.get("_id"), chosen_chat)
                     job.failed += 1
                     resolved = True
                     consecutive_errors += 1
@@ -3464,7 +3459,6 @@ async def _run_send_worker(client: Client, status_msg: Message, job: SendJob) ->
         await _emit_log(client, job.phase, job=job, user_id=job.owner, detail=job.errors or "finished", to_channel=True)
 
     except Exception as fatal:
-        logger.exception("/mongo background worker crashed")
         job.phase = "failed"
         job.errors = f"{type(fatal).__name__}: {fatal}"
         await _emit_log(client, "worker_failed", job=job, user_id=job.owner, detail=job.errors, to_channel=True)
@@ -3498,7 +3492,6 @@ async def mongo_send_command(client: Client, message: Message):
     try:
         checkpoint = await _checkpoint_col().find_one({"_id": "active"})
     except Exception as exc:
-        logger.exception("Could not read /mongo checkpoint")
         await _emit_log(client, "checkpoint_error", user_id=message.from_user.id, detail=str(exc))
         return await message.reply(
             f"❌ <b>{_sc('could not read the /mongo checkpoint from mongodb.')}</b>",

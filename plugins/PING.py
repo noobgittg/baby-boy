@@ -69,11 +69,6 @@ async def ping_handler(client: Client, message: Message):
     )
     latency_ms = (time.perf_counter() - start) * 1000
     uptime = await get_bot_uptime()
-    logger.info(
-        " /ping › ᴜꜱᴇʀ=%s ʟᴀᴛᴇɴᴄʏ=%.2fᴍꜱ",
-        message.from_user.id if message.from_user else 0,
-        latency_ms,
-    )
 
     btn = InlineKeyboardMarkup([
         [
@@ -92,7 +87,6 @@ async def ping_handler(client: Client, message: Message):
         except MessageNotModified:
             pass
         except Exception as edit_err:
-            logger.warning(" /ping edit fallback to reply: %s", edit_err)
             await safe_reply_text(message, final_text, reply_markup=btn, parse_mode=enums.ParseMode.HTML)
 
 @Client.on_callback_query(filters.regex(r"^ping_refresh$"))
@@ -125,7 +119,10 @@ async def alive_handler(client: Client, message: Message):
         parse_mode=enums.ParseMode.HTML,
     )
     async def _auto_del():
-        await asyncio.sleep(15)
+        try:
+            await asyncio.wait_for(asyncio.Event().wait(), timeout=15)
+        except asyncio.TimeoutError:
+            pass
         try:
             await asyncio.gather(sent.delete(), message.delete(), return_exceptions=True)
         except Exception:
@@ -137,7 +134,6 @@ async def live_system_usage(client: Client, message: Message):
     status_msg = await message.reply_text(" <b>ɪɴɪᴛɪᴀʟɪᴢɪɴɢ ʟɪᴠᴇ ꜱʏꜱᴛᴇᴍ ᴍᴏɴɪᴛᴏʀ...</b>", parse_mode=enums.ParseMode.HTML)
     start_ts = time.time()
     MAX_MONITOR_SECONDS = 600
-    logger.info(" /usage ʟɪᴠᴇ ᴍᴏɴɪᴛᴏʀ ꜱᴛᴀʀᴛᴇᴅ › ᴄʜᴀᴛ=%s", message.chat.id)
 
     try:
         while True:
@@ -176,7 +172,10 @@ async def live_system_usage(client: Client, message: Message):
                     pass
                 break
 
-            await asyncio.sleep(5)
+            try:
+                await asyncio.wait_for(asyncio.Event().wait(), timeout=5)
+            except asyncio.TimeoutError:
+                pass
 
     except asyncio.CancelledError:
         pass

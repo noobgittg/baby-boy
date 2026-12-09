@@ -296,7 +296,7 @@ async def run_extract_all_audio(client: Client, media_msg: Message, target_msg: 
 
     if not tracks:
         clean_temp_files(video_path, download_dir)
-        return await safe_edit_text(status, 
+        return await safe_edit_text(status,
             f" <b>{to_smallcaps('no audio streams found in this video!')}</b>"
             f"{format_watermark()}",
             reply_markup=InlineKeyboardMarkup([[
@@ -327,14 +327,14 @@ async def run_extract_all_audio(client: Client, media_msg: Message, target_msg: 
                 performer=Config.WATERMARK
             )
         except Exception as e:
-            logger.error(f"Failed to upload audio track: {e}")
+            pass
 
     clean_temp_files(video_path, download_dir)
     btn = [[
         InlineKeyboardButton(f"🔙 {to_smallcaps('back to menu')}", callback_data=f"pro_menu_{media_msg.id}"),
         InlineKeyboardButton(f"🏠 {to_smallcaps('home')}", callback_data="nav_home")
     ]]
-    await safe_edit_text(status, 
+    await safe_edit_text(status,
         f" <b>{to_smallcaps('successfully extracted')}</b> <code>{len(tracks)}</code> <b>{to_smallcaps('audio track(s)!')}</b>"
         f"{format_watermark()}",
         reply_markup=InlineKeyboardMarkup(btn)
@@ -392,7 +392,7 @@ async def run_extract_all_sub(client: Client, media_msg: Message, target_msg: Me
 
     if not tracks:
         clean_temp_files(video_path, download_dir)
-        return await safe_edit_text(status, 
+        return await safe_edit_text(status,
             f" <b>{to_smallcaps('no subtitle streams found in this video!')}</b>"
             f"{format_watermark()}",
             reply_markup=InlineKeyboardMarkup([[
@@ -413,21 +413,21 @@ async def run_extract_all_sub(client: Client, media_msg: Message, target_msg: Me
             f"{format_watermark()}"
         )
         try:
-            await safe_send_document(client, 
+            await safe_send_document(client,
                 chat_id=target_msg.chat.id,
                 document=sub_path,
                 caption=caption[:1020] + "..." if len(caption) > 1024 else caption,
                 file_name=os.path.basename(sub_path)
             )
         except Exception as e:
-            logger.error(f"Failed to upload subtitle file: {e}")
+            pass
 
     clean_temp_files(video_path, download_dir)
     btn = [[
         InlineKeyboardButton(f"🔙 {to_smallcaps('back to menu')}", callback_data=f"pro_menu_{media_msg.id}"),
         InlineKeyboardButton(f"🏠 {to_smallcaps('home')}", callback_data="nav_home")
     ]]
-    await safe_edit_text(status, 
+    await safe_edit_text(status,
         f" <b>{to_smallcaps('successfully extracted')}</b> <code>{len(tracks)}</code> <b>{to_smallcaps('subtitle track(s)!')}</b>"
         f"{format_watermark()}",
         reply_markup=InlineKeyboardMarkup(btn)

@@ -80,15 +80,15 @@ async def set_caption_handler(client: Client, message: Message):
 
     caption = message.text.split(None, 1)[1].strip()
     if not caption:
-        return await safe_reply_text(message, 
+        return await safe_reply_text(message,
             f"⚠️ <b>{to_smallcaps('caption template cannot be empty.')}</b>{format_watermark()}"
         )
     if len(caption) > 900:
-        return await safe_reply_text(message, 
+        return await safe_reply_text(message,
             f"⚠️ <b>{to_smallcaps('caption template is too long (maximum 900 characters).')}</b>{format_watermark()}"
         )
     await user_repo.update_user(message.from_user.id, {"custom_caption": caption, "auto_caption": True})
-    await safe_reply_text(message, 
+    await safe_reply_text(message,
         f"✅ <b>{to_smallcaps('custom caption saved')}</b>\n\n"
         f"✨ <b>{to_smallcaps('your template has been saved successfully!')}</b>\n\n"
         f"<blockquote>📄 <b>{to_smallcaps('preview')}</b> :\n<code>{html.escape(caption)}</code></blockquote>\n\n"
@@ -105,7 +105,7 @@ async def add_caption_to_list(client: Client, message: Message):
     if not message.from_user:
         return
     if len(message.command) < 2:
-        return await safe_reply_text(message, 
+        return await safe_reply_text(message,
             f"➕ <b>{to_smallcaps('add to cap[] queue')}</b>\n\n"
             f"•  <b>{to_smallcaps('usage')}</b> : <code>/addcaption [template]</code>\n\n"
             f" {to_smallcaps('adds a new template to your dynamic captions list.')}"
@@ -118,7 +118,7 @@ async def add_caption_to_list(client: Client, message: Message):
         )
     await user_repo.add_caption(message.from_user.id, caption)
     await user_repo.update_user(message.from_user.id, {"auto_caption": True})
-    await safe_reply_text(message, 
+    await safe_reply_text(message,
         f"✅ <b>{to_smallcaps('caption added')}</b>\n\n"
         f"✨ <b>{to_smallcaps('added to your dynamic captions list (cap[])!')}</b>\n\n"
         f"<blockquote>📄 <b>{to_smallcaps('template')}</b> :\n<code>{html.escape(caption)}</code></blockquote>"
@@ -160,7 +160,7 @@ async def view_caption_handler(client: Client, message: Message):
 @Client.on_message(filters.private & filters.command(["delcaption"], prefixes=COMMAND_PREFIXES))
 async def del_caption_handler(client: Client, message: Message):
     await user_repo.update_user(message.from_user.id, {"custom_caption": None, "captions_list": []})
-    await safe_reply_text(message, 
+    await safe_reply_text(message,
         f"🗑️ <b>{to_smallcaps('captions reset')}</b>\n\n"
         f"✅ <b>{to_smallcaps('all custom captions have been reset to default!')}</b>"
         f"{format_watermark()}",
@@ -174,7 +174,7 @@ async def del_caption_handler(client: Client, message: Message):
 async def caption_reset_callback(client: Client, query: CallbackQuery):
     await user_repo.update_user(query.from_user.id, {"custom_caption": None, "captions_list": []})
     await query.answer(to_smallcaps("captions reset!"), show_alert=True)
-    await safe_edit_text(query.message, 
+    await safe_edit_text(query.message,
         f"🗑️ <b>{to_smallcaps('captions reset')}</b>\n\n"
         f"✅ <b>{to_smallcaps('all your custom captions have been reset to default.')}</b>"
         f"{format_watermark()}",

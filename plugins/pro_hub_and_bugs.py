@@ -187,7 +187,7 @@ async def _build_modsummary_text(client: Client, chat_id: int, chat_title: str) 
         members_cnt = str(getattr(chat_obj, "members_count", "N/A") or "N/A")
         slowmode_s = int(getattr(chat_obj, "slow_mode_delay", 0) or 0)
     except Exception as e:
-        logger.debug("modsummary get_chat %s notice: %s", chat_id, e)
+        pass
 
     try:
         me = await client.get_me()
@@ -205,7 +205,7 @@ async def _build_modsummary_text(client: Client, chat_id: int, chat_title: str) 
             if getattr(priv, "can_post_messages", False):
                 bot_rights.append("📢 Post")
     except Exception as e:
-        logger.debug("modsummary bot_mem %s notice: %s", chat_id, e)
+        pass
 
     rights_txt = ", ".join(bot_rights) if bot_rights else _sc("standard / non-admin")
     welcome_on = "✅" if settings.get("welcome", True) else "❌"
@@ -283,7 +283,7 @@ async def _render_sysperf_text() -> str:
             vm = psutil.virtual_memory()
             ram_str = f"{humanbytes(vm.used)} / {humanbytes(vm.total)} ({vm.percent:.0f}%)"
         except Exception as e:
-            logger.debug("sysperf psutil notice: %s", e)
+            pass
 
     c_stats = await cache.get_stats()
     fw = rate_limit_manager.get_stats()
@@ -562,7 +562,7 @@ async def hub_pro_callback(client: Client, query: CallbackQuery):
         try:
             await query.message.delete()
         except Exception as e:
-            logger.debug("hub_pro close delete notice: %s", e)
+            pass
         return
 
     if act == "home":
@@ -682,7 +682,7 @@ async def bug_act_callback(client: Client, query: CallbackQuery):
         try:
             await query.message.delete()
         except Exception as e:
-            logger.debug("bug_act close delete notice: %s", e)
+            pass
         return
 
     if act == "refresh":

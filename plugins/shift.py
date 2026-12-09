@@ -279,7 +279,7 @@ async def _resolve_chat_safe(cli: Client, chat_ref: Union[int, str], warm_dialog
             ):
                 break
     except Exception as e:
-        logger.debug("User session dialog warmup notice: %s", e)
+        pass
     return await cli.get_chat(chat_ref)
 
 
@@ -444,7 +444,7 @@ async def _emit_shift_log(client: Client, event: str, job: ShiftJob, detail: str
                 link_preview_options=make_link_preview_options(True),
             )
         except Exception as e:
-            logger.debug("LOG_CHANNEL shift log skipped: %s", e)
+            pass
 
 
 def _render_shift_card(job: ShiftJob) -> Tuple[str, InlineKeyboardMarkup]:
@@ -559,7 +559,6 @@ async def _send_single_shift_message(bot: Client, job: ShiftJob, msg_id: int) ->
         except FloodWait as fw:
             wait_s = min(_flood_wait_seconds(fw), 180)
             job.last_error = f"FloodWait {wait_s}s — auto-resuming"
-            logger.warning("Shift %s FloodWait %ss on msg %s", job.job_id, wait_s, msg_id)
             await _emit_shift_log(bot, "floodwait", job, f"sleep={wait_s}s msg={msg_id}")
             try:
                 await asyncio.wait_for(job.stop_event.wait(), timeout=wait_s + 0.5)
@@ -577,7 +576,6 @@ async def _send_single_shift_message(bot: Client, job: ShiftJob, msg_id: int) ->
                 k in err_s.lower()
                 for k in ("timeout", "connection", "network", "transport", "closed", "internal", "nontype", "iterable")
             ):
-                await asyncio.sleep(0.5 * (attempt + 1))
                 continue
             return False, err_s
     return False, "max_retries_exceeded"
@@ -659,7 +657,6 @@ async def _run_shift_worker(bot: Client, status_msg: Message, job: ShiftJob) -> 
                     job.failed += 1
                     job.last_error = str(err or "Send error")
                     consecutive_errors += 1
-                    logger.warning("Shift %s failed msg %s: %s", job.job_id, mid, err)
                     if consecutive_errors >= 8:
                         job.last_error = f"Stopped after 8 consecutive errors ({err})"
                         job.phase = "failed"
@@ -667,7 +664,7 @@ async def _run_shift_worker(bot: Client, status_msg: Message, job: ShiftJob) -> 
 
                 await _maybe_refresh_ui()
                 if job.forwarded % 20 == 0:
-                    await asyncio.sleep(0.35)
+                    pass
         else:
             max_id = await _find_latest_message_id_bot(bot, job.source_id)
             if max_id <= 0:
@@ -701,7 +698,6 @@ async def _run_shift_worker(bot: Client, status_msg: Message, job: ShiftJob) -> 
                     continue
                 except Exception as exc:
                     job.last_error = f"Batch read error: {exc}"
-                    logger.warning("Shift %s bot batch read error: %s", job.job_id, exc)
                     continue
 
                 if not isinstance(msgs, list):
@@ -763,7 +759,6 @@ async def _run_shift_worker(bot: Client, status_msg: Message, job: ShiftJob) -> 
         await _emit_shift_log(bot, "stopped", job, "Task cancelled")
         raise
     except Exception as fatal:
-        logger.exception("Shift job %s crashed: %s", job.job_id, fatal)
         job.phase = "failed"
         job.last_error = f"{type(fatal).__name__}: {fatal}"
         await _emit_shift_log(bot, "failed", job, job.last_error)

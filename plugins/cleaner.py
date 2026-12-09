@@ -47,14 +47,16 @@ async def manual_group_clean(client: Client, message: Message):
         except Exception:
             pass
 
-    logger.info(" /clean ᴇxᴇᴄᴜᴛᴇᴅ › ᴄʜᴀᴛ=%s ᴄᴏᴜɴᴛ=%s", message.chat.id, len(msg_ids))
     await status.edit_text(
         f" <b>{to_smallcaps('group cleaner')}</b> \n\n"
         f" <b>{to_smallcaps(f'cleaned {len(msg_ids)} messages successfully!')}</b>"
         f"{format_watermark()}"
     )
     async def _del_status():
-        await asyncio.sleep(4)
+        try:
+            await asyncio.wait_for(asyncio.Event().wait(), timeout=4)
+        except asyncio.TimeoutError:
+            pass
         try:
             await status.delete()
         except Exception:

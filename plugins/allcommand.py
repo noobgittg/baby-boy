@@ -111,7 +111,7 @@ class CommandExtractorEngine:
                     })
 
         except Exception as e:
-            logger.warning(" ꜰᴀɪʟᴇᴅ ᴛᴏ ꜱᴄᴀɴ %s: %s", file_path, e)
+            pass
 
         return extracted
 
@@ -228,7 +228,6 @@ async def extract_all_commands_handler(client: Client, message: Message):
     user_name = message.from_user.first_name if message.from_user else "Unknown Admin"
 
     if not is_admin_sync(user_id):
-        logger.warning(" ᴜɴᴀᴜᴛʜᴏʀɪᴢᴇᴅ /excommands ᴀᴛᴛᴇᴍᴘᴛ › ᴜꜱᴇʀ=%s", user_id)
         return await message.reply_text(
             f" <b>{to_smallcap('Access Restricted')}</b>\n\n"
             f" {to_smallcap('This command is strictly reserved for Authorized Admins only.')}",
@@ -243,7 +242,6 @@ async def extract_all_commands_handler(client: Client, message: Message):
     )
 
     try:
-        logger.info(" ᴄᴏᴍᴍᴀɴᴅ ᴇxᴛʀᴀᴄᴛɪᴏɴ ɪɴɪᴛɪᴀᴛᴇᴅ › ᴀᴅᴍɪɴ=%s (%s)", user_name, user_id)
 
         admin_cmds, user_cmds = CommandExtractorEngine.get_all_commands(root_dir=".")
         total_found = len(admin_cmds) + len(user_cmds)
@@ -307,7 +305,6 @@ async def extract_all_commands_handler(client: Client, message: Message):
                 link_preview_options=make_link_preview_options(True),
             )
 
-        logger.info(" ᴇxᴛʀᴀᴄᴛᴇᴅ %s ᴄᴏᴍᴍᴀɴᴅꜱ ꜱᴜᴄᴄᴇꜱꜱꜰᴜʟʟʏ ꜰᴏʀ ᴀᴅᴍɪɴ › %s", total_found, user_id)
 
         if LOG_CHANNEL:
             try:
@@ -325,10 +322,9 @@ async def extract_all_commands_handler(client: Client, message: Message):
                     parse_mode=enums.ParseMode.HTML,
                 )
             except Exception as log_err:
-                logger.warning(" ᴄᴏᴜʟᴅ ɴᴏᴛ ᴅɪꜱᴘᴀᴛᴄʜ ʟᴏɢ ᴍᴇꜱꜱᴀɢᴇ ᴛᴏ ʟᴏɢ_ᴄʜᴀɴɴᴇʟ: %s", log_err)
+                pass
 
     except Exception as e:
-        logger.error(" ᴇʀʀᴏʀ ᴅᴜʀɪɴɢ ᴄᴏᴍᴍᴀɴᴅ ᴇxᴛʀᴀᴄᴛɪᴏɴ: %s", e, exc_info=True)
         try:
             await status_msg.edit_text(
                 f" <b>{to_smallcap('Extraction Failed')}</b>\n<code>{html.escape(str(e))}</code>",

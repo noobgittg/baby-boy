@@ -92,7 +92,7 @@ async def media_quick_info_cmd(client: Client, message: Message):
     target = message.reply_to_message if message.reply_to_message else message
     media, fname, fsize, mime, dur = extract_message_media(target)
     if not media:
-        await safe_reply_text(message, 
+        await safe_reply_text(message,
             f"ℹ️ <b>{to_smallcaps('Reply to any video, audio, photo, or document with /minfo to inspect its metadata.')}</b>"
             f"{format_watermark()}"
         )
@@ -140,7 +140,7 @@ async def quicklink_cmd(client: Client, message: Message):
     target = message.reply_to_message if message.reply_to_message else message
     media, fname, fsize, mime, _ = extract_message_media(target)
     if not media:
-        await safe_reply_text(message, 
+        await safe_reply_text(message,
             f"🔗 <b>{to_smallcaps('Reply to any media or file with /quicklink to generate instant watch & download links.')}</b>"
             f"{format_watermark()}"
         )
@@ -614,7 +614,7 @@ async def newinvite_cmd(client: Client, message: Message):
             InlineKeyboardButton(f"♾ {to_smallcaps('Unlimited')}", callback_data=f"ptk|inv|{message.chat.id}|inf"),
         ],
     ])
-    await safe_reply_text(message, 
+    await safe_reply_text(message,
         f"🔗 <b>{to_smallcaps('Invite Link Generator')}</b>\n\n{to_smallcaps('Select an invite preset below:')}{format_watermark()}",
         reply_markup=kb,
     )

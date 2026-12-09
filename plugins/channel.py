@@ -72,9 +72,8 @@ async def channel_media_listener(client: Client, message: Message):
             if message.reply_markup and getattr(message.reply_markup, "inline_keyboard", None):
                 rows.extend(message.reply_markup.inline_keyboard)
             stream_markup = InlineKeyboardMarkup(rows)
-            logger.info(" ᴄʜᴀɴɴᴇʟ ᴀᴜᴛᴏ-ꜱᴛʀᴇᴀᴍ ᴀᴛᴛᴀᴄʜᴇᴅ › ᴄʜᴀᴛ=%s ᴍꜱɢ=%s ꜰɪʟᴇ_ɪᴅ=%s", message.chat.id, message.id, file_id)
         except Exception as e:
-            logger.debug(" ᴄʜᴀɴɴᴇʟ ᴀᴜᴛᴏ-ꜱᴛʀᴇᴀᴍ ᴡᴀʀɴ › %s", e)
+            pass
 
     auto_cap_on = _t.BOT_CONFIG.get("auto_caption_global", True) and bool(chat_doc.get("auto_caption", True)) and bool(ch_cfg.get("auto_caption_enabled", True))
     curr_caption = message.caption or ""
