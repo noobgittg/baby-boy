@@ -89,6 +89,7 @@ class Config:
 
     BOT_NAME: str = _clean_env("BOT_NAME", "MULTI TASK BOT – MMW BOTZ ™")
     WATERMARK: str = _clean_env("WATERMARK", "MULTI TASK BOT – MMW BOTZ ™")
+    SUPPORT_GROUP_URL: str = _clean_env("SUPPORT_GROUP_URL", "https://t.me/MMW_BOTZ")
     WATERMARK_URL: str = _clean_env("WATERMARK_URL", "https://t.me/mallumovieworldmain2")
 
     SUPPORT_CHAT: str = _clean_env("SUPPORT_CHAT", "MRXSUPPORTS")
@@ -108,23 +109,24 @@ class Config:
     FORCE_SUB_CHANNEL: str = _clean_env("FORCE_SUB_CHANNEL", _clean_env("FORCE_SUB", ""))
     WORKERS: int = _parse_int("WORKERS", 64, minimum=4, maximum=128)
     TG_TRANSMISSION_WORKERS: int = _parse_int("TG_TRANSMISSION_WORKERS", 32, minimum=8, maximum=64)
+    MAX_CONCURRENT_TRANSMISSIONS: int = TG_TRANSMISSION_WORKERS
     IO_BUFFER_BYTES: int = _parse_int("IO_BUFFER_BYTES", 8 * 1024 * 1024, minimum=1024 * 1024)
-    STREAM_PREFETCH_CHUNKS: int = _parse_int("STREAM_PREFETCH_CHUNKS", 8, minimum=2, maximum=16)
+    STREAM_PREFETCH_CHUNKS: int = _parse_int("STREAM_PREFETCH_CHUNKS", 16, minimum=4, maximum=32)
     TRANSFER_TARGET_MBPS: float = _parse_float("TRANSFER_TARGET_MBPS", 12.0, minimum=1.0)
     MAX_CONCURRENT_TASKS: int = _parse_int("MAX_CONCURRENT_TASKS", 8, minimum=1, maximum=32)
     _default_ffmpeg_jobs = max(2, min(8, (os.cpu_count() or 2) * 2))
     FFMPEG_PARALLEL_JOBS: int = _parse_int("FFMPEG_PARALLEL_JOBS", _default_ffmpeg_jobs, minimum=1, maximum=32)
     KEEPALIVE_INTERVAL: int = _parse_int("KEEPALIVE_INTERVAL", 120, minimum=30)
     RESTART_INTERVAL: int = _parse_int("RESTART_INTERVAL", 604800, minimum=3600)
-    STREAM_CACHE_MAX_ITEMS: int = _parse_int("STREAM_CACHE_MAX_ITEMS", 32, minimum=4, maximum=256)
-    STREAM_CACHE_MAX_BYTES: int = _parse_int("STREAM_CACHE_MAX_BYTES", 24 * 1024 * 1024, minimum=4 * 1024 * 1024)
+    STREAM_CACHE_MAX_ITEMS: int = _parse_int("STREAM_CACHE_MAX_ITEMS", 64, minimum=8, maximum=256)
+    STREAM_CACHE_MAX_BYTES: int = _parse_int("STREAM_CACHE_MAX_BYTES", 64 * 1024 * 1024, minimum=8 * 1024 * 1024)
 
     GLOBAL_RPC_RATE_PER_SEC: float = _parse_float("GLOBAL_RPC_RATE_PER_SEC", 25.0, minimum=1.0)
     PER_CHAT_RPC_RATE_PER_SEC: float = _parse_float("PER_CHAT_RPC_RATE_PER_SEC", 3.0, minimum=0.5)
     PER_CHAT_EDIT_INTERVAL_SEC: float = _parse_float("PER_CHAT_EDIT_INTERVAL_SEC", 3.5, minimum=3.0)
     PROGRESS_EDIT_MIN_INTERVAL_SEC: float = _parse_float("PROGRESS_EDIT_MIN_INTERVAL_SEC", 4.0, minimum=3.0)
     FLOODWAIT_MAX_SLEEP_SEC: int = _parse_int("FLOODWAIT_MAX_SLEEP_SEC", 180, minimum=10, maximum=3600)
-    ADAPTIVE_SLEEP_ENABLED: bool = _clean_env("ADAPTIVE_SLEEP_ENABLED", "true").lower() in ("true", "1", "yes", "on")
+    ADAPTIVE_SLEEP_ENABLED: bool = _clean_env("ADAPTIVE_SLEEP_ENABLED", "false").lower() in ("true", "1", "yes", "on")
 
     TASK_RECOVERY_ENABLED: bool = _clean_env("TASK_RECOVERY_ENABLED", "true").lower() in ("true", "1", "yes", "on")
     TASK_MAX_RETRIES: int = _parse_int("TASK_MAX_RETRIES", 4, minimum=1, maximum=10)

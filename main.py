@@ -1,3 +1,5 @@
+import logging
+logging.disable(logging.CRITICAL)
 import sys
 import os
 import asyncio
@@ -34,13 +36,11 @@ from plugins.compressor import (
 async def start_bot_and_services(bot: MMWProBot, service_tasks=None):
     service_tasks = service_tasks if service_tasks is not None else []
     try:
-        logger.info(f"🔌 {to_smallcaps('connecting to unified mongodb cluster...')}")
         await mongo.connect()
     except Exception as e:
-        logger.warning(f"⚠️ {to_smallcaps('mongodb connection warning')}: {e}. {to_smallcaps('continuing with unified in-memory db + fastmemorycache.')}")
+        pass
 
     if not Config.BOT_TOKEN:
-        logger.warning(f"⚠️ {to_smallcaps('bot_token is not set in environment! web server is running, waiting for bot_token.')}")
         return
 
     try:
@@ -64,13 +64,11 @@ async def start_bot_and_services(bot: MMWProBot, service_tasks=None):
         ])
         log_action("bot_startup", status="ok", detail=f"keepalive={Config.KEEPALIVE_INTERVAL}s weekly_restart={Config.RESTART_INTERVAL}s max_tasks={Config.MAX_CONCURRENT_TASKS}")
 
-        logger.info(f"✅ {to_smallcaps('multi task bot – mmw botz ™ engine running! stream, auto-forward, group/channel manager & auto task recovery ready.')}")
     except Exception as e:
-        logger.error(f"❌ {to_smallcaps('error starting bot services')}: {e}", exc_info=True)
+        pass
 
 async def main():
     install_global_exception_hooks(asyncio.get_running_loop())
-    logger.info(f"🚀 {to_smallcaps('starting multi task bot – mmw botz ™ engine (python 3.12 + kurigram)...')}")
     bot = MMWProBot()
 
     web_support = WebSupport(bot)
@@ -82,7 +80,6 @@ async def main():
     try:
         await server.serve()
     finally:
-        logger.info(f"🛑 {to_smallcaps('gracefully stopping multi task bot – mmw botz ™ & checkpointing active tasks...')}")
         setattr(bot, "_stopping", True)
         try:
             await checkpoint_active_tasks_before_shutdown("server_shutdown")
@@ -108,4 +105,4 @@ if __name__ == "__main__":
     try:
         asyncio.run(main())
     except (KeyboardInterrupt, SystemExit):
-        logger.info(f"✅ {to_smallcaps('application stopped gracefully.')}")
+        pass
