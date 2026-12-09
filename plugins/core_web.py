@@ -19,12 +19,17 @@ from fastapi.responses import JSONResponse, StreamingResponse, Response
 from fastapi.templating import Jinja2Templates
 
 try:
+    import orjson as _orjson
+except ImportError:
+    _orjson = None
+
+try:
     import aiofiles
 except ImportError:
     aiofiles = None
 
 from config import Config
-from plugins.core_utils import logger, cache, humanbytes, task_manager
+from plugins.core_utils import cache, humanbytes, task_manager
 from plugins.core_db import user_repo, chat_repo, file_repo, task_repo, FileRepository
 from plugins.media_types import media_kind, normalize_mime, browser_media_supported
 
@@ -37,7 +42,23 @@ AUTO_CACHE_CLEAR_INTERVAL = 30.0
 MAX_LOCK_ENTRIES = 512
 
 
+def _json_resp(data: Any, status_code: int = 200, headers: Optional[Dict[str, str]] = None) -> Response:
+    if _orjson is not None:
+        return Response(
+            content=_orjson.dumps(data),
+            status_code=status_code,
+            media_type="application/json",
+            headers=headers or {},
+        )
+    return JSONResponse(content=data, status_code=status_code, headers=headers or {})
+
+
 class StreamChunkLRUCache:
+    __slots__ = (
+        "_max_items", "_max_bytes", "_ttl", "_store",
+        "_total_bytes", "_hits", "_misses",
+    )
+
     def __init__(self, max_items: int = 48, max_bytes: int = 48 * 1024 * 1024, ttl: float = 180.0):
         self._max_items = max(8, int(max_items))
         self._max_bytes = max(4 * 1024 * 1024, int(max_bytes))
@@ -129,7 +150,6 @@ _FILE_DOC_LOCKS: Dict[str, asyncio.Lock] = defaultdict(asyncio.Lock)
 _CHUNK_FETCH_LOCKS: Dict[str, asyncio.Lock] = defaultdict(asyncio.Lock)
 _STATS_LOCK = asyncio.Lock()
 _STREAM_SEMAPHORE = asyncio.Semaphore(MAX_CONCURRENT_STREAMS)
-_PROBE_SEMAPHORE = asyncio.Semaphore(2)
 _AUDIO_REMUX_SEMAPHORE = asyncio.Semaphore(2)
 _SUB_SEMAPHORE = asyncio.Semaphore(1)
 _CACHE_CLEANER_TASK: Optional[asyncio.Task] = None
@@ -405,18 +425,6 @@ def compute_etag(file_id: str, file_size: int) -> str:
     return f"\"{digest}\""
 
 
-def _js_safe_str(value: str) -> str:
-    escaped = (
-        str(value)
-        .replace("\\", "\\\\")
-        .replace('"', '\\"')
-        .replace("\r", "\\r")
-        .replace("\n", "\\n")
-        .replace("</", "<\\/")
-    )
-    return f'"{escaped}"'
-
-
 EIGHT_EXTERNAL_PLAYERS = [
     {"id": "playit", "name": "PLAYit", "badge": "Video-Audio Sync"},
     {"id": "mxplayer", "name": "MX Player", "badge": "HW+ Decoder"},
@@ -427,7 +435,6 @@ EIGHT_EXTERNAL_PLAYERS = [
     {"id": "splayer", "name": "S Player", "badge": "Ultra Smooth"},
     {"id": "mpv", "name": "MPV / Infuse", "badge": "Desktop / Apple"},
 ]
-FOUR_EXTERNAL_PLAYERS = EIGHT_EXTERNAL_PLAYERS
 
 
 def _resolve_public_base_url(request: Request) -> str:
@@ -464,9 +471,6 @@ def build_8_external_player_links(stream_url: str, file_name: str = "video.mp4")
         "mpv": f"mpv://{stream_url}",
         "infuse": f"infuse://x-callback-url/play?url={encoded_stream_url}",
     }
-
-
-build_4_external_player_links = build_8_external_player_links
 
 
 def _safe_metadata_int(value: Any) -> int:
@@ -604,7 +608,7 @@ async def get_cached_file_doc(file_id: str, force_refresh: bool = False) -> Opti
         if doc is None:
             doc = await file_repo.get_file(file_id)
         if doc is not None:
-            await cache.set(cache_key, doc, ttl=120)
+            await cache.set(cache_key, doc, ttl=300)
         return doc
 
 
@@ -627,7 +631,7 @@ async def get_cached_metadata_view(file_doc: Dict[str, Any]) -> Dict[str, Any]:
     if cached_view is not None:
         return cached_view
     view = media_metadata_view(file_doc)
-    await cache.set(cache_key, view, ttl=60)
+    await cache.set(cache_key, view, ttl=120)
     return view
 
 
@@ -661,7 +665,7 @@ async def get_cached_home_stats():
             file_repo.get_total_files(),
         )
         result = (users_count, chats_count, files_count)
-        await cache.set("web_home_stats", result, ttl=10)
+        await cache.set("web_home_stats", result, ttl=15)
         return result
 
 
@@ -694,7 +698,7 @@ async def get_cached_api_info(file_id: str, force_refresh: bool = False) -> Opti
         "metadata": metadata,
         "watermark": Config.WATERMARK,
     }
-    await cache.set(cache_key, payload, ttl=30)
+    await cache.set(cache_key, payload, ttl=60)
     return payload
 
 
@@ -731,7 +735,7 @@ async def get_cached_user_files(user_id: int, skip: int, limit: int) -> Dict[str
         "limit": limit,
         "files": items,
     }
-    await cache.set(cache_key, payload, ttl=15)
+    await cache.set(cache_key, payload, ttl=20)
     return payload
 
 
@@ -758,7 +762,7 @@ async def get_cached_search_results(query: str) -> List[Dict[str, Any]]:
             "download_url": f"{Config.BASE_URL}/download/{fid}",
             "direct_download_url": f"{Config.BASE_URL}/file/{fid}",
         })
-    await cache.set(cache_key, results, ttl=15)
+    await cache.set(cache_key, results, ttl=20)
     return results
 
 
@@ -806,7 +810,6 @@ async def resolve_telegram_message(bot: Any, file_doc: Dict[str, Any], force_ref
                 if attempt < 2 and any(x in f"{type(e).__name__} {e}".upper() for x in ("TIMEOUT", "CONNECTION", "RESET", "BROKEN")):
                     await asyncio.sleep(0.25 * (attempt + 1))
                     continue
-                logger.warning(f"ByteStreamer failed resolving message {chat_id}:{message_id} -> {e}")
                 break
     return None
 
@@ -865,7 +868,6 @@ async def _get_or_fetch_edge_chunk(bot: Any, file_doc: Dict[str, Any], chunk_idx
                         active_msg = refreshed
                     await asyncio.sleep(0.2 * (attempt + 1))
                     continue
-                logger.warning(f"Edge chunk fetch failed ({file_id}:{chunk_idx}): {err}")
                 return None
     return None
 
@@ -1065,7 +1067,6 @@ async def iter_12mbps_file_stream(
                 if flood_s is not None:
                     flood_retries += 1
                     if flood_retries > max_flood_retries:
-                        logger.error(f"Telegram Stream FloodWait exhausted ({file_id})")
                         raise RuntimeError("Telegram media stream flood limit reached") from inner_err
                     wait_s = _record_flood_cooldown(flood_s)
                     try:
@@ -1097,7 +1098,6 @@ async def iter_12mbps_file_stream(
                     if refreshed is not None:
                         active_msg = refreshed
                     continue
-                logger.error(f"Telegram Stream direct error ({file_id}): {inner_err}")
                 raise RuntimeError("Telegram media stream failed") from inner_err
             finally:
                 if not prod_task.done():
@@ -1127,7 +1127,6 @@ class SafeStreamingResponse(StreamingResponse):
         except (RuntimeError, ConnectionResetError, BrokenPipeError, asyncio.CancelledError) as exc:
             msg = str(exc)
             if "Response content shorter than Content-Length" in msg or isinstance(exc, (ConnectionResetError, BrokenPipeError, asyncio.CancelledError)):
-                logger.debug("Stream closed early before full Content-Length: %s", msg)
                 return
             raise
         finally:
@@ -1148,8 +1147,7 @@ async def _prime_stream_iterator(iterator: AsyncGenerator[bytes, None]):
         if callable(aclose):
             await aclose()
         return None
-    except Exception as exc:
-        logger.warning("Stream priming failed: %s", exc)
+    except Exception:
         aclose = getattr(iterator, "aclose", None)
         if callable(aclose):
             try:
@@ -1233,7 +1231,7 @@ async def favicon_ico(request: Request):
 async def health_check(request: Request):
     if request.method == "HEAD":
         return Response(status_code=200, headers={"Cache-Control": "no-store"})
-    return JSONResponse(
+    return _json_resp(
         {
             "status": "ok",
             "bot": Config.BOT_NAME,
@@ -1448,8 +1446,6 @@ async def download_page(
     return response
 
 
-
-
 @stream_router.get("/stream/{file_id}")
 @stream_router.head("/stream/{file_id}")
 async def stream_media_endpoint(
@@ -1493,7 +1489,7 @@ async def stats_endpoint(request: Request):
         return Response(status_code=200, headers={"Content-Type": "application/json"})
     users_count, chats_count, files_count = await get_cached_home_stats()
     c_stats = await cache.get_stats()
-    return JSONResponse({
+    return _json_resp({
         "status": "ok",
         "bot": Config.BOT_NAME,
         "users": users_count,
@@ -1510,7 +1506,7 @@ async def stats_endpoint(request: Request):
 async def api_health_endpoint(request: Request):
     if request.method == "HEAD":
         return Response(status_code=200, headers={"Cache-Control": "no-store"})
-    return JSONResponse(await get_cached_health_payload(), headers={"Cache-Control": "no-store"})
+    return _json_resp(await get_cached_health_payload(), headers={"Cache-Control": "no-store"})
 
 
 @api_router.get("/ping")
@@ -1518,7 +1514,7 @@ async def api_health_endpoint(request: Request):
 async def api_ping_endpoint(request: Request):
     if request.method == "HEAD":
         return Response(status_code=200, headers={"Cache-Control": "no-store"})
-    return JSONResponse({"status": "pong", "timestamp": float(time.time())}, headers={"Cache-Control": "no-store"})
+    return _json_resp({"status": "pong", "timestamp": float(time.time())}, headers={"Cache-Control": "no-store"})
 
 
 @api_router.get("/status")
@@ -1527,7 +1523,7 @@ async def api_status_endpoint(request: Request):
     if request.method == "HEAD":
         return Response(status_code=200, headers={"Content-Type": "application/json"})
     users_count, chats_count, files_count = await get_cached_home_stats()
-    return JSONResponse({
+    return _json_resp({
         "status": "ok",
         "bot": Config.BOT_NAME,
         "users": users_count,
@@ -1545,16 +1541,16 @@ async def api_file_info_endpoint(file_id: str):
     payload = await get_cached_api_info(file_id)
     if not payload:
         raise HTTPException(status_code=404, detail="File not found.")
-    return JSONResponse(payload)
+    return _json_resp(payload)
 
 
 @api_router.get("/search")
 async def api_search_endpoint(q: str = ""):
     query = str(q or "").strip()
     if not query:
-        return JSONResponse({"query": "", "count": 0, "results": []})
+        return _json_resp({"query": "", "count": 0, "results": []})
     results = await get_cached_search_results(query)
-    return JSONResponse({"query": query, "count": len(results), "results": results})
+    return _json_resp({"query": query, "count": len(results), "results": results})
 
 
 @api_router.get("/files/{user_id}")
@@ -1562,14 +1558,14 @@ async def api_user_files_endpoint(user_id: int, skip: int = 0, limit: int = 20):
     safe_skip = max(0, int(skip))
     safe_limit = max(1, min(100, int(limit)))
     payload = await get_cached_user_files(int(user_id), skip=safe_skip, limit=safe_limit)
-    return JSONResponse(payload)
+    return _json_resp(payload)
 
 
 @api_router.get("/tasks/report")
 async def api_tasks_report_endpoint():
     cached_rep = await cache.get("web_tasks_report")
     if cached_rep is not None:
-        return JSONResponse(cached_rep)
+        return _json_resp(cached_rep)
     try:
         tasks = await task_repo.get_all_tasks(limit=100)
     except Exception:
@@ -1606,8 +1602,8 @@ async def api_tasks_report_endpoint():
             for t in tasks[:25]
         ],
     }
-    await cache.set("web_tasks_report", payload, ttl=10)
-    return JSONResponse(payload)
+    await cache.set("web_tasks_report", payload, ttl=15)
+    return _json_resp(payload)
 
 
 def _resolve_ffmpeg_bin() -> Optional[str]:
@@ -1840,40 +1836,6 @@ def create_app(bot_instance=None) -> FastAPI:
     fastapi_app.include_router(stream_router)
     fastapi_app.include_router(api_router)
 
-    class MMWHTTPAccessLoggerMiddleware:
-        def __init__(self, app):
-            self.app = app
-
-        async def __call__(self, scope, receive, send):
-            if scope["type"] != "http":
-                return await self.app(scope, receive, send)
-            t0 = time.monotonic()
-            method = scope.get("method", "GET")
-            path = scope.get("path", "/")
-            status_code = 500
-
-            async def _send_wrapper(message):
-                nonlocal status_code
-                if message["type"] == "http.response.start":
-                    status_code = int(message.get("status", 200))
-                await send(message)
-
-            try:
-                await self.app(scope, receive, _send_wrapper)
-            except Exception as exc:
-                logger.error("HTTP %s %s failed: %s", method, path, exc)
-                raise
-            finally:
-                elapsed_ms = (time.monotonic() - t0) * 1000.0
-                if status_code >= 500:
-                    logger.error("HTTP %s %s -> %d (%.1fms)", method, path, status_code, elapsed_ms)
-                elif status_code >= 400:
-                    logger.warning("HTTP %s %s -> %d (%.1fms)", method, path, status_code, elapsed_ms)
-                elif path not in ("/health", "/api/health", "/api/ping"):
-                    logger.info("HTTP %s %s -> %d (%.1fms)", method, path, status_code, elapsed_ms)
-
-    fastapi_app.add_middleware(MMWHTTPAccessLoggerMiddleware)
-
     return fastapi_app
 
 
@@ -1905,5 +1867,4 @@ class WebSupport:
 
     async def start(self):
         server = self.get_server()
-        logger.info(f"Turbo Web Stream Server active on {Config.BIND_ADDRESS}:{Config.PORT}")
         await server.serve()
