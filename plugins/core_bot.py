@@ -206,6 +206,91 @@ class MMWProBot(Client):
                 if self._retired_sessions:
                     await self._drain_retired_sessions(force=False)
 
+    async def _parallel_save_big_file(self, path, file_id=None, progress=None, progress_args=()):
+        import os as _os
+        import math as _math
+        import secrets as _secrets
+        from pyrogram.raw.functions.upload import SaveBigFilePart
+        from pyrogram.raw.types import InputFileBig
+
+        if not isinstance(path, (str, _os.PathLike)) or not _os.path.exists(path):
+            return None
+        file_size = _os.path.getsize(path)
+        if file_size < 10 * 1024 * 1024:
+            return None
+        dc_id = await self.storage.dc_id()
+        pool = await self._get_parallel_media_sessions(dc_id, pool_size=4)
+        if not pool:
+            return None
+
+        part_size = 512 * 1024
+        total_parts = int(_math.ceil(file_size / part_size))
+        fid = int(file_id) if file_id else int.from_bytes(_secrets.token_bytes(8), "big", signed=True)
+        file_name = _os.path.basename(str(path))
+        uploaded_bytes = 0
+        workers = min(8, len(pool) * 2)
+        sem = asyncio.Semaphore(workers)
+
+        async def _upload_part(part_idx: int, chunk: bytes):
+            nonlocal uploaded_bytes
+            slot_idx = part_idx % len(pool)
+            async with sem:
+                for _attempt in range(3):
+                    cur_pool = self._media_session_pool.get(dc_id) or pool
+                    entry = cur_pool[slot_idx % len(cur_pool)]
+                    sess, sess_sem = entry if isinstance(entry, tuple) else (entry, sem)
+                    try:
+                        async with sess_sem:
+                            await sess.invoke(
+                                SaveBigFilePart(
+                                    file_id=fid,
+                                    file_part=part_idx,
+                                    file_total_parts=total_parts,
+                                    bytes=chunk,
+                                ),
+                                retries=2,
+                                timeout=25,
+                                sleep_threshold=0,
+                            )
+                        uploaded_bytes += len(chunk)
+                        if callable(progress):
+                            try:
+                                r = progress(min(uploaded_bytes, file_size), file_size, *(progress_args or ()))
+                                if asyncio.iscoroutine(r):
+                                    await r
+                            except Exception:
+                                pass
+                        return
+                    except FloodWait as e:
+                        await asyncio.sleep(max(1, int(getattr(e, "value", 1) or 1)))
+                    except Exception as exc:
+                        err_s = f"{type(exc).__name__} {exc}".lower()
+                        if any(k in err_s for k in ("session stopped", "connection", "reset", "timeout", "broken", "closed")):
+                            await self._replace_dead_pool_session(dc_id, slot_idx % len(cur_pool), sess)
+                        if _attempt >= 2:
+                            raise
+
+        in_flight = set()
+        with open(path, "rb", buffering=4 * 1024 * 1024) as fp:
+            for part_idx in range(total_parts):
+                if self._stopping:
+                    raise ConnectionError("Client session is stopping")
+                chunk = await asyncio.to_thread(fp.read, part_size)
+                if not chunk:
+                    break
+                task = asyncio.create_task(_upload_part(part_idx, chunk))
+                in_flight.add(task)
+                if len(in_flight) >= workers * 2:
+                    done, in_flight = await asyncio.wait(in_flight, return_when=asyncio.FIRST_COMPLETED)
+                    for d in done:
+                        d.result()
+        if in_flight:
+            results = await asyncio.gather(*in_flight, return_exceptions=True)
+            for r in results:
+                if isinstance(r, BaseException):
+                    raise r
+        return InputFileBig(id=fid, parts=total_parts, name=file_name)
+
     async def save_file(self, *args, **kwargs):
         if self._stopping or not getattr(self, "is_connected", True):
             raise ConnectionError("Client session is stopping or disconnected")
@@ -214,6 +299,21 @@ class MMWProBot(Client):
             self._active_media_tasks.add(cur_task)
         self._active_transfers += 1
         try:
+            path_arg = args[0] if args else kwargs.get("path")
+            if not self._pyrospeed_enabled and path_arg and kwargs.get("file_part", 0) == 0:
+                try:
+                    fast_res = await self._parallel_save_big_file(
+                        path_arg,
+                        file_id=kwargs.get("file_id"),
+                        progress=kwargs.get("progress"),
+                        progress_args=kwargs.get("progress_args", ()),
+                    )
+                    if fast_res is not None:
+                        return fast_res
+                except asyncio.CancelledError:
+                    raise
+                except Exception:
+                    pass
             for _fw_try in range(4):
                 try:
                     return await super().save_file(*args, **kwargs)
@@ -335,8 +435,41 @@ class MMWProBot(Client):
                 self._active_media_ops[dc_key] = cur
 
 
-    async def _get_parallel_media_sessions(self, dc_id: int, pool_size: int = 3):
-        pool_size = max(1, min(4, int(pool_size or 3)))
+    async def _create_single_media_session(self, dc_id: int):
+        from pyrogram.session import Session, Auth
+        from pyrogram.raw.functions.auth import ExportAuthorization, ImportAuthorization
+        own_dc = await self.storage.dc_id()
+        is_test = await self.storage.test_mode()
+        if dc_id == own_dc:
+            auth_key = await self.storage.auth_key()
+            s = Session(self, dc_id, auth_key, is_test, is_media=True)
+            await s.start()
+            return s
+        auth_key = await Auth(self, dc_id, is_test).create()
+        s = Session(self, dc_id, auth_key, is_test, is_media=True)
+        await s.start()
+        exported = await self.invoke(ExportAuthorization(dc_id=dc_id))
+        await s.invoke(ImportAuthorization(id=exported.id, bytes=exported.bytes))
+        return s
+
+    async def _replace_dead_pool_session(self, dc_id: int, slot_idx: int, dead_sess):
+        async with self._pool_lock:
+            pool = self._media_session_pool.get(dc_id)
+            if not pool or slot_idx >= len(pool):
+                return None
+            if pool[slot_idx][0] is not dead_sess:
+                return pool[slot_idx]
+            await self._stop_session_safely(dead_sess)
+            try:
+                fresh = await self._create_single_media_session(dc_id)
+                entry = (fresh, asyncio.Semaphore(2))
+                pool[slot_idx] = entry
+                return entry
+            except Exception:
+                return None
+
+    async def _get_parallel_media_sessions(self, dc_id: int, pool_size: int = 4):
+        pool_size = max(1, min(4, int(pool_size or 4)))
         existing = self._media_session_pool.get(dc_id)
         if existing and len(existing) >= pool_size:
             return existing
@@ -346,23 +479,9 @@ class MMWProBot(Client):
                 return existing
             sessions = list(existing or [])
             try:
-                from pyrogram.session import Session, Auth
-                from pyrogram.raw.functions.auth import ExportAuthorization, ImportAuthorization
-                own_dc = await self.storage.dc_id()
-                is_test = await self.storage.test_mode()
                 while len(sessions) < pool_size:
-                    if dc_id == own_dc:
-                        auth_key = await self.storage.auth_key()
-                        s = Session(self, dc_id, auth_key, is_test, is_media=True)
-                        await s.start()
-                        sessions.append(s)
-                    else:
-                        auth_key = await Auth(self, dc_id, is_test).create()
-                        s = Session(self, dc_id, auth_key, is_test, is_media=True)
-                        await s.start()
-                        exported = await self.invoke(ExportAuthorization(dc_id=dc_id))
-                        await s.invoke(ImportAuthorization(id=exported.id, bytes=exported.bytes))
-                        sessions.append(s)
+                    s = await self._create_single_media_session(dc_id)
+                    sessions.append((s, asyncio.Semaphore(2)))
             except Exception:
                 pass
             if sessions:
@@ -372,7 +491,8 @@ class MMWProBot(Client):
     async def _close_media_session_pool(self):
         async with self._pool_lock:
             for sess_list in list(self._media_session_pool.values()):
-                for s in sess_list:
+                for item in sess_list:
+                    s = item[0] if isinstance(item, tuple) else item
                     await self._stop_session_safely(s)
             self._media_session_pool.clear()
 
@@ -405,7 +525,7 @@ class MMWProBot(Client):
                     file_reference=decoded.file_reference,
                     thumb_size=decoded.thumbnail_size or "",
                 )
-            pool = await self._get_parallel_media_sessions(dc_id, pool_size=min(concurrency, 3))
+            pool = await self._get_parallel_media_sessions(dc_id, pool_size=min(concurrency, 4))
             if not pool:
                 raise RuntimeError("No media pool sessions")
         except Exception:
@@ -418,18 +538,27 @@ class MMWProBot(Client):
 
         async def _fetch_one(idx: int) -> bytes:
             byte_offset = (offset_chunk + idx) * chunk_size
-            sess = pool[idx % len(pool)]
+            slot_idx = idx % len(pool)
             async with sem:
                 for _attempt in range(3):
+                    cur_pool = self._media_session_pool.get(dc_id) or pool
+                    entry = cur_pool[slot_idx % len(cur_pool)]
+                    sess, sess_sem = entry if isinstance(entry, tuple) else (entry, sem)
                     try:
-                        res = await sess.invoke(
-                            GetFile(location=location, offset=byte_offset, limit=chunk_size),
-                            sleep_threshold=0,
-                        )
+                        async with sess_sem:
+                            res = await sess.invoke(
+                                GetFile(location=location, offset=byte_offset, limit=chunk_size),
+                                retries=2,
+                                timeout=25,
+                                sleep_threshold=0,
+                            )
                         return getattr(res, "bytes", b"") or b""
                     except FloodWait as e:
                         await asyncio.sleep(max(1, int(getattr(e, "value", 1) or 1)))
-                    except Exception:
+                    except Exception as exc:
+                        err_s = f"{type(exc).__name__} {exc}".lower()
+                        if any(k in err_s for k in ("session stopped", "connection", "reset", "timeout", "broken", "closed")):
+                            await self._replace_dead_pool_session(dc_id, slot_idx % len(cur_pool), sess)
                         if _attempt >= 2:
                             raise
             return b""

@@ -1873,7 +1873,7 @@ class WebSupport:
             app=self.app,
             host=Config.BIND_ADDRESS,
             port=Config.PORT,
-            log_level="warning",
+            log_level="critical",
             access_log=False,
             timeout_keep_alive=65,
             limit_concurrency=None,

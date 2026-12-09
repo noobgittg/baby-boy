@@ -227,9 +227,17 @@ async def _stream_download_fallback(
     tmp_path = f"{file_name}.part"
     downloaded = 0
     try:
+        tg_fid = getattr(media, "file_id", None)
+        chunk_sz = 1024 * 1024
+        use_parallel = bool(tg_fid and total_size >= 4 * 1024 * 1024 and hasattr(client, "parallel_get_file"))
+        if use_parallel:
+            total_chunks = int(math.ceil(total_size / chunk_sz))
+            chunk_source = client.parallel_get_file(tg_fid, offset_chunk=0, chunk_count=total_chunks, chunk_size=chunk_sz, concurrency=4)
+        else:
+            chunk_source = client.stream_media(message)
         if aiofiles is not None:
             async with aiofiles.open(tmp_path, "wb", buffering=4 * 1024 * 1024) as f:
-                async for chunk in client.stream_media(message):
+                async for chunk in chunk_source:
                     if not chunk:
                         break
                     await f.write(chunk)
@@ -243,7 +251,7 @@ async def _stream_download_fallback(
                             pass
         else:
             with open(tmp_path, "wb", buffering=4 * 1024 * 1024) as f:
-                async for chunk in client.stream_media(message):
+                async for chunk in chunk_source:
                     if not chunk:
                         break
                     await asyncio.to_thread(f.write, chunk)
@@ -297,6 +305,16 @@ async def download_media_with_auth_recovery(
         if getattr(client, "_stopping", False) or not getattr(client, "is_connected", True):
             raise ConnectionError("Client session is stopping or disconnected")
         try:
+            if attempt == 0 and media_obj is not None and int(getattr(media_obj, "file_size", 0) or 0) >= 5 * 1024 * 1024 and hasattr(client, "parallel_get_file"):
+                fast_dl = await _stream_download_fallback(
+                    client,
+                    message,
+                    file_name,
+                    progress=kwargs.get("progress"),
+                    progress_args=kwargs.get("progress_args", ()),
+                )
+                if fast_dl and os.path.exists(fast_dl) and os.path.getsize(fast_dl) > 0:
+                    return fast_dl
             res = await message.download(file_name=file_name, **kwargs)
             if res and os.path.exists(res) and os.path.getsize(res) > 0:
                 if os.path.abspath(res) != os.path.abspath(file_name):

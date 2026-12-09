@@ -62,14 +62,8 @@ def _build_ping_text(latency_ms: float, uptime: str) -> str:
 @Client.on_message(filters.command(["ping"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def ping_handler(client: Client, message: Message):
     start = time.perf_counter()
-    msg = await safe_reply_text(
-        message,
-        "🏓 <b>ᴘɪɴɢɪɴɢ ᴇɴɢɪɴᴇ...</b>",
-        parse_mode=enums.ParseMode.HTML,
-    )
-    latency_ms = (time.perf_counter() - start) * 1000
     uptime = await get_bot_uptime()
-
+    latency_ms = max(0.01, (time.perf_counter() - start) * 1000.0)
     btn = InlineKeyboardMarkup([
         [
             InlineKeyboardButton("🔄 ʀᴇꜰʀᴇꜱʜ", callback_data="ping_refresh"),
@@ -77,17 +71,15 @@ async def ping_handler(client: Client, message: Message):
         ]
     ])
     final_text = _build_ping_text(latency_ms, uptime)
-    if msg is None:
+    try:
         await safe_reply_text(message, final_text, reply_markup=btn, parse_mode=enums.ParseMode.HTML)
-        return
-    edited = await safe_edit_message(msg, final_text, reply_markup=btn, parse_mode=enums.ParseMode.HTML)
-    if not edited:
-        try:
-            await msg.edit_text(final_text, reply_markup=btn, parse_mode=enums.ParseMode.HTML)
-        except MessageNotModified:
-            pass
-        except Exception as edit_err:
+    except FloodWait as e:
+        wait_s = max(1, int(getattr(e, "value", 1) or 1))
+        if wait_s <= 60:
+            await asyncio.sleep(wait_s)
             await safe_reply_text(message, final_text, reply_markup=btn, parse_mode=enums.ParseMode.HTML)
+    except Exception:
+        pass
 
 @Client.on_callback_query(filters.regex(r"^ping_refresh$"))
 async def ping_refresh_callback(client: Client, query: CallbackQuery):
@@ -157,8 +149,10 @@ async def live_system_usage(client: Client, message: Message):
             except MessageNotModified:
                 pass
             except FloodWait as e:
-                from plugins.core_utils import pro_floodwait_sleep
-                await pro_floodwait_sleep(int(getattr(e, 'value', 3)) + 1, 'live_system_usage', chat_id=message.chat.id)
+                wait_s = max(1, int(getattr(e, 'value', 1) or 1))
+                if wait_s > 60:
+                    break
+                await asyncio.sleep(wait_s)
             except Exception:
                 break
 

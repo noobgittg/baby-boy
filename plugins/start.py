@@ -73,6 +73,18 @@ def build_home_buttons(user_id: int = 0, hide_admin: bool = False) -> InlineKeyb
     return InlineKeyboardMarkup(rows)
 
 
+def build_home_text(user_or_mention=None, bot_username: str = "", bot_name: str = "") -> str:
+    if isinstance(user_or_mention, str):
+        mention = user_or_mention or "ꜰʀɪᴇɴᴅ"
+    elif user_or_mention is not None and hasattr(user_or_mention, "mention"):
+        mention = user_or_mention.mention
+    else:
+        mention = "ꜰʀɪᴇɴᴅ"
+    username = html.escape((bot_username or temp.U_NAME or "MMWProBot").lstrip("@"), quote=True)
+    name = html.escape(bot_name or temp.B_NAME or "MULTI TASK BOT – MMW BOTZ ™", quote=True)
+    return script.START_TXT.format(mention, username, name)
+
+
 def build_start_text(user, bot_username: str, bot_name: str) -> str:
     """The only welcome-message source is Script.py -> script.START_TXT."""
     mention = user.mention if user else "ꜰʀɪᴇɴᴅ"

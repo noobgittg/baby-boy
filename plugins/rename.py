@@ -26,6 +26,7 @@ from plugins.core_utils import (
     time_formatter,
     clean_temp_files,
     sanitize_filename,
+    safe_temp_filepath,
     progress_for_pyrogram,
     logger,
     safe_edit_text,
@@ -1064,7 +1065,7 @@ async def run_rename_workflow(
     download_path = (
         existing_doc.get("output_path")
         if (existing_doc and existing_doc.get("output_path"))
-        else os.path.join(download_dir, final_name)
+        else safe_temp_filepath(download_dir, final_name)
     )
 
     init_text = (
