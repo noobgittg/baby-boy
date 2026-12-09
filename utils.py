@@ -59,12 +59,10 @@ sc = to_smallcaps
 
 
 def make_progress_bar(percent: float, length: int = 10) -> str:
-    """Build an accurate visual progress bar string."""
     return render_progress_bar(percent, width=length)
 
 
 def build_safe_type(cls, **kwargs):
-    """Safely instantiate Pyrogram ChatPrivileges or ChatPermissions across library versions."""
     try:
         sig = inspect.signature(cls.__init__)
         has_var_kw = any(p.kind == inspect.Parameter.VAR_KEYWORD for p in sig.parameters.values())
@@ -75,18 +73,10 @@ def build_safe_type(cls, **kwargs):
     except Exception:
         try:
             fallback_keys = (
-                "can_send_messages",
-                "can_send_polls",
-                "can_add_web_page_previews",
-                "can_change_info",
-                "can_invite_users",
-                "can_pin_messages",
-                "can_manage_chat",
-                "can_delete_messages",
-                "can_restrict_members",
-                "can_promote_members",
-                "can_manage_video_chats",
-                "can_post_messages",
+                "can_send_messages", "can_send_polls", "can_add_web_page_previews",
+                "can_change_info", "can_invite_users", "can_pin_messages",
+                "can_manage_chat", "can_delete_messages", "can_restrict_members",
+                "can_promote_members", "can_manage_video_chats", "can_post_messages",
                 "can_edit_messages",
             )
             return cls(**{k: v for k, v in kwargs.items() if k in fallback_keys})
@@ -110,10 +100,6 @@ async def is_chat_or_global_admin(
     user_id: Optional[int] = None,
     sender_chat_id: Optional[int] = None,
 ) -> bool:
-    """
-    Verify if caller is a Bot ADMIN, Group/Channel Owner, Group/Channel Administrator,
-    or anonymous post signed by the target Group/Channel itself.
-    """
     if sender_chat_id and int(sender_chat_id) == int(chat_id):
         return True
     if user_id and (is_admin_sync(user_id) or int(user_id) in (777000, 1087968824)):
@@ -123,8 +109,7 @@ async def is_chat_or_global_admin(
     try:
         mem = await client.get_chat_member(int(chat_id), int(user_id))
         return mem.status in (enums.ChatMemberStatus.OWNER, enums.ChatMemberStatus.ADMINISTRATOR)
-    except Exception as e:
-        logger.debug(" ᴀᴅᴍɪɴ ᴄʜᴇᴄᴋ ɴᴏᴛɪᴄᴇ › ᴄʜᴀᴛ=%s ᴜꜱᴇʀ=%s ᴇʀʀ=%s", chat_id, user_id, e)
+    except Exception:
         return False
 
 
@@ -135,10 +120,6 @@ async def safe_edit_message(
     parse_mode: Optional[enums.ParseMode] = enums.ParseMode.HTML,
     disable_web_page_preview: bool = True,
 ) -> bool:
-    """
-    Safely edit a Telegram message (or replace media message with text menu when navigating Back/Home)
-    using the centralized RateLimitManager, content deduplication, edit coalescing, and FloodWait backoff.
-    """
     if not message:
         return False
     if isinstance(message, str) and not isinstance(text, str) and hasattr(text, "chat"):
@@ -222,11 +203,10 @@ async def safe_edit_message(
                     await pro_floodwait_sleep(min(wait_s, 60), f"safe_edit_message#{attempt+1}/4", chat_id=chat_id)
                     continue
                 break
-            except TypeError as te:
+            except TypeError:
                 if use_preview_opts:
                     use_preview_opts = False
                     continue
-                logger.warning("safe_edit_message TypeError: %s", te)
                 break
             except Exception as e:
                 err_up = str(e).upper()
@@ -236,7 +216,6 @@ async def safe_edit_message(
                 if "BUTTON_URL_INVALID" in err_up and use_markup is not None:
                     use_markup = None
                     continue
-                logger.warning("safe_edit_message failed (attempt %s): %s", attempt + 1, e)
                 if attempt < 2:
                     await asyncio.sleep(0.25)
                     continue
@@ -253,7 +232,6 @@ _LOG_LINES_CACHE: Dict[str, Any] = {
 
 
 def _read_all_log_lines() -> List[str]:
-    """Read log lines with a fast 0.8s mtime/size cache so rapid filter/header calls don't re-read disk twice."""
     now = time.monotonic()
     fsize = os.path.getsize(LOG_FILE_PATH) if os.path.isfile(LOG_FILE_PATH) else 0
     mlen = len(MEMORY_LOGS)
@@ -306,7 +284,6 @@ def get_expanded_logs(
     search_query: str = "",
     max_chars: int = 3650,
 ) -> str:
-    """Read, filter, and redact expanded application logs with mode/search filtering."""
     lines = _read_all_log_lines()
     if not lines:
         return "ɴᴏ ʟᴏɢ ᴇɴᴛʀɪᴇꜱ ʏᴇᴛ."
@@ -363,7 +340,7 @@ def get_expanded_logs(
     if not lines:
         return f"ɴᴏ ʟᴏɢ ᴇɴᴛʀɪᴇꜱ ᴍᴀᴛᴄʜɪɴɢ ꜰɪʟᴛᴇʀ '{mode}'."
 
-    tail = lines[-max(1, int(lines_count)) :]
+    tail = lines[-max(1, int(lines_count)):]
     redacted = redact_secrets("\n".join(tail).strip())
     if len(redacted) > max_chars:
         redacted = "...\n" + redacted[-max_chars:]
@@ -371,17 +348,25 @@ def get_expanded_logs(
 
 
 def get_log_analytics() -> Dict[str, Any]:
-    """Compute comprehensive diagnostic statistics across log files, memory buffer, FloodWait solver, and Task Recovery."""
     lines = _read_all_log_lines()
-    total_lines = len(lines)
-    info_cnt = sum(1 for ln in lines if "INFO" in ln)
-    warn_cnt = sum(1 for ln in lines if "WARNING" in ln)
-    err_cnt = sum(1 for ln in lines if "ERROR" in ln or "Traceback" in ln)
-    flood_cnt = sum(1 for ln in lines if "flood" in ln.lower() or "ꜰʟᴏᴏᴅᴡᴀɪᴛ" in ln.lower() or "" in ln)
-    media_cnt = sum(1 for ln in lines if any(k in ln.lower() for k in ("ffmpeg", "rename", "compress", "stream")))
+    info_cnt = warn_cnt = err_cnt = flood_cnt = media_cnt = 0
+    for ln in lines:
+        ln_up = ln.upper()
+        ln_low = ln.lower()
+        if "INFO" in ln_up:
+            info_cnt += 1
+        if "WARNING" in ln_up:
+            warn_cnt += 1
+        if "ERROR" in ln_up or "TRACEBACK" in ln_up:
+            err_cnt += 1
+        if "FLOOD" in ln_low or "ꜰʟᴏᴏᴅᴡᴀɪᴛ" in ln_low or "420" in ln:
+            flood_cnt += 1
+        if "FFMPEG" in ln_up or "RENAME" in ln_up or "COMPRESS" in ln_up or "STREAM" in ln_up:
+            media_cnt += 1
+
     file_kb = round(os.path.getsize(LOG_FILE_PATH) / 1024.0, 2) if os.path.isfile(LOG_FILE_PATH) else 0.0
     return {
-        "total_lines": total_lines,
+        "total_lines": len(lines),
         "info_count": info_cnt,
         "warning_count": warn_cnt,
         "error_count": err_cnt,
@@ -396,15 +381,7 @@ def get_log_analytics() -> Dict[str, Any]:
 
 
 def get_recent_logs_preview(lines_count: int = 45, max_chars: int = 3650) -> str:
-    """Read and redact the tail of the application log file."""
     return get_expanded_logs(lines_count=lines_count, mode="all", max_chars=max_chars)
-
-
-_RATE_LIMIT_BUCKETS: Dict[Tuple[int, str], List[float]] = {}
-
-
-
-
 
 
 class UserDynamicCache:
@@ -419,12 +396,9 @@ class UserDynamicCache:
 
     def _purge_expired(self) -> None:
         now = time.monotonic()
-        expired_keys = [
-            k for k, (ts, custom_ttl, _) in self._store.items()
-            if (now - ts) >= custom_ttl
-        ]
-        for k in expired_keys:
-            self._store.pop(k, None)
+        expired = [k for k, (ts, ttl, _) in self._store.items() if (now - ts) >= ttl]
+        for k in expired:
+            del self._store[k]
             self.evictions += 1
 
     def get(self, user_id: int, subkey: str = "default") -> Any:
@@ -436,7 +410,7 @@ class UserDynamicCache:
             return None
         ts, custom_ttl, val = entry
         if (now - ts) >= custom_ttl:
-            self._store.pop(ck, None)
+            del self._store[ck]
             self.evictions += 1
             self.misses += 1
             return None
@@ -462,11 +436,11 @@ class UserDynamicCache:
             removed = 1 if self._store.pop((uid, str(subkey)), None) is not None else 0
             self.invalidations += removed
             return removed
-        keys_to_remove = [k for k in self._store.keys() if k[0] == uid]
-        for k in keys_to_remove:
-            self._store.pop(k, None)
-        self.invalidations += len(keys_to_remove)
-        return len(keys_to_remove)
+        keys = [k for k in self._store.keys() if k[0] == uid]
+        for k in keys:
+            del self._store[k]
+        self.invalidations += len(keys)
+        return len(keys)
 
     def clear(self) -> int:
         count = len(self._store)
@@ -532,8 +506,8 @@ async def auto_clean_expired_cache_job() -> None:
             await cache.auto_clear_after_response(preserve_workflows=True)
         except asyncio.CancelledError:
             raise
-        except Exception as e:
-            logger.warning(" ᴄᴀᴄʜᴇ ᴄʟᴇᴀɴᴜᴘ ᴇʀʀᴏʀ › %s", e)
+        except Exception:
+            pass
 
 
 def get_readable_time(seconds: Union[int, float]) -> str:
@@ -576,7 +550,7 @@ async def broadcast_messages(
             sent = await message.copy(chat_id=target_id)
             rate_limit_manager.record_rpc_success()
             if pin and sent:
-                for p_attempt in range(2):
+                for _ in range(2):
                     try:
                         await sent.pin(both_sides=True)
                         break
@@ -588,11 +562,9 @@ async def broadcast_messages(
                         except Exception:
                             pass
                         break
-            logger.debug(" ʙʀᴏᴀᴅᴄᴀꜱᴛ ᴅᴇʟɪᴠᴇʀᴇᴅ › ᴛᴀʀɢᴇᴛ=%s ᴘɪɴ=%s", target_id, pin)
             return True, "Success"
         except FloodWait as e:
             wait_s = _flood_wait_seconds(e)
-            logger.warning(" ʙʀᴏᴀᴅᴄᴀꜱᴛ ꜰʟᴏᴏᴅᴡᴀɪᴛ › ᴛᴀʀɢᴇᴛ=%s ᴡᴀɪᴛ=%ss (attempt %s/4)", target_id, wait_s, retries + 1)
             if wait_s > 180:
                 return False, "FloodLimit"
             await pro_floodwait_sleep(wait_s, "broadcast_messages", chat_id=target_id)
@@ -600,15 +572,12 @@ async def broadcast_messages(
         except InputUserDeactivated:
             if not is_chat:
                 await db.delete_user(target_id)
-                logger.info(" ʙʀᴏᴀᴅᴄᴀꜱᴛ ʀᴇᴍᴏᴠᴇᴅ ᴅᴇᴀᴄᴛɪᴠᴀᴛᴇᴅ ᴜꜱᴇʀ › %s", target_id)
             return False, "Deleted"
         except UserIsBlocked:
-            logger.debug(" ʙʀᴏᴀᴅᴄᴀꜱᴛ ʙʟᴏᴄᴋᴇᴅ ʙʏ ᴜꜱᴇʀ › %s", target_id)
             return False, "Blocked"
         except PeerIdInvalid:
             if not is_chat:
                 await db.delete_user(target_id)
-            logger.debug(" ʙʀᴏᴀᴅᴄᴀꜱᴛ ɪɴᴠᴀʟɪᴅ ᴘᴇᴇʀ › %s", target_id)
             return False, "Deleted" if not is_chat else "Error"
         except Exception as e:
             err_l = f"{type(e).__name__} {e}".lower()
@@ -617,7 +586,6 @@ async def broadcast_messages(
                 return False, "Deleted"
             if "blocked" in err_l:
                 return False, "Blocked"
-            logger.debug(" ʙʀᴏᴀᴅᴄᴀꜱᴛ ᴄᴏᴘʏ ꜰᴀɪʟᴇᴅ › ᴛᴀʀɢᴇᴛ=%s ᴇʀʀ=%s", target_id, e)
             return False, "Error"
     return False, "Error"
 
@@ -630,23 +598,11 @@ async def get_settings(group_id):
     return settings
 
 
-
-
-
-
-
-
 def get_file_id(msg: Message):
     if msg and msg.media:
         for message_type in (
-            "photo",
-            "animation",
-            "audio",
-            "document",
-            "video",
-            "video_note",
-            "voice",
-            "sticker",
+            "photo", "animation", "audio", "document", "video",
+            "video_note", "voice", "sticker",
         ):
             obj = getattr(msg, message_type, None)
             if obj:
@@ -707,21 +663,17 @@ def last_online(from_user):
     return status_str
 
 
+_BUTTON_URL_RE = re.compile(r"\[([^\[\]]+)\]\(buttonurl:(https?://[^\s\)]+?)(?::same)?\)")
+
+
 def parse_Inline_buttons_from_text(raw_text: str) -> Tuple[str, Optional[InlineKeyboardMarkup]]:
-    """
-    Parse markdown-style button tags from note/filter/channel post text:
-    Syntax: [Button Text](buttonurl:https://example.com) or [Button Text](buttonurl:https://example.com:same)
-    Returns (cleaned_text, InlineKeyboardMarkup_or_None).
-    """
     from pyrogram.types import InlineKeyboardButton
 
     if not raw_text:
         return "", None
 
-    btn_pattern = re.compile(r"\[([^\[\]]+)\]\(buttonurl:(https?://[^\s\)]+?)(?::same)?\)")
     rows: List[List[InlineKeyboardButton]] = []
-
-    for match in re.finditer(r"\[([^\[\]]+)\]\(buttonurl:(https?://[^\s\)]+?)(\:same)?\)", raw_text):
+    for match in _BUTTON_URL_RE.finditer(raw_text):
         label = match.group(1).strip()
         url = match.group(2).strip()
         same_line = bool(match.group(3))
@@ -731,5 +683,5 @@ def parse_Inline_buttons_from_text(raw_text: str) -> Tuple[str, Optional[InlineK
         else:
             rows.append([btn])
 
-    cleaned = btn_pattern.sub("", raw_text).strip()
+    cleaned = _BUTTON_URL_RE.sub("", raw_text).strip()
     return cleaned, (InlineKeyboardMarkup(rows) if rows else None)
