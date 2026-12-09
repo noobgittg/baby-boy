@@ -18,7 +18,6 @@ from database.users_chats_db import db
 from info import COMMAND_PREFIXES
 from utils import (
     format_watermark_html,
-    humanbytes,
     is_admin_sync,
     is_chat_or_global_admin,
     parse_Inline_buttons_from_text,
@@ -26,7 +25,7 @@ from utils import (
     temp,
     to_smallcaps,
 )
-from plugins.core_utils import make_link_preview_options
+from plugins.core_utils import humanbytes, make_link_preview_options
 
 logger = logging.getLogger("MMWAutoForward")
 

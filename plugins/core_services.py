@@ -343,7 +343,7 @@ async def download_media_with_auth_recovery(
             if getattr(client, "_stopping", False):
                 raise
             err_txt = f"{type(exc).__name__} {exc}".lower()
-            if any(k in err_txt for k in ("auth_bytes_invalid", "auth_key_unregistered", "tcptransport", "closed=true")):
+            if any(k in err_txt for k in ("auth_bytes_invalid", "authbytesinvalid", "auth_key_unregistered")):
                 await _clear_stale_media_sessions(client, dc_id=target_dc)
             await asyncio.sleep(0.5 * (attempt + 1))
             if any(k in err_txt for k in ("timeout", "connection", "network", "oserror", "session stopped")) and attempt < 1:

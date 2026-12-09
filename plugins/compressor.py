@@ -948,8 +948,8 @@ async def perform_compression_job(
     u = await user_repo.get_user(user_id)
     prefix = str((u.get("prefix") if u else "") or "").strip()
     suffix = str((u.get("suffix") if u else "") or "").strip()
-    base_n, _ = os.path.splitext(clean_name)
-    base_n = re.sub(r"[._\-]+", " ", base_n).strip() or base_n
+    from plugins.core_utils import clean_display_filename
+    base_n = clean_display_filename(clean_name, preserve_ext=False)
     if prefix and not base_n.startswith(prefix):
         base_n = f"{prefix} {base_n}"
     if suffix and not base_n.endswith(suffix):

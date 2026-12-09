@@ -980,8 +980,8 @@ async def admin_panel_callback(client: Client, query: CallbackQuery):
             f"• <b>ꜰᴀꜱᴛ ᴄᴀᴄʜᴇ ᴋᴇʏꜱ:</b> <code>{c_stats['cached_keys']} / {c_stats['max_entries']}</code>\n"
             f"• <b>ᴜꜱᴇʀ ᴄᴀᴄʜᴇ ᴇɴᴛʀɪᴇꜱ:</b> <code>{u['entries']} / {u['max_entries']}</code>\n"
             f"• <b>ᴄᴀᴄʜᴇ ʜɪᴛ ʀᴀᴛᴇ:</b> <code>{c_stats['hit_ratio_percent']}%</code> (ʜɪᴛꜱ: <code>{c_stats['hits'] + u['hits']}</code> │ ᴍɪꜱꜱᴇꜱ: <code>{c_stats['misses'] + u['misses']}</code>)\n"
-            f"• <b>ʜᴇʟᴘᴅᴇꜱᴋ ɢʀᴏᴜᴘ ᴄᴀᴄʜᴇ:</b> <code>{len(db._mem_hd_grp)}</code>\n"
-            f"• <b>ᴄʜᴀɴɴᴇʟ ᴄᴏɴꜰɪɢ ᴄᴀᴄʜᴇ:</b> <code>{len(db._mem_chnl_cfg)}</code>"
+            f"• <b>ʜᴇʟᴘᴅᴇꜱᴋ ɢʀᴏᴜᴘ ᴄᴀᴄʜᴇ:</b> <code>{len(getattr(db, '_mem_hd_grp', {}))}</code>\n"
+            f"• <b>ᴄʜᴀɴɴᴇʟ ᴄᴏɴꜰɪɢ ᴄᴀᴄʜᴇ:</b> <code>{len(getattr(db, '_mem_chnl_cfg', {}))}</code>"
         )
         buttons = InlineKeyboardMarkup([
             [
@@ -995,10 +995,12 @@ async def admin_panel_callback(client: Client, query: CallbackQuery):
     elif action == "clearcache":
         await cache.clear()
         u_rem = USER_CACHE.clear()
-        g_rem = len(db._mem_hd_grp)
-        c_rem = len(db._mem_chnl_cfg)
-        db._mem_hd_grp.clear()
-        db._mem_chnl_cfg.clear()
+        g_rem = len(getattr(db, '_mem_hd_grp', {}))
+        c_rem = len(getattr(db, '_mem_chnl_cfg', {}))
+        if isinstance(getattr(db, '_mem_hd_grp', None), dict):
+            db._mem_hd_grp.clear()
+        if isinstance(getattr(db, '_mem_chnl_cfg', None), dict):
+            db._mem_chnl_cfg.clear()
         await query.answer(f" ᴄʟᴇᴀʀᴇᴅ {u_rem + g_rem + c_rem} ᴄᴀᴄʜᴇ ᴇɴᴛʀɪᴇꜱ!", show_alert=True)
         await safe_edit_message(
             query.message,
@@ -1318,8 +1320,8 @@ async def admin_panel_callback(client: Client, query: CallbackQuery):
         await query.answer(" ɢʟᴏʙᴀʟ ꜱᴇᴄᴜʀɪᴛʏ ʜᴜʙ")
         b_u, b_c = await db.get_banned()
         temp.BANNED_USERS, temp.BANNED_CHATS = b_u, b_c
-        raid_groups = sum(1 for c in db._mem_hd_grp.values() if c.get("raid_mode"))
-        flood_groups = sum(1 for c in db._mem_hd_grp.values() if c.get("antiflood_enabled"))
+        raid_groups = sum(1 for c in getattr(db, '_mem_hd_grp', {}).values() if c.get("raid_mode"))
+        flood_groups = sum(1 for c in getattr(db, '_mem_hd_grp', {}).values() if c.get("antiflood_enabled"))
         text = (
             f" <b>{to_smallcaps('global security & federation ban center')}</b> \n"
             f"━━━━━━━━━━━━━━━━━━━━━━\n"

@@ -555,7 +555,12 @@ async def safe_set_reaction(client: Any, chat_id: Any, message_id: int, emoji: s
                     await client.send_reaction(chat_id=chat_id, message_id=int(message_id), emoji=emoji_str)
                     sent_ok = True
                 except TypeError:
-                    pass
+                    try:
+                        from pyrogram.types import ReactionTypeEmoji
+                        await client.send_reaction(chat_id=chat_id, message_id=int(message_id), emoji=ReactionTypeEmoji(emoji=emoji_str))
+                        sent_ok = True
+                    except Exception:
+                        pass
             if not sent_ok and hasattr(client, "set_reaction"):
                 try:
                     await client.set_reaction(chat_id=chat_id, message_id=int(message_id), emoji=emoji_str)
@@ -698,7 +703,8 @@ class TelegramRateLimitManager:
     - Telemetry tracking (<code>last_rpc_success_ts</code>, <code>active_cooldown_seconds</code>) for KeepAlive health.
     """
     def __init__(self):
-        self._global_lock = asyncio.Lock()
+        self._bound_loop = None
+        self._global_lock: Optional[asyncio.Lock] = None
         self._last_global_write_ts: float = 0.0
         self._client_cooldown_until: float = 0.0
         self._progress_block_until: float = 0.0
@@ -718,6 +724,18 @@ class TelegramRateLimitManager:
         self.last_floodwait_ts: float = 0.0
         self._adaptive_backoff_factor: float = 1.0
         self._consecutive_successes: int = 0
+
+    def _ensure_loop(self) -> asyncio.Lock:
+        try:
+            running = asyncio.get_running_loop()
+        except RuntimeError:
+            running = None
+        if self._global_lock is None or (running is not None and self._bound_loop is not running):
+            self._bound_loop = running
+            self._global_lock = asyncio.Lock()
+            self._chat_locks = defaultdict(asyncio.Lock)
+            self._msg_locks = defaultdict(asyncio.Lock)
+        return self._global_lock
 
     def _prune_stale_state(self) -> None:
         if len(self._chat_locks) > 2000:
@@ -795,6 +813,7 @@ class TelegramRateLimitManager:
                 return False
             await asyncio.sleep(min(rem + 0.1, 3.0))
 
+        global_lock = self._ensure_loop()
         if chat_id:
             async with self._chat_locks[int(chat_id)]:
                 now_m = time.monotonic()
@@ -818,7 +837,7 @@ class TelegramRateLimitManager:
                         await asyncio.sleep(min(min_chat_gap - elapsed, 1.2))
                     self._chat_last_write_ts[int(chat_id)] = time.monotonic()
 
-        async with self._global_lock:
+        async with global_lock:
             now_m = time.monotonic()
             factor = self._adaptive_backoff_factor if getattr(Config, "ADAPTIVE_SLEEP_ENABLED", True) else 1.0
             global_gap = (1.0 / max(5.0, float(getattr(Config, "GLOBAL_RPC_RATE_PER_SEC", 25.0)))) * factor
@@ -1390,6 +1409,7 @@ async def safe_edit_text(message: Any, text: Any = "", **kwargs: Any) -> Any:
             FLOODWAIT_STATS["coalesced_progress_edits"] += 1
             return message
 
+    rate_limit_manager._ensure_loop()
     msg_key = (chat_id, msg_id)
     msg_lock = rate_limit_manager._msg_locks[msg_key]
 
@@ -1410,14 +1430,15 @@ async def safe_edit_text(message: Any, text: Any = "", **kwargs: Any) -> Any:
         if rate_limit_manager.check_and_record_signature(chat_id, msg_id, sig):
             return message
 
-        slot_ok = await rate_limit_manager.wait_for_write_slot(
-            rpc_name="EditMessage",
-            chat_id=chat_id,
-            is_edit=True,
-            is_optional_progress=is_optional_progress,
-        )
-        if not slot_ok:
-            return message
+        if is_optional_progress:
+            slot_ok = await rate_limit_manager.wait_for_write_slot(
+                rpc_name="EditMessage",
+                chat_id=chat_id,
+                is_edit=True,
+                is_optional_progress=True,
+            )
+            if not slot_ok:
+                return message
 
         for attempt in range(4):
             try:
@@ -1806,14 +1827,27 @@ def sanitize_filename(name: str) -> str:
     return cleaned or "file.mp4"
 
 
+_MULTIPART_EXTS = (".tar.gz", ".tar.bz2", ".tar.xz", ".tar.zst", ".tar.lz4")
+
+
 def clean_display_filename(name: str, preserve_ext: bool = False) -> str:
     if not name:
         return "file.mp4" if preserve_ext else "file"
+    raw_base = os.path.basename(str(name).strip())
+    if raw_base.startswith(".") and raw_base.count(".") == 1 and re.fullmatch(r"\.[A-Za-z0-9_\-]+", raw_base):
+        return raw_base
     sanitized = sanitize_filename(name)
-    if sanitized.startswith(".") and sanitized.count(".") == 1:
-        return sanitized
-    stem, ext = os.path.splitext(sanitized)
-    cleaned_stem = re.sub(r"[._\-]+", " ", stem)
+    lower_s = sanitized.lower()
+    ext = ""
+    stem = sanitized
+    for mp_ext in _MULTIPART_EXTS:
+        if lower_s.endswith(mp_ext) and len(sanitized) > len(mp_ext):
+            ext = sanitized[-len(mp_ext):]
+            stem = sanitized[:-len(mp_ext)]
+            break
+    if not ext:
+        stem, ext = os.path.splitext(sanitized)
+    cleaned_stem = re.sub(r"[._\-–—]+", " ", stem)
     cleaned_stem = re.sub(r"\s{2,}", " ", cleaned_stem).strip() or stem
     if preserve_ext and ext:
         return sanitize_filename(f"{cleaned_stem}{ext}")
@@ -1823,9 +1857,48 @@ def clean_display_filename(name: str, preserve_ext: bool = False) -> str:
 def md_to_telegram_html(text: str) -> str:
     if not text or not isinstance(text, str):
         return ""
-    out = re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", text, flags=re.S)
-    out = re.sub(r"(?<!\w)\*([^\n*]+?)\*(?!\w)", r"<i>\1</i>", out)
+    protected: List[str] = []
+
+    def _stash(match: re.Match) -> str:
+        protected.append(match.group(0))
+        return f"\x00HTML{len(protected) - 1}\x00"
+
+    out = re.sub(r"<(?:/?(?:b|strong|i|em|u|ins|s|strike|del|code|pre|blockquote|tg-spoiler|a)\b[^>]*)>", _stash, text, flags=re.I)
+
+    lines = out.splitlines()
+    merged_lines: List[str] = []
+    idx = 0
+    while idx < len(lines):
+        ln = lines[idx]
+        if re.match(r"^\s*(?:\*\*>|>>)\s*", ln):
+            q_buf = []
+            while idx < len(lines) and re.match(r"^\s*(?:\*\*>|>>)\s*", lines[idx]):
+                q_buf.append(re.sub(r"^\s*(?:\*\*>|>>)\s*", "", lines[idx]))
+                idx += 1
+            joined_q = "\n".join(q_buf)
+            merged_lines.append(f"<blockquote expandable>{joined_q}</blockquote>")
+            continue
+        if re.match(r"^\s*>\s+", ln):
+            q_buf = []
+            while idx < len(lines) and re.match(r"^\s*>\s*", lines[idx]):
+                q_buf.append(re.sub(r"^\s*>\s?", "", lines[idx]))
+                idx += 1
+            joined_q = "\n".join(q_buf)
+            merged_lines.append(f"<blockquote>{joined_q}</blockquote>")
+            continue
+        merged_lines.append(ln)
+        idx += 1
+    out = "\n".join(merged_lines)
+
+    out = re.sub(r"```(?:\w+)?\n([\s\S]+?)```", r"<pre>\1</pre>", out)
     out = re.sub(r"`([^`\n]+)`", r"<code>\1</code>", out)
+    out = re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", out, flags=re.S)
+    out = re.sub(r"__(.+?)__", r"<u>\1</u>", out, flags=re.S)
+    out = re.sub(r"~~(.+?)~~", r"<s>\1</s>", out, flags=re.S)
+    out = re.sub(r"(?<!\w)\*([^\n*]+?)\*(?!\w)", r"<i>\1</i>", out)
+
+    for i_p, orig_tag in enumerate(protected):
+        out = out.replace(f"\x00HTML{i_p}\x00", orig_tag)
     return out
 
 

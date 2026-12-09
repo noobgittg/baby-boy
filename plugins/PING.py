@@ -31,7 +31,7 @@ from pyrogram.types import (
 )
 
 from info import BOT_START_TIME, COMMAND_PREFIXES
-from plugins.core_utils import spawn_mega_task
+from plugins.core_utils import safe_reply_text, spawn_mega_task
 from utils import (
     format_uptime_short,
     get_bot_uptime,
@@ -62,8 +62,11 @@ def _build_ping_text(latency_ms: float, uptime: str) -> str:
 @Client.on_message(filters.command(["ping"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def ping_handler(client: Client, message: Message):
     start = time.perf_counter()
-    msg = await message.reply_text("🏓 <b>ᴘɪɴɢɪɴɢ ᴇɴɢɪɴᴇ...</b>", parse_mode=enums.ParseMode.HTML)
-
+    msg = await safe_reply_text(
+        message,
+        "🏓 <b>ᴘɪɴɢɪɴɢ ᴇɴɢɪɴᴇ...</b>",
+        parse_mode=enums.ParseMode.HTML,
+    )
     latency_ms = (time.perf_counter() - start) * 1000
     uptime = await get_bot_uptime()
     logger.info(
@@ -79,6 +82,9 @@ async def ping_handler(client: Client, message: Message):
         ]
     ])
     final_text = _build_ping_text(latency_ms, uptime)
+    if msg is None:
+        await safe_reply_text(message, final_text, reply_markup=btn, parse_mode=enums.ParseMode.HTML)
+        return
     edited = await safe_edit_message(msg, final_text, reply_markup=btn, parse_mode=enums.ParseMode.HTML)
     if not edited:
         try:
@@ -87,10 +93,7 @@ async def ping_handler(client: Client, message: Message):
             pass
         except Exception as edit_err:
             logger.warning(" /ping edit fallback to reply: %s", edit_err)
-            try:
-                await message.reply_text(final_text, reply_markup=btn, parse_mode=enums.ParseMode.HTML)
-            except Exception:
-                pass
+            await safe_reply_text(message, final_text, reply_markup=btn, parse_mode=enums.ParseMode.HTML)
 
 @Client.on_callback_query(filters.regex(r"^ping_refresh$"))
 async def ping_refresh_callback(client: Client, query: CallbackQuery):
@@ -202,7 +205,7 @@ async def status_menu(client: Client, message: Message):
     await message.reply_text(
         " <b>ᴍᴍᴡ ᴀʟʟ-ɪɴ-ᴏɴᴇ ᴘʀᴏ ᴍᴀɴᴀɢᴇʀ ᴀᴄᴛɪᴠᴇ</b>\n\n"
         " <b>ꜱᴛᴀᴛᴜꜱ:</b> <code>ʀᴜɴɴɪɴɢ</code>\n"
-        " <b>ᴍᴏᴅᴇ:</b> <code>ᴘʀᴏ ᴍᴀx ꜱᴛᴀʙʟᴇ (ᴘʏᴛʜᴏɴ 3.12 + ᴘʏʀᴏꜰᴏʀᴋ 2.3.45)</code>\n\n"
+        " <b>ᴍᴏᴅᴇ:</b> <code>ᴘʀᴏ ᴍᴀx ꜱᴛᴀʙʟᴇ (ᴘʏᴛʜᴏɴ 3.12 + ᴋᴜʀɪɢʀᴀᴍ + ᴘʏʀᴏᴍᴏᴅ)</code>\n\n"
         " <b>ᴄʜᴏᴏꜱᴇ ᴀɴ ᴀᴄᴛɪᴏɴ:</b>",
         reply_markup=MAIN_STATUS_BUTTONS,
         parse_mode=enums.ParseMode.HTML,

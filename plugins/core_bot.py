@@ -5,6 +5,10 @@ import importlib
 import traceback
 from pathlib import Path
 from typing import Union
+try:
+    import pyromod
+except ImportError:
+    pyromod = None
 from pyrogram import Client, ContinuePropagation, StopPropagation, utils as pyroutils
 from pyrogram.handlers.handler import Handler
 from pyrogram.errors import FloodWait, MessageNotModified
@@ -111,6 +115,8 @@ class MMWProBot(Client):
         self._dc_auth_lock = asyncio.Lock()
         self._active_media_ops = {}
         self._active_transfers = 0
+        self._active_media_tasks = set()
+        self._deferred_dc_resets = set()
         self._last_dc_reset_ts = {}
         self._retired_sessions = []
         self._stopping = False
@@ -153,36 +159,55 @@ class MMWProBot(Client):
                 if not force and (now_m - self._last_dc_reset_ts.get(k, 0.0)) < 8.0:
                     continue
                 active_cnt = self._active_media_ops.get(k, 0) + self._active_transfers
+                if active_cnt > 0 and not force:
+                    self._deferred_dc_resets.add(k)
+                    continue
                 sess = media_sessions.pop(k, None)
+                self._deferred_dc_resets.discard(k)
                 if sess is not None:
                     self._last_dc_reset_ts[k] = now_m
-                    if active_cnt > 0 and not force:
-                        self._retired_sessions.append((k, sess))
-                    else:
-                        await self._stop_session_safely(sess)
+                    await self._stop_session_safely(sess)
             await self._drain_retired_sessions(dc_id=dc_id, force=force)
 
     async def download_media(self, *args, **kwargs):
         if self._stopping or not getattr(self, "is_connected", True):
             raise ConnectionError("Client session is stopping or disconnected")
+        cur_task = asyncio.current_task()
+        if cur_task is not None:
+            self._active_media_tasks.add(cur_task)
         self._active_transfers += 1
         try:
             return await super().download_media(*args, **kwargs)
         finally:
             self._active_transfers = max(0, self._active_transfers - 1)
-            if self._active_transfers == 0 and self._retired_sessions and not self._stopping:
-                await self._drain_retired_sessions(force=False)
+            if cur_task is not None:
+                self._active_media_tasks.discard(cur_task)
+            if self._active_transfers == 0 and not self._stopping:
+                if self._deferred_dc_resets:
+                    for pending_dc in list(self._deferred_dc_resets):
+                        await self.reset_media_sessions(dc_id=pending_dc, force=False)
+                if self._retired_sessions:
+                    await self._drain_retired_sessions(force=False)
 
     async def save_file(self, *args, **kwargs):
         if self._stopping or not getattr(self, "is_connected", True):
             raise ConnectionError("Client session is stopping or disconnected")
+        cur_task = asyncio.current_task()
+        if cur_task is not None:
+            self._active_media_tasks.add(cur_task)
         self._active_transfers += 1
         try:
             return await super().save_file(*args, **kwargs)
         finally:
             self._active_transfers = max(0, self._active_transfers - 1)
-            if self._active_transfers == 0 and self._retired_sessions and not self._stopping:
-                await self._drain_retired_sessions(force=False)
+            if cur_task is not None:
+                self._active_media_tasks.discard(cur_task)
+            if self._active_transfers == 0 and not self._stopping:
+                if self._deferred_dc_resets:
+                    for pending_dc in list(self._deferred_dc_resets):
+                        await self.reset_media_sessions(dc_id=pending_dc, force=False)
+                if self._retired_sessions:
+                    await self._drain_retired_sessions(force=False)
 
     def _resolve_target_dc(self, file_id):
         dc = getattr(file_id, "dc_id", None)
@@ -203,6 +228,9 @@ class MMWProBot(Client):
         file_id = args[0] if args else kwargs.get("file_id")
         target_dc = self._resolve_target_dc(file_id)
         dc_key = target_dc if target_dc is not None else 0
+        cur_task = asyncio.current_task()
+        if cur_task is not None:
+            self._active_media_tasks.add(cur_task)
         self._active_media_ops[dc_key] = self._active_media_ops.get(dc_key, 0) + 1
         try:
             for attempt in range(2):
@@ -273,11 +301,16 @@ class MMWProBot(Client):
                             except Exception:
                                 pass
         finally:
+            if cur_task is not None:
+                self._active_media_tasks.discard(cur_task)
             cur = self._active_media_ops.get(dc_key, 1) - 1
             if cur <= 0:
                 self._active_media_ops.pop(dc_key, None)
-                if self._retired_sessions and not self._stopping:
-                    await self._drain_retired_sessions(dc_id=dc_key, force=False)
+                if not self._stopping:
+                    if dc_key in self._deferred_dc_resets:
+                        await self.reset_media_sessions(dc_id=dc_key, force=False)
+                    if self._retired_sessions:
+                        await self._drain_retired_sessions(dc_id=dc_key, force=False)
             else:
                 self._active_media_ops[dc_key] = cur
 
@@ -336,6 +369,8 @@ class MMWProBot(Client):
         return super().add_handler(handler, group=group)
 
     async def invoke(self, query, *args, retries: int = 4, timeout: float = 20, sleep_threshold: float = None, **kwargs):
+        if self._stopping:
+            raise ConnectionError("Client session is stopping")
         rpc_name = type(query).__name__
         target_chat_id = _extract_peer_chat_id(query)
 
@@ -348,16 +383,16 @@ class MMWProBot(Client):
             )
 
         eff_threshold = sleep_threshold if sleep_threshold is not None else 300
+        invoke_kwargs = dict(kwargs)
+        if not args:
+            invoke_kwargs["retries"] = retries
+            invoke_kwargs["timeout"] = timeout
+            invoke_kwargs["sleep_threshold"] = 0
         for attempt in range(4):
+            if self._stopping:
+                raise ConnectionError("Client session is stopping")
             try:
-                res = await super().invoke(
-                    query,
-                    *args,
-                    retries=retries,
-                    timeout=timeout,
-                    sleep_threshold=0,
-                    **kwargs,
-                )
+                res = await super().invoke(query, *args, **invoke_kwargs)
                 rate_limit_manager.record_rpc_success()
                 return res
             except MessageNotModified:
@@ -477,9 +512,15 @@ class MMWProBot(Client):
             await checkpoint_active_tasks_before_shutdown("bot_stop")
         except Exception as e:
             logger.debug(f"Shutdown task checkpoint notice: {e}")
-        drain_deadline = time.monotonic() + 8.0
+        drain_deadline = time.monotonic() + 10.0
         while (sum(self._active_media_ops.values()) + self._active_transfers) > 0 and time.monotonic() < drain_deadline:
             await asyncio.sleep(0.15)
+        pending_media = [t for t in list(self._active_media_tasks) if not t.done() and t is not asyncio.current_task()]
+        for t in pending_media:
+            t.cancel()
+        if pending_media:
+            await asyncio.gather(*pending_media, return_exceptions=True)
+        self._active_media_tasks.clear()
         try:
             await self.reset_media_sessions(force=True)
         except Exception:
