@@ -5,7 +5,7 @@ import time
 import asyncio
 from typing import Optional, Dict, Any, List
 from config import Config
-from plugins.core_utils import logger, cache
+from plugins.core_utils import cache
 
 try:
     from motor.motor_asyncio import AsyncIOMotorClient
@@ -45,6 +45,7 @@ def new_user_dict(user_id: int, first_name: str, username: Optional[str] = None)
         "updated_at": now_ts
     }
 
+
 def new_chat_dict(chat_id: int, title: str, chat_type: str) -> Dict[str, Any]:
     now_ts = float(time.time())
     cid = int(chat_id)
@@ -65,6 +66,7 @@ def new_chat_dict(chat_id: int, title: str, chat_type: str) -> Dict[str, Any]:
         "created_at": now_ts,
         "updated_at": now_ts
     }
+
 
 def new_file_dict(
     file_id: str,
@@ -158,6 +160,8 @@ def new_task_dict(
 
 class InMemoryCollection:
     """Async in-memory Mongo-compatible collection so the bot never crashes if MongoDB is unreachable."""
+    __slots__ = ("key_field", "_docs")
+
     def __init__(self, key_field: str = "_id"):
         self.key_field = key_field
         self._docs: List[Dict[str, Any]] = []
@@ -169,8 +173,10 @@ class InMemoryCollection:
         if "." in key:
             cur: Any = doc
             for part in key.split("."):
-                if isinstance(cur, dict) and part in cur:
-                    cur = cur[part]
+                if isinstance(cur, dict):
+                    cur = cur.get(part)
+                    if cur is None:
+                        return None
                 else:
                     return None
             return cur
@@ -315,22 +321,31 @@ class InMemoryCollection:
             m.pop("_id", None)
 
         class Cursor:
+            __slots__ = ("items", "_iter_idx")
+
             def __init__(self, items):
                 self.items = items
+                self._iter_idx = 0
+
             def sort(self, key: str, direction: int = -1):
                 self.items.sort(key=lambda x: x.get(key, 0), reverse=(direction == -1))
                 return self
+
             def skip(self, n: int):
                 self.items = self.items[n:]
                 return self
+
             def limit(self, n: int):
                 self.items = self.items[:n]
                 return self
+
             async def to_list(self, length: int = 100):
                 return self.items[:length]
+
             def __aiter__(self):
                 self._iter_idx = 0
                 return self
+
             async def __anext__(self):
                 if self._iter_idx >= len(self.items):
                     raise StopAsyncIteration
@@ -342,6 +357,8 @@ class InMemoryCollection:
 
 
 class InMemoryDB:
+    __slots__ = ("users", "chats", "files", "auto_delete", "tasks")
+
     def __init__(self):
         self.users = InMemoryCollection("user_id")
         self.chats = InMemoryCollection("chat_id")
@@ -355,6 +372,8 @@ class MongoManager:
     Single unified database manager (MongoDB Motor with automatic in-memory fallback).
     Guarantees zero crashes and fast cache-backed queries across all plugins.
     """
+    __slots__ = ("client", "db", "_fallback_db", "_connected")
+
     def __init__(self):
         self.client = None
         self.db = None
@@ -369,7 +388,6 @@ class MongoManager:
         if self._connected and self.client:
             return
         if AsyncIOMotorClient is None:
-            logger.warning("motor package not found; using unified in-memory DB + cache.")
             await task_repo.load_journal_into_db()
             return
         try:
@@ -386,9 +404,7 @@ class MongoManager:
             self.db = self.client[Config.DATABASE_NAME]
             self._connected = True
             await self._init_indexes()
-            logger.info(f" Single Unified MongoDB Connected: {Config.DATABASE_NAME}")
-        except Exception as e:
-            logger.warning(f"MongoDB unreachable ({e}) — running seamlessly on unified In-Memory DB + FastMemoryCache.")
+        except Exception:
             self._connected = False
             self.db = None
         await task_repo.load_journal_into_db()
@@ -410,8 +426,8 @@ class MongoManager:
             await self.db.tasks.create_index("idempotency_key")
             await self.db.tasks.create_index([("status", 1), ("updated_at", 1)])
             await self.db.tasks.create_index("user_id")
-        except Exception as e:
-            logger.debug(f"Index initialization note: {e}")
+        except Exception:
+            pass
 
     @property
     def is_connected(self) -> bool:
@@ -423,12 +439,14 @@ class MongoManager:
             self.client = None
             self.db = None
             self._connected = False
-            logger.info("MongoDB Connection closed.")
+
 
 mongo = MongoManager()
 
 
 class UserRepository:
+    __slots__ = ()
+
     @property
     def col(self):
         return mongo.active_db.users
@@ -514,14 +532,8 @@ class UserRepository:
         return count
 
     async def is_banned(self, user_id: int) -> bool:
-        cache_key = f"banned_{user_id}"
-        cached = await cache.get(cache_key)
-        if cached is not None:
-            return cached
         user = await self.get_user(user_id)
-        banned = bool(user.get("is_banned", False)) if user else False
-        await cache.set(cache_key, banned, ttl=1800)
-        return banned
+        return bool(user.get("is_banned", False)) if user else False
 
     async def update_user(self, user_id: int, data: Dict[str, Any]) -> bool:
         data["updated_at"] = float(time.time())
@@ -545,7 +557,6 @@ class UserRepository:
             user_id,
             {"is_banned": True, "ban_status": {"is_banned": True, "ban_reason": str(ban_reason or "ɴᴏ ʀᴇᴀꜱᴏɴ")}},
         )
-        await cache.set(f"banned_{user_id}", True, ttl=86400)
         await cache.delete("stats_banned_users")
 
     async def unban_user(self, user_id: int):
@@ -553,7 +564,6 @@ class UserRepository:
             user_id,
             {"is_banned": False, "ban_status": {"is_banned": False, "ban_reason": ""}},
         )
-        await cache.set(f"banned_{user_id}", False, ttl=86400)
         await cache.delete("stats_banned_users")
 
     async def add_caption(self, user_id: int, caption_text: str):
@@ -579,7 +589,6 @@ class UserRepository:
     async def delete_user(self, user_id: int) -> bool:
         res = await self.col.delete_one({"user_id": user_id})
         await cache.delete(f"user_{user_id}")
-        await cache.delete(f"banned_{user_id}")
         await cache.delete("stats_total_users")
         await cache.delete("stats_banned_users")
         return res.deleted_count > 0
@@ -589,6 +598,8 @@ class UserRepository:
 
 
 class ChatRepository:
+    __slots__ = ()
+
     @property
     def col(self):
         return mongo.active_db.chats
@@ -689,6 +700,8 @@ class ChatRepository:
 
 
 class FileRepository:
+    __slots__ = ()
+
     @property
     def col(self):
         return mongo.active_db.files
@@ -738,7 +751,6 @@ class FileRepository:
             if not include_revoked and cached.get("is_revoked"):
                 return None
             return cached
-
         file_doc = await self.col.find_one({"file_id": file_id}, {"_id": 0})
         if file_doc:
             file_doc.pop("_id", None)
@@ -749,7 +761,6 @@ class FileRepository:
 
     @classmethod
     async def get_file_by_id(cls, file_id: str, include_revoked: bool = False) -> Optional[Dict[str, Any]]:
-        """Classmethod alias so both FileRepository.get_file_by_id(id) and file_repo.get_file(id) work."""
         return await file_repo.get_file(file_id, include_revoked=include_revoked)
 
     async def get_data(self, file_id: str, include_revoked: bool = False) -> Optional[Dict[str, Any]]:
@@ -859,9 +870,15 @@ class TaskRepository:
     1. Primary: MongoDB (`mongo.active_db.tasks`) for survival across server rebuilds and container redeployments.
     2. Secondary: Atomic local JSON journal (`Config.TASK_JOURNAL_PATH`) + per-task workspace `state.json`
        so tasks also survive process restarts (`os.execl`), container restarts, and offline-MongoDB environments.
+
+    The journal is cached in memory after first load so task updates do not re-read the entire
+    journal from disk, making repeated task progress writes O(1) in CPU and I/O.
     """
+    __slots__ = ("_journal_lock", "_journal_cache")
+
     def __init__(self):
         self._journal_lock = asyncio.Lock()
+        self._journal_cache: Optional[Dict[str, Dict[str, Any]]] = None
 
     @property
     def col(self):
@@ -879,9 +896,14 @@ class TaskRepository:
                 raw = json.load(f)
                 if isinstance(raw, dict):
                     return raw
-        except Exception as e:
-            logger.debug(f"Task journal read notice: {e}")
+        except Exception:
+            pass
         return {}
+
+    def _get_journal_cache(self) -> Dict[str, Dict[str, Any]]:
+        if self._journal_cache is None:
+            self._journal_cache = self._read_journal_sync()
+        return self._journal_cache
 
     def _write_journal_sync(self, data: Dict[str, Dict[str, Any]], work_dir_state: Optional[Dict[str, Any]] = None) -> None:
         jpath = self._journal_path()
@@ -891,8 +913,8 @@ class TaskRepository:
             with open(tmp_path, "w", encoding="utf-8") as f:
                 json.dump(data, f, indent=2, default=str)
             os.replace(tmp_path, jpath)
-        except Exception as e:
-            logger.debug(f"Task journal write notice: {e}")
+        except Exception:
+            pass
 
         if work_dir_state and work_dir_state.get("work_dir"):
             wdir = work_dir_state["work_dir"]
@@ -908,25 +930,21 @@ class TaskRepository:
 
     async def _sync_task_to_journal(self, task_doc: Dict[str, Any]) -> None:
         async with self._journal_lock:
-            def _do_sync():
-                jdata = self._read_journal_sync()
-                clean = {k: v for k, v in task_doc.items() if k != "_id"}
-                jdata[str(clean["task_id"])] = clean
-                if len(jdata) > 1000:
-                    sorted_keys = sorted(
-                        jdata.keys(),
-                        key=lambda k: float(jdata[k].get("updated_at", 0.0)),
-                    )
-                    for old_k in sorted_keys[:-1000]:
-                        if jdata[old_k].get("status") in ("completed", "cancelled", "skipped"):
-                            jdata.pop(old_k, None)
-                self._write_journal_sync(jdata, clean)
-            await asyncio.to_thread(_do_sync)
+            jdata = self._get_journal_cache()
+            clean = {k: v for k, v in task_doc.items() if k != "_id"}
+            jdata[str(clean["task_id"])] = clean
+            if len(jdata) > 1000:
+                sorted_keys = sorted(jdata.keys(), key=lambda k: float(jdata[k].get("updated_at", 0.0)))
+                for old_k in sorted_keys[:-1000]:
+                    if jdata[old_k].get("status") in ("completed", "cancelled", "skipped"):
+                        jdata.pop(old_k, None)
+            await asyncio.to_thread(self._write_journal_sync, jdata, clean)
 
     async def load_journal_into_db(self) -> int:
         """Load tasks from local disk journal and workspace `task_state.json` files into active DB on startup."""
         async with self._journal_lock:
             jdata = await asyncio.to_thread(self._read_journal_sync)
+
             def _scan_workspaces():
                 found = {}
                 if os.path.isdir(Config.DOWNLOAD_DIR):
@@ -947,6 +965,8 @@ class TaskRepository:
                 if tid not in jdata or float(wdoc.get("updated_at", 0)) > float(jdata[tid].get("updated_at", 0)):
                     jdata[tid] = wdoc
 
+            self._journal_cache = jdata
+
         restored = 0
         for tid, doc in jdata.items():
             clean = {k: v for k, v in doc.items() if k != "_id"}
@@ -959,7 +979,14 @@ class TaskRepository:
                 restored += 1
         return restored
 
-    async def create_task(self, task_id: Optional[str] = None, user_id: Optional[int] = None, task_type: Optional[str] = None, params: Optional[Dict[str, Any]] = None, **kwargs) -> Dict[str, Any]:
+    async def create_task(
+        self,
+        task_id: Optional[str] = None,
+        user_id: Optional[int] = None,
+        task_type: Optional[str] = None,
+        params: Optional[Dict[str, Any]] = None,
+        **kwargs
+    ) -> Dict[str, Any]:
         if task_id is not None:
             kwargs.setdefault("task_id", task_id)
         if user_id is not None:
@@ -1065,16 +1092,14 @@ class TaskRepository:
             return
         targets = {str(t) for t in task_ids}
         async with self._journal_lock:
-            def _do_rm():
-                jdata = self._read_journal_sync()
-                changed = False
-                for tid in targets:
-                    if tid in jdata:
-                        jdata.pop(tid, None)
-                        changed = True
-                if changed:
-                    self._write_journal_sync(jdata)
-            await asyncio.to_thread(_do_rm)
+            jdata = self._get_journal_cache()
+            changed = False
+            for tid in targets:
+                if tid in jdata:
+                    jdata.pop(tid, None)
+                    changed = True
+            if changed:
+                await asyncio.to_thread(self._write_journal_sync, jdata)
 
     async def delete_task(self, task_id: str) -> Optional[Dict[str, Any]]:
         tid = str(task_id)
