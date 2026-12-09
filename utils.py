@@ -39,6 +39,7 @@ from plugins.core_utils import (
     to_smallcaps,
     format_watermark,
     format_watermark_html,
+    humanbytes,
     is_admin,
     task_manager,
     render_progress_bar,
@@ -154,6 +155,7 @@ async def safe_edit_message(
     if rate_limit_manager.check_and_record_signature(chat_id, msg_id, sig):
         return True
 
+    rate_limit_manager._ensure_loop()
     msg_key = (chat_id, msg_id)
     msg_lock = rate_limit_manager._msg_locks[msg_key]
     async with msg_lock:
