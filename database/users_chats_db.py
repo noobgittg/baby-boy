@@ -1,4 +1,3 @@
-import logging
 import time
 from typing import Any, Dict, List, Optional, Tuple
 try:
@@ -24,8 +23,6 @@ from info import (
     LOG_CHANNEL,
 )
 
-logger = logging.getLogger("MMWDatabase")
-
 
 class Database:
     def __init__(self, database_name: str):
@@ -45,8 +42,7 @@ class Database:
                 if (uri and motor is not None)
                 else None
             )
-        except Exception as e:
-            logger.warning(" ᴍᴏɴɢᴏ ᴄʟɪᴇɴᴛ ɪɴɪᴛ ᴡᴀʀɴɪɴɢ › %s", e)
+        except Exception:
             self._client = None
 
         self.db = self._client[database_name] if self._client is not None else None
@@ -111,11 +107,9 @@ class Database:
 
     async def ensure_indexes(self):
         if self.db is None or self._client is None:
-            logger.warning(" ᴍᴏɴɢᴏᴅʙ ᴜʀɪ ɴᴏᴛ ᴄᴏɴꜰɪɢᴜʀᴇᴅ › ʀᴜɴɴɪɴɢ ɪɴ ʟ1 ᴍᴇᴍᴏʀʏ-ᴏɴʟʏ ᴍᴏᴅᴇ")
             self._disable_mongo_collections()
             return
         try:
-            t0 = time.perf_counter()
             await self._client.admin.command("ping")
             await self.col.create_index("id", background=True)
             await self.grp.create_index("id", background=True)
@@ -129,10 +123,7 @@ class Database:
             await self.afk_col.create_index("user_id", unique=True, background=True)
             await self.autofwd_col.create_index("rule_id", unique=True, background=True)
             await self.autofwd_col.create_index("source_chat_id", background=True)
-            elapsed = (time.perf_counter() - t0) * 1000.0
-            logger.info(" ᴍᴏɴɢᴏᴅʙ ɪɴᴅᴇxᴇꜱ ᴠᴇʀɪꜰɪᴇᴅ (11 ᴄᴏʟʟᴇᴄᴛɪᴏɴꜱ) ɪɴ %.1f ᴍꜱ", elapsed)
-        except Exception as e:
-            logger.warning(" ᴍᴏɴɢᴏᴅʙ ᴜɴʀᴇᴀᴄʜᴀʙʟᴇ (%s) › ꜱᴡɪᴛᴄʜɪɴɢ ᴅʙ ᴛᴏ 0ᴍꜱ ʟ1 ᴍᴇᴍᴏʀʏ-ᴏɴʟʏ ᴍᴏᴅᴇ", e)
+        except Exception:
             self._disable_mongo_collections()
 
     def default_helpdesk_group_config(self, chat_id: int) -> Dict[str, Any]:
@@ -289,13 +280,6 @@ class Database:
         uid = int(id)
         if uid not in self._mem_users:
             self._mem_users[uid] = self.new_user(uid, name)
-        try:
-            from plugins.core_db import user_repo
-            repo_doc = await user_repo.get_or_create(uid, name or "User")
-            if isinstance(repo_doc, dict):
-                self._mem_users[uid].update(repo_doc)
-        except Exception:
-            pass
         if self.col is not None:
             try:
                 await self.col.update_one(
@@ -303,9 +287,8 @@ class Database:
                     {"$setOnInsert": self._mem_users[uid]},
                     upsert=True,
                 )
-            except Exception as e:
-                logger.debug(" ᴀᴅᴅ_ᴜꜱᴇʀ ꜰᴀʟʟʙᴀᴄᴋ › %s", e)
-        logger.info(" ᴅʙ ᴜꜱᴇʀ ʀᴇɢɪꜱᴛᴇʀᴇᴅ › ɪᴅ=%s ɴᴀᴍᴇ=%s", uid, name)
+            except Exception:
+                pass
 
     async def is_user_exist(self, id: int) -> bool:
         uid = int(id)
@@ -326,15 +309,10 @@ class Database:
         if self.col is not None:
             try:
                 db_cnt = await self.col.count_documents({})
-                mem_cnt = max(mem_cnt, int(db_cnt))
+                if db_cnt > mem_cnt:
+                    mem_cnt = int(db_cnt)
             except Exception:
                 pass
-        try:
-            from plugins.core_db import user_repo
-            repo_cnt = await user_repo.get_total_users()
-            mem_cnt = max(mem_cnt, int(repo_cnt))
-        except Exception:
-            pass
         return mem_cnt
 
     async def remove_ban(self, id: int):
@@ -352,12 +330,6 @@ class Database:
                 )
             except Exception:
                 pass
-        try:
-            from plugins.core_db import user_repo
-            await user_repo.unban_user(uid)
-        except Exception:
-            pass
-        logger.info(" ᴅʙ ᴜꜱᴇʀ ᴜɴʙᴀɴɴᴇᴅ › ɪᴅ=%s", uid)
 
     async def ban_user(self, user_id: int, ban_reason: str = "ɴᴏ ʀᴇᴀꜱᴏɴ"):
         uid = int(user_id)
@@ -374,18 +346,13 @@ class Database:
                 )
             except Exception:
                 pass
-        try:
-            from plugins.core_db import user_repo
-            await user_repo.ban_user(uid, ban_reason=ban_reason)
-        except Exception:
-            pass
-        logger.info(" ᴅʙ ᴜꜱᴇʀ ʙᴀɴɴᴇᴅ › ɪᴅ=%s ʀᴇᴀꜱᴏɴ=%s", uid, ban_reason)
 
     async def get_ban_status(self, id: int) -> Dict[str, Any]:
         uid = int(id)
         default = {"is_banned": False, "ban_reason": ""}
-        if uid in self._mem_users and "ban_status" in self._mem_users[uid]:
-            return dict(self._mem_users[uid]["ban_status"])
+        cached = self._mem_users.get(uid)
+        if cached is not None and "ban_status" in cached:
+            return dict(cached["ban_status"])
         if self.col is not None:
             try:
                 user = await self.col.find_one({"id": uid})
@@ -405,15 +372,6 @@ class Database:
                         by_id[int(d["id"])] = d
             except Exception:
                 pass
-        try:
-            from plugins.core_db import user_repo
-            repo_users = await user_repo.get_all_users()
-            for ru in repo_users:
-                uid = int(ru.get("user_id") or ru.get("id") or 0)
-                if uid and uid not in by_id:
-                    by_id[uid] = {"id": uid, "name": ru.get("first_name", "User")}
-        except Exception:
-            pass
         return list(by_id.values())
 
     async def delete_user(self, user_id: int):
@@ -424,12 +382,6 @@ class Database:
                 await self.col.delete_many({"id": uid})
             except Exception:
                 pass
-        try:
-            from plugins.core_db import user_repo
-            await user_repo.delete_user(uid)
-        except Exception:
-            pass
-        logger.info(" ᴅʙ ᴜꜱᴇʀ ᴅᴇʟᴇᴛᴇᴅ › ɪᴅ=%s", uid)
 
     async def get_banned(self) -> Tuple[List[int], List[int]]:
         b_users = {
@@ -450,8 +402,8 @@ class Database:
                 async for user in users:
                     if "id" in user:
                         b_users.add(int(user["id"]))
-            except Exception as e:
-                logger.debug(" ɢᴇᴛ_ʙᴀɴɴᴇᴅ ᴡᴀʀɴɪɴɢ › %s", e)
+            except Exception:
+                pass
         return sorted(b_users), sorted(b_chats)
 
     async def add_chat(self, chat: int, title: str):
@@ -463,65 +415,47 @@ class Database:
                 await self.grp.update_one({"id": cid}, {"$setOnInsert": chat_doc}, upsert=True)
             except Exception:
                 pass
-        try:
-            from plugins.core_db import chat_repo
-            await chat_repo.get_or_create_chat(cid, title or "Group", "group")
-        except Exception:
-            pass
-        logger.info(" ᴅʙ ɢʀᴏᴜᴘ ʀᴇɢɪꜱᴛᴇʀᴇᴅ › ɪᴅ=%s ᴛɪᴛʟᴇ=%s", cid, title)
 
     async def get_chat_doc(self, chat: int) -> Dict[str, Any]:
         cid = int(chat)
-        if cid in self._mem_groups and isinstance(self._mem_groups[cid], dict):
-            return dict(self._mem_groups[cid])
+        cached = self._mem_groups.get(cid)
+        if cached is not None:
+            return dict(cached)
         if self.grp is not None:
             try:
                 chat_doc = await self.grp.find_one({"id": cid})
-                if isinstance(chat_doc, dict):
+                if chat_doc is not None:
                     self._mem_groups[cid] = chat_doc
                     return dict(chat_doc)
             except Exception:
                 pass
-        try:
-            from plugins.core_db import chat_repo
-            c_doc = await chat_repo.get_chat(cid)
-            if isinstance(c_doc, dict):
-                self._mem_groups[cid] = dict(c_doc)
-                return dict(c_doc)
-        except Exception:
-            pass
         return {}
 
     async def update_chat(self, chat_id: int, data: Dict[str, Any]) -> bool:
-        if not isinstance(data, dict) or not data:
+        if not data:
             return False
         cid = int(chat_id)
         doc = self._mem_groups.get(cid)
-        if not isinstance(doc, dict):
+        if doc is None:
             doc = self.new_group(cid, f"Chat {cid}")
             self._mem_groups[cid] = doc
         doc.update(data)
-        updated = True
         if self.grp is not None:
             try:
-                await self.grp.update_one({"id": cid}, {"$set": dict(data)}, upsert=True)
+                await self.grp.update_one({"id": cid}, {"$set": data}, upsert=True)
             except Exception:
-                updated = False
-        try:
-            from plugins.core_db import chat_repo
-            await chat_repo.update_chat(cid, dict(data))
-        except Exception:
-            pass
-        return updated
+                return False
+        return True
 
     async def get_chat(self, chat: int):
         cid = int(chat)
-        if cid in self._mem_groups:
-            return self._mem_groups[cid].get("chat_status", {"is_disabled": False, "reason": ""})
+        cached = self._mem_groups.get(cid)
+        if cached is not None:
+            return cached.get("chat_status", {"is_disabled": False, "reason": ""})
         if self.grp is not None:
             try:
                 chat_doc = await self.grp.find_one({"id": cid})
-                if chat_doc:
+                if chat_doc is not None:
                     self._mem_groups[cid] = chat_doc
                     return chat_doc.get("chat_status", {"is_disabled": False, "reason": ""})
             except Exception:
@@ -538,7 +472,6 @@ class Database:
                 await self.grp.update_one({"id": cid}, {"$set": {"chat_status": chat_status}}, upsert=True)
             except Exception:
                 pass
-        logger.info(" ᴅʙ ɢʀᴏᴜᴘ ʀᴇ-ᴇɴᴀʙʟᴇᴅ › ɪᴅ=%s", cid)
 
     async def update_settings(self, id: int, settings: Dict[str, Any]):
         cid = int(id)
@@ -556,9 +489,10 @@ class Database:
             "file_secure": PROTECT_CONTENT,
             "welcome": MELCOW_NEW_USERS,
         }
-        if cid in self._mem_groups and isinstance(self._mem_groups[cid].get("settings"), dict):
+        cached = self._mem_groups.get(cid)
+        if cached is not None and isinstance(cached.get("settings"), dict):
             merged = dict(default)
-            merged.update(self._mem_groups[cid]["settings"])
+            merged.update(cached["settings"])
             return merged
         if self.grp is not None:
             try:
@@ -581,14 +515,14 @@ class Database:
                 await self.grp.update_one({"id": cid}, {"$set": {"chat_status": chat_status}}, upsert=True)
             except Exception:
                 pass
-        logger.info(" ᴅʙ ɢʀᴏᴜᴘ ᴅɪꜱᴀʙʟᴇᴅ › ɪᴅ=%s ʀᴇᴀꜱᴏɴ=%s", cid, reason)
 
     async def total_chat_count(self) -> int:
         mem_cnt = len(self._mem_groups)
         if self.grp is not None:
             try:
                 db_cnt = await self.grp.count_documents({})
-                mem_cnt = max(mem_cnt, int(db_cnt))
+                if db_cnt > mem_cnt:
+                    mem_cnt = int(db_cnt)
             except Exception:
                 pass
         return mem_cnt
@@ -607,26 +541,25 @@ class Database:
 
     async def get_channel_config(self, chat_id: int, title: str = "Channel") -> Dict[str, Any]:
         cid = int(chat_id)
-        default = self.default_channel_config(cid, title=title)
-        if cid in self._mem_chnl_cfg:
-            cached = dict(self._mem_chnl_cfg[cid])
+        cached = self._mem_chnl_cfg.get(cid)
+        if cached is not None:
+            result = dict(cached)
             if title and title != "Channel":
-                cached["title"] = title
-            return cached
+                result["title"] = title
+            return result
+        default = self.default_channel_config(cid, title=title)
         if self.chnl is not None:
             try:
                 doc = await self.chnl.find_one({"chat_id": cid})
-                if doc:
+                if doc is not None:
                     merged = dict(default)
-                    for k, v in doc.items():
-                        if k != "_id":
-                            merged[k] = v
+                    merged.update(doc)
                     if title and title != "Channel":
                         merged["title"] = title
                     self._mem_chnl_cfg[cid] = merged
                     return dict(merged)
-            except Exception as e:
-                logger.debug(" ɢᴇᴛ_ᴄʜᴀɴɴᴇʟ_ᴄᴏɴꜰɪɢ ᴇʀʀᴏʀ › %s", e)
+            except Exception:
+                pass
         self._mem_chnl_cfg[cid] = dict(default)
         return dict(default)
 
@@ -640,11 +573,9 @@ class Database:
         self._mem_chnl_cfg[cid] = dict(current)
         if self.chnl is not None:
             try:
-                payload = {k: v for k, v in current.items() if k != "_id"}
-                await self.chnl.update_one({"chat_id": cid}, {"$set": payload}, upsert=True)
-            except Exception as e:
-                logger.debug(" ᴜᴘᴅᴀᴛᴇ_ᴄʜᴀɴɴᴇʟ_ᴄᴏɴꜰɪɢ ᴇʀʀᴏʀ › %s", e)
-        logger.info(" ᴄʜᴀɴɴᴇʟ ᴄᴏɴꜰɪɢ ᴜᴘᴅᴀᴛᴇᴅ › ᴄʜᴀᴛ=%s ᴋᴇʏꜱ=%s", cid, list(updates.keys()))
+                await self.chnl.update_one({"chat_id": cid}, {"$set": current}, upsert=True)
+            except Exception:
+                pass
         return dict(current)
 
     async def connect_user_channel(self, user_id: int, chat_id: int, title: str = "Channel") -> Dict[str, Any]:
@@ -664,13 +595,13 @@ class Database:
                 )
             except Exception:
                 pass
-        logger.info(" ᴜꜱᴇʀ ᴄᴏɴɴᴇᴄᴛᴇᴅ ᴛᴏ ᴄʜᴀɴɴᴇʟ › ᴜꜱᴇʀ=%s ᴄʜᴀɴɴᴇʟ=%s (%s)", uid, cid, title)
         return cfg
 
     async def get_user_connected_channel(self, user_id: int) -> Optional[int]:
         uid = int(user_id)
-        if uid in self._mem_user_conn:
-            return self._mem_user_conn[uid]
+        cached = self._mem_user_conn.get(uid)
+        if cached is not None:
+            return cached
         if self.col is not None:
             try:
                 doc = await self.col.find_one({"id": uid}, {"connected_channel": 1})
@@ -690,12 +621,11 @@ class Database:
                 await self.col.update_one({"id": uid}, {"$unset": {"connected_channel": ""}})
             except Exception:
                 pass
-        logger.info(" ᴜꜱᴇʀ ᴅɪꜱᴄᴏɴɴᴇᴄᴛᴇʟ ᴄʜᴀɴɴᴇʟ › ᴜꜱᴇʀ=%s", uid)
         return True
 
     async def get_user_channels(self, user_id: int) -> List[Dict[str, Any]]:
         uid = int(user_id)
-        out = []
+        out: List[Dict[str, Any]] = []
         if self.chnl is not None:
             try:
                 cursor = self.chnl.find({"connected_admins": uid})
@@ -703,7 +633,7 @@ class Database:
             except Exception:
                 pass
         if not out:
-            for cid, cfg in list(self._mem_chnl_cfg.items()):
+            for cfg in list(self._mem_chnl_cfg.values()):
                 if uid in cfg.get("connected_admins", []):
                     out.append(cfg)
         return out
@@ -764,21 +694,20 @@ class Database:
         if self.autofwd_col is not None:
             try:
                 await self.autofwd_col.update_one({"rule_id": rule_id}, {"$set": doc}, upsert=True)
-            except Exception as e:
-                logger.debug(" ᴀᴅᴅ_ᴀᴜᴛᴏꜰᴏʀᴡᴀʀᴅ_ʀᴜʟᴇ ᴡᴀʀɴ › %s", e)
-        logger.info(" ᴀᴜᴛᴏ-ꜰᴏʀᴡᴀʀᴅ ʀᴜʟᴇ ꜱᴀᴠᴇᴅ › %s  %s (ʙʏ %s)", source_chat_id, target_chat_id, user_id)
+            except Exception:
+                pass
         return dict(doc)
 
     async def get_autoforward_rule(self, rule_id: str) -> Optional[Dict[str, Any]]:
-        if rule_id in self._mem_autofwd:
-            return dict(self._mem_autofwd[rule_id])
+        cached = self._mem_autofwd.get(rule_id)
+        if cached is not None:
+            return dict(cached)
         if self.autofwd_col is not None:
             try:
                 doc = await self.autofwd_col.find_one({"rule_id": str(rule_id)})
-                if doc:
-                    clean = {k: v for k, v in doc.items() if k != "_id"}
-                    self._mem_autofwd[rule_id] = clean
-                    return dict(clean)
+                if doc is not None:
+                    self._mem_autofwd[rule_id] = doc
+                    return dict(doc)
             except Exception:
                 pass
         return None
@@ -792,8 +721,7 @@ class Database:
         self._mem_autofwd[rule_id] = dict(curr)
         if self.autofwd_col is not None:
             try:
-                payload = {k: v for k, v in curr.items() if k != "_id"}
-                await self.autofwd_col.update_one({"rule_id": rule_id}, {"$set": payload}, upsert=True)
+                await self.autofwd_col.update_one({"rule_id": rule_id}, {"$set": curr}, upsert=True)
             except Exception:
                 pass
         return dict(curr)
@@ -806,7 +734,6 @@ class Database:
                 existed = existed or bool(res.deleted_count)
             except Exception:
                 pass
-        logger.info(" ᴀᴜᴛᴏ-ꜰᴏʀᴡᴀʀᴅ ʀᴜʟᴇ ʀᴇᴍᴏᴠᴇᴅ › %s", rule_id)
         return existed
 
     async def get_user_autoforward_rules(self, user_id: int) -> List[Dict[str, Any]]:
@@ -820,9 +747,8 @@ class Database:
                 async for doc in cursor:
                     rid = str(doc.get("rule_id", ""))
                     if rid:
-                        clean = {k: v for k, v in doc.items() if k != "_id"}
-                        self._mem_autofwd[rid] = clean
-                        by_id[rid] = clean
+                        self._mem_autofwd[rid] = doc
+                        by_id[rid] = doc
             except Exception:
                 pass
         return list(by_id.values())
@@ -840,9 +766,8 @@ class Database:
                 async for doc in cursor:
                     rid = str(doc.get("rule_id", ""))
                     if rid:
-                        clean = {k: v for k, v in doc.items() if k != "_id"}
-                        self._mem_autofwd[rid] = clean
-                        by_id[rid] = clean
+                        self._mem_autofwd[rid] = doc
+                        by_id[rid] = doc
             except Exception:
                 pass
         return list(by_id.values())
@@ -855,9 +780,8 @@ class Database:
                 async for doc in cursor:
                     rid = str(doc.get("rule_id", ""))
                     if rid:
-                        clean = {k: v for k, v in doc.items() if k != "_id"}
-                        self._mem_autofwd[rid] = clean
-                        by_id[rid] = clean
+                        self._mem_autofwd[rid] = doc
+                        by_id[rid] = doc
             except Exception:
                 pass
         return list(by_id.values())
@@ -871,24 +795,24 @@ class Database:
         if self.autofwd_col is not None:
             try:
                 res = await self.autofwd_col.delete_many({"user_id": uid})
-                cnt = max(cnt, int(res.deleted_count))
+                if res.deleted_count > cnt:
+                    cnt = int(res.deleted_count)
             except Exception:
                 pass
         return cnt
 
     async def get_helpdesk_config(self, chat_id: int) -> Dict[str, Any]:
         cid = int(chat_id)
+        cached = self._mem_hd_grp.get(cid)
+        if cached is not None:
+            return dict(cached)
         default = self.default_helpdesk_group_config(cid)
-        if cid in self._mem_hd_grp:
-            return dict(self._mem_hd_grp[cid])
         if self.hd_groups is not None:
             try:
                 doc = await self.hd_groups.find_one({"chat_id": cid})
-                if doc:
+                if doc is not None:
                     merged = dict(default)
                     for k, v in doc.items():
-                        if k == "_id":
-                            continue
                         if k == "locks" and isinstance(v, dict):
                             merged_locks = dict(default["locks"])
                             merged_locks.update(v)
@@ -897,8 +821,8 @@ class Database:
                             merged[k] = v
                     self._mem_hd_grp[cid] = merged
                     return dict(merged)
-            except Exception as e:
-                logger.debug(" ɢᴇᴛ_ʜᴇʟᴘᴅᴇꜱᴋ_ᴄᴏɴꜰɪɢ ᴇʀʀᴏʀ › %s", e)
+            except Exception:
+                pass
         self._mem_hd_grp[cid] = dict(default)
         return dict(default)
 
@@ -916,15 +840,13 @@ class Database:
         self._mem_hd_grp[cid] = dict(current)
         if self.hd_groups is not None:
             try:
-                payload = {k: v for k, v in current.items() if k != "_id"}
                 await self.hd_groups.update_one(
                     {"chat_id": cid},
-                    {"$set": payload},
+                    {"$set": current},
                     upsert=True,
                 )
-            except Exception as e:
-                logger.debug(" ᴜᴘᴅᴀᴛᴇ_ʜᴇʟᴘᴅᴇꜱᴋ_ᴄᴏɴꜰɪɢ ᴇʀʀᴏʀ › %s", e)
-        logger.info(" ʜᴇʟᴘᴅᴇꜱᴋ ᴄᴏɴꜰɪɢ ᴜᴘᴅᴀᴛᴇᴅ › ᴄʜᴀᴛ=%s ᴋᴇʏꜱ=%s", cid, list(updates.keys()))
+            except Exception:
+                pass
         return dict(current)
 
     async def set_group_lock(self, chat_id: int, lock_type: str, locked: bool) -> Dict[str, Any]:
@@ -935,7 +857,6 @@ class Database:
                 locks[lk] = bool(locked)
         else:
             locks[lock_type] = bool(locked)
-        logger.info(" ɢʀᴏᴜᴘ ʟᴏᴄᴋ ᴜᴘᴅᴀᴛᴇᴅ › ᴄʜᴀᴛ=%s ᴛʏᴘᴇ=%s ʟᴏᴄᴋᴇᴅ=%s", chat_id, lock_type, locked)
         return await self.update_helpdesk_config(chat_id, {"locks": locks})
 
     async def add_approved_user(self, chat_id: int, user_id: int) -> bool:
@@ -945,7 +866,6 @@ class Database:
         if uid not in approved:
             approved.append(uid)
             await self.update_helpdesk_config(chat_id, {"approved_users": approved})
-            logger.info(" ᴜꜱᴇʀ ᴀᴘᴘʀᴏᴠᴇᴅ › ᴄʜᴀᴛ=%s ᴜꜱᴇʀ=%s", chat_id, uid)
             return True
         return False
 
@@ -956,7 +876,6 @@ class Database:
         if uid in approved:
             approved.remove(uid)
             await self.update_helpdesk_config(chat_id, {"approved_users": approved})
-            logger.info(" ᴜꜱᴇʀ ᴜɴᴀᴘᴘʀᴏᴠᴇᴅ › ᴄʜᴀᴛ=%s ᴜꜱᴇʀ=%s", chat_id, uid)
             return True
         return False
 
@@ -997,26 +916,24 @@ class Database:
                     {"$set": updated_doc},
                     upsert=True,
                 )
-            except Exception as e:
-                logger.debug(" ᴀᴅᴅ_ᴡᴀʀɴɪɴɢ ᴇʀʀᴏʀ › %s", e)
-        logger.info(" ᴡᴀʀɴɪɴɢ ᴀᴅᴅᴇᴅ › ᴄʜᴀᴛ=%s ᴜꜱᴇʀ=%s ᴄᴏᴜɴᴛ=%s", cid, uid, count)
+            except Exception:
+                pass
         return count, reasons
 
     async def get_warnings(self, chat_id: int, user_id: int) -> Dict[str, Any]:
         cid, uid = int(chat_id), int(user_id)
-        default = {"chat_id": cid, "user_id": uid, "count": 0, "reasons": []}
-        if (cid, uid) in self._mem_hd_warns:
-            return dict(self._mem_hd_warns[(cid, uid)])
+        cached = self._mem_hd_warns.get((cid, uid))
+        if cached is not None:
+            return dict(cached)
         if self.hd_warns is not None:
             try:
                 doc = await self.hd_warns.find_one({"chat_id": cid, "user_id": uid})
-                if doc:
-                    clean = {k: v for k, v in doc.items() if k != "_id"}
-                    self._mem_hd_warns[(cid, uid)] = clean
-                    return dict(clean)
-            except Exception as e:
-                logger.debug(" ɢᴇᴛ_ᴡᴀʀɴɪɴɢꜱ ᴇʀʀᴏʀ › %s", e)
-        return default
+                if doc is not None:
+                    self._mem_hd_warns[(cid, uid)] = doc
+                    return dict(doc)
+            except Exception:
+                pass
+        return {"chat_id": cid, "user_id": uid, "count": 0, "reasons": []}
 
     async def remove_one_warning(self, chat_id: int, user_id: int) -> Tuple[int, List[Dict[str, Any]]]:
         cid, uid = int(chat_id), int(user_id)
@@ -1061,7 +978,8 @@ class Database:
     async def total_warnings_count(self) -> int:
         if self.hd_warns is not None:
             try:
-                return max(await self.hd_warns.count_documents({}), len(self._mem_hd_warns))
+                db_cnt = await self.hd_warns.count_documents({})
+                return max(int(db_cnt), len(self._mem_hd_warns))
             except Exception:
                 pass
         return len(self._mem_hd_warns)
@@ -1090,8 +1008,8 @@ class Database:
         if self.hd_logs is not None:
             try:
                 await self.hd_logs.insert_one(dict(entry))
-            except Exception as e:
-                logger.debug(" ʀᴇᴄᴏʀᴅ_ᴍᴏᴅ_ʟᴏɢ ᴇʀʀᴏʀ › %s", e)
+            except Exception:
+                pass
 
     async def get_mod_logs(self, chat_id: int, limit: int = 10) -> List[Dict[str, Any]]:
         cid = int(chat_id)
@@ -1108,7 +1026,8 @@ class Database:
     async def total_mod_logs_count(self) -> int:
         if self.hd_logs is not None:
             try:
-                return max(await self.hd_logs.count_documents({}), sum(len(v) for v in self._mem_hd_logs.values()))
+                db_cnt = await self.hd_logs.count_documents({})
+                return max(int(db_cnt), sum(len(v) for v in self._mem_hd_logs.values()))
             except Exception:
                 pass
         return sum(len(v) for v in self._mem_hd_logs.values())
@@ -1130,24 +1049,23 @@ class Database:
                     {"$set": payload},
                     upsert=True,
                 )
-            except Exception as e:
-                logger.debug(" ꜱᴀᴠᴇ_ɴᴏᴛᴇ ᴇʀʀᴏʀ › %s", e)
-        logger.info(" ɴᴏᴛᴇ ꜱᴀᴠᴇᴅ › ᴄʜᴀᴛ=%s ɴᴀᴍᴇ=%s", cid, key)
+            except Exception:
+                pass
 
     async def get_note(self, chat_id: int, name: str) -> Optional[Dict[str, Any]]:
         cid = int(chat_id)
         key = name.strip().lower()
-        if (cid, key) in self._mem_notes:
-            return dict(self._mem_notes[(cid, key)])
+        cached = self._mem_notes.get((cid, key))
+        if cached is not None:
+            return dict(cached)
         if self.notes_col is not None:
             try:
                 doc = await self.notes_col.find_one({"chat_id": cid, "name": key})
-                if doc:
-                    clean = {k: v for k, v in doc.items() if k != "_id"}
-                    self._mem_notes[(cid, key)] = clean
-                    return dict(clean)
-            except Exception as e:
-                logger.debug(" ɢᴇᴛ_ɴᴏᴛᴇ ᴇʀʀᴏʀ › %s", e)
+                if doc is not None:
+                    self._mem_notes[(cid, key)] = doc
+                    return dict(doc)
+            except Exception:
+                pass
         return None
 
     async def get_all_notes(self, chat_id: int) -> List[str]:
@@ -1184,7 +1102,8 @@ class Database:
         if self.notes_col is not None:
             try:
                 res = await self.notes_col.delete_many({"chat_id": cid})
-                cnt = max(cnt, int(res.deleted_count))
+                if res.deleted_count > cnt:
+                    cnt = int(res.deleted_count)
             except Exception:
                 pass
         return cnt
@@ -1192,7 +1111,8 @@ class Database:
     async def total_notes_count(self) -> int:
         if self.notes_col is not None:
             try:
-                return max(await self.notes_col.count_documents({}), len(self._mem_notes))
+                db_cnt = await self.notes_col.count_documents({})
+                return max(int(db_cnt), len(self._mem_notes))
             except Exception:
                 pass
         return len(self._mem_notes)
@@ -1214,9 +1134,8 @@ class Database:
                     {"$set": payload},
                     upsert=True,
                 )
-            except Exception as e:
-                logger.debug(" ꜱᴀᴠᴇ_ꜰɪʟᴛᴇʀ ᴇʀʀᴏʀ › %s", e)
-        logger.info(" ꜰɪʟᴛᴇʀ ꜱᴀᴠᴇᴅ › ᴄʜᴀᴛ=%s ᴛʀɪɢɢᴇʀ=%s", cid, key)
+            except Exception:
+                pass
 
     async def get_all_filters(self, chat_id: int) -> Dict[str, Dict[str, Any]]:
         cid = int(chat_id)
@@ -1229,9 +1148,8 @@ class Database:
                 async for doc in cursor:
                     trig = str(doc.get("trigger", "")).lower()
                     if trig:
-                        clean = {k: v for k, v in doc.items() if k != "_id"}
-                        self._mem_filters[(cid, trig)] = clean
-                        result[trig] = clean
+                        self._mem_filters[(cid, trig)] = doc
+                        result[trig] = doc
             except Exception:
                 pass
         return result
@@ -1257,7 +1175,8 @@ class Database:
         if self.filters_col is not None:
             try:
                 res = await self.filters_col.delete_many({"chat_id": cid})
-                cnt = max(cnt, int(res.deleted_count))
+                if res.deleted_count > cnt:
+                    cnt = int(res.deleted_count)
             except Exception:
                 pass
         return cnt
@@ -1265,20 +1184,21 @@ class Database:
     async def total_filters_count(self) -> int:
         if self.filters_col is not None:
             try:
-                return max(await self.filters_col.count_documents({}), len(self._mem_filters))
+                db_cnt = await self.filters_col.count_documents({})
+                return max(int(db_cnt), len(self._mem_filters))
             except Exception:
                 pass
         return len(self._mem_filters)
 
     async def get_blacklist_config(self, chat_id: int) -> Dict[str, Any]:
         cid = int(chat_id)
-        default = {"chat_id": cid, "words": [], "mode": "warn"}
-        if cid in self._mem_blacklist:
-            return dict(self._mem_blacklist[cid])
+        cached = self._mem_blacklist.get(cid)
+        if cached is not None:
+            return dict(cached)
         if self.blacklist_col is not None:
             try:
                 doc = await self.blacklist_col.find_one({"chat_id": cid})
-                if doc:
+                if doc is not None:
                     clean = {
                         "chat_id": cid,
                         "words": list(doc.get("words", [])),
@@ -1288,6 +1208,7 @@ class Database:
                     return dict(clean)
             except Exception:
                 pass
+        default = {"chat_id": cid, "words": [], "mode": "warn"}
         self._mem_blacklist[cid] = dict(default)
         return dict(default)
 
@@ -1327,20 +1248,19 @@ class Database:
                 )
             except Exception:
                 pass
-        logger.info(" ᴜꜱᴇʀ ꜱᴇᴛ ᴀꜰᴋ › ᴜꜱᴇʀ=%s ʀᴇᴀꜱᴏɴ=%s", uid, payload["reason"])
         return payload
 
     async def get_afk(self, user_id: int) -> Optional[Dict[str, Any]]:
         uid = int(user_id)
-        if uid in self._mem_afk:
-            return dict(self._mem_afk[uid]) if self._mem_afk[uid].get("is_afk") else None
+        cached = self._mem_afk.get(uid)
+        if cached is not None:
+            return dict(cached) if cached.get("is_afk") else None
         if self.afk_col is not None:
             try:
                 doc = await self.afk_col.find_one({"user_id": uid, "is_afk": True})
-                if doc:
-                    clean = {k: v for k, v in doc.items() if k != "_id"}
-                    self._mem_afk[uid] = clean
-                    return dict(clean)
+                if doc is not None:
+                    self._mem_afk[uid] = doc
+                    return dict(doc)
             except Exception:
                 pass
         return None
@@ -1350,28 +1270,26 @@ class Database:
         prev = self._mem_afk.pop(uid, None)
         if self.afk_col is not None:
             try:
-                if not prev:
+                if prev is None:
                     prev = await self.afk_col.find_one({"user_id": uid, "is_afk": True})
                 await self.afk_col.delete_one({"user_id": uid})
             except Exception:
                 pass
-        if prev:
-            logger.info(" ᴜꜱᴇʀ ᴄʟᴇᴀʀᴇᴅ ᴀꜰᴋ › ᴜꜱᴇʀ=%s", uid)
         return prev
 
     async def get_bot_config(self) -> Dict[str, Any]:
         if self.adm is not None:
             try:
                 doc = await self.adm.find_one({"_id": "bot_config"})
-                if doc:
+                if doc is not None:
                     merged = dict(self._mem_config)
                     for k, v in doc.items():
-                        if k != "_id" and v is not None:
+                        if v is not None:
                             merged[k] = v
                     self._mem_config = merged
                     return dict(merged)
-            except Exception as e:
-                logger.debug(" ɢᴇᴛ_ʙᴏᴛ_ᴄᴏɴꜰɪɢ ᴡᴀʀɴɪɴɢ › %s", e)
+            except Exception:
+                pass
         return dict(self._mem_config)
 
     async def update_bot_config(self, updates: Dict[str, Any]) -> Dict[str, Any]:
@@ -1384,9 +1302,8 @@ class Database:
                     {"$set": payload},
                     upsert=True,
                 )
-            except Exception as e:
-                logger.debug(" ᴜᴘᴅᴀᴛᴇ_ʙᴏᴛ_ᴄᴏɴꜰɪɢ ᴡᴀʀɴɪɴɢ › %s", e)
-        logger.info(" ɢʟᴏʙᴀʟ ʙᴏᴛ ᴄᴏɴꜰɪɢ ᴜᴘᴅᴀᴛᴇᴅ › %s", updates)
+            except Exception:
+                pass
         return dict(self._mem_config)
 
     async def get_db_storage_stats(self) -> Tuple[float, float, float]:
@@ -1399,8 +1316,7 @@ class Database:
             used_mb = (stats.get("dataSize", 0) + stats.get("indexSize", 0)) / (1024 * 1024)
             free_mb = max(0.0, 512.0 - used_mb)
             return round(used_mb, 2), round(free_mb, 2), round(ping_ms, 1)
-        except Exception as e:
-            logger.debug(" ɢᴇᴛ_ᴅʙ_ꜱᴛᴏʀᴀɢᴇ_ꜱᴛᴀᴛꜱ ᴡᴀʀɴɪɴɢ › %s", e)
+        except Exception:
             return 0.0, 512.0, 0.0
 
 
@@ -1415,9 +1331,8 @@ class Database:
                 async for doc in cursor:
                     name = str(doc.get("name", "")).lower()
                     if name:
-                        clean = {k: v for k, v in doc.items() if k != "_id"}
-                        self._mem_notes[(cid, name)] = clean
-                        result[name] = clean
+                        self._mem_notes[(cid, name)] = doc
+                        result[name] = doc
             except Exception:
                 pass
         return result
