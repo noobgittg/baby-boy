@@ -38,7 +38,6 @@ _PACED_RPC_NAMES = {
     "DeleteMessages",
 }
 
-
 def _extract_peer_chat_id(query) -> int:
     for attr in ("peer", "to_peer", "channel", "from_peer"):
         p = getattr(query, attr, None)
@@ -48,7 +47,6 @@ def _extract_peer_chat_id(query) -> int:
                 if isinstance(val, int) and val:
                     return val
     return 0
-
 
 def _wrap_handler_with_auto_cache(callback):
     if getattr(callback, "_mmw_auto_cache_wrapped", False):
@@ -96,7 +94,6 @@ def _wrap_handler_with_auto_cache(callback):
 
     setattr(_wrapped, "_mmw_auto_cache_wrapped", True)
     return _wrapped
-
 
 class MMWProBot(Client):
     def __init__(self):
@@ -434,7 +431,6 @@ class MMWProBot(Client):
             else:
                 self._active_media_ops[dc_key] = cur
 
-
     async def _create_single_media_session(self, dc_id: int):
         from pyrogram.session import Session, Auth
         from pyrogram.raw.functions.auth import ExportAuthorization, ImportAuthorization
@@ -566,7 +562,7 @@ class MMWProBot(Client):
                             raise
             return b""
 
-        window = max(workers, 12)
+        window = max(workers, 16)
         idx = 0
         pending = {}
         next_to_schedule = 0
@@ -755,6 +751,16 @@ class MMWProBot(Client):
         me = await self.get_me()
         temp.ME, temp.U_NAME, temp.B_NAME = me.id, me.username, me.first_name
         boot_ms = (time.perf_counter() - t0) * 1000.0
+        try:
+            async def _prewarm_home_dc():
+                try:
+                    dc_id = await self.storage.dc_id()
+                    await self._get_parallel_media_sessions(dc_id, pool_size=8)
+                except Exception:
+                    pass
+            asyncio.create_task(_prewarm_home_dc())
+        except Exception:
+            pass
 
         try:
             from plugins.seruptime import resume_uptime_monitors

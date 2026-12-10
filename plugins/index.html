@@ -638,35 +638,87 @@
                     }
                 }
 
-                const response = await fetch(targetUrl, { signal: activeAbortController.signal });
-                if (!response.ok && response.status !== 206) {
-                    throw new Error('HTTP ' + response.status);
-                }
-                const totalBytes = Number(response.headers.get('Content-Length')) || 0;
-                if (!response.body || typeof response.body.getReader !== 'function') {
-                    throw new Error('ReadableStream not supported by this browser');
-                }
-
-                const reader = response.body.getReader();
-                const fallbackChunks = [];
                 let receivedBytes = 0;
-
-                while (true) {
-                    const { done, value } = await reader.read();
-                    if (done) break;
-                    if (writable) {
-                        await writable.write(value);
-                    } else {
-                        fallbackChunks.push(value);
+                let totalBytes = 0;
+                const fallbackChunks = [];
+                let usedParallel = false;
+                try {
+                    const headResp = await fetch(targetUrl, { method: 'HEAD', signal: activeAbortController.signal });
+                    totalBytes = Number(headResp.headers.get('Content-Length')) || 0;
+                    const chunkSize = 8 * 1024 * 1024;
+                    if (totalBytes > chunkSize) {
+                        const probe = await fetch(targetUrl, { headers: { Range: `bytes=0-${chunkSize - 1}` }, signal: activeAbortController.signal });
+                        if (probe.status === 206) {
+                            usedParallel = true;
+                            const firstBuf = new Uint8Array(await probe.arrayBuffer());
+                            receivedBytes += firstBuf.byteLength;
+                            if (writable) await writable.write(firstBuf);
+                            else fallbackChunks.push(firstBuf);
+                            const totalRanges = Math.ceil(totalBytes / chunkSize);
+                            let nextRange = 1;
+                            const pending = new Map();
+                            let nextWrite = 1;
+                            const flush = async () => {
+                                while (pending.has(nextWrite)) {
+                                    const b = pending.get(nextWrite);
+                                    pending.delete(nextWrite);
+                                    if (writable) await writable.write(b);
+                                    else fallbackChunks.push(b);
+                                    nextWrite += 1;
+                                }
+                            };
+                            const worker = async () => {
+                                while (nextRange < totalRanges) {
+                                    const idx = nextRange++;
+                                    const s = idx * chunkSize;
+                                    const e = Math.min(totalBytes - 1, s + chunkSize - 1);
+                                    const r = await fetch(targetUrl, { headers: { Range: `bytes=${s}-${e}` }, signal: activeAbortController.signal });
+                                    if (!r.ok && r.status !== 206) throw new Error('HTTP ' + r.status);
+                                    const arr = new Uint8Array(await r.arrayBuffer());
+                                    pending.set(idx, arr);
+                                    receivedBytes += arr.byteLength;
+                                    updateStreamProgress(receivedBytes, totalBytes, t0, '8x Ultra HTTP 206 Streaming...');
+                                    await flush();
+                                }
+                            };
+                            await Promise.all(Array.from({ length: 8 }, () => worker()));
+                            await flush();
+                        }
                     }
-                    receivedBytes += value.byteLength;
-                    updateStreamProgress(receivedBytes, totalBytes, t0, 'Streaming chunks to disk...');
+                } catch (pe) {
+                    if (pe && pe.name === 'AbortError') throw pe;
+                    usedParallel = false;
+                    receivedBytes = 0;
+                    fallbackChunks.length = 0;
+                }
+                let response = null;
+                if (!usedParallel) {
+                    response = await fetch(targetUrl, { signal: activeAbortController.signal });
+                    if (!response.ok && response.status !== 206) {
+                        throw new Error('HTTP ' + response.status);
+                    }
+                    totalBytes = Number(response.headers.get('Content-Length')) || totalBytes;
+                    if (!response.body || typeof response.body.getReader !== 'function') {
+                        throw new Error('ReadableStream not supported by this browser');
+                    }
+                    const reader = response.body.getReader();
+                    while (true) {
+                        const { done, value } = await reader.read();
+                        if (done) break;
+                        if (writable) {
+                            await writable.write(value);
+                        } else {
+                            fallbackChunks.push(value);
+                        }
+                        receivedBytes += value.byteLength;
+                        updateStreamProgress(receivedBytes, totalBytes, t0, 'Streaming chunks to disk...');
+                    }
                 }
 
                 if (writable) {
                     await writable.close();
                 } else {
-                    const blob = new Blob(fallbackChunks, { type: response.headers.get('Content-Type') || 'application/octet-stream' });
+                    const blob = new Blob(fallbackChunks, { type: (response && response.headers.get('Content-Type')) || 'application/octet-stream' });
                     const dlUrl = URL.createObjectURL(blob);
                     const a = document.createElement('a');
                     a.href = dlUrl;

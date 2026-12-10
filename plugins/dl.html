@@ -2,7 +2,6 @@
 <html lang="en">
 <head>
     <link rel="icon" href="/favicon.ico" type="image/svg+xml">
-    <link rel="preload" as="fetch" href="{{ download_url }}" crossorigin="anonymous">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="color-scheme" content="light dark">
@@ -131,7 +130,7 @@
             </div>
             <div class="meta-row">
                 <span class="label"> sᴛʀᴇᴀᴍ sᴘᴇᴇᴅ:</span>
-                <span class="val">HTTP 206 Zero-Buffer Range</span>
+                <span class="val">5+ ᴍʙ/s ᴜʟᴛʀᴀ ʜᴛᴛᴘ 206 ʀᴀɴɢᴇ</span>
             </div>
             <div class="meta-row">
                 <span class="label"> ʟᴀɴɢᴜᴀɢᴇ:</span>
@@ -145,7 +144,7 @@
 
         <div class="dl-progress-box">
             <div class="dl-progress-header">
-                <strong id="dlStatusText">Status: Idle (Ready to stream)</strong>
+                <strong id="dlStatusText">sᴛᴀᴛᴜs: ɪᴅʟᴇ (5+ ᴍʙ/s ʀᴇᴀᴅʏ)</strong>
                 <span id="dlProgressPct" style="color: var(--accent); font-weight: 800;">0%</span>
             </div>
             <div class="dl-progress-track">
@@ -197,7 +196,7 @@
         </div>
     </div>
 
-    <div id="toast">Direct Download Link Copied!</div>
+    <div id="toast">ᴅɪʀᴇᴄᴛ ᴅᴏᴡɴʟᴏᴀᴅ ʟɪɴᴋ ᴄᴏᴘɪᴇᴅ!</div>
 
     <script>
         let dlAbortController = null;
@@ -215,7 +214,7 @@
 
         function showToast(msg) {
             const t = document.getElementById('toast');
-            t.textContent = msg || 'Direct Download Link Copied!';
+            t.textContent = msg || 'ᴅɪʀᴇᴄᴛ ᴅᴏᴡɴʟᴏᴀᴅ ʟɪɴᴋ ᴄᴏᴘɪᴇᴅ!';
             t.className = 'show';
             setTimeout(() => { t.className = ''; }, 2500);
         }
@@ -395,7 +394,7 @@
                 document.execCommand('copy');
                 ta.remove();
             }
-            showToast('Direct Download Link Copied!');
+            showToast('ᴅɪʀᴇᴄᴛ ᴅᴏᴡɴʟᴏᴀᴅ ʟɪɴᴋ ᴄᴏᴘɪᴇᴅ!');
         }
 
         const PLAYER_LINKS = {

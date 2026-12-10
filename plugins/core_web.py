@@ -42,7 +42,6 @@ STREAM_PARALLEL_CONCURRENCY = 8
 AUTO_CACHE_CLEAR_INTERVAL = 30.0
 MAX_LOCK_ENTRIES = 512
 
-
 def _json_resp(data: Any, status_code: int = 200, headers: Optional[Dict[str, str]] = None) -> Response:
     if _orjson is not None:
         return Response(
@@ -52,7 +51,6 @@ def _json_resp(data: Any, status_code: int = 200, headers: Optional[Dict[str, st
             headers=headers or {},
         )
     return JSONResponse(content=data, status_code=status_code, headers=headers or {})
-
 
 class StreamChunkLRUCache:
     __slots__ = (
@@ -139,10 +137,9 @@ class StreamChunkLRUCache:
             "hit_ratio_percent": hit_ratio,
         }
 
-
 STREAM_CHUNK_CACHE = StreamChunkLRUCache(
-    max_items=max(64, int(getattr(Config, "STREAM_CACHE_MAX_ITEMS", 96) or 96)),
-    max_bytes=max(64 * 1024 * 1024, int(getattr(Config, "STREAM_CACHE_MAX_BYTES", 96 * 1024 * 1024) or 96 * 1024 * 1024)),
+    max_items=max(96, int(getattr(Config, "STREAM_CACHE_MAX_ITEMS", 128) or 128)),
+    max_bytes=max(96 * 1024 * 1024, int(getattr(Config, "STREAM_CACHE_MAX_BYTES", 128 * 1024 * 1024) or 128 * 1024 * 1024)),
     ttl=300.0,
 )
 
@@ -271,7 +268,6 @@ _EXT_MIME_FALLBACK = {
     ".ssa": "text/x-ssa",
 }
 
-
 def _guess_mime_from_name(file_name: Optional[str], raw_mime: Optional[str]) -> str:
     norm = normalize_mime(raw_mime)
     if norm and norm != "application/octet-stream":
@@ -286,7 +282,6 @@ def _guess_mime_from_name(file_name: Optional[str], raw_mime: Optional[str]) -> 
             return normalize_mime(guessed)
     return norm or "application/octet-stream"
 
-
 def _detect_real_media_kind(mime_type: str, file_name: Optional[str], raw_kind: Optional[str] = None) -> str:
     guessed_mime = _guess_mime_from_name(file_name, mime_type)
     detected = media_kind(guessed_mime, file_name)
@@ -295,7 +290,6 @@ def _detect_real_media_kind(mime_type: str, file_name: Optional[str], raw_kind: 
     if raw_kind in ("video", "audio", "image", "code"):
         return raw_kind
     return detected or "document"
-
 
 def _trim_unlocked_locks(lock_map: Dict[str, asyncio.Lock]) -> int:
     if len(lock_map) <= MAX_LOCK_ENTRIES:
@@ -308,7 +302,6 @@ def _trim_unlocked_locks(lock_map: Dict[str, asyncio.Lock]) -> int:
             removed += 1
     return removed
 
-
 async def auto_sweep_stream_cache_once() -> int:
     removed = 0
     try:
@@ -319,7 +312,6 @@ async def auto_sweep_stream_cache_once() -> int:
     removed += _trim_unlocked_locks(_MSG_RESOLVE_LOCKS)
     removed += _trim_unlocked_locks(_CHUNK_FETCH_LOCKS)
     return removed
-
 
 async def _auto_cache_cleaner_loop():
     _stop = asyncio.Event()
@@ -340,7 +332,6 @@ async def _auto_cache_cleaner_loop():
             except asyncio.TimeoutError:
                 pass
 
-
 def start_auto_cache_cleaner() -> Optional[asyncio.Task]:
     global _CACHE_CLEANER_TASK
     try:
@@ -350,7 +341,6 @@ def start_auto_cache_cleaner() -> Optional[asyncio.Task]:
     if _CACHE_CLEANER_TASK is None or _CACHE_CLEANER_TASK.done():
         _CACHE_CLEANER_TASK = loop.create_task(_auto_cache_cleaner_loop())
     return _CACHE_CLEANER_TASK
-
 
 async def stop_auto_cache_cleaner() -> None:
     global _CACHE_CLEANER_TASK
@@ -362,12 +352,10 @@ async def stop_auto_cache_cleaner() -> None:
             pass
     _CACHE_CLEANER_TASK = None
 
-
 async def _respect_flood_cooldown() -> None:
     remaining = _FLOOD_UNTIL_MONO - time.monotonic()
     if remaining > 0:
         await asyncio.sleep(min(remaining, 45.0))
-
 
 def _record_flood_cooldown(wait_seconds: float) -> float:
     global _FLOOD_UNTIL_MONO
@@ -377,7 +365,6 @@ def _record_flood_cooldown(wait_seconds: float) -> float:
     if target > _FLOOD_UNTIL_MONO:
         _FLOOD_UNTIL_MONO = target
     return clamped + jitter
-
 
 def _extract_flood_seconds(exc: Exception) -> Optional[int]:
     val = getattr(exc, "value", None)
@@ -392,7 +379,6 @@ def _extract_flood_seconds(exc: Exception) -> Optional[int]:
     except Exception:
         match = re.search(r"(\d+)", str(exc))
         return max(1, int(match.group(1))) if match else 3
-
 
 def parse_range_header(value: Optional[str], file_size: int):
     if file_size <= 0:
@@ -424,7 +410,6 @@ def parse_range_header(value: Optional[str], file_size: int):
     except (TypeError, ValueError):
         return 0, file_size - 1
 
-
 def content_disposition(disposition: str, file_name: str) -> str:
     from plugins.core_utils import sanitize_filename
     safe = sanitize_filename(file_name or 'download.bin', max_bytes=180)
@@ -432,11 +417,9 @@ def content_disposition(disposition: str, file_name: str) -> str:
 ' else '_' for ch in safe)
     return f'{disposition}; filename="{safe}"; filename*=UTF-8\'\'{quote(safe)}'
 
-
 def compute_etag(file_id: str, file_size: int) -> str:
     digest = hashlib.md5(f"{file_id}:{file_size}".encode("utf-8")).hexdigest()[:16]
     return f"\"{digest}\""
-
 
 EIGHT_EXTERNAL_PLAYERS = [
     {"id": "playit", "name": "PLAYit", "badge": "Video-Audio Sync"},
@@ -449,7 +432,6 @@ EIGHT_EXTERNAL_PLAYERS = [
     {"id": "mpv", "name": "MPV / Infuse", "badge": "Desktop / Apple"},
 ]
 
-
 def _resolve_public_base_url(request: Request) -> str:
     raw = str(request.base_url).rstrip("/")
     fwd_proto = str(request.headers.get("x-forwarded-proto") or "").split(",")[0].strip().lower()
@@ -459,7 +441,6 @@ def _resolve_public_base_url(request: Request) -> str:
         if "127.0.0.1" not in raw and "localhost" not in raw:
             return "https://" + raw[7:]
     return raw
-
 
 def build_8_external_player_links(stream_url: str, file_name: str = "video.mp4") -> Dict[str, str]:
     clean_url_no_scheme = stream_url.replace("https://", "").replace("http://", "")
@@ -485,13 +466,11 @@ def build_8_external_player_links(stream_url: str, file_name: str = "video.mp4")
         "infuse": f"infuse://x-callback-url/play?url={encoded_stream_url}",
     }
 
-
 def _safe_metadata_int(value: Any) -> int:
     try:
         return max(0, int(float(value or 0)))
     except (TypeError, ValueError):
         return 0
-
 
 def media_metadata_view(file_doc: Dict[str, Any]) -> Dict[str, Any]:
     raw = dict(file_doc.get("metadata") or {})
@@ -579,7 +558,6 @@ def media_metadata_view(file_doc: Dict[str, Any]) -> Dict[str, Any]:
         "caption": str(raw.get("caption") or "").strip(),
     }
 
-
 async def _cache_remove(key: str) -> None:
     delete_fn = getattr(cache, "delete", None)
     if callable(delete_fn):
@@ -587,9 +565,7 @@ async def _cache_remove(key: str) -> None:
     else:
         await cache.set(key, None, ttl=1)
 
-
 _SAFE_FILE_ID_RE = re.compile(r"^[A-Za-z0-9_.-]{1,128}$")
-
 
 def _validate_file_id(file_id: str) -> str:
     fid = str(file_id or "").strip()
@@ -603,7 +579,6 @@ def _validate_file_id(file_id: str) -> str:
     ):
         raise HTTPException(status_code=400, detail="Invalid file identifier.")
     return fid
-
 
 async def get_cached_file_doc(file_id: str, force_refresh: bool = False) -> Optional[Dict[str, Any]]:
     cache_key = f"file_doc_{file_id}"
@@ -624,7 +599,6 @@ async def get_cached_file_doc(file_id: str, force_refresh: bool = False) -> Opti
             await cache.set(cache_key, doc, ttl=300)
         return doc
 
-
 async def invalidate_file_cache(file_id: str) -> None:
     STREAM_CHUNK_CACHE.delete_prefix(f"{file_id}:")
     await asyncio.gather(
@@ -633,7 +607,6 @@ async def invalidate_file_cache(file_id: str) -> None:
         _cache_remove(f"api_info_{file_id}"),
         _cache_remove(f"tg_msg_{file_id}"),
     )
-
 
 async def get_cached_metadata_view(file_doc: Dict[str, Any]) -> Dict[str, Any]:
     file_id = str(file_doc.get("file_id", ""))
@@ -646,7 +619,6 @@ async def get_cached_metadata_view(file_doc: Dict[str, Any]) -> Dict[str, Any]:
     view = media_metadata_view(file_doc)
     await cache.set(cache_key, view, ttl=120)
     return view
-
 
 async def get_cached_health_payload() -> Dict[str, Any]:
     cached_val = await cache.get("web_health_payload")
@@ -662,7 +634,6 @@ async def get_cached_health_payload() -> Dict[str, Any]:
     }
     await cache.set("web_health_payload", payload, ttl=2, transient=True)
     return payload
-
 
 async def get_cached_home_stats():
     cached_stats = await cache.get("web_home_stats")
@@ -680,7 +651,6 @@ async def get_cached_home_stats():
         result = (users_count, chats_count, files_count)
         await cache.set("web_home_stats", result, ttl=15)
         return result
-
 
 async def get_cached_api_info(file_id: str, force_refresh: bool = False) -> Optional[Dict[str, Any]]:
     file_id = _validate_file_id(file_id)
@@ -713,7 +683,6 @@ async def get_cached_api_info(file_id: str, force_refresh: bool = False) -> Opti
     }
     await cache.set(cache_key, payload, ttl=60)
     return payload
-
 
 async def get_cached_user_files(user_id: int, skip: int, limit: int) -> Dict[str, Any]:
     cache_key = f"user_files_{user_id}_{skip}_{limit}"
@@ -751,7 +720,6 @@ async def get_cached_user_files(user_id: int, skip: int, limit: int) -> Dict[str
     await cache.set(cache_key, payload, ttl=20)
     return payload
 
-
 async def get_cached_search_results(query: str) -> List[Dict[str, Any]]:
     q_hash = hashlib.md5(query.lower().encode("utf-8")).hexdigest()[:16]
     cache_key = f"search_q_{q_hash}"
@@ -777,7 +745,6 @@ async def get_cached_search_results(query: str) -> List[Dict[str, Any]]:
         })
     await cache.set(cache_key, results, ttl=20)
     return results
-
 
 async def resolve_telegram_message(bot: Any, file_doc: Dict[str, Any], force_refresh: bool = False):
     file_id = str(file_doc.get("file_id", ""))
@@ -825,7 +792,6 @@ async def resolve_telegram_message(bot: Any, file_doc: Dict[str, Any], force_ref
                 break
     return None
 
-
 def _slice_chunk(chunk: bytes, current_part: int, part_count: int, first_part_cut: int, last_part_cut: int) -> bytes:
     if part_count == 1:
         return chunk[first_part_cut:last_part_cut]
@@ -834,7 +800,6 @@ def _slice_chunk(chunk: bytes, current_part: int, part_count: int, first_part_cu
     if current_part == part_count:
         return chunk[:last_part_cut]
     return chunk
-
 
 async def _get_or_fetch_edge_chunk(bot: Any, file_doc: Dict[str, Any], chunk_idx: int) -> Optional[bytes]:
     file_id = str(file_doc.get("file_id", ""))
@@ -893,7 +858,6 @@ async def _get_or_fetch_edge_chunk(bot: Any, file_doc: Dict[str, Any], chunk_idx
                 return None
     return None
 
-
 async def iter_12mbps_file_stream(
     file_path: Optional[str],
     bot: Any,
@@ -914,8 +878,10 @@ async def iter_12mbps_file_stream(
                     await f.seek(start)
                     remaining = content_length
                     first_read = True
+                    _chk = 0
                     while remaining > 0:
-                        if request is not None and await request.is_disconnected():
+                        _chk += 1
+                        if request is not None and (_chk & 3) == 0 and await request.is_disconnected():
                             return
                         read_size = min(FIRST_FRAME_SLICE if first_read else LOCAL_READ_CHUNK, remaining)
                         first_read = False
@@ -1060,7 +1026,7 @@ async def iter_12mbps_file_stream(
             )
             try:
                 while current_part <= part_count and remaining_bytes > 0:
-                    if request is not None and await request.is_disconnected():
+                    if request is not None and (current_part & 3) == 0 and await request.is_disconnected():
                         return
                     try:
                         item, prod_err = await asyncio.wait_for(prefetch_q.get(), timeout=2.0)
@@ -1141,7 +1107,6 @@ async def iter_12mbps_file_stream(
                 except BaseException:
                     pass
 
-
 class SafeStreamingResponse(StreamingResponse):
     async def stream_response(self, send) -> None:
         await send(
@@ -1170,7 +1135,6 @@ class SafeStreamingResponse(StreamingResponse):
                     await aclose()
                 except Exception:
                     pass
-
 
 async def _prime_stream_iterator(iterator: AsyncGenerator[bytes, None]):
     first_chunk = None
@@ -1206,7 +1170,6 @@ async def _prime_stream_iterator(iterator: AsyncGenerator[bytes, None]):
 
     return _chained()
 
-
 pages_router = APIRouter()
 stream_router = APIRouter()
 api_router = APIRouter(prefix="/api")
@@ -1227,7 +1190,6 @@ for _cand in _CANDIDATE_TEMPLATE_DIRS:
 
 templates = Jinja2Templates(directory=_TEMPLATE_DIR)
 
-
 def _render_template(request: Request, name: str, context: Dict[str, Any]):
     ctx = dict(context)
     ctx.setdefault("request", request)
@@ -1235,7 +1197,6 @@ def _render_template(request: Request, name: str, context: Dict[str, Any]):
         return templates.TemplateResponse(request=request, name=name, context=ctx)
     except TypeError:
         return templates.TemplateResponse(name, ctx)
-
 
 _FAVICON_SVG = (
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">'
@@ -1247,7 +1208,6 @@ _FAVICON_SVG = (
     '</svg>'
 )
 
-
 @pages_router.get("/favicon.ico")
 @pages_router.head("/favicon.ico")
 async def favicon_ico(request: Request):
@@ -1258,7 +1218,6 @@ async def favicon_ico(request: Request):
     if request.method == "HEAD":
         return Response(status_code=200, headers=headers)
     return Response(content=_FAVICON_SVG, status_code=200, media_type="image/svg+xml", headers=headers)
-
 
 @pages_router.get("/health")
 @pages_router.head("/health")
@@ -1273,7 +1232,6 @@ async def health_check(request: Request):
         },
         headers={"Cache-Control": "no-store"},
     )
-
 
 @pages_router.get("/")
 @pages_router.head("/")
@@ -1294,7 +1252,6 @@ async def index_page(request: Request):
     })
     response.headers["Cache-Control"] = "public, max-age=30, stale-while-revalidate=120"
     return response
-
 
 async def _serve_raw_media(request: Request, file_doc: dict, file_id: str, range_header: Optional[str], disposition: str = "inline"):
     file_path = file_doc.get("file_path")
@@ -1380,7 +1337,6 @@ async def _serve_raw_media(request: Request, file_doc: dict, file_id: str, range
         media_type=mime_type,
     )
 
-
 async def _warmup_stream_edges(bot: Any, file_doc: Dict[str, Any]) -> None:
     if not bot or not file_doc:
         return
@@ -1391,11 +1347,9 @@ async def _warmup_stream_edges(bot: Any, file_doc: Dict[str, Any]) -> None:
     if total_size <= 0:
         return
     last_idx = max(0, (total_size - 1) // CHUNK_SIZE)
-    targets = [0]
-    if last_idx > 0:
+    targets = list(range(0, min(5, last_idx + 1)))
+    if last_idx >= 5:
         targets.append(last_idx)
-    if last_idx > 1:
-        targets.append(1)
     try:
         await asyncio.gather(
             *(_get_or_fetch_edge_chunk(bot, file_doc, idx) for idx in targets),
@@ -1403,7 +1357,6 @@ async def _warmup_stream_edges(bot: Any, file_doc: Dict[str, Any]) -> None:
         )
     except Exception:
         pass
-
 
 @pages_router.get("/watch/{file_id}")
 @pages_router.head("/watch/{file_id}")
@@ -1453,7 +1406,6 @@ async def watch_page(request: Request, file_id: str):
     response.headers["Cache-Control"] = "public, max-age=30, stale-while-revalidate=120"
     return response
 
-
 @pages_router.get("/dl/{file_id}")
 @pages_router.head("/dl/{file_id}")
 async def download_page(
@@ -1483,6 +1435,12 @@ async def download_page(
     file_size_bytes = _safe_metadata_int(file_doc.get("file_size", 0))
     file_size = humanbytes(file_size_bytes)
     mime_type = metadata.get("mime_type") or _guess_mime_from_name(file_name, file_doc.get("mime_type"))
+    bot = getattr(request.app.state, "bot", None)
+    if bot is not None:
+        try:
+            asyncio.create_task(_warmup_stream_edges(bot, file_doc))
+        except Exception:
+            pass
     base_url = _resolve_public_base_url(request)
     stream_url = f"{base_url}/dl/{file_id}?stream=1"
     download_url = f"{base_url}/dl/{file_id}?raw=1"
@@ -1509,7 +1467,6 @@ async def download_page(
     response.headers["Cache-Control"] = "public, max-age=30, stale-while-revalidate=120"
     return response
 
-
 @stream_router.get("/stream/{file_id}")
 @stream_router.head("/stream/{file_id}")
 async def stream_media_endpoint(
@@ -1522,7 +1479,6 @@ async def stream_media_endpoint(
     if not file_doc:
         raise HTTPException(status_code=404, detail="File not found or link expired.")
     return await _serve_raw_media(request, file_doc, file_id, range, disposition="inline")
-
 
 @stream_router.get("/download/{file_id}")
 @stream_router.head("/download/{file_id}")
@@ -1539,12 +1495,10 @@ async def direct_download_endpoint(
         raise HTTPException(status_code=404, detail="File not found or link expired.")
     return await _serve_raw_media(request, file_doc, file_id, range, disposition="attachment")
 
-
 @pages_router.get("/code/{file_id}")
 @pages_router.head("/code/{file_id}")
 async def code_studio_page(request: Request, file_id: str):
     return await watch_page(request, file_id)
-
 
 @pages_router.get("/stats")
 @pages_router.head("/stats")
@@ -1564,7 +1518,6 @@ async def stats_endpoint(request: Request):
         "stream_cache": STREAM_CHUNK_CACHE.stats(),
     })
 
-
 @api_router.get("/health")
 @api_router.head("/health")
 async def api_health_endpoint(request: Request):
@@ -1572,14 +1525,12 @@ async def api_health_endpoint(request: Request):
         return Response(status_code=200, headers={"Cache-Control": "no-store"})
     return _json_resp(await get_cached_health_payload(), headers={"Cache-Control": "no-store"})
 
-
 @api_router.get("/ping")
 @api_router.head("/ping")
 async def api_ping_endpoint(request: Request):
     if request.method == "HEAD":
         return Response(status_code=200, headers={"Cache-Control": "no-store"})
     return _json_resp({"status": "pong", "timestamp": float(time.time())}, headers={"Cache-Control": "no-store"})
-
 
 @api_router.get("/status")
 @api_router.head("/status")
@@ -1599,14 +1550,12 @@ async def api_status_endpoint(request: Request):
         "watermark": Config.WATERMARK,
     })
 
-
 @api_router.get("/info/{file_id}")
 async def api_file_info_endpoint(file_id: str):
     payload = await get_cached_api_info(file_id)
     if not payload:
         raise HTTPException(status_code=404, detail="File not found.")
     return _json_resp(payload)
-
 
 @api_router.get("/search")
 async def api_search_endpoint(q: str = ""):
@@ -1616,14 +1565,12 @@ async def api_search_endpoint(q: str = ""):
     results = await get_cached_search_results(query)
     return _json_resp({"query": query, "count": len(results), "results": results})
 
-
 @api_router.get("/files/{user_id}")
 async def api_user_files_endpoint(user_id: int, skip: int = 0, limit: int = 20):
     safe_skip = max(0, int(skip))
     safe_limit = max(1, min(100, int(limit)))
     payload = await get_cached_user_files(int(user_id), skip=safe_skip, limit=safe_limit)
     return _json_resp(payload)
-
 
 @api_router.get("/tasks/report")
 async def api_tasks_report_endpoint():
@@ -1669,7 +1616,6 @@ async def api_tasks_report_endpoint():
     await cache.set("web_tasks_report", payload, ttl=15)
     return _json_resp(payload)
 
-
 def _resolve_ffmpeg_bin() -> Optional[str]:
     ff = shutil.which("ffmpeg")
     if ff:
@@ -1680,7 +1626,6 @@ def _resolve_ffmpeg_bin() -> Optional[str]:
         return shutil.which("ffmpeg")
     except Exception:
         return None
-
 
 @api_router.get("/audio/{file_id}/{track_idx}")
 @api_router.head("/audio/{file_id}/{track_idx}")
@@ -1755,7 +1700,6 @@ async def api_audio_track_endpoint(request: Request, file_id: str, track_idx: in
         },
     )
 
-
 @api_router.get("/subtitles/{file_id}/{track_idx}.vtt")
 @api_router.head("/subtitles/{file_id}/{track_idx}.vtt")
 async def api_subtitle_vtt_endpoint(request: Request, file_id: str, track_idx: int):
@@ -1805,7 +1749,6 @@ async def api_subtitle_vtt_endpoint(request: Request, file_id: str, track_idx: i
         if request.method == "HEAD":
             return Response(status_code=200, headers={"Content-Type": "text/vtt; charset=utf-8", "Cache-Control": "public, max-age=600", "Access-Control-Allow-Origin": "*"})
         return Response(content=vtt_text, media_type="text/vtt; charset=utf-8", headers={"Cache-Control": "public, max-age=600", "Access-Control-Allow-Origin": "*"})
-
 
 def create_app(bot_instance=None) -> FastAPI:
     @asynccontextmanager
@@ -1905,7 +1848,6 @@ def create_app(bot_instance=None) -> FastAPI:
     fastapi_app.include_router(api_router)
 
     return fastapi_app
-
 
 class WebSupport:
     def __init__(self, bot=None):
