@@ -2695,19 +2695,23 @@ def _check_message_violates_locks(message: Message, locks: Dict[str, Any]) -> Op
 
 @Client.on_message(filters.group & filters.incoming & ~filters.service, group=3)
 async def hd_security_and_flood_watchdog(client: Client, message: Message):
-    if not message.from_user or getattr(message.from_user, "is_self", False):
+    if message.from_user and getattr(message.from_user, "is_self", False):
         return
 
     chat_id = message.chat.id
-    user_id = message.from_user.id
-
     cfg = await db.get_helpdesk_config(chat_id)
-    react_emoji = (cfg.get("auto_react_emoji") or "").strip()
-    if react_emoji:
-        try:
-            await safe_set_reaction(client, chat_id, message.id, react_emoji)
-        except Exception:
-            pass
+    react_setting = str(cfg.get("auto_react_emoji") or "").strip()
+    if react_setting:
+        async def _react_task(cid: int, mid: int, r_val: str):
+            try:
+                await safe_set_reaction(client, cid, mid, r_val)
+            except Exception:
+                pass
+        spawn_mega_task(_react_task(chat_id, message.id, react_setting), name="mmw-grp-autoreact")
+
+    if not message.from_user:
+        return
+    user_id = message.from_user.id
     if cfg.get("clean_commands") and message.text and message.text.startswith(tuple(COMMAND_PREFIXES)):
         async def _del_cmd_later(msg_obj: Message):
             try:
@@ -2861,13 +2865,72 @@ async def hd_extra_pro_group_cmds(client: Client, message: Message):
         )
 
     if cmd == "gautoreact":
-        if not arg or arg.lower() in ("off", "none", "disable"):
-            await db.update_helpdesk_config(chat_id, {"auto_react_emoji": ""})
-            return await message.reply_text(" <b>ɢʀᴏᴜᴘ ᴀᴜᴛᴏ-ʀᴇᴀᴄᴛ ᴅɪꜱᴀʙʟᴇᴅ!</b>", quote=True, parse_mode=enums.ParseMode.HTML)
-        emoji_val = arg.split()[0][:4]
-        await db.update_helpdesk_config(chat_id, {"auto_react_emoji": emoji_val})
+        low_arg = arg.lower().strip()
+        if not low_arg:
+            curr = str(cfg.get("auto_react_emoji") or "").strip()
+            status_lbl = "🎲 ʀᴀɴᴅᴏᴍ ᴍᴏᴅᴇ" if curr.lower() == "random" else (html.escape(curr) if curr else "🔴 ᴏꜰꜰ")
+            kb = InlineKeyboardMarkup([
+                [
+                    InlineKeyboardButton(
+                        f"🎭 ᴀᴜᴛᴏ-ʀᴇᴀᴄᴛ: {'🟢 ᴏɴ' if curr else '🔴 ᴏꜰꜰ'}",
+                        callback_data=f"greact|toggle|{chat_id}",
+                    ),
+                    InlineKeyboardButton("🎲 ʀᴀɴᴅᴏᴍ", callback_data=f"greact|set|{chat_id}|random"),
+                ],
+                [
+                    InlineKeyboardButton("👍", callback_data=f"greact|set|{chat_id}|👍"),
+                    InlineKeyboardButton("🔥", callback_data=f"greact|set|{chat_id}|🔥"),
+                    InlineKeyboardButton("❤️", callback_data=f"greact|set|{chat_id}|❤️"),
+                    InlineKeyboardButton("🎉", callback_data=f"greact|set|{chat_id}|🎉"),
+                    InlineKeyboardButton("⚡", callback_data=f"greact|set|{chat_id}|⚡"),
+                ],
+                [
+                    InlineKeyboardButton("🤩", callback_data=f"greact|set|{chat_id}|🤩"),
+                    InlineKeyboardButton("💯", callback_data=f"greact|set|{chat_id}|💯"),
+                    InlineKeyboardButton("👏", callback_data=f"greact|set|{chat_id}|👏"),
+                    InlineKeyboardButton("🥰", callback_data=f"greact|set|{chat_id}|🥰"),
+                    InlineKeyboardButton("🔴 ᴏꜰꜰ", callback_data=f"greact|off|{chat_id}"),
+                ],
+            ])
+            return await message.reply_text(
+                f"🎭 <b>ɢʀᴏᴜᴘ ᴀᴜᴛᴏ-ʀᴇᴀᴄᴛɪᴏɴ ᴘᴀɴᴇʟ</b>\n\n"
+                f"<blockquote>• <b>ꜱᴛᴀᴛᴜꜱ:</b> <code>{status_lbl}</code>\n"
+                f"• <b>ᴄᴏᴍᴍᴀɴᴅꜱ:</b> <code>/gautoreact random</code> │ <code>/gautoreact 🔥 ❤️ 👍</code> │ <code>/gautoreact off</code></blockquote>",
+                quote=True,
+                parse_mode=enums.ParseMode.HTML,
+                reply_markup=kb,
+            )
+        if low_arg in ("off", "none", "disable", "disabled", "0", "false"):
+            prev = str(cfg.get("auto_react_emoji") or "").strip()
+            upd = {"auto_react_emoji": ""}
+            if prev:
+                upd["last_react_emoji"] = prev
+            await db.update_helpdesk_config(chat_id, upd)
+            return await message.reply_text("🔴 <b>ɢʀᴏᴜᴘ ᴀᴜᴛᴏ-ʀᴇᴀᴄᴛ ᴅɪꜱᴀʙʟᴇᴅ!</b>", quote=True, parse_mode=enums.ParseMode.HTML)
+        if low_arg in ("on", "enable", "enabled", "1", "true"):
+            restore = str(cfg.get("last_react_emoji") or "random").strip() or "random"
+            await db.update_helpdesk_config(chat_id, {"auto_react_emoji": restore})
+            spawn_mega_task(safe_set_reaction(client, chat_id, message.id, restore), name="mmw-grp-autoreact-confirm")
+            lbl = "🎲 ʀᴀɴᴅᴏᴍ" if restore.lower() == "random" else html.escape(restore)
+            return await message.reply_text(
+                f"🟢 <b>ɢʀᴏᴜᴘ ᴀᴜᴛᴏ-ʀᴇᴀᴄᴛ ᴇɴᴀʙʟᴇᴅ:</b> <code>{lbl}</code>",
+                quote=True,
+                parse_mode=enums.ParseMode.HTML,
+            )
+        if low_arg in ("random", "all", "mix", "auto"):
+            await db.update_helpdesk_config(chat_id, {"auto_react_emoji": "random", "last_react_emoji": "random"})
+            spawn_mega_task(safe_set_reaction(client, chat_id, message.id, "random"), name="mmw-grp-autoreact-confirm")
+            return await message.reply_text(
+                "🎲 <b>ɢʀᴏᴜᴘ ᴀᴜᴛᴏ-ʀᴇᴀᴄᴛ ꜱᴇᴛ ᴛᴏ:</b> <code>ʀᴀɴᴅᴏᴍ ᴍᴏᴅᴇ</code>",
+                quote=True,
+                parse_mode=enums.ParseMode.HTML,
+            )
+        tokens = [t.strip()[:16] for t in arg.split() if t.strip()][:12]
+        emoji_val = " ".join(tokens)
+        await db.update_helpdesk_config(chat_id, {"auto_react_emoji": emoji_val, "last_react_emoji": emoji_val})
+        spawn_mega_task(safe_set_reaction(client, chat_id, message.id, emoji_val), name="mmw-grp-autoreact-confirm")
         return await message.reply_text(
-            f" <b>ɢʀᴏᴜᴘ ᴀᴜᴛᴏ-ʀᴇᴀᴄᴛ ꜱᴇᴛ ᴛᴏ:</b> {html.escape(emoji_val)}",
+            f"🎭 <b>ɢʀᴏᴜᴘ ᴀᴜᴛᴏ-ʀᴇᴀᴄᴛ ꜱᴇᴛ ᴛᴏ:</b> {html.escape(emoji_val)}",
             quote=True,
             parse_mode=enums.ParseMode.HTML,
         )
@@ -2880,3 +2943,77 @@ async def hd_extra_pro_group_cmds(client: Client, message: Message):
             quote=True,
             parse_mode=enums.ParseMode.HTML,
         )
+
+
+@Client.on_callback_query(filters.regex(r"^greact\|"))
+async def greact_panel_callback(client: Client, query: CallbackQuery):
+    parts = query.data.split("|")
+    if len(parts) < 3 or not parts[2].lstrip("-").isdigit():
+        return await query.answer("ɪɴᴠᴀʟɪᴅ ɢʀᴏᴜᴘ!", show_alert=True)
+    action = parts[1]
+    chat_id = int(parts[2])
+    uid = query.from_user.id if query.from_user else 0
+    if not await is_user_group_or_global_admin(client, chat_id, uid):
+        return await query.answer("ɢʀᴏᴜᴘ ᴀᴅᴍɪɴꜱ ᴏɴʟʏ!", show_alert=True)
+    cfg = await db.get_helpdesk_config(chat_id)
+    if action == "toggle":
+        curr = str(cfg.get("auto_react_emoji") or "").strip()
+        if curr:
+            await db.update_helpdesk_config(chat_id, {"auto_react_emoji": "", "last_react_emoji": curr})
+            new_val = ""
+            await query.answer("🔴 ɢʀᴏᴜᴘ ᴀᴜᴛᴏ-ʀᴇᴀᴄᴛ: ᴏꜰꜰ")
+        else:
+            restore = str(cfg.get("last_react_emoji") or "random").strip() or "random"
+            await db.update_helpdesk_config(chat_id, {"auto_react_emoji": restore})
+            new_val = restore
+            await query.answer(f"🟢 ɢʀᴏᴜᴘ ᴀᴜᴛᴏ-ʀᴇᴀᴄᴛ: ᴏɴ ({restore})")
+    elif action == "off":
+        curr = str(cfg.get("auto_react_emoji") or "").strip()
+        upd = {"auto_react_emoji": ""}
+        if curr:
+            upd["last_react_emoji"] = curr
+        await db.update_helpdesk_config(chat_id, upd)
+        new_val = ""
+        await query.answer("🔴 ɢʀᴏᴜᴘ ᴀᴜᴛᴏ-ʀᴇᴀᴄᴛ: ᴏꜰꜰ")
+    elif action == "set" and len(parts) > 3:
+        val = parts[3].strip()[:16]
+        await db.update_helpdesk_config(chat_id, {"auto_react_emoji": val, "last_react_emoji": val})
+        new_val = val
+        await query.answer(f"🎭 ᴀᴜᴛᴏ-ʀᴇᴀᴄᴛ: {val}")
+    else:
+        new_val = str(cfg.get("auto_react_emoji") or "").strip()
+        await query.answer("🎭 ɢʀᴏᴜᴘ ᴀᴜᴛᴏ-ʀᴇᴀᴄᴛ")
+    status_lbl = "🎲 ʀᴀɴᴅᴏᴍ ᴍᴏᴅᴇ" if new_val.lower() == "random" else (html.escape(new_val) if new_val else "🔴 ᴏꜰꜰ")
+    kb = InlineKeyboardMarkup([
+        [
+            InlineKeyboardButton(
+                f"🎭 ᴀᴜᴛᴏ-ʀᴇᴀᴄᴛ: {'🟢 ᴏɴ' if new_val else '🔴 ᴏꜰꜰ'}",
+                callback_data=f"greact|toggle|{chat_id}",
+            ),
+            InlineKeyboardButton("🎲 ʀᴀɴᴅᴏᴍ", callback_data=f"greact|set|{chat_id}|random"),
+        ],
+        [
+            InlineKeyboardButton("👍", callback_data=f"greact|set|{chat_id}|👍"),
+            InlineKeyboardButton("🔥", callback_data=f"greact|set|{chat_id}|🔥"),
+            InlineKeyboardButton("❤️", callback_data=f"greact|set|{chat_id}|❤️"),
+            InlineKeyboardButton("🎉", callback_data=f"greact|set|{chat_id}|🎉"),
+            InlineKeyboardButton("⚡", callback_data=f"greact|set|{chat_id}|⚡"),
+        ],
+        [
+            InlineKeyboardButton("🤩", callback_data=f"greact|set|{chat_id}|🤩"),
+            InlineKeyboardButton("💯", callback_data=f"greact|set|{chat_id}|💯"),
+            InlineKeyboardButton("👏", callback_data=f"greact|set|{chat_id}|👏"),
+            InlineKeyboardButton("🥰", callback_data=f"greact|set|{chat_id}|🥰"),
+            InlineKeyboardButton("🔴 ᴏꜰꜰ", callback_data=f"greact|off|{chat_id}"),
+        ],
+    ])
+    try:
+        await query.message.edit_text(
+            f"🎭 <b>ɢʀᴏᴜᴘ ᴀᴜᴛᴏ-ʀᴇᴀᴄᴛɪᴏɴ ᴘᴀɴᴇʟ</b>\n\n"
+            f"<blockquote>• <b>ꜱᴛᴀᴛᴜꜱ:</b> <code>{status_lbl}</code>\n"
+            f"• <b>ᴄᴏᴍᴍᴀɴᴅꜱ:</b> <code>/gautoreact random</code> │ <code>/gautoreact 🔥 ❤️ 👍</code> │ <code>/gautoreact off</code></blockquote>",
+            parse_mode=enums.ParseMode.HTML,
+            reply_markup=kb,
+        )
+    except Exception:
+        pass

@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
     <link rel="icon" href="/favicon.ico" type="image/svg+xml">
+    <link rel="preload" as="fetch" href="{{ download_url }}" crossorigin="anonymous">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="color-scheme" content="light dark">
@@ -179,12 +180,16 @@
              ᴄᴏᴘʏ ᴅɪʀᴇᴄᴛ ᴅᴏᴡɴʟᴏᴀᴅ ʟɪɴᴋ
         </button>
 
-        <div class="section-label"> ᴘʟᴀʏ ɪɴ 4 ᴇxᴛᴇʀɴᴀʟ ᴘʟᴀʏᴇʀs ᴏɴʟʏ</div>
+        <div class="section-label">🚀 ᴘʟᴀʏ ɪɴ 8 ᴇxᴛᴇʀɴᴀʟ ᴘʟᴀʏᴇʀs (ᴜʟᴛʀᴀ ʜᴛᴛᴘ 206)</div>
         <div class="players-grid">
             <a href="{{ player_links.playit if player_links else '#' }}" onclick="return openExternalPlayer(event, 'playit')" class="btn btn-secondary">▶ 1. PLAYit</a>
-            <a href="{{ player_links.mxplayer if player_links else '#' }}" onclick="return openExternalPlayer(event, 'mxplayer')" class="btn btn-secondary"> 2. MX Player</a>
-            <a href="{{ player_links.vlc_intent if player_links else '#' }}" onclick="return openExternalPlayer(event, 'vlc')" class="btn btn-secondary"> 3. VLC Player</a>
-            <a href="{{ player_links.splayer if player_links else '#' }}" onclick="return openExternalPlayer(event, 'splayer')" class="btn btn-secondary"> 4. S Player</a>
+            <a href="{{ player_links.mxplayer if player_links else '#' }}" onclick="return openExternalPlayer(event, 'mxplayer')" class="btn btn-secondary">⚡ 2. MX Player</a>
+            <a href="{{ player_links.vlc_intent if player_links else '#' }}" onclick="return openExternalPlayer(event, 'vlc')" class="btn btn-secondary">🎧 3. VLC Player</a>
+            <a href="{{ player_links.nplayer if player_links else '#' }}" onclick="return openExternalPlayer(event, 'nplayer')" class="btn btn-secondary">📱 4. nPlayer</a>
+            <a href="{{ player_links.kmplayer if player_links else '#' }}" onclick="return openExternalPlayer(event, 'kmplayer')" class="btn btn-secondary">🎬 5. KMPlayer</a>
+            <a href="{{ player_links.potplayer if player_links else '#' }}" onclick="return openExternalPlayer(event, 'potplayer')" class="btn btn-secondary">💻 6. PotPlayer</a>
+            <a href="{{ player_links.splayer if player_links else '#' }}" onclick="return openExternalPlayer(event, 'splayer')" class="btn btn-secondary">✨ 7. S Player</a>
+            <a href="{{ player_links.mpv if player_links else '#' }}" onclick="return openExternalPlayer(event, 'mpv')" class="btn btn-secondary">🍏 8. MPV / Infuse</a>
         </div>
 
         <div class="footer">
@@ -247,39 +252,117 @@
                         }
                     }
                 }
-                const resp = await fetch(DL_URL, { signal: dlAbortController.signal });
-                if (!resp.ok && resp.status !== 206) throw new Error('HTTP ' + resp.status);
-                const total = Number(resp.headers.get('Content-Length')) || DL_EXPECTED_BYTES;
-                const reader = resp.body.getReader();
-                const chunks = [];
                 let received = 0;
-                while (true) {
-                    const { done, value } = await reader.read();
-                    if (done) break;
-                    if (writable) await writable.write(value);
-                    else chunks.push(value);
-                    received += value.byteLength;
-                    const pct = total > 0 ? Math.min(100, (received / total) * 100) : 100;
-                    const elapsed = Math.max(0.001, (performance.now() - t0) / 1000);
-                    const speed = received / elapsed;
-                    barEl.style.width = pct.toFixed(1) + '%';
-                    pctEl.textContent = pct.toFixed(1) + '%';
-                    bytesEl.textContent = formatBytes(received) + (total > 0 ? ' / ' + formatBytes(total) : '');
-                    speedEl.textContent = formatBytes(speed) + '/s';
-                    statusEl.textContent = 'Status: Streaming chunks to disk...';
+                const chunkSize = 8 * 1024 * 1024;
+                let usedParallel = false;
+                if (DL_EXPECTED_BYTES > chunkSize) {
+                    try {
+                        const probe = await fetch(DL_URL, { headers: { Range: `bytes=0-${chunkSize - 1}` }, signal: dlAbortController.signal });
+                        if (probe.status === 206) {
+                            usedParallel = true;
+                            const firstBuf = new Uint8Array(await probe.arrayBuffer());
+                            received += firstBuf.byteLength;
+                            if (writable) await writable.write(firstBuf);
+                            const parts = writable ? null : [firstBuf];
+                            const totalRanges = Math.ceil(DL_EXPECTED_BYTES / chunkSize);
+                            const concurrency = 8;
+                            let nextRange = 1;
+                            const pending = new Map();
+                            let nextWrite = 1;
+                            const flush = async () => {
+                                while (pending.has(nextWrite)) {
+                                    const b = pending.get(nextWrite);
+                                    pending.delete(nextWrite);
+                                    if (writable) await writable.write(b);
+                                    else parts.push(b);
+                                    nextWrite += 1;
+                                }
+                            };
+                            const worker = async () => {
+                                while (nextRange < totalRanges) {
+                                    const idx = nextRange++;
+                                    const s = idx * chunkSize;
+                                    const e = Math.min(DL_EXPECTED_BYTES - 1, s + chunkSize - 1);
+                                    let arr = null;
+                                    for (let tries = 0; tries < 3; tries++) {
+                                        try {
+                                            const r = await fetch(DL_URL, { headers: { Range: `bytes=${s}-${e}` }, signal: dlAbortController.signal });
+                                            if (!r.ok && r.status !== 206) throw new Error('HTTP ' + r.status);
+                                            arr = new Uint8Array(await r.arrayBuffer());
+                                            break;
+                                        } catch (re) {
+                                            if (re && re.name === 'AbortError') throw re;
+                                            if (tries === 2) throw re;
+                                        }
+                                    }
+                                    pending.set(idx, arr);
+                                    received += arr.byteLength;
+                                    const elapsed = Math.max(0.001, (performance.now() - t0) / 1000);
+                                    const speed = received / elapsed;
+                                    const pct = Math.min(100, (received / DL_EXPECTED_BYTES) * 100);
+                                    barEl.style.width = pct.toFixed(1) + '%';
+                                    pctEl.textContent = pct.toFixed(1) + '%';
+                                    bytesEl.textContent = formatBytes(received) + ' / ' + formatBytes(DL_EXPECTED_BYTES);
+                                    speedEl.textContent = formatBytes(speed) + '/s (8x)';
+                                    statusEl.textContent = 'Status: Ultra 8-Thread HTTP 206 Streaming...';
+                                    await flush();
+                                }
+                            };
+                            await Promise.all(Array.from({ length: concurrency }, () => worker()));
+                            await flush();
+                            if (writable) await writable.close();
+                            else {
+                                const blob = new Blob(parts, { type: probe.headers.get('Content-Type') || 'application/octet-stream' });
+                                const url = URL.createObjectURL(blob);
+                                const a = document.createElement('a');
+                                a.href = url;
+                                a.download = DL_FILE_NAME;
+                                document.body.appendChild(a);
+                                a.click();
+                                a.remove();
+                                setTimeout(() => URL.revokeObjectURL(url), 10000);
+                            }
+                        }
+                    } catch (pe) {
+                        if (pe && pe.name === 'AbortError') throw pe;
+                        usedParallel = false;
+                        received = 0;
+                    }
                 }
-                if (writable) {
-                    await writable.close();
-                } else {
-                    const blob = new Blob(chunks, { type: resp.headers.get('Content-Type') || 'application/octet-stream' });
-                    const url = URL.createObjectURL(blob);
-                    const a = document.createElement('a');
-                    a.href = url;
-                    a.download = DL_FILE_NAME;
-                    document.body.appendChild(a);
-                    a.click();
-                    a.remove();
-                    setTimeout(() => URL.revokeObjectURL(url), 10000);
+                if (!usedParallel) {
+                    const resp = await fetch(DL_URL, { signal: dlAbortController.signal });
+                    if (!resp.ok && resp.status !== 206) throw new Error('HTTP ' + resp.status);
+                    const total = Number(resp.headers.get('Content-Length')) || DL_EXPECTED_BYTES;
+                    const reader = resp.body.getReader();
+                    const chunks = [];
+                    while (true) {
+                        const { done, value } = await reader.read();
+                        if (done) break;
+                        if (writable) await writable.write(value);
+                        else chunks.push(value);
+                        received += value.byteLength;
+                        const pct = total > 0 ? Math.min(100, (received / total) * 100) : 100;
+                        const elapsed = Math.max(0.001, (performance.now() - t0) / 1000);
+                        const speed = received / elapsed;
+                        barEl.style.width = pct.toFixed(1) + '%';
+                        pctEl.textContent = pct.toFixed(1) + '%';
+                        bytesEl.textContent = formatBytes(received) + (total > 0 ? ' / ' + formatBytes(total) : '');
+                        speedEl.textContent = formatBytes(speed) + '/s';
+                        statusEl.textContent = 'Status: Streaming chunks to disk...';
+                    }
+                    if (writable) {
+                        await writable.close();
+                    } else {
+                        const blob = new Blob(chunks, { type: resp.headers.get('Content-Type') || 'application/octet-stream' });
+                        const url = URL.createObjectURL(blob);
+                        const a = document.createElement('a');
+                        a.href = url;
+                        a.download = DL_FILE_NAME;
+                        document.body.appendChild(a);
+                        a.click();
+                        a.remove();
+                        setTimeout(() => URL.revokeObjectURL(url), 10000);
+                    }
                 }
                 barEl.style.width = '100%';
                 pctEl.textContent = '100%';
@@ -329,10 +412,25 @@
                 intent: {{ (player_links.vlc_intent if player_links else '') | tojson }},
                 scheme: {{ (player_links.vlc if player_links else '') | tojson }}
             },
+            nplayer: {
+                intent: {{ (player_links.nplayer_intent if player_links else '') | tojson }},
+                scheme: {{ (player_links.nplayer if player_links else '') | tojson }}
+            },
+            kmplayer: {
+                intent: {{ (player_links.kmplayer_intent if player_links else '') | tojson }},
+                scheme: {{ (player_links.kmplayer if player_links else '') | tojson }}
+            },
+            potplayer: {
+                scheme: {{ (player_links.potplayer if player_links else '') | tojson }}
+            },
             splayer: {
                 intent: {{ (player_links.splayer if player_links else '') | tojson }},
                 fallback: {{ (player_links.splayer_alt if player_links else '') | tojson }},
                 scheme: {{ (player_links.splayer if player_links else '') | tojson }}
+            },
+            mpv: {
+                scheme: {{ (player_links.mpv if player_links else '') | tojson }},
+                fallback: {{ (player_links.infuse if player_links else '') | tojson }}
             }
         };
 

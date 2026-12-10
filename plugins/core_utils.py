@@ -519,33 +519,78 @@ async def safe_get_chat_members_count(client: Any, chat_id: Any) -> int:
     return 0
 
 
+DEFAULT_GROUP_REACTION_POOL = (
+    "👍", "❤️", "🔥", "🥰", "👏", "😁", "🎉", "🤩", "🙏", "👌",
+    "😍", "❤️‍🔥", "⚡", "🏆", "💯", "🫡", "🤗", "😎", "👾", "👀",
+)
+
+
+def pick_reaction_emoji(raw_setting: Any) -> str:
+    val = str(raw_setting or "").strip()
+    if not val:
+        return ""
+    low = val.lower()
+    if low in ("off", "none", "disable", "disabled", "0", "false"):
+        return ""
+    if low in ("random", "all", "mix", "auto"):
+        return random.choice(DEFAULT_GROUP_REACTION_POOL)
+    tokens = [tok.strip() for tok in re.split(r"[\s,|]+", val) if tok.strip()]
+    if not tokens:
+        return ""
+    if len(tokens) == 1:
+        return tokens[0]
+    return random.choice(tokens)
+
+
+async def _send_single_reaction_rpc(client: Any, chat_id: Any, message_id: int, emoji_str: str) -> bool:
+    if hasattr(client, "send_reaction"):
+        try:
+            await client.send_reaction(chat_id=chat_id, message_id=int(message_id), emoji=emoji_str)
+            return True
+        except TypeError:
+            try:
+                await client.send_reaction(chat_id=chat_id, message_id=int(message_id), emoji=[emoji_str])
+                return True
+            except TypeError:
+                try:
+                    from pyrogram.types import ReactionTypeEmoji
+                    await client.send_reaction(chat_id=chat_id, message_id=int(message_id), emoji=ReactionTypeEmoji(emoji=emoji_str))
+                    return True
+                except Exception:
+                    pass
+    if hasattr(client, "set_reaction"):
+        try:
+            await client.set_reaction(chat_id=chat_id, message_id=int(message_id), emoji=emoji_str)
+            return True
+        except TypeError:
+            await client.set_reaction(chat_id=chat_id, message_id=int(message_id), reaction=emoji_str)
+            return True
+    try:
+        from pyrogram.raw.functions.messages import SendReaction
+        from pyrogram.raw.types import ReactionEmoji
+        peer = await client.resolve_peer(chat_id)
+        await client.invoke(
+            SendReaction(
+                peer=peer,
+                msg_id=int(message_id),
+                reaction=[ReactionEmoji(emoticon=emoji_str)],
+            )
+        )
+        return True
+    except Exception:
+        return False
+
+
 async def safe_set_reaction(client: Any, chat_id: Any, message_id: int, emoji: str) -> bool:
     if not client or not chat_id or not message_id or not emoji:
         return False
-    emoji_str = str(emoji).strip()
+    emoji_str = pick_reaction_emoji(emoji)
     if not emoji_str:
         return False
+    tried_fallback = False
     for attempt in range(3):
         try:
-            sent_ok = False
-            if hasattr(client, "send_reaction"):
-                try:
-                    await client.send_reaction(chat_id=chat_id, message_id=int(message_id), emoji=emoji_str)
-                    sent_ok = True
-                except TypeError:
-                    try:
-                        from pyrogram.types import ReactionTypeEmoji
-                        await client.send_reaction(chat_id=chat_id, message_id=int(message_id), emoji=ReactionTypeEmoji(emoji=emoji_str))
-                        sent_ok = True
-                    except Exception:
-                        pass
-            if not sent_ok and hasattr(client, "set_reaction"):
-                try:
-                    await client.set_reaction(chat_id=chat_id, message_id=int(message_id), emoji=emoji_str)
-                    sent_ok = True
-                except TypeError:
-                    await client.set_reaction(chat_id=chat_id, message_id=int(message_id), reaction=emoji_str)
-                    sent_ok = True
+            sent_ok = await _send_single_reaction_rpc(client, chat_id, int(message_id), emoji_str)
             if not sent_ok:
                 return False
             rate_limit_manager.record_rpc_success()
@@ -557,6 +602,11 @@ async def safe_set_reaction(client: Any, chat_id: Any, message_id: int, emoji: s
                 continue
             return False
         except Exception as exc:
+            err_up = f"{type(exc).__name__} {exc}".upper()
+            if ("REACTION_INVALID" in err_up or "REACTIONS_TOO_MANY" in err_up) and not tried_fallback and emoji_str != "👍":
+                tried_fallback = True
+                emoji_str = "👍"
+                continue
             return False
     return False
 

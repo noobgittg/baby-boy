@@ -462,14 +462,14 @@ class MMWProBot(Client):
             await self._stop_session_safely(dead_sess)
             try:
                 fresh = await self._create_single_media_session(dc_id)
-                entry = (fresh, asyncio.Semaphore(2))
+                entry = (fresh, asyncio.Semaphore(4))
                 pool[slot_idx] = entry
                 return entry
             except Exception:
                 return None
 
-    async def _get_parallel_media_sessions(self, dc_id: int, pool_size: int = 4):
-        pool_size = max(1, min(4, int(pool_size or 4)))
+    async def _get_parallel_media_sessions(self, dc_id: int, pool_size: int = 8):
+        pool_size = max(1, min(8, int(pool_size or 8)))
         existing = self._media_session_pool.get(dc_id)
         if existing and len(existing) >= pool_size:
             return existing
@@ -478,12 +478,15 @@ class MMWProBot(Client):
             if existing and len(existing) >= pool_size:
                 return existing
             sessions = list(existing or [])
-            try:
-                while len(sessions) < pool_size:
-                    s = await self._create_single_media_session(dc_id)
-                    sessions.append((s, asyncio.Semaphore(2)))
-            except Exception:
-                pass
+            needed = pool_size - len(sessions)
+            if needed > 0:
+                created = await asyncio.gather(
+                    *(self._create_single_media_session(dc_id) for _ in range(needed)),
+                    return_exceptions=True,
+                )
+                for item in created:
+                    if not isinstance(item, BaseException) and item is not None:
+                        sessions.append((item, asyncio.Semaphore(4)))
             if sessions:
                 self._media_session_pool[dc_id] = sessions
             return sessions
@@ -496,13 +499,10 @@ class MMWProBot(Client):
                     await self._stop_session_safely(s)
             self._media_session_pool.clear()
 
-    async def parallel_get_file(self, file_id, offset_chunk: int = 0, chunk_count: int = 1, chunk_size: int = 1024 * 1024, concurrency: int = 4):
+    async def parallel_get_file(self, file_id, offset_chunk: int = 0, chunk_count: int = 1, chunk_size: int = 1024 * 1024, concurrency: int = 8):
         if self._stopping or not getattr(self, "is_connected", True):
             raise ConnectionError("Client session is stopping or disconnected")
-        if chunk_count <= 1:
-            async for chunk in self.get_file(file_id, limit=max(1, chunk_count), offset=max(0, offset_chunk)):
-                yield chunk
-            return
+        chunk_count = max(1, int(chunk_count or 1))
         try:
             from pyrogram.file_id import FileId, FileType
             from pyrogram.raw.functions.upload import GetFile
@@ -525,7 +525,8 @@ class MMWProBot(Client):
                     file_reference=decoded.file_reference,
                     thumb_size=decoded.thumbnail_size or "",
                 )
-            pool = await self._get_parallel_media_sessions(dc_id, pool_size=min(concurrency, 4))
+            target_pool = max(1, min(int(concurrency or 8), 8))
+            pool = await self._get_parallel_media_sessions(dc_id, pool_size=target_pool)
             if not pool:
                 raise RuntimeError("No media pool sessions")
         except Exception:
@@ -533,7 +534,7 @@ class MMWProBot(Client):
                 yield chunk
             return
 
-        workers = max(1, min(concurrency, len(pool) * 2, chunk_count))
+        workers = max(1, min(int(concurrency or 8) * 2, len(pool) * 4, chunk_count))
         sem = asyncio.Semaphore(workers)
 
         async def _fetch_one(idx: int) -> bytes:
@@ -549,7 +550,7 @@ class MMWProBot(Client):
                             res = await sess.invoke(
                                 GetFile(location=location, offset=byte_offset, limit=chunk_size),
                                 retries=2,
-                                timeout=25,
+                                timeout=20,
                                 sleep_threshold=0,
                             )
                         return getattr(res, "bytes", b"") or b""
@@ -557,13 +558,15 @@ class MMWProBot(Client):
                         await asyncio.sleep(max(1, int(getattr(e, "value", 1) or 1)))
                     except Exception as exc:
                         err_s = f"{type(exc).__name__} {exc}".lower()
+                        if "file_reference" in err_s:
+                            raise
                         if any(k in err_s for k in ("session stopped", "connection", "reset", "timeout", "broken", "closed")):
                             await self._replace_dead_pool_session(dc_id, slot_idx % len(cur_pool), sess)
                         if _attempt >= 2:
                             raise
             return b""
 
-        window = max(workers, 4)
+        window = max(workers, 12)
         idx = 0
         pending = {}
         next_to_schedule = 0

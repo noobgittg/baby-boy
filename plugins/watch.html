@@ -3,6 +3,7 @@
 <head>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="dns-prefetch" href="https://cdn.jsdelivr.net">
+<link rel="preload" as="fetch" href="{{ stream_url }}" crossorigin="anonymous">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="color-scheme" content="light dark">
@@ -294,6 +295,56 @@
             .player-box { border-radius: 18px; }
         }
     
+
+        .gesture-hud {
+            position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            z-index: 28; pointer-events: none; padding: 12px 20px; border-radius: 16px;
+            background: rgba(2, 6, 23, 0.82); color: #ffffff; border: 1px solid var(--border-accent);
+            backdrop-filter: blur(14px); font-size: 1rem; font-weight: 800; letter-spacing: 0.03em;
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+        }
+        .stats-overlay {
+            position: absolute; top: 14px; left: 14px; z-index: 26;
+            background: rgba(2, 6, 23, 0.84); color: #e2e8f0; border: 1px solid rgba(56, 189, 248, 0.45);
+            backdrop-filter: blur(12px); border-radius: 14px; padding: 10px 14px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            font-size: 0.72rem; line-height: 1.55; max-width: 310px; pointer-events: none;
+        }
+        .stats-overlay strong { color: #38bdf8; }
+        .bookmark-chip {
+            display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px;
+            border-radius: 11px; background: var(--pill-bg); border: 1px solid var(--border-accent);
+            font-size: 0.75rem; font-weight: 700; color: var(--text); cursor: pointer;
+        }
+        .bookmark-chip:hover { border-color: var(--accent); background: var(--pill-hover); }
+        .bookmark-del { color: var(--danger); margin-left: 4px; font-weight: 900; cursor: pointer; }
+        .history-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; margin-top: 10px; }
+        .history-card {
+            display: flex; flex-direction: column; gap: 4px; padding: 10px 12px;
+            border-radius: 14px; text-decoration: none; color: var(--text);
+            border: 1px solid var(--border-accent); background: var(--glass-soft);
+        }
+        .history-card:hover { border-color: var(--accent); background: var(--pill-hover); }
+        .history-title { font-size: 0.8rem; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .history-meta { font-size: 0.7rem; color: var(--muted); font-family: ui-monospace, monospace; }
+        .modal-backdrop {
+            position: fixed; inset: 0; z-index: 90; background: rgba(2, 6, 23, 0.7);
+            backdrop-filter: blur(10px); display: flex; align-items: center; justify-content: center; padding: 16px;
+        }
+        .modal-box {
+            width: 100%; max-width: 560px; max-height: 85vh; overflow: auto;
+            border-radius: 22px; padding: 20px; background: var(--glass-strong);
+            border: 1px solid var(--border-accent); box-shadow: var(--shadow); color: var(--text);
+        }
+        .kbd-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 12px; font-size: 0.78rem; }
+        .kbd-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 10px; border-radius: 10px; background: var(--glass-soft); border: 1px solid var(--border-accent); }
+        .kbd-key { font-family: ui-monospace, monospace; font-weight: 800; padding: 2px 7px; border-radius: 6px; background: var(--pill-bg); border: 1px solid var(--border-accent); color: var(--accent); font-size: 0.72rem; }
+        .share-code-box {
+            width: 100%; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--border-accent);
+            background: var(--glass-soft); color: var(--text); font-family: ui-monospace, monospace;
+            font-size: 0.74rem; margin-top: 8px; resize: none;
+        }
+        @media (max-width: 560px) { .kbd-grid { grid-template-columns: 1fr; } }
 .card,.player-card,.file-card,.ext-grid,.meta-grid{contain:layout style;}
 </style>
 </head>
@@ -329,7 +380,7 @@
     <main id="mainContainer" class="main-container">
         <div id="playerContainer" class="player-box {% if metadata.media_kind == 'audio' %}is-audio{% elif metadata.media_kind == 'video' %}is-video{% else %}is-doc{% endif %}">
             {% if metadata.media_kind == 'audio' %}
-            <audio id="mediaPlayer" autoplay playsinline crossorigin="anonymous" preload="metadata" controls>
+            <audio id="mediaPlayer" autoplay playsinline crossorigin="anonymous" preload="auto" controls>
                 <source src="{{ stream_url }}" type="{{ metadata.mime_type | default(mime_type | default('audio/mpeg')) }}">
             </audio>
             <button type="button" id="unmuteAutoplayBtn" onclick="playWithAudio()" class="unmute-overlay-btn hidden">▶ ᴛᴀᴘ ᴛᴏ ᴘʟᴀʏ ᴡɪᴛʜ ᴀᴜᴅɪᴏ</button>
@@ -337,7 +388,7 @@
             <movi-player id="mediaPlayer"
                    controls
                    autoplay
-                   preload="metadata"
+                   preload="auto"
                    playsinline
                    webkit-playsinline
                    crossorigin="anonymous"
@@ -376,6 +427,8 @@
                 </div>
             </div>
             {% endif %}
+            <div id="statsOverlay" class="stats-overlay hidden" aria-live="off"></div>
+            <div id="gestureHud" class="gesture-hud hidden" aria-live="polite"></div>
             <div id="subtitleOverlay" class="subtitle-overlay hidden" aria-live="polite"></div>
             <div id="playerStatus" class="player-status-toast hidden" role="status" aria-live="polite"></div>
         </div>
@@ -411,7 +464,7 @@
                     <div class="settings-item">
                         <label for="settingsSpeedSelect">◷ ᴘʟᴀʏʙᴀᴄᴋ sᴘᴇᴇᴅ</label>
                         <select id="settingsSpeedSelect" class="track-select" onchange="setPlaybackRateFromSettings(this.value)">
-                            <option value="0.5">0.5x</option><option value="0.75">0.75x</option><option value="1" selected>1x</option><option value="1.25">1.25x</option><option value="1.5">1.5x</option><option value="2">2x</option><option value="3">3x</option><option value="4">4x</option>
+                            <option value="0.25">0.25x</option><option value="0.5">0.5x</option><option value="0.75">0.75x</option><option value="1" selected>1x (Normal)</option><option value="1.25">1.25x</option><option value="1.5">1.5x</option><option value="1.75">1.75x</option><option value="2">2x</option><option value="2.5">2.5x</option><option value="3">3x</option><option value="4">4x</option>
                         </select>
                     </div>
                     <div class="settings-item">
@@ -441,6 +494,9 @@
                             <button type="button" id="ambientBtn" class="btn btn-pill" onclick="toggleAmbientMode()">☼ ᴀᴍʙɪᴇɴᴛ</button>
                             <button type="button" id="stableVolumeBtn" class="btn btn-pill" onclick="toggleStableVolume()">▣ sᴛᴀʙʟᴇ ᴠᴏʟ</button>
                             <button type="button" id="cropBarsBtn" class="btn btn-pill" onclick="toggleCropBars()">▣ ᴄʀᴏᴘ ʙᴀʀs</button>
+                            <button type="button" id="pitchBtn" class="btn btn-pill active" onclick="togglePreservePitch()">🎵 ᴘɪᴛᴄʜ ʟᴏᴄᴋ</button>
+                            <button type="button" id="monoBtn" class="btn btn-pill" onclick="toggleMonoAudio()">🎧 ᴍᴏɴᴏ</button>
+                            <button type="button" id="nightEyeBtn" class="btn btn-pill" onclick="toggleNightEyeFilter()">🌙 ᴇʏᴇ ᴄᴀʀᴇ</button>
                         </div>
                     </div>
                     <div class="settings-item settings-item-wide">
@@ -477,15 +533,61 @@
                             </div>
                         </div>
                     </div>
-                    <div class="settings-note">⚡ ʜᴛᴛᴘ 206 ʀᴀɴɢᴇ sᴛʀᴇᴀᴍɪɴɢ ᴡɪᴛʜ ᴀᴜᴛᴏᴍᴀᴛɪᴄ ᴍᴜʟᴛɪ-ᴛʀᴀᴄᴋ ᴀᴜᴅɪᴏ, ǫᴜᴀʟɪᴛʏ &amp; ᴄᴀᴘᴛɪᴏɴ ᴅᴇᴛᴇᴄᴛɪᴏɴ.</div>
+                                        <div class="settings-item settings-item-wide">
+                        <label>🎨 ᴠɪᴅᴇᴏ ғx &amp; ᴄɪɴᴇᴍᴀ ᴄᴏʟᴏʀ sᴛᴜᴅɪᴏ · 🔍 ᴅɪɢɪᴛᴀʟ ᴢᴏᴏᴍ</label>
+                        <div class="controls-row" style="margin-top: 0;">
+                            <div class="slider-box"><span>◐ ᴄᴏɴᴛʀᴀsᴛ</span><input type="range" id="contrastSlider" min="50" max="200" step="5" value="100" oninput="setVideoFx()"><span id="contrastVal">100%</span></div>
+                            <div class="slider-box"><span>🌈 sᴀᴛᴜʀᴀᴛɪᴏɴ</span><input type="range" id="saturationSlider" min="0" max="200" step="5" value="100" oninput="setVideoFx()"><span id="saturationVal">100%</span></div>
+                            <div class="slider-box"><span>🎨 ʜᴜᴇ</span><input type="range" id="hueSlider" min="0" max="360" step="5" value="0" oninput="setVideoFx()"><span id="hueVal">0°</span></div>
+                            <div class="slider-box"><span>🔍 ᴢᴏᴏᴍ</span><input type="range" id="zoomSlider" min="100" max="300" step="10" value="100" oninput="setVideoZoom(this.value)"><span id="zoomVal">100%</span></div>
+                            <button type="button" class="btn btn-pill" onclick="applyVideoPreset('vivid')">✨ ᴠɪᴠɪᴅ</button>
+                            <button type="button" class="btn btn-pill" onclick="applyVideoPreset('cinema')">🎬 ᴄɪɴᴇᴍᴀ</button>
+                            <button type="button" class="btn btn-pill" onclick="applyVideoPreset('bw')">🎞 ʙ&amp;ᴡ</button>
+                            <button type="button" class="btn btn-pill" onclick="resetVideoFx()">↺ ʀᴇsᴇᴛ ғx</button>
+                        </div>
+                    </div>
+                    <div class="settings-item settings-item-wide">
+                        <label>💬 sᴜʙᴛɪᴛʟᴇ sᴛʏʟᴇ sᴛᴜᴅɪᴏ</label>
+                        <div class="controls-row" style="margin-top: 0;">
+                            <select id="subSizeSelect" class="track-select" onchange="applySubtitleStyle()">
+                                <option value="0.85rem">sɪᴢᴇ: sᴍᴀʟʟ</option>
+                                <option value="1.15rem" selected>sɪᴢᴇ: ᴍᴇᴅɪᴜᴍ</option>
+                                <option value="1.45rem">sɪᴢᴇ: ʟᴀʀɢᴇ</option>
+                                <option value="1.8rem">sɪᴢᴇ: x-ʟᴀʀɢᴇ</option>
+                            </select>
+                            <select id="subColorSelect" class="track-select" onchange="applySubtitleStyle()">
+                                <option value="#ffffff" selected>ᴄᴏʟᴏʀ: ᴡʜɪᴛᴇ</option>
+                                <option value="#fde047">ᴄᴏʟᴏʀ: ʏᴇʟʟᴏᴡ</option>
+                                <option value="#38bdf8">ᴄᴏʟᴏʀ: ᴄʏᴀɴ</option>
+                                <option value="#4ade80">ᴄᴏʟᴏʀ: ɢʀᴇᴇɴ</option>
+                            </select>
+                            <select id="subBgSelect" class="track-select" onchange="applySubtitleStyle()">
+                                <option value="rgba(2, 6, 23, 0)">ʙɢ: ɴᴏɴᴇ</option>
+                                <option value="rgba(2, 6, 23, 0.55)">ʙɢ: 55%</option>
+                                <option value="rgba(2, 6, 23, 0.78)" selected>ʙɢ: 78%</option>
+                                <option value="rgba(2, 6, 23, 0.96)">ʙɢ: sᴏʟɪᴅ</option>
+                            </select>
+                            <div class="slider-box"><span>↕ ᴘᴏs</span><input type="range" id="subPosSlider" min="24" max="220" step="8" value="64" oninput="applySubtitleStyle()"><span id="subPosVal">64px</span></div>
+                        </div>
+                    </div>
+                    <div class="settings-item settings-item-wide">
+                        <label>⏱ ᴊᴜᴍᴘ ᴛᴏ ᴛɪᴍᴇsᴛᴀᴍᴘ (ʜʜ:ᴍᴍ:ss)</label>
+                        <div class="sub-finder-row">
+                            <input type="text" id="jumpTimeInput" class="sub-input" placeholder="e.g. 01:15:30 or 12:45 or 90">
+                            <button type="button" class="btn btn-pill btn-primary" onclick="jumpToTimestampInput()">⏩ ᴊᴜᴍᴘ</button>
+                        </div>
+                    </div>
+                    <div class="settings-note">⚡ ᴜʟᴛʀᴀ ᴍᴇɢᴀ ғᴀsᴛ ᴏʀɪɢɪɴᴀʟ sᴘᴇᴇᴅ ʜᴛᴛᴘ 206 sᴛʀᴇᴀᴍɪɴɢ · ᴍᴜʟᴛɪ-ᴛʀᴀᴄᴋ ᴀᴜᴅɪᴏ, ᴠɪᴅᴇᴏ ғx, ʙᴏᴏᴋᴍᴀʀᴋs &amp; ɢᴇsᴛᴜʀᴇs.</div>
                 </div>
             </div>
 
             <div class="controls-row">
                 <button type="button" class="btn btn-pill" onclick="togglePlayPause()" id="playPauseBtn">⏯ ᴘʟᴀʏ / ᴘᴀᴜsᴇ</button>
+                <button type="button" class="btn btn-pill" onclick="seekBy(-30)">⏮ -30s</button>
                 <button type="button" class="btn btn-pill" onclick="seekBy(-10)">⏪ -10s</button>
                 <button type="button" class="btn btn-pill" onclick="seekBy(10)">⏩ +10s</button>
                 <button type="button" class="btn btn-pill" onclick="seekBy(30)">⏭ +30s</button>
+                <button type="button" class="btn btn-pill" onclick="seekBy(85)" title="Skip Intro (+85s)">⚡ sᴋɪᴘ ɪɴᴛʀᴏ</button>
                 {% if metadata.media_kind == 'video' %}
                 <button type="button" class="btn btn-pill" onclick="stepFrame(-1)">◀ -1ғ</button>
                 <button type="button" class="btn btn-pill" onclick="stepFrame(1)">▶ +1ғ</button>
@@ -498,6 +600,10 @@
                     <option value="bass">🎚 ᴇǫ: ʙᴀss ʙᴏᴏsᴛ</option>
                     <option value="voice">🎚 ᴇǫ: ᴠᴏɪᴄᴇ / ᴅɪᴀʟᴏɢᴜᴇ</option>
                     <option value="treble">🎚 ᴇǫ: ᴄʟᴇᴀʀ ᴛʀᴇʙʟᴇ</option>
+                    <option value="cinema">🎚 ᴇǫ: ᴄɪɴᴇᴍᴀ sᴜʀʀᴏᴜɴᴅ</option>
+                    <option value="night">🎚 ᴇǫ: ɴɪɢʜᴛ ᴍᴏᴅᴇ</option>
+                    <option value="rock">🎚 ᴇǫ: ʀᴏᴄᴋ</option>
+                    <option value="pop">🎚 ᴇǫ: ᴘᴏᴘ</option>
                 </select>
                 <button type="button" class="btn btn-pill" onclick="toggleLoop()" id="loopBtn">🔁 ʟᴏᴏᴘ</button>
                 <button type="button" class="btn btn-pill" onclick="setABPoint()" id="abBtn">⤴ ᴀ–ʙ</button>
@@ -512,6 +618,10 @@
                 <button type="button" class="btn btn-pill" onclick="toggleSleepTimer()" id="sleepBtn">⏱ sʟᴇᴇᴘ</button>
                 <button type="button" class="btn btn-pill" onclick="toggleWakeLock()" id="wakeBtn">💡 ᴡᴀᴋᴇ</button>
                 <button type="button" class="btn btn-pill" onclick="toggleScreenLock()" id="lockBtn">🔒 ʟᴏᴄᴋ</button>
+                <button type="button" class="btn btn-pill" onclick="addBookmark()" id="bookmarkBtn">🔖 ʙᴏᴏᴋᴍᴀʀᴋ</button>
+                <button type="button" class="btn btn-pill" onclick="toggleStatsOverlay()" id="statsBtn">📊 sᴛᴀᴛs</button>
+                <button type="button" class="btn btn-pill" onclick="toggleShareModal(true)" id="shareBtn">🔗 sʜᴀʀᴇ</button>
+                <button type="button" class="btn btn-pill" onclick="toggleShortcutsModal(true)" id="kbdBtn">⌨ ᴋᴇʏs</button>
                 <button type="button" class="btn btn-pill" onclick="retryMedia()" id="retryBtn">↻ ʀᴇᴛʀʏ</button>
             </div>
 
@@ -543,6 +653,8 @@
                     <div id="watchStreamBar" class="stream-progress-fill"></div>
                 </div>
             </div>
+
+            <div id="bookmarksBar" class="controls-row hidden" style="margin-top: 10px;"></div>
         </section>
 
         <section class="ultra-card liquid-glass">
@@ -664,7 +776,58 @@
                 </a>
             </div>
         </section>
+
+        <section id="recentHistorySection" class="ultra-card liquid-glass hidden">
+            <div class="card-head" style="margin-bottom: 6px;">
+                <h2 class="card-title">🕒 <span>ʀᴇᴄᴇɴᴛʟʏ ᴡᴀᴛᴄʜᴇᴅ</span></h2>
+                <button type="button" class="btn btn-pill" onclick="clearWatchHistory()">🗑 ᴄʟᴇᴀʀ</button>
+            </div>
+            <div id="recentHistoryGrid" class="history-grid"></div>
+        </section>
     </main>
+
+    <div id="shortcutsModal" class="modal-backdrop hidden" onclick="if(event.target===this) toggleShortcutsModal(false)">
+        <div class="modal-box">
+            <div class="card-head" style="margin-bottom: 8px;">
+                <h3 class="card-title">⌨ ᴋᴇʏʙᴏᴀʀᴅ sʜᴏʀᴛᴄᴜᴛs &amp; ᴛᴏᴜᴄʜ ɢᴇsᴛᴜʀᴇs</h3>
+                <button type="button" class="btn btn-pill" onclick="toggleShortcutsModal(false)">✕</button>
+            </div>
+            <div class="kbd-grid">
+                <div class="kbd-row"><span>Play / Pause</span><span class="kbd-key">Space / K</span></div>
+                <div class="kbd-row"><span>Seek -10s / +10s</span><span class="kbd-key">J / L</span></div>
+                <div class="kbd-row"><span>Seek -5s / +5s</span><span class="kbd-key">← / →</span></div>
+                <div class="kbd-row"><span>Volume Up / Down</span><span class="kbd-key">↑ / ↓</span></div>
+                <div class="kbd-row"><span>Jump 0% – 90%</span><span class="kbd-key">0 – 9</span></div>
+                <div class="kbd-row"><span>Speed - / +</span><span class="kbd-key">&lt; / &gt;</span></div>
+                <div class="kbd-row"><span>Fullscreen / Theatre</span><span class="kbd-key">F / T</span></div>
+                <div class="kbd-row"><span>Mute / Subtitles</span><span class="kbd-key">M / C</span></div>
+                <div class="kbd-row"><span>PiP / Screenshot</span><span class="kbd-key">P / S</span></div>
+                <div class="kbd-row"><span>Bookmark / Stats</span><span class="kbd-key">B / N</span></div>
+                <div class="kbd-row"><span>Touch Hold Video</span><span class="kbd-key">2x Speed</span></div>
+                <div class="kbd-row"><span>Swipe Left / Right</span><span class="kbd-key">Bright / Vol</span></div>
+            </div>
+        </div>
+    </div>
+
+    <div id="shareModal" class="modal-backdrop hidden" onclick="if(event.target===this) toggleShareModal(false)">
+        <div class="modal-box">
+            <div class="card-head" style="margin-bottom: 8px;">
+                <h3 class="card-title">🔗 sʜᴀʀᴇ &amp; ᴇᴍʙᴇᴅ ᴍᴇᴅɪᴀ</h3>
+                <button type="button" class="btn btn-pill" onclick="toggleShareModal(false)">✕</button>
+            </div>
+            <div class="controls-row" style="margin-top: 0;">
+                <button type="button" class="btn btn-pill btn-primary" onclick="nativeShareMedia()">📤 ɴᴀᴛɪᴠᴇ sʜᴀʀᴇ</button>
+                <button type="button" class="btn btn-pill" onclick="copyTimestampLink()">⏱ ᴄᴏᴘʏ ᴀᴛ ᴄᴜʀʀᴇɴᴛ ᴛɪᴍᴇ</button>
+                <button type="button" class="btn btn-pill" onclick="copyStreamUrl(WATCH_URL)">🎬 ᴄᴏᴘʏ ᴡᴀᴛᴄʜ ᴜʀʟ</button>
+                <button type="button" class="btn btn-pill" onclick="copyStreamUrl(DOWNLOAD_URL)">⬇ ᴄᴏᴘʏ ᴅʟ ᴜʀʟ</button>
+            </div>
+            <label style="display:block; margin-top: 12px; font-size: 0.74rem; font-weight: 800; color: var(--muted);">HTML EMBED CODE</label>
+            <textarea id="embedCodeBox" class="share-code-box" rows="3" readonly></textarea>
+            <div class="controls-row">
+                <button type="button" class="btn btn-pill btn-emerald" onclick="copyEmbedCode()">📋 ᴄᴏᴘʏ ᴇᴍʙᴇᴅ ᴄᴏᴅᴇ</button>
+            </div>
+        </div>
+    </div>
 
     <script>
         (() => {
@@ -679,7 +842,7 @@
             const watchStreamBar = document.getElementById('watchStreamBar');
             const cancelWatchStreamBtn = document.getElementById('cancelWatchStreamBtn');
             const storageKey = `mmw-playback:${location.pathname}`;
-            const speeds = [0.5, 0.75, 1.0, 1.25, 1.5, 2.0, 3.0, 4.0];
+            const speeds = [0.25, 0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0, 2.5, 3.0, 4.0];
             const fits = ['contain', 'cover', 'fill'];
             const FILE_ID = {{ file_id | default('') | tojson }};
             const ORIGIN_BASE = (window.location && window.location.origin && window.location.origin !== 'null') ? window.location.origin.replace(/\/+$/, '') : '';
@@ -697,7 +860,13 @@
             const memoryCache = new Map();
             const connectedAudioEls = new WeakSet();
 
-            let speedIdx = 2;
+            let speedIdx = 3;
+            let videoZoom = 1;
+            let nightEyeOn = false;
+            let preservePitchOn = true;
+            let monoAudioOn = false;
+            let statsInterval = null;
+            let hudTimer = null;
             let fitIdx = 0;
             let rotateDeg = 0;
             let isMirrored = false;
@@ -879,6 +1048,7 @@
                 const parts = [];
                 if (rotateDeg !== 0) parts.push(`rotate(${rotateDeg}deg)`);
                 if (isMirrored) parts.push('scaleX(-1)');
+                if (videoZoom !== 1) parts.push(`scale(${videoZoom})`);
                 media.style.transform = parts.join(' ');
             }
 
@@ -1138,22 +1308,147 @@
 
             window.applyEqualizer = (preset) => {
                 if (!ensureAudioPipeline() || !eqLow || !eqMid || !eqHigh) return;
-                if (preset === 'bass') { eqLow.gain.value = 8; eqMid.gain.value = 0; eqHigh.gain.value = 1; }
+                if (preset === 'bass') { eqLow.gain.value = 9; eqMid.gain.value = 0; eqHigh.gain.value = 1; }
                 else if (preset === 'voice') { eqLow.gain.value = -4; eqMid.gain.value = 7; eqHigh.gain.value = 3; }
                 else if (preset === 'treble') { eqLow.gain.value = -2; eqMid.gain.value = 2; eqHigh.gain.value = 8; }
+                else if (preset === 'cinema') { eqLow.gain.value = 6; eqMid.gain.value = 3; eqHigh.gain.value = 5; }
+                else if (preset === 'night') { eqLow.gain.value = -6; eqMid.gain.value = 5; eqHigh.gain.value = -3; if (compressorNode) compressorNode.ratio.value = 20; }
+                else if (preset === 'rock') { eqLow.gain.value = 5; eqMid.gain.value = -2; eqHigh.gain.value = 6; }
+                else if (preset === 'pop') { eqLow.gain.value = 2; eqMid.gain.value = 4; eqHigh.gain.value = 3; }
                 else { eqLow.gain.value = 0; eqMid.gain.value = 0; eqHigh.gain.value = 0; }
                 notify(`🎚 ᴇǫ: ${preset.toUpperCase()}`);
             };
 
-            window.setBrightness = (val) => {
+            window.setVideoFx = () => {
                 if (!media) return;
-                const pct = Math.max(50, Math.min(150, Number(val) || 100));
+                const br = Number(document.getElementById('brightnessSlider')?.value || 100);
+                const ct = Number(document.getElementById('contrastSlider')?.value || 100);
+                const st = Number(document.getElementById('saturationSlider')?.value || 100);
+                const hu = Number(document.getElementById('hueSlider')?.value || 0);
                 const inner = getInnerMediaElement();
                 if (inner && inner !== media) inner.style.filter = '';
-                media.style.filter = `brightness(${pct}%)`;
-                const el = document.getElementById('brightnessVal');
-                if (el) el.textContent = `${pct}%`;
+                const parts = [`brightness(${br}%)`, `contrast(${ct}%)`, `saturate(${st}%)`];
+                if (hu !== 0) parts.push(`hue-rotate(${hu}deg)`);
+                if (nightEyeOn) parts.push('sepia(28%)');
+                media.style.filter = parts.join(' ');
+                const bEl = document.getElementById('brightnessVal'); if (bEl) bEl.textContent = `${br}%`;
+                const cEl = document.getElementById('contrastVal'); if (cEl) cEl.textContent = `${ct}%`;
+                const sEl = document.getElementById('saturationVal'); if (sEl) sEl.textContent = `${st}%`;
+                const hEl = document.getElementById('hueVal'); if (hEl) hEl.textContent = `${hu}°`;
             };
+
+            window.setBrightness = (val) => {
+                const sl = document.getElementById('brightnessSlider');
+                if (sl) sl.value = String(Math.max(50, Math.min(150, Number(val) || 100)));
+                window.setVideoFx();
+            };
+
+            window.setVideoZoom = (val) => {
+                const pct = Math.max(100, Math.min(300, Number(val) || 100));
+                videoZoom = pct / 100;
+                const zEl = document.getElementById('zoomVal');
+                if (zEl) zEl.textContent = `${pct}%`;
+                applyMediaTransform();
+            };
+
+            window.applyVideoPreset = (preset) => {
+                const b = document.getElementById('brightnessSlider');
+                const c = document.getElementById('contrastSlider');
+                const s = document.getElementById('saturationSlider');
+                const h = document.getElementById('hueSlider');
+                if (preset === 'vivid') { if (b) b.value = '105'; if (c) c.value = '115'; if (s) s.value = '140'; if (h) h.value = '0'; }
+                else if (preset === 'cinema') { if (b) b.value = '95'; if (c) c.value = '120'; if (s) s.value = '92'; if (h) h.value = '0'; }
+                else if (preset === 'bw') { if (b) b.value = '100'; if (c) c.value = '115'; if (s) s.value = '0'; if (h) h.value = '0'; }
+                window.setVideoFx();
+                notify(`🎨 ᴘʀᴇsᴇᴛ: ${preset.toUpperCase()}`);
+            };
+
+            window.resetVideoFx = () => {
+                const b = document.getElementById('brightnessSlider'); if (b) b.value = '100';
+                const c = document.getElementById('contrastSlider'); if (c) c.value = '100';
+                const s = document.getElementById('saturationSlider'); if (s) s.value = '100';
+                const h = document.getElementById('hueSlider'); if (h) h.value = '0';
+                const z = document.getElementById('zoomSlider'); if (z) z.value = '100';
+                nightEyeOn = false;
+                const nBtn = document.getElementById('nightEyeBtn'); if (nBtn) nBtn.classList.remove('active');
+                window.setVideoZoom(100);
+                window.setVideoFx();
+                notify('↺ ᴠɪᴅᴇᴏ ғx ʀᴇsᴇᴛ');
+            };
+
+            window.toggleNightEyeFilter = () => {
+                nightEyeOn = !nightEyeOn;
+                const btn = document.getElementById('nightEyeBtn');
+                if (btn) btn.classList.toggle('active', nightEyeOn);
+                window.setVideoFx();
+                notify(nightEyeOn ? '🌙 ᴇʏᴇ ᴄᴀʀᴇ ᴏɴ' : '🌙 ᴇʏᴇ ᴄᴀʀᴇ ᴏғғ');
+            };
+
+            window.togglePreservePitch = () => {
+                preservePitchOn = !preservePitchOn;
+                const inner = getInnerMediaElement() || media;
+                if (inner) {
+                    inner.preservesPitch = preservePitchOn;
+                    inner.mozPreservesPitch = preservePitchOn;
+                    inner.webkitPreservesPitch = preservePitchOn;
+                }
+                const btn = document.getElementById('pitchBtn');
+                if (btn) btn.classList.toggle('active', preservePitchOn);
+                notify(preservePitchOn ? '🎵 ᴘɪᴛᴄʜ ʟᴏᴄᴋ ᴏɴ' : '🎵 ᴘɪᴛᴄʜ ʟᴏᴄᴋ ᴏғғ');
+            };
+
+            window.toggleMonoAudio = () => {
+                if (!ensureAudioPipeline() || !audioCtx) return;
+                monoAudioOn = !monoAudioOn;
+                try {
+                    if (gainNode) {
+                        gainNode.channelCountMode = monoAudioOn ? 'explicit' : 'max';
+                        gainNode.channelCount = monoAudioOn ? 1 : 2;
+                    }
+                } catch (_) {}
+                const btn = document.getElementById('monoBtn');
+                if (btn) btn.classList.toggle('active', monoAudioOn);
+                notify(monoAudioOn ? '🎧 ᴍᴏɴᴏ ᴀᴜᴅɪᴏ ᴏɴ' : '🎧 sᴛᴇʀᴇᴏ ᴀᴜᴅɪᴏ ᴏɴ');
+            };
+
+            window.applySubtitleStyle = () => {
+                if (!subtitleOverlay) return;
+                const sz = document.getElementById('subSizeSelect')?.value || '1.15rem';
+                const col = document.getElementById('subColorSelect')?.value || '#ffffff';
+                const bg = document.getElementById('subBgSelect')?.value || 'rgba(2, 6, 23, 0.78)';
+                const pos = Number(document.getElementById('subPosSlider')?.value || 64);
+                subtitleOverlay.style.fontSize = sz;
+                subtitleOverlay.style.color = col;
+                subtitleOverlay.style.bottom = `${pos}px`;
+                subtitleOverlay.dataset.subBg = bg;
+                const sp = subtitleOverlay.querySelector('span');
+                if (sp) sp.style.background = bg;
+                const pEl = document.getElementById('subPosVal');
+                if (pEl) pEl.textContent = `${pos}px`;
+            };
+
+            window.jumpToTimestampInput = () => {
+                const raw = (document.getElementById('jumpTimeInput')?.value || '').trim();
+                if (!media || !raw) return;
+                const parts = raw.split(':').map(Number);
+                let sec = 0;
+                if (parts.some(n => !Number.isFinite(n) || n < 0)) return notify('⚠️ ɪɴᴠᴀʟɪᴅ ᴛɪᴍᴇsᴛᴀᴍᴘ');
+                if (parts.length === 3) sec = parts[0] * 3600 + parts[1] * 60 + parts[2];
+                else if (parts.length === 2) sec = parts[0] * 60 + parts[1];
+                else sec = parts[0];
+                const dur = getMediaDuration();
+                media.currentTime = dur > 0 ? Math.min(dur, sec) : sec;
+                notify(`⏩ ᴊᴜᴍᴘᴇᴅ ᴛᴏ ${formatTimestamp(media.currentTime)}`);
+            };
+
+            function showGestureHud(label) {
+                const hud = document.getElementById('gestureHud');
+                if (!hud) return;
+                hud.textContent = label;
+                hud.classList.remove('hidden');
+                clearTimeout(hudTimer);
+                hudTimer = setTimeout(() => hud.classList.add('hidden'), 650);
+            }
 
             window.setSubDelay = (val) => {
                 subtitleDelaySec = Math.max(-5, Math.min(5, Number(val) || 0));
@@ -1280,6 +1575,7 @@
                 }
                 subtitleOverlay.innerHTML = '';
                 const sp = document.createElement('span');
+                if (subtitleOverlay.dataset.subBg) sp.style.background = subtitleOverlay.dataset.subBg;
                 sp.textContent = active.join('\n');
                 subtitleOverlay.appendChild(sp);
                 subtitleOverlay.classList.remove('hidden');
@@ -1668,7 +1964,7 @@
                                 if (writable) await writable.write(firstBuf);
                                 const parts = writable ? null : [firstBuf];
                                 const totalRanges = Math.ceil(EXPECTED_BYTES / chunkSize);
-                                const concurrency = 6;
+                                const concurrency = 8;
                                 let nextRange = 1;
                                 const pendingBuffers = new Map();
                                 let nextWriteIdx = 1;
@@ -1686,12 +1982,21 @@
                                         const idx = nextRange++;
                                         const start = idx * chunkSize;
                                         const end = Math.min(EXPECTED_BYTES - 1, start + chunkSize - 1);
-                                        const r = await fetch(targetUrl, {
-                                            headers: { Range: `bytes=${start}-${end}` },
-                                            signal: watchAbortController.signal
-                                        });
-                                        if (!r.ok && r.status !== 206) throw new Error('HTTP ' + r.status);
-                                        const arr = new Uint8Array(await r.arrayBuffer());
+                                        let arr = null;
+                                        for (let retry = 0; retry < 3; retry++) {
+                                            try {
+                                                const r = await fetch(targetUrl, {
+                                                    headers: { Range: `bytes=${start}-${end}` },
+                                                    signal: watchAbortController.signal
+                                                });
+                                                if (!r.ok && r.status !== 206) throw new Error('HTTP ' + r.status);
+                                                arr = new Uint8Array(await r.arrayBuffer());
+                                                break;
+                                            } catch (re) {
+                                                if (re && re.name === 'AbortError') throw re;
+                                                if (retry === 2) throw re;
+                                            }
+                                        }
                                         pendingBuffers.set(idx, arr);
                                         received += arr.byteLength;
                                         const elapsed = Math.max(0.001, (performance.now() - t0) / 1000);
@@ -1878,6 +2183,7 @@
                 const cur = getMediaCurrentTime();
                 const dur = getMediaDuration();
                 try { localStorage.setItem(storageKey, JSON.stringify({ position: cur, volume: media.volume })); } catch (_) {}
+                updateWatchHistory();
                 if (dur > 0) {
                     const pct = Math.min(100, (cur / dur) * 100);
                     if (watchStreamBar && !watchAbortController) watchStreamBar.style.width = pct.toFixed(1) + '%';
@@ -2140,16 +2446,253 @@
                 notify(locked ? '🔒 ᴛᴏᴜᴄʜ ʟᴏᴄᴋᴇᴅ' : '🔓 ᴛᴏᴜᴄʜ ᴜɴʟᴏᴄᴋᴇᴅ');
             };
 
+            const bmKey = `mmw-bookmarks:${FILE_ID || location.pathname}`;
+            function loadBookmarks() {
+                try { return JSON.parse(localStorage.getItem(bmKey) || '[]'); } catch (_) { return []; }
+            }
+            function renderBookmarks() {
+                const bar = document.getElementById('bookmarksBar');
+                if (!bar) return;
+                const list = loadBookmarks();
+                if (!list.length) { bar.classList.add('hidden'); bar.innerHTML = ''; return; }
+                bar.classList.remove('hidden');
+                bar.innerHTML = '<span style="font-size:0.74rem;font-weight:800;color:var(--muted);">🔖 ʙᴏᴏᴋᴍᴀʀᴋs:</span>';
+                list.forEach((bm, idx) => {
+                    const chip = document.createElement('span');
+                    chip.className = 'bookmark-chip';
+                    chip.innerHTML = `<span>⏱ ${formatTimestamp(bm.time)}</span>`;
+                    chip.onclick = () => { if (media) { media.currentTime = bm.time; showGestureHud('🔖 ' + formatTimestamp(bm.time)); } };
+                    const del = document.createElement('span');
+                    del.className = 'bookmark-del';
+                    del.textContent = '×';
+                    del.onclick = (e) => {
+                        e.stopPropagation();
+                        const next = loadBookmarks().filter((_, i) => i !== idx);
+                        try { localStorage.setItem(bmKey, JSON.stringify(next)); } catch (_) {}
+                        renderBookmarks();
+                    };
+                    chip.appendChild(del);
+                    bar.appendChild(chip);
+                });
+            }
+            window.addBookmark = () => {
+                if (!media) return;
+                const t = Math.floor(getMediaCurrentTime());
+                const list = loadBookmarks();
+                if (!list.some(x => Math.abs(x.time - t) < 2)) {
+                    list.push({ time: t });
+                    list.sort((a, b) => a.time - b.time);
+                    try { localStorage.setItem(bmKey, JSON.stringify(list.slice(0, 20))); } catch (_) {}
+                }
+                renderBookmarks();
+                notify(`🔖 ʙᴏᴏᴋᴍᴀʀᴋ sᴀᴠᴇᴅ @ ${formatTimestamp(t)}`);
+            };
+            renderBookmarks();
+
+            function updateWatchHistory() {
+                if (!FILE_ID) return;
+                try {
+                    const hist = JSON.parse(localStorage.getItem('mmw-watch-history') || '[]').filter(x => x && x.id !== FILE_ID);
+                    const cur = Math.floor(getMediaCurrentTime());
+                    const dur = Math.floor(getMediaDuration());
+                    hist.unshift({ id: FILE_ID, name: FILE_NAME, url: WATCH_URL, pos: cur, dur: dur, ts: Date.now() });
+                    localStorage.setItem('mmw-watch-history', JSON.stringify(hist.slice(0, 12)));
+                } catch (_) {}
+            }
+            function renderWatchHistory() {
+                const sec = document.getElementById('recentHistorySection');
+                const grid = document.getElementById('recentHistoryGrid');
+                if (!sec || !grid) return;
+                let hist = [];
+                try { hist = JSON.parse(localStorage.getItem('mmw-watch-history') || '[]'); } catch (_) {}
+                const others = hist.filter(x => x && x.id && x.id !== FILE_ID);
+                if (!others.length) { sec.classList.add('hidden'); return; }
+                sec.classList.remove('hidden');
+                grid.innerHTML = '';
+                others.slice(0, 6).forEach(item => {
+                    const a = document.createElement('a');
+                    a.className = 'history-card';
+                    a.href = item.url || (`/watch/${encodeURIComponent(item.id)}`);
+                    const pct = item.dur > 0 ? Math.min(100, Math.round((item.pos / item.dur) * 100)) : 0;
+                    a.innerHTML = `<div class="history-title">🎬 ${item.name || item.id}</div><div class="history-meta">⏱ ${formatTimestamp(item.pos || 0)}${item.dur > 0 ? ' / ' + formatTimestamp(item.dur) + ' (' + pct + '%)' : ''}</div>`;
+                    grid.appendChild(a);
+                });
+            }
+            window.clearWatchHistory = () => {
+                try { localStorage.removeItem('mmw-watch-history'); } catch (_) {}
+                renderWatchHistory();
+                notify('🗑 ʜɪsᴛᴏʀʏ ᴄʟᴇᴀʀᴇᴅ');
+            };
+            updateWatchHistory();
+            renderWatchHistory();
+
+            window.toggleStatsOverlay = () => {
+                const box = document.getElementById('statsOverlay');
+                const btn = document.getElementById('statsBtn');
+                if (!box) return;
+                const open = box.classList.toggle('hidden') === false;
+                if (btn) btn.classList.toggle('active', open);
+                if (statsInterval) { clearInterval(statsInterval); statsInterval = null; }
+                if (open) {
+                    const refresh = () => {
+                        const inner = getInnerMediaElement() || media;
+                        const cur = getMediaCurrentTime();
+                        const dur = getMediaDuration();
+                        let bufAhead = 0;
+                        try {
+                            if (inner && inner.buffered && inner.buffered.length > 0) {
+                                for (let i = 0; i < inner.buffered.length; i++) {
+                                    if (inner.buffered.start(i) <= cur + 1 && inner.buffered.end(i) >= cur) {
+                                        bufAhead = Math.max(bufAhead, inner.buffered.end(i) - cur);
+                                    }
+                                }
+                            }
+                        } catch (_) {}
+                        const q = (inner && typeof inner.getVideoPlaybackQuality === 'function') ? inner.getVideoPlaybackQuality() : null;
+                        const vw = (inner && inner.videoWidth) || 0;
+                        const vh = (inner && inner.videoHeight) || 0;
+                        box.innerHTML =
+                            `<div><strong>⚡ MMW ULTRA HTTP 206 STATS</strong></div>` +
+                            `<div>Res: <strong>${vw && vh ? vw + '×' + vh : 'Auto'}</strong> · Rate: <strong>${(media && media.playbackRate) || 1}x</strong></div>` +
+                            `<div>Buffer Ahead: <strong>${bufAhead.toFixed(1)}s</strong> · Pos: <strong>${formatTimestamp(cur)} / ${formatTimestamp(dur)}</strong></div>` +
+                            `<div>Frames: <strong>${q ? (q.totalVideoFrames + ' (drop ' + q.droppedVideoFrames + ')') : 'Native'}</strong></div>` +
+                            `<div>Size: <strong>${formatBytes(EXPECTED_BYTES)}</strong> · Boost: <strong>${Math.round(currentGain * 100)}%</strong></div>`;
+                    };
+                    refresh();
+                    statsInterval = setInterval(refresh, 750);
+                }
+            };
+
+            window.toggleShortcutsModal = (force) => {
+                const m = document.getElementById('shortcutsModal');
+                if (!m) return;
+                const open = typeof force === 'boolean' ? force : m.classList.contains('hidden');
+                m.classList.toggle('hidden', !open);
+            };
+
+            window.toggleShareModal = (force) => {
+                const m = document.getElementById('shareModal');
+                if (!m) return;
+                const open = typeof force === 'boolean' ? force : m.classList.contains('hidden');
+                m.classList.toggle('hidden', !open);
+                if (open) {
+                    const box = document.getElementById('embedCodeBox');
+                    if (box) box.value = `<video controls preload="auto" style="width:100%;max-width:960px;background:#000;" src="${STREAM_URL}"></video>`;
+                }
+            };
+            window.copyTimestampLink = () => {
+                const sec = Math.floor(getMediaCurrentTime());
+                const sep = WATCH_URL.includes('?') ? '&' : '?';
+                copyText(`${WATCH_URL}${sep}t=${sec}`);
+            };
+            window.copyEmbedCode = () => {
+                const box = document.getElementById('embedCodeBox');
+                if (box) copyText(box.value);
+            };
+            window.nativeShareMedia = async () => {
+                if (navigator.share) {
+                    try { await navigator.share({ title: FILE_NAME, url: WATCH_URL }); return; } catch (_) {}
+                }
+                copyText(WATCH_URL);
+            };
+
+            try {
+                const urlParams = new URLSearchParams(window.location.search);
+                const tParam = Number(urlParams.get('t'));
+                if (media && Number.isFinite(tParam) && tParam > 0) {
+                    media.addEventListener('loadedmetadata', () => {
+                        const dur = getMediaDuration();
+                        media.currentTime = dur > 0 ? Math.min(dur - 1, tParam) : tParam;
+                    }, { once: true });
+                }
+            } catch (_) {}
+
+            if ('mediaSession' in navigator && media) {
+                try {
+                    navigator.mediaSession.metadata = new MediaMetadata({ title: FILE_NAME, artist: 'MULTI TASK BOT – MMW BOTZ ™', album: 'Ultra Mega Fast Stream' });
+                    navigator.mediaSession.setActionHandler('play', () => media.play().catch(() => {}));
+                    navigator.mediaSession.setActionHandler('pause', () => media.pause());
+                    navigator.mediaSession.setActionHandler('seekbackward', () => window.seekBy(-10));
+                    navigator.mediaSession.setActionHandler('seekforward', () => window.seekBy(10));
+                } catch (_) {}
+            }
+
+            if (media) {
+                let holdSpeedTimer = null;
+                let prevRateBeforeHold = 1;
+                let touchStartY = 0;
+                let touchStartX = 0;
+                let touchMode = '';
+                let touchStartVal = 1;
+                media.addEventListener('touchstart', (ev) => {
+                    if (!ev.touches || ev.touches.length !== 1) return;
+                    const t = ev.touches[0];
+                    const rect = media.getBoundingClientRect();
+                    touchStartX = t.clientX - rect.left;
+                    touchStartY = t.clientY;
+                    touchMode = '';
+                    holdSpeedTimer = setTimeout(() => {
+                        if (!media.paused) {
+                            prevRateBeforeHold = media.playbackRate || 1;
+                            media.playbackRate = 2.0;
+                            showGestureHud('⚡ 2.0x sᴘᴇᴇᴅ');
+                        }
+                    }, 520);
+                }, { passive: true });
+                media.addEventListener('touchmove', (ev) => {
+                    if (!ev.touches || ev.touches.length !== 1) return;
+                    const dy = touchStartY - ev.touches[0].clientY;
+                    if (Math.abs(dy) > 18) {
+                        clearTimeout(holdSpeedTimer);
+                        const rect = media.getBoundingClientRect();
+                        if (!touchMode) {
+                            touchMode = touchStartX < rect.width * 0.45 ? 'bright' : 'vol';
+                            touchStartVal = touchMode === 'bright' ? Number(document.getElementById('brightnessSlider')?.value || 100) : (media.volume || 1);
+                        }
+                        if (touchMode === 'bright') {
+                            const nextB = Math.max(50, Math.min(150, Math.round(touchStartVal + dy * 0.45)));
+                            window.setBrightness(nextB);
+                            showGestureHud(`☀ ${nextB}%`);
+                        } else if (touchMode === 'vol') {
+                            const nextV = Math.max(0, Math.min(1, touchStartVal + dy / 220));
+                            media.muted = false;
+                            media.volume = nextV;
+                            showGestureHud(`🔊 ${Math.round(nextV * 100)}%`);
+                        }
+                    }
+                }, { passive: true });
+                media.addEventListener('touchend', () => {
+                    clearTimeout(holdSpeedTimer);
+                    if (media.playbackRate === 2.0 && prevRateBeforeHold !== 2.0 && touchMode === '') {
+                        media.playbackRate = prevRateBeforeHold;
+                    }
+                    touchMode = '';
+                }, { passive: true });
+            }
+
             document.addEventListener('keydown', (event) => {
+                if (event.key === 'Escape') { window.toggleShortcutsModal(false); window.toggleShareModal(false); return; }
                 if (!media || ['INPUT', 'TEXTAREA', 'BUTTON', 'SELECT'].includes(document.activeElement?.tagName)) return;
-                if (event.code === 'Space') { event.preventDefault(); window.togglePlayPause(); }
-                else if (event.key === 'ArrowRight') window.seekBy(10);
-                else if (event.key === 'ArrowLeft') window.seekBy(-10);
-                else if (event.key.toLowerCase() === 'm') window.toggleMute();
-                else if (event.key.toLowerCase() === 'l') window.toggleLoop();
-                else if (event.key.toLowerCase() === 't') window.toggleTheatre();
-                else if (event.key.toLowerCase() === 'f') window.toggleFullscreen();
-                else if (event.key.toLowerCase() === 'c') window.toggleSubtitlesQuick();
+                const k = event.key.toLowerCase();
+                if (event.code === 'Space' || k === 'k') { event.preventDefault(); window.togglePlayPause(); showGestureHud(media.paused ? '⏸' : '▶'); }
+                else if (event.key === 'ArrowRight') { window.seekBy(5); showGestureHud('⏩ +5s'); }
+                else if (event.key === 'ArrowLeft') { window.seekBy(-5); showGestureHud('⏪ -5s'); }
+                else if (k === 'l') { window.seekBy(10); showGestureHud('⏩ +10s'); }
+                else if (k === 'j') { window.seekBy(-10); showGestureHud('⏪ -10s'); }
+                else if (event.key === 'ArrowUp') { event.preventDefault(); media.muted = false; media.volume = Math.min(1, (media.volume || 0) + 0.1); showGestureHud(`🔊 ${Math.round(media.volume * 100)}%`); }
+                else if (event.key === 'ArrowDown') { event.preventDefault(); media.volume = Math.max(0, (media.volume || 0) - 0.1); showGestureHud(`🔊 ${Math.round(media.volume * 100)}%`); }
+                else if (event.key >= '0' && event.key <= '9') { const dur = getMediaDuration(); if (dur > 0) { media.currentTime = (Number(event.key) / 10) * dur; showGestureHud(`⏩ ${Number(event.key) * 10}%`); } }
+                else if (event.key === '>') { const ni = Math.min(speeds.length - 1, speedIdx + 1); window.setPlaybackRateFromSettings(speeds[ni]); }
+                else if (event.key === '<') { const ni = Math.max(0, speedIdx - 1); window.setPlaybackRateFromSettings(speeds[ni]); }
+                else if (k === 'm') window.toggleMute();
+                else if (k === 't') window.toggleTheatre();
+                else if (k === 'f') window.toggleFullscreen();
+                else if (k === 'c') window.toggleSubtitlesQuick();
+                else if (k === 'p') window.togglePiP();
+                else if (k === 's') window.captureFrame();
+                else if (k === 'b') window.addBookmark();
+                else if (k === 'n') window.toggleStatsOverlay();
+                else if (event.key === '?') window.toggleShortcutsModal();
             });
 
             function updateNetwork() {

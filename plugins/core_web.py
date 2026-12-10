@@ -34,10 +34,11 @@ from plugins.core_db import user_repo, chat_repo, file_repo, task_repo, FileRepo
 from plugins.media_types import media_kind, normalize_mime, browser_media_supported
 
 CHUNK_SIZE = 1024 * 1024
-FIRST_FRAME_SLICE = 128 * 1024
-STREAM_PREFETCH_CHUNKS = max(12, min(32, int(getattr(Config, "STREAM_PREFETCH_CHUNKS", 20) or 20)))
-LOCAL_READ_CHUNK = max(512 * 1024, min(2 * 1024 * 1024, int(getattr(Config, "STREAM_CHUNK_SIZE", 1024 * 1024))))
-MAX_CONCURRENT_STREAMS = max(64, min(256, int(getattr(Config, "WORKERS", 64)) * 2))
+FIRST_FRAME_SLICE = 64 * 1024
+STREAM_PREFETCH_CHUNKS = max(24, min(64, int(getattr(Config, "STREAM_PREFETCH_CHUNKS", 36) or 36)))
+LOCAL_READ_CHUNK = max(1024 * 1024, min(4 * 1024 * 1024, int(getattr(Config, "STREAM_CHUNK_SIZE", 2 * 1024 * 1024))))
+MAX_CONCURRENT_STREAMS = max(96, min(384, int(getattr(Config, "WORKERS", 64)) * 3))
+STREAM_PARALLEL_CONCURRENCY = 8
 AUTO_CACHE_CLEAR_INTERVAL = 30.0
 MAX_LOCK_ENTRIES = 512
 
@@ -140,9 +141,9 @@ class StreamChunkLRUCache:
 
 
 STREAM_CHUNK_CACHE = StreamChunkLRUCache(
-    max_items=max(32, int(getattr(Config, "STREAM_CACHE_MAX_ITEMS", 48) or 48)),
-    max_bytes=max(24 * 1024 * 1024, int(getattr(Config, "STREAM_CACHE_MAX_BYTES", 48 * 1024 * 1024) or 48 * 1024 * 1024)),
-    ttl=180.0,
+    max_items=max(64, int(getattr(Config, "STREAM_CACHE_MAX_ITEMS", 96) or 96)),
+    max_bytes=max(64 * 1024 * 1024, int(getattr(Config, "STREAM_CACHE_MAX_BYTES", 96 * 1024 * 1024) or 96 * 1024 * 1024)),
+    ttl=300.0,
 )
 
 _MSG_RESOLVE_LOCKS: Dict[str, asyncio.Lock] = defaultdict(asyncio.Lock)
@@ -855,10 +856,21 @@ async def _get_or_fetch_edge_chunk(bot: Any, file_doc: Dict[str, Any], chunk_idx
         for attempt in range(4):
             await _respect_flood_cooldown()
             try:
-                async for raw_chunk in bot.stream_media(active_msg, offset=chunk_idx, limit=1):
+                media_ref = (
+                    getattr(active_msg, "video", None)
+                    or getattr(active_msg, "document", None)
+                    or getattr(active_msg, "audio", None)
+                    or getattr(active_msg, "animation", None)
+                )
+                tg_fid_raw = getattr(media_ref, "file_id", None)
+                if tg_fid_raw and hasattr(bot, "parallel_get_file"):
+                    edge_iter = bot.parallel_get_file(tg_fid_raw, offset_chunk=chunk_idx, chunk_count=1, chunk_size=CHUNK_SIZE, concurrency=4)
+                else:
+                    edge_iter = bot.stream_media(active_msg, offset=chunk_idx, limit=1)
+                async for raw_chunk in edge_iter:
                     if raw_chunk:
                         data = bytes(raw_chunk) if not isinstance(raw_chunk, bytes) else raw_chunk
-                        STREAM_CHUNK_CACHE.set(cache_key, data, ttl=180.0)
+                        STREAM_CHUNK_CACHE.set(cache_key, data, ttl=300.0)
                         return data
                 return None
             except asyncio.CancelledError:
@@ -1004,8 +1016,9 @@ async def iter_12mbps_file_stream(
                         or getattr(m_obj, "animation", None)
                     )
                     tg_fid_raw = getattr(media_ref, "file_id", None)
-                    if tg_fid_raw and lim > 1 and hasattr(bot, "parallel_get_file"):
-                        chunk_iter = bot.parallel_get_file(tg_fid_raw, offset_chunk=start_off, chunk_count=lim, chunk_size=CHUNK_SIZE, concurrency=4)
+                    if tg_fid_raw and hasattr(bot, "parallel_get_file"):
+                        dyn_conc = min(STREAM_PARALLEL_CONCURRENCY, max(4, lim))
+                        chunk_iter = bot.parallel_get_file(tg_fid_raw, offset_chunk=start_off, chunk_count=lim, chunk_size=CHUNK_SIZE, concurrency=dyn_conc)
                     else:
                         chunk_iter = bot.stream_media(m_obj, offset=start_off, limit=lim)
                     async for raw_chunk in chunk_iter:
@@ -1062,7 +1075,7 @@ async def iter_12mbps_file_stream(
                     chunk = item
 
                     chunk_index = offset_chunks + current_part - 1
-                    STREAM_CHUNK_CACHE.set(f"{file_id}:{chunk_index}", chunk, ttl=180.0)
+                    STREAM_CHUNK_CACHE.set(f"{file_id}:{chunk_index}", chunk, ttl=300.0)
 
                     sliced = _slice_chunk(chunk, current_part, part_count, first_part_cut, last_part_cut)
                     if len(sliced) > remaining_bytes:
@@ -1339,9 +1352,9 @@ async def _serve_raw_media(request: Request, file_doc: dict, file_id: str, range
         "Content-Length": str(content_length),
         "Content-Disposition": content_disposition(disposition, file_name),
         "ETag": etag,
-        "X-Stream-Mode": "zero-buffer-http-206-unlimited",
+        "X-Stream-Mode": "ultra-mega-fast-original-speed-http-206",
         "X-Accel-Buffering": "no",
-        "Cache-Control": "public, max-age=86400, no-transform",
+        "Cache-Control": "public, max-age=86400, immutable, no-transform",
         "Connection": "keep-alive",
         "Vary": "Range",
         "Access-Control-Allow-Origin": "*",
@@ -1368,6 +1381,30 @@ async def _serve_raw_media(request: Request, file_doc: dict, file_id: str, range
     )
 
 
+async def _warmup_stream_edges(bot: Any, file_doc: Dict[str, Any]) -> None:
+    if not bot or not file_doc:
+        return
+    file_path = file_doc.get("file_path")
+    if file_path and os.path.exists(file_path):
+        return
+    total_size = _safe_metadata_int(file_doc.get("file_size") or file_doc.get("size", 0))
+    if total_size <= 0:
+        return
+    last_idx = max(0, (total_size - 1) // CHUNK_SIZE)
+    targets = [0]
+    if last_idx > 0:
+        targets.append(last_idx)
+    if last_idx > 1:
+        targets.append(1)
+    try:
+        await asyncio.gather(
+            *(_get_or_fetch_edge_chunk(bot, file_doc, idx) for idx in targets),
+            return_exceptions=True,
+        )
+    except Exception:
+        pass
+
+
 @pages_router.get("/watch/{file_id}")
 @pages_router.head("/watch/{file_id}")
 async def watch_page(request: Request, file_id: str):
@@ -1384,6 +1421,12 @@ async def watch_page(request: Request, file_id: str):
     mime_type = _guess_mime_from_name(file_name, file_doc.get("mime_type"))
     metadata = await get_cached_metadata_view(file_doc)
 
+    bot = getattr(request.app.state, "bot", None)
+    if bot is not None:
+        try:
+            asyncio.create_task(_warmup_stream_edges(bot, file_doc))
+        except Exception:
+            pass
     base_url = _resolve_public_base_url(request)
     stream_url = f"{base_url}/dl/{file_id}?stream=1"
     download_url = f"{base_url}/dl/{file_id}?raw=1"
@@ -1641,9 +1684,10 @@ def _resolve_ffmpeg_bin() -> Optional[str]:
 
 @api_router.get("/audio/{file_id}/{track_idx}")
 @api_router.head("/audio/{file_id}/{track_idx}")
-async def api_audio_track_endpoint(request: Request, file_id: str, track_idx: int):
+async def api_audio_track_endpoint(request: Request, file_id: str, track_idx: int, start: float = 0.0):
     file_id = _validate_file_id(file_id)
     idx = max(0, min(32, int(track_idx)))
+    start_sec = max(0.0, float(start or 0.0))
     file_doc = await get_cached_file_doc(file_id)
     if not file_doc:
         raise HTTPException(status_code=404, detail="File not found.")
@@ -1664,10 +1708,10 @@ async def api_audio_track_endpoint(request: Request, file_id: str, track_idx: in
 
     async def _audio_iter():
         async with _AUDIO_REMUX_SEMAPHORE:
-            proc = await asyncio.create_subprocess_exec(
-                ffmpeg_bin,
-                "-hide_banner",
-                "-loglevel", "error",
+            cmd = [ffmpeg_bin, "-hide_banner", "-loglevel", "error"]
+            if start_sec > 0.5:
+                cmd.extend(["-ss", f"{start_sec:.3f}"])
+            cmd.extend([
                 "-i", src_input,
                 "-map", f"0:a:{idx}",
                 "-vn",
@@ -1676,6 +1720,9 @@ async def api_audio_track_endpoint(request: Request, file_id: str, track_idx: in
                 "-b:a", "192k",
                 "-f", "adts",
                 "pipe:1",
+            ])
+            proc = await asyncio.create_subprocess_exec(
+                *cmd,
                 stdout=asyncio.subprocess.PIPE,
                 stderr=asyncio.subprocess.DEVNULL,
             )

@@ -624,7 +624,8 @@ async def build_group_feature_editor_view(chat_id: int, chat_title: str = "") ->
     wlim = int(cfg.get("warn_limit", 3) or 3)
     wact = str(cfg.get("warn_action", "ban")).upper()
     blmode = str(cfg.get("blacklist_action", "delete")).upper()
-    greact = cfg.get("auto_react_emoji") or "ᴏꜰꜰ"
+    _raw_gr = str(cfg.get("auto_react_emoji") or "").strip()
+    greact = "🎲 ʀᴀɴᴅᴏᴍ" if _raw_gr.lower() == "random" else (_raw_gr or "ᴏꜰꜰ")
 
     text = (
         f" <b>{to_smallcaps('interactive group feature & limits editor')}</b>  \n"
@@ -821,18 +822,19 @@ async def gfeat_callback_router(client: Client, query: CallbackQuery):
             await db.update_helpdesk_config(cid, {"auto_react_emoji": "", "last_react_emoji": curr})
             await query.answer("🔴 ᴀᴜᴛᴏ-ʀᴇᴀᴄᴛ: ᴏꜰꜰ")
         else:
-            restore = str(cfg.get("last_react_emoji") or "👍").strip() or "👍"
+            restore = str(cfg.get("last_react_emoji") or "random").strip() or "random"
             await db.update_helpdesk_config(cid, {"auto_react_emoji": restore})
-            await query.answer(f"🟢 ᴀᴜᴛᴏ-ʀᴇᴀᴄᴛ: ᴏɴ ({restore})")
+            await query.answer(f"🟢 ᴀᴜᴛᴏ-ʀᴇᴀᴄᴛ: ᴏɴ ({'🎲 ʀᴀɴᴅᴏᴍ' if restore.lower() == 'random' else restore})")
     elif action == "cycle_react":
-        seq = ["👍", "🔥", "❤️", "🎉", "🤩", "⚡", ""]
+        seq = ["random", "👍", "🔥", "❤️", "🎉", "🤩", "⚡", "💯", "👏", "🥰", ""]
         curr = str(cfg.get("auto_react_emoji") or "").strip()
         nxt = seq[(seq.index(curr) + 1) % len(seq)] if curr in seq else seq[0]
         upd = {"auto_react_emoji": nxt}
         if nxt:
             upd["last_react_emoji"] = nxt
         await db.update_helpdesk_config(cid, upd)
-        await query.answer(f"🎭 ᴀᴜᴛᴏ-ʀᴇᴀᴄᴛ: {nxt or '🔴 ᴏꜰꜰ'}")
+        lbl = "🎲 ʀᴀɴᴅᴏᴍ" if nxt == "random" else (nxt or "🔴 ᴏꜰꜰ")
+        await query.answer(f"🎭 ᴀᴜᴛᴏ-ʀᴇᴀᴄᴛ: {lbl}")
     elif action == "home":
         await query.answer(" ɢʀᴏᴜᴘ ꜰᴇᴀᴛᴜʀᴇ ᴇᴅɪᴛᴏʀ")
     else:

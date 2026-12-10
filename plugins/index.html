@@ -408,7 +408,7 @@
 
         <h1>MULTI TASK BOT – MMW BOTZ ™ Pro</h1>
         <p class="subtitle">
-            Ultra-Fast Asynchronous Telegram Media, Fault-Tolerant FFmpeg Compressor, Persistent Task Recovery, Auto-Renamer & HTTP 206 4-Player Stream Engine.
+            Ultra-Fast Asynchronous Telegram Media, Fault-Tolerant FFmpeg Compressor, Persistent Task Recovery, Auto-Renamer & Ultra Mega Fast Original Speed HTTP 206 8-Player Stream Engine.
         </p>
 
         <div class="metrics-grid">
@@ -481,11 +481,19 @@
             <video id="studio-preview-video" class="studio-preview-player" controls playsinline></video>
         </div>
 
+                <div id="home-recent-box" class="lookup-box" style="display: none;">
+            <div class="lookup-title">
+                <div><span>🕒</span> <span>Recently Watched Media</span></div>
+                <button type="button" onclick="clearHomeHistory()" style="background: none; border: none; color: var(--text-muted); cursor: pointer; font-size: 0.85rem;">Clear</button>
+            </div>
+            <div id="home-recent-list"></div>
+        </div>
+
         <div class="features-grid">
             <div class="feature-box"><span class="feature-icon"></span><span>Ultra Renamer & Templates</span></div>
             <div class="feature-box"><span class="feature-icon"></span><span>Turbo FFmpeg H.264/HEVC</span></div>
             <div class="feature-box"><span class="feature-icon"></span><span>Persistent Task Recovery</span></div>
-            <div class="feature-box"><span class="feature-icon"></span><span>HTTP 206 4-Player Stream</span></div>
+            <div class="feature-box"><span class="feature-icon"></span><span>Ultra HTTP 206 8-Player Stream</span></div>
             <div class="feature-box"><span class="feature-icon"></span><span>File Pro Audio/Sub Muxer</span></div>
             <div class="feature-box"><span class="feature-icon"></span><span>Zero-FloodWait Rate Manager</span></div>
             <div class="feature-box"><span class="feature-icon"></span><span>Group & Channel Helpdesk</span></div>
@@ -1039,6 +1047,33 @@
                 applySiteTheme(next);
             };
             try { const saved = localStorage.getItem('mmw-theme'); const pref = (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light'; applySiteTheme(saved || pref); } catch (_) { applySiteTheme('light'); }
+            function renderHomeHistory() {
+                const box = document.getElementById('home-recent-box');
+                const list = document.getElementById('home-recent-list');
+                if (!box || !list) return;
+                let hist = [];
+                try { hist = JSON.parse(localStorage.getItem('mmw-watch-history') || '[]'); } catch (_) {}
+                if (!hist.length) { box.style.display = 'none'; return; }
+                box.style.display = 'block';
+                list.innerHTML = '';
+                hist.slice(0, 6).forEach(item => {
+                    const row = document.createElement('div');
+                    row.className = 'result-item';
+                    const left = document.createElement('div');
+                    left.textContent = '🎬 ' + (item.name || item.id);
+                    const a = document.createElement('a');
+                    a.href = item.url || ('/watch/' + encodeURIComponent(item.id));
+                    a.className = 'lookup-btn';
+                    a.style.padding = '8px 14px';
+                    a.style.textDecoration = 'none';
+                    a.textContent = '▶ Resume';
+                    row.appendChild(left);
+                    row.appendChild(a);
+                    list.appendChild(row);
+                });
+            }
+            window.clearHomeHistory = () => { try { localStorage.removeItem('mmw-watch-history'); } catch (_) {} renderHomeHistory(); };
+            renderHomeHistory();
     </script>
 </body>
 </html>
