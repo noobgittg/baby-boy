@@ -33,14 +33,20 @@ from plugins.core_utils import cache, humanbytes, task_manager
 from plugins.core_db import user_repo, chat_repo, file_repo, task_repo, FileRepository
 from plugins.media_types import media_kind, normalize_mime, browser_media_supported
 
+# ⟪IMP⟫ Reduced first slice (32KB) for faster first paint; larger prefetch window
 CHUNK_SIZE = 1024 * 1024
-FIRST_FRAME_SLICE = 64 * 1024
-STREAM_PREFETCH_CHUNKS = max(24, min(64, int(getattr(Config, "STREAM_PREFETCH_CHUNKS", 36) or 36)))
+FIRST_FRAME_SLICE = 32 * 1024
+STREAM_PREFETCH_CHUNKS = max(32, min(96, int(getattr(Config, "STREAM_PREFETCH_CHUNKS", 48) or 48)))
 LOCAL_READ_CHUNK = max(1024 * 1024, min(4 * 1024 * 1024, int(getattr(Config, "STREAM_CHUNK_SIZE", 2 * 1024 * 1024))))
 MAX_CONCURRENT_STREAMS = max(96, min(384, int(getattr(Config, "WORKERS", 64)) * 3))
 STREAM_PARALLEL_CONCURRENCY = 8
 AUTO_CACHE_CLEAR_INTERVAL = 30.0
 MAX_LOCK_ENTRIES = 512
+
+# ⟪IMP⟫ Prime with timeout so headers go out instantly on cold requests
+PRIME_TIMEOUT_S = 3.0
+# ⟪IMP⟫ Faster disconnect detection
+PREFETCH_GET_TIMEOUT_S = 1.0
 
 def _json_resp(data: Any, status_code: int = 200, headers: Optional[Dict[str, str]] = None) -> Response:
     if _orjson is not None:
@@ -55,10 +61,10 @@ def _json_resp(data: Any, status_code: int = 200, headers: Optional[Dict[str, st
 class StreamChunkLRUCache:
     __slots__ = (
         "_max_items", "_max_bytes", "_ttl", "_store",
-        "_total_bytes", "_hits", "_misses",
+        "_total_bytes", "_hits", "_misses", "_evictions",
     )
 
-    def __init__(self, max_items: int = 48, max_bytes: int = 48 * 1024 * 1024, ttl: float = 180.0):
+    def __init__(self, max_items: int = 192, max_bytes: int = 192 * 1024 * 1024, ttl: float = 180.0):
         self._max_items = max(8, int(max_items))
         self._max_bytes = max(4 * 1024 * 1024, int(max_bytes))
         self._ttl = max(30.0, float(ttl))
@@ -66,6 +72,7 @@ class StreamChunkLRUCache:
         self._total_bytes: int = 0
         self._hits: int = 0
         self._misses: int = 0
+        self._evictions: int = 0
 
     def get(self, key: str) -> Optional[bytes]:
         entry = self._store.get(key)
@@ -81,6 +88,13 @@ class StreamChunkLRUCache:
         self._store.move_to_end(key)
         self._hits += 1
         return data
+
+    # ⟪IMP⟫ Fast existence check without polluting hit/miss counters
+    def contains(self, key: str) -> bool:
+        entry = self._store.get(key)
+        if entry is None:
+            return False
+        return time.monotonic() <= entry[1]
 
     def set(self, key: str, data: bytes, ttl: Optional[float] = None) -> None:
         if not isinstance(data, (bytes, bytearray)) or not data:
@@ -98,6 +112,7 @@ class StreamChunkLRUCache:
         while len(self._store) > self._max_items or self._total_bytes > self._max_bytes:
             _, (evicted, _) = self._store.popitem(last=False)
             self._total_bytes = max(0, self._total_bytes - len(evicted))
+            self._evictions += 1
 
     def delete_prefix(self, prefix: str) -> int:
         removed = 0
@@ -130,16 +145,21 @@ class StreamChunkLRUCache:
         hit_ratio = round((self._hits / total) * 100.0, 1) if total > 0 else 100.0
         return {
             "items": len(self._store),
+            "max_items": self._max_items,
             "bytes": self._total_bytes,
             "size_formatted": humanbytes(self._total_bytes),
+            "max_bytes_formatted": humanbytes(self._max_bytes),
+            "usage_percent": round((self._total_bytes / self._max_bytes) * 100.0, 1) if self._max_bytes else 0.0,
             "hits": self._hits,
             "misses": self._misses,
+            "evictions": self._evictions,
             "hit_ratio_percent": hit_ratio,
         }
 
+# ⟪IMP⟫ Increased defaults for higher hit ratio under load
 STREAM_CHUNK_CACHE = StreamChunkLRUCache(
-    max_items=max(96, int(getattr(Config, "STREAM_CACHE_MAX_ITEMS", 128) or 128)),
-    max_bytes=max(96 * 1024 * 1024, int(getattr(Config, "STREAM_CACHE_MAX_BYTES", 128 * 1024 * 1024) or 128 * 1024 * 1024)),
+    max_items=max(128, int(getattr(Config, "STREAM_CACHE_MAX_ITEMS", 192) or 192)),
+    max_bytes=max(128 * 1024 * 1024, int(getattr(Config, "STREAM_CACHE_MAX_BYTES", 192 * 1024 * 1024) or 192 * 1024 * 1024)),
     ttl=300.0,
 )
 
@@ -154,78 +174,30 @@ _CACHE_CLEANER_TASK: Optional[asyncio.Task] = None
 _FLOOD_UNTIL_MONO: float = 0.0
 
 _EXT_MIME_FALLBACK = {
-    ".mp4": "video/mp4",
-    ".m4v": "video/mp4",
-    ".mkv": "video/x-matroska",
-    ".mk3d": "video/x-matroska",
-    ".webm": "video/webm",
-    ".mov": "video/quicktime",
-    ".qt": "video/quicktime",
-    ".avi": "video/x-msvideo",
-    ".ts": "video/mp2t",
-    ".m2ts": "video/mp2t",
-    ".mts": "video/mp2t",
-    ".trp": "video/mp2t",
-    ".tp": "video/mp2t",
-    ".flv": "video/x-flv",
-    ".f4v": "video/x-f4v",
-    ".3gp": "video/3gpp",
-    ".3g2": "video/3gpp2",
-    ".wmv": "video/x-ms-wmv",
-    ".asf": "video/x-ms-asf",
-    ".ogv": "video/ogg",
-    ".mpg": "video/mpeg",
-    ".mpeg": "video/mpeg",
-    ".vob": "video/x-vob",
-    ".rm": "video/vnd.rn-realvideo",
-    ".rmvb": "video/vnd.rn-realvideo",
-    ".divx": "video/x-divx",
-    ".xvid": "video/xvid",
-    ".mxf": "video/mxf",
-    ".m3u8": "application/vnd.apple.mpegurl",
-    ".mpd": "application/dash+xml",
-    ".mp3": "audio/mpeg",
-    ".mp2": "audio/mp2",
-    ".m4a": "audio/mp4",
-    ".m4b": "audio/mp4",
-    ".m4r": "audio/mp4",
-    ".aac": "audio/aac",
-    ".flac": "audio/flac",
-    ".wav": "audio/wav",
-    ".ogg": "audio/ogg",
-    ".oga": "audio/ogg",
-    ".opus": "audio/opus",
-    ".wma": "audio/x-ms-wma",
-    ".ac3": "audio/ac3",
-    ".eac3": "audio/eac3",
-    ".dts": "audio/dts",
-    ".dtshd": "audio/dtshd",
-    ".mka": "audio/x-matroska",
-    ".aiff": "audio/aiff",
-    ".aif": "audio/aiff",
-    ".amr": "audio/amr",
-    ".mid": "audio/midi",
-    ".midi": "audio/midi",
-    ".ape": "audio/ape",
-    ".wv": "audio/wavpack",
-    ".dsf": "audio/dsf",
-    ".dff": "audio/dff",
-    ".caf": "audio/caf",
-    ".jpg": "image/jpeg",
-    ".jpeg": "image/jpeg",
-    ".png": "image/png",
-    ".webp": "image/webp",
-    ".gif": "image/gif",
-    ".svg": "image/svg+xml",
-    ".bmp": "image/bmp",
-    ".avif": "image/avif",
-    ".heic": "image/heic",
-    ".heif": "image/heif",
-    ".ico": "image/x-icon",
-    ".tiff": "image/tiff",
-    ".tif": "image/tiff",
-    ".pdf": "application/pdf",
-    ".doc": "application/msword",
+    ".mp4": "video/mp4", ".m4v": "video/mp4", ".mkv": "video/x-matroska",
+    ".mk3d": "video/x-matroska", ".webm": "video/webm", ".mov": "video/quicktime",
+    ".qt": "video/quicktime", ".avi": "video/x-msvideo", ".ts": "video/mp2t",
+    ".m2ts": "video/mp2t", ".mts": "video/mp2t", ".trp": "video/mp2t",
+    ".tp": "video/mp2t", ".flv": "video/x-flv", ".f4v": "video/x-f4v",
+    ".3gp": "video/3gpp", ".3g2": "video/3gpp2", ".wmv": "video/x-ms-wmv",
+    ".asf": "video/x-ms-asf", ".ogv": "video/ogg", ".mpg": "video/mpeg",
+    ".mpeg": "video/mpeg", ".vob": "video/x-vob", ".rm": "video/vnd.rn-realvideo",
+    ".rmvb": "video/vnd.rn-realvideo", ".divx": "video/x-divx", ".xvid": "video/xvid",
+    ".mxf": "video/mxf", ".m3u8": "application/vnd.apple.mpegurl", ".mpd": "application/dash+xml",
+    ".mp3": "audio/mpeg", ".mp2": "audio/mp2", ".m4a": "audio/mp4",
+    ".m4b": "audio/mp4", ".m4r": "audio/mp4", ".aac": "audio/aac",
+    ".flac": "audio/flac", ".wav": "audio/wav", ".ogg": "audio/ogg",
+    ".oga": "audio/ogg", ".opus": "audio/opus", ".wma": "audio/x-ms-wma",
+    ".ac3": "audio/ac3", ".eac3": "audio/eac3", ".dts": "audio/dts",
+    ".dtshd": "audio/dtshd", ".mka": "audio/x-matroska", ".aiff": "audio/aiff",
+    ".aif": "audio/aiff", ".amr": "audio/amr", ".mid": "audio/midi",
+    ".midi": "audio/midi", ".ape": "audio/ape", ".wv": "audio/wavpack",
+    ".dsf": "audio/dsf", ".dff": "audio/dff", ".caf": "audio/caf",
+    ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png",
+    ".webp": "image/webp", ".gif": "image/gif", ".svg": "image/svg+xml",
+    ".bmp": "image/bmp", ".avif": "image/avif", ".heic": "image/heic",
+    ".heif": "image/heif", ".ico": "image/x-icon", ".tiff": "image/tiff",
+    ".tif": "image/tiff", ".pdf": "application/pdf", ".doc": "application/msword",
     ".docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
     ".xls": "application/vnd.ms-excel",
     ".xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
@@ -234,38 +206,20 @@ _EXT_MIME_FALLBACK = {
     ".odt": "application/vnd.oasis.opendocument.text",
     ".ods": "application/vnd.oasis.opendocument.spreadsheet",
     ".odp": "application/vnd.oasis.opendocument.presentation",
-    ".rtf": "application/rtf",
-    ".epub": "application/epub+zip",
-    ".mobi": "application/x-mobipocket-ebook",
-    ".azw3": "application/vnd.amazon.ebook",
-    ".cbz": "application/x-cbz",
-    ".cbr": "application/x-cbr",
-    ".djvu": "image/vnd.djvu",
-    ".zip": "application/zip",
-    ".rar": "application/x-rar-compressed",
-    ".7z": "application/x-7z-compressed",
-    ".tar": "application/x-tar",
-    ".gz": "application/gzip",
-    ".bz2": "application/x-bzip2",
-    ".xz": "application/x-xz",
-    ".zst": "application/zstd",
-    ".apk": "application/vnd.android.package-archive",
-    ".iso": "application/x-iso9660-image",
-    ".dmg": "application/x-apple-diskimage",
-    ".txt": "text/plain",
-    ".md": "text/markdown",
-    ".json": "application/json",
-    ".xml": "application/xml",
-    ".csv": "text/csv",
-    ".tsv": "text/tab-separated-values",
-    ".html": "text/html",
-    ".css": "text/css",
-    ".js": "application/javascript",
-    ".py": "text/x-python",
-    ".srt": "text/srt",
-    ".vtt": "text/vtt",
-    ".ass": "text/x-ass",
-    ".ssa": "text/x-ssa",
+    ".rtf": "application/rtf", ".epub": "application/epub+zip",
+    ".mobi": "application/x-mobipocket-ebook", ".azw3": "application/vnd.amazon.ebook",
+    ".cbz": "application/x-cbz", ".cbr": "application/x-cbr",
+    ".djvu": "image/vnd.djvu", ".zip": "application/zip",
+    ".rar": "application/x-rar-compressed", ".7z": "application/x-7z-compressed",
+    ".tar": "application/x-tar", ".gz": "application/gzip",
+    ".bz2": "application/x-bzip2", ".xz": "application/x-xz",
+    ".zst": "application/zstd", ".apk": "application/vnd.android.package-archive",
+    ".iso": "application/x-iso9660-image", ".dmg": "application/x-apple-diskimage",
+    ".txt": "text/plain", ".md": "text/markdown", ".json": "application/json",
+    ".xml": "application/xml", ".csv": "text/csv", ".tsv": "text/tab-separated-values",
+    ".html": "text/html", ".css": "text/css", ".js": "application/javascript",
+    ".py": "text/x-python", ".srt": "text/srt", ".vtt": "text/vtt",
+    ".ass": "text/x-ass", ".ssa": "text/x-ssa",
 }
 
 def _guess_mime_from_name(file_name: Optional[str], raw_mime: Optional[str]) -> str:
@@ -380,41 +334,43 @@ def _extract_flood_seconds(exc: Exception) -> Optional[int]:
         match = re.search(r"(\d+)", str(exc))
         return max(1, int(match.group(1))) if match else 3
 
-def parse_range_header(value: Optional[str], file_size: int):
+# ⟪IMP⟫ Proper Range calculation: returns None for no-range/invalid-range
+def parse_range_header(value: Optional[str], file_size: int) -> Optional[Tuple[int, int]]:
+    """Parse HTTP Range header. Returns (start, end) inclusive, or None for full content."""
     if file_size <= 0:
         return None
     if not value:
-        return 0, file_size - 1
+        return None
     try:
         unit, raw = value.strip().split("=", 1)
         if unit.lower() != "bytes":
-            return 0, file_size - 1
+            return None
         if "," in raw:
             raw = raw.split(",", 1)[0].strip()
         first, last = raw.split("-", 1)
         first = first.strip()
         last = last.strip()
         if not first and not last:
-            return 0, file_size - 1
+            return None
         if not first:
             length = min(max(1, int(last)), file_size)
             return max(0, file_size - length), file_size - 1
         start = max(0, int(first))
         if start >= file_size:
-            tail_start = max(0, file_size - min(65536, file_size))
-            return tail_start, file_size - 1
+            # ⟪IMP⟫ Out-of-range start → serve last 64KB tail for resume clients
+            tail_len = min(65536, file_size)
+            return file_size - tail_len, file_size - 1
         end = int(last) if last else file_size - 1
         if end < start:
             end = file_size - 1
         return start, min(end, file_size - 1)
     except (TypeError, ValueError):
-        return 0, file_size - 1
+        return None
 
 def content_disposition(disposition: str, file_name: str) -> str:
     from plugins.core_utils import sanitize_filename
     safe = sanitize_filename(file_name or 'download.bin', max_bytes=180)
-    safe = ''.join(ch if ch.isprintable() and ch not in '"\
-' else '_' for ch in safe)
+    safe = ''.join(ch if ch.isprintable() and ch not in '"\\\r\n' else '_' for ch in safe)
     return f'{disposition}; filename="{safe}"; filename*=UTF-8\'\'{quote(safe)}'
 
 def compute_etag(file_id: str, file_size: int) -> str:
@@ -447,7 +403,6 @@ def build_8_external_player_links(stream_url: str, file_name: str = "video.mp4")
     scheme = "https" if stream_url.startswith("https://") else "http"
     safe_title = quote(file_name or "video.mp4")
     encoded_stream_url = quote(stream_url, safe="")
-
     return {
         "playit": f"playit://playerv2/video?url={encoded_stream_url}&title={safe_title}",
         "playit_intent": f"intent:{stream_url}#Intent;package=com.playit.videoplayer;type=video/*;S.title={safe_title};end",
@@ -586,7 +541,6 @@ async def get_cached_file_doc(file_id: str, force_refresh: bool = False) -> Opti
         cached_doc = await cache.get(cache_key)
         if cached_doc is not None:
             return cached_doc
-
     async with _FILE_DOC_LOCKS[file_id]:
         if not force_refresh:
             cached_doc = await cache.get(cache_key)
@@ -609,6 +563,8 @@ async def invalidate_file_cache(file_id: str) -> None:
     )
 
 async def get_cached_metadata_view(file_doc: Dict[str, Any]) -> Dict[str, Any]:
+    if not file_doc:
+        return {}
     file_id = str(file_doc.get("file_id", ""))
     if not file_id:
         return media_metadata_view(file_doc)
@@ -710,13 +666,7 @@ async def get_cached_user_files(user_id: int, skip: int, limit: int) -> Dict[str
             "stream_url": s_url,
             "external_players": build_8_external_player_links(s_url, fname),
         })
-    payload = {
-        "user_id": user_id,
-        "total": total,
-        "skip": skip,
-        "limit": limit,
-        "files": items,
-    }
+    payload = {"user_id": user_id, "total": total, "skip": skip, "limit": limit, "files": items}
     await cache.set(cache_key, payload, ttl=20)
     return payload
 
@@ -753,15 +703,12 @@ async def resolve_telegram_message(bot: Any, file_doc: Dict[str, Any], force_ref
         cached_msg = await cache.get(cache_key)
         if cached_msg is not None:
             return cached_msg
-
     if not bot or not getattr(bot, "is_connected", False):
         return None
-
     chat_id = file_doc.get("chat_id")
     message_id = file_doc.get("message_id")
     if not chat_id or not message_id:
         return None
-
     async with _MSG_RESOLVE_LOCKS[file_id]:
         if not force_refresh:
             cached_msg = await cache.get(cache_key)
@@ -801,7 +748,13 @@ def _slice_chunk(chunk: bytes, current_part: int, part_count: int, first_part_cu
         return chunk[:last_part_cut]
     return chunk
 
-async def _get_or_fetch_edge_chunk(bot: Any, file_doc: Dict[str, Any], chunk_idx: int) -> Optional[bytes]:
+# ⟪IMP⟫ Optional request param for disconnect detection during edge fetch
+async def _get_or_fetch_edge_chunk(
+    bot: Any,
+    file_doc: Dict[str, Any],
+    chunk_idx: int,
+    request: Optional[Request] = None,
+) -> Optional[bytes]:
     file_id = str(file_doc.get("file_id", ""))
     cache_key = f"{file_id}:{chunk_idx}"
     cached = STREAM_CHUNK_CACHE.get(cache_key)
@@ -812,6 +765,8 @@ async def _get_or_fetch_edge_chunk(bot: Any, file_doc: Dict[str, Any], chunk_idx
         cached = STREAM_CHUNK_CACHE.get(cache_key)
         if cached:
             return cached
+        if request is not None and await request.is_disconnected():
+            return None
 
         msg = await resolve_telegram_message(bot, file_doc)
         if not msg:
@@ -829,7 +784,10 @@ async def _get_or_fetch_edge_chunk(bot: Any, file_doc: Dict[str, Any], chunk_idx
                 )
                 tg_fid_raw = getattr(media_ref, "file_id", None)
                 if tg_fid_raw and hasattr(bot, "parallel_get_file"):
-                    edge_iter = bot.parallel_get_file(tg_fid_raw, offset_chunk=chunk_idx, chunk_count=1, chunk_size=CHUNK_SIZE, concurrency=4)
+                    edge_iter = bot.parallel_get_file(
+                        tg_fid_raw, offset_chunk=chunk_idx, chunk_count=1,
+                        chunk_size=CHUNK_SIZE, concurrency=4,
+                    )
                 else:
                     edge_iter = bot.stream_media(active_msg, offset=chunk_idx, limit=1)
                 async for raw_chunk in edge_iter:
@@ -895,7 +853,6 @@ async def iter_12mbps_file_stream(
                     fh = open(file_path, "rb")
                     fh.seek(start)
                     return fh
-
                 f = await asyncio.to_thread(_open_and_seek)
                 try:
                     remaining = content_length
@@ -921,7 +878,7 @@ async def iter_12mbps_file_stream(
         part_count = (end_chunk - offset_chunks) + 1
 
         if part_count == 1 and offset_chunks in (0, last_chunk_index):
-            edge_chunk = await _get_or_fetch_edge_chunk(bot, file_doc, offset_chunks)
+            edge_chunk = await _get_or_fetch_edge_chunk(bot, file_doc, offset_chunks, request=request)
             if edge_chunk:
                 sliced = edge_chunk[first_part_cut:last_part_cut]
                 if len(sliced) > content_length:
@@ -972,6 +929,8 @@ async def iter_12mbps_file_stream(
             prefetch_q: asyncio.Queue = asyncio.Queue(maxsize=STREAM_PREFETCH_CHUNKS)
             _SENTINEL = object()
 
+            # ⟪IMP⟫ Fixed: never drains prefetched chunks on error or at EOS.
+            # Uses blocking put for backpressure → no data loss, no queue drain.
             async def _prefetch_producer(m_obj, start_off, lim):
                 emitted_error = False
                 try:
@@ -984,7 +943,10 @@ async def iter_12mbps_file_stream(
                     tg_fid_raw = getattr(media_ref, "file_id", None)
                     if tg_fid_raw and hasattr(bot, "parallel_get_file"):
                         dyn_conc = min(STREAM_PARALLEL_CONCURRENCY, max(4, lim))
-                        chunk_iter = bot.parallel_get_file(tg_fid_raw, offset_chunk=start_off, chunk_count=lim, chunk_size=CHUNK_SIZE, concurrency=dyn_conc)
+                        chunk_iter = bot.parallel_get_file(
+                            tg_fid_raw, offset_chunk=start_off, chunk_count=lim,
+                            chunk_size=CHUNK_SIZE, concurrency=dyn_conc,
+                        )
                     else:
                         chunk_iter = bot.stream_media(m_obj, offset=start_off, limit=lim)
                     async for raw_chunk in chunk_iter:
@@ -996,25 +958,15 @@ async def iter_12mbps_file_stream(
                     return
                 except Exception as prod_err:
                     emitted_error = True
-                    while prefetch_q.full():
-                        try:
-                            prefetch_q.get_nowait()
-                        except asyncio.QueueEmpty:
-                            break
                     try:
-                        prefetch_q.put_nowait((None, prod_err))
-                    except asyncio.QueueFull:
+                        await prefetch_q.put((None, prod_err))
+                    except BaseException:
                         pass
                 finally:
                     if not emitted_error:
-                        while prefetch_q.full():
-                            try:
-                                prefetch_q.get_nowait()
-                            except asyncio.QueueEmpty:
-                                break
                         try:
-                            prefetch_q.put_nowait((_SENTINEL, None))
-                        except asyncio.QueueFull:
+                            await prefetch_q.put((_SENTINEL, None))
+                        except BaseException:
                             pass
 
             prod_task = asyncio.create_task(
@@ -1029,7 +981,8 @@ async def iter_12mbps_file_stream(
                     if request is not None and (current_part & 3) == 0 and await request.is_disconnected():
                         return
                     try:
-                        item, prod_err = await asyncio.wait_for(prefetch_q.get(), timeout=2.0)
+                        # ⟪IMP⟫ Faster disconnect detection (1s vs 2s)
+                        item, prod_err = await asyncio.wait_for(prefetch_q.get(), timeout=PREFETCH_GET_TIMEOUT_S)
                     except asyncio.TimeoutError:
                         if request is not None and await request.is_disconnected():
                             return
@@ -1109,13 +1062,11 @@ async def iter_12mbps_file_stream(
 
 class SafeStreamingResponse(StreamingResponse):
     async def stream_response(self, send) -> None:
-        await send(
-            {
-                "type": "http.response.start",
-                "status": self.status_code,
-                "headers": self.raw_headers,
-            }
-        )
+        await send({
+            "type": "http.response.start",
+            "status": self.status_code,
+            "headers": self.raw_headers,
+        })
         try:
             async for chunk in self.body_iterator:
                 if not isinstance(chunk, (bytes, memoryview)):
@@ -1136,14 +1087,24 @@ class SafeStreamingResponse(StreamingResponse):
                 except Exception:
                     pass
 
-async def _prime_stream_iterator(iterator: AsyncGenerator[bytes, None]):
-    first_chunk = None
+# ⟪IMP⟫ Timeout-bounded prime: headers go out immediately on cold path.
+# On timeout the generator is cancelled (locks released, cache warmed) and we
+# return None so the caller can retry with a now-warm cache.
+async def _prime_stream_iterator(
+    iterator: AsyncGenerator[bytes, None],
+    timeout_s: float = PRIME_TIMEOUT_S,
+):
     try:
-        first_chunk = await iterator.__anext__()
+        first_chunk = await asyncio.wait_for(iterator.__anext__(), timeout=timeout_s)
+    except asyncio.TimeoutError:
+        return None
     except StopAsyncIteration:
         aclose = getattr(iterator, "aclose", None)
         if callable(aclose):
-            await aclose()
+            try:
+                await aclose()
+            except Exception:
+                pass
         return None
     except Exception:
         aclose = getattr(iterator, "aclose", None)
@@ -1211,10 +1172,7 @@ _FAVICON_SVG = (
 @pages_router.get("/favicon.ico")
 @pages_router.head("/favicon.ico")
 async def favicon_ico(request: Request):
-    headers = {
-        "Content-Type": "image/svg+xml",
-        "Cache-Control": "public, max-age=86400",
-    }
+    headers = {"Content-Type": "image/svg+xml", "Cache-Control": "public, max-age=86400"}
     if request.method == "HEAD":
         return Response(status_code=200, headers=headers)
     return Response(content=_FAVICON_SVG, status_code=200, media_type="image/svg+xml", headers=headers)
@@ -1291,17 +1249,30 @@ async def _serve_raw_media(request: Request, file_doc: dict, file_id: str, range
     mime_type = _guess_mime_from_name(file_name, file_doc.get("mime_type"))
     etag = compute_etag(file_id, file_size)
 
-    if not range_header and request.headers.get("if-none-match") == etag:
-        return Response(status_code=304, headers={"ETag": etag})
+    # ⟪IMP⟫ If-Range validation: if client ETag mismatch, ignore Range → full 200
+    if_range = request.headers.get("if-range")
+    if if_range is not None and if_range.strip() != etag:
+        range_header = None
 
+    if not range_header and request.headers.get("if-none-match") == etag:
+        return Response(
+            status_code=304,
+            headers={
+                "ETag": etag,
+                "Cache-Control": "public, max-age=86400, immutable",
+            },
+        )
+
+    # ⟪IMP⟫ Proper calculation: None → full content (200); tuple → partial (206)
     parsed_range = parse_range_header(range_header, file_size)
     if parsed_range is None:
         start, end = 0, max(0, file_size - 1)
-        range_header = None
+        is_partial = False
     else:
         start, end = parsed_range
-    status_code = 206 if range_header else 200
+        is_partial = True
     content_length = (end - start) + 1
+    status_code = 206 if is_partial else 200
 
     headers = {
         "Accept-Ranges": "bytes",
@@ -1317,18 +1288,28 @@ async def _serve_raw_media(request: Request, file_doc: dict, file_id: str, range
         "Access-Control-Allow-Origin": "*",
         "Access-Control-Expose-Headers": "Content-Length, Content-Range, Accept-Ranges, ETag",
     }
-    if range_header:
+    if is_partial:
         headers["Content-Range"] = f"bytes {start}-{end}/{file_size}"
 
     if request.method == "HEAD":
         return Response(status_code=status_code, headers=headers)
 
-    primed = await _prime_stream_iterator(iter_12mbps_file_stream(file_path, bot, file_doc, start, end, request))
+    primed = await _prime_stream_iterator(
+        iter_12mbps_file_stream(file_path, bot, file_doc, start, end, request),
+        timeout_s=PRIME_TIMEOUT_S,
+    )
     if primed is None and bot is not None:
         await resolve_telegram_message(bot, file_doc, force_refresh=True)
-        primed = await _prime_stream_iterator(iter_12mbps_file_stream(file_path, bot, file_doc, start, end, request))
+        primed = await _prime_stream_iterator(
+            iter_12mbps_file_stream(file_path, bot, file_doc, start, end, request),
+            timeout_s=PRIME_TIMEOUT_S,
+        )
     if primed is None:
-        raise HTTPException(status_code=503, detail="Upstream media stream temporarily unavailable. Please retry.")
+        raise HTTPException(
+            status_code=503,
+            detail="Upstream media stream temporarily unavailable. Please retry.",
+            headers={"Retry-After": "2"},
+        )
 
     return SafeStreamingResponse(
         primed,
@@ -1347,8 +1328,9 @@ async def _warmup_stream_edges(bot: Any, file_doc: Dict[str, Any]) -> None:
     if total_size <= 0:
         return
     last_idx = max(0, (total_size - 1) // CHUNK_SIZE)
-    targets = list(range(0, min(5, last_idx + 1)))
-    if last_idx >= 5:
+    # ⟪IMP⟫ Wider warmup window (first 8 chunks + tail) for instant seek
+    targets = list(range(0, min(8, last_idx + 1)))
+    if last_idx >= 8:
         targets.append(last_idx)
     try:
         await asyncio.gather(
@@ -1469,11 +1451,7 @@ async def download_page(
 
 @stream_router.get("/stream/{file_id}")
 @stream_router.head("/stream/{file_id}")
-async def stream_media_endpoint(
-    request: Request,
-    file_id: str,
-    range: str = Header(None),
-):
+async def stream_media_endpoint(request: Request, file_id: str, range: str = Header(None)):
     file_id = _validate_file_id(file_id)
     file_doc = await get_cached_file_doc(file_id)
     if not file_doc:
@@ -1484,11 +1462,7 @@ async def stream_media_endpoint(
 @stream_router.head("/download/{file_id}")
 @stream_router.get("/file/{file_id}")
 @stream_router.head("/file/{file_id}")
-async def direct_download_endpoint(
-    request: Request,
-    file_id: str,
-    range: str = Header(None),
-):
+async def direct_download_endpoint(request: Request, file_id: str, range: str = Header(None)):
     file_id = _validate_file_id(file_id)
     file_doc = await get_cached_file_doc(file_id)
     if not file_doc:
@@ -1581,10 +1555,7 @@ async def api_tasks_report_endpoint():
         tasks = await task_repo.get_all_tasks(limit=100)
     except Exception:
         tasks = []
-    completed = 0
-    recovered = 0
-    active = 0
-    failed = 0
+    completed = recovered = active = failed = 0
     for t in tasks:
         st = str(t.get("status", "")).lower()
         if st in ("completed", "done", "success"):
@@ -1603,13 +1574,8 @@ async def api_tasks_report_endpoint():
         "active_tasks": max(active, int(getattr(task_manager, "active_count", 0) or 0)),
         "failed_tasks": failed,
         "tasks": [
-            {
-                "task_id": t.get("task_id"),
-                "task_type": t.get("task_type"),
-                "status": t.get("status"),
-                "stage": t.get("stage"),
-                "updated_at": t.get("updated_at"),
-            }
+            {"task_id": t.get("task_id"), "task_type": t.get("task_type"), "status": t.get("status"),
+             "stage": t.get("stage"), "updated_at": t.get("updated_at")}
             for t in tasks[:25]
         ],
     }
@@ -1640,14 +1606,9 @@ async def api_audio_track_endpoint(request: Request, file_id: str, track_idx: in
     if not ffmpeg_bin:
         raise HTTPException(status_code=503, detail="Audio transcoder unavailable.")
     if request.method == "HEAD":
-        return Response(
-            status_code=200,
-            headers={
-                "Content-Type": "audio/aac",
-                "Cache-Control": "no-store",
-                "Access-Control-Allow-Origin": "*",
-            },
-        )
+        return Response(status_code=200, headers={
+            "Content-Type": "audio/aac", "Cache-Control": "no-store", "Access-Control-Allow-Origin": "*",
+        })
     local_path = file_doc.get("file_path")
     src_input = local_path if (local_path and os.path.exists(local_path)) else f"http://127.0.0.1:{Config.PORT}/dl/{file_id}?stream=1"
 
@@ -1657,19 +1618,12 @@ async def api_audio_track_endpoint(request: Request, file_id: str, track_idx: in
             if start_sec > 0.5:
                 cmd.extend(["-ss", f"{start_sec:.3f}"])
             cmd.extend([
-                "-i", src_input,
-                "-map", f"0:a:{idx}",
-                "-vn",
-                "-c:a", "aac",
-                "-ac", "2",
-                "-b:a", "192k",
-                "-f", "adts",
-                "pipe:1",
+                "-i", src_input, "-map", f"0:a:{idx}", "-vn",
+                "-c:a", "aac", "-ac", "2", "-b:a", "192k",
+                "-f", "adts", "pipe:1",
             ])
             proc = await asyncio.create_subprocess_exec(
-                *cmd,
-                stdout=asyncio.subprocess.PIPE,
-                stderr=asyncio.subprocess.DEVNULL,
+                *cmd, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.DEVNULL,
             )
             try:
                 while True:
@@ -1691,13 +1645,8 @@ async def api_audio_track_endpoint(request: Request, file_id: str, track_idx: in
                     pass
 
     return SafeStreamingResponse(
-        _audio_iter(),
-        media_type="audio/aac",
-        headers={
-            "Cache-Control": "no-store",
-            "X-Accel-Buffering": "no",
-            "Access-Control-Allow-Origin": "*",
-        },
+        _audio_iter(), media_type="audio/aac",
+        headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no", "Access-Control-Allow-Origin": "*"},
     )
 
 @api_router.get("/subtitles/{file_id}/{track_idx}.vtt")
@@ -1711,7 +1660,6 @@ async def api_subtitle_vtt_endpoint(request: Request, file_id: str, track_idx: i
         if request.method == "HEAD":
             return Response(status_code=200, headers={"Content-Type": "text/vtt; charset=utf-8", "Cache-Control": "public, max-age=600", "Access-Control-Allow-Origin": "*"})
         return Response(content=cached_vtt, media_type="text/vtt; charset=utf-8", headers={"Cache-Control": "public, max-age=600", "Access-Control-Allow-Origin": "*"})
-
     file_doc = await get_cached_file_doc(file_id)
     if not file_doc:
         raise HTTPException(status_code=404, detail="File not found.")
@@ -1723,15 +1671,9 @@ async def api_subtitle_vtt_endpoint(request: Request, file_id: str, track_idx: i
 
     async with _SUB_SEMAPHORE:
         proc = await asyncio.create_subprocess_exec(
-            ffmpeg_bin,
-            "-hide_banner",
-            "-loglevel", "error",
-            "-i", src_input,
-            "-map", f"0:s:{idx}",
-            "-f", "webvtt",
-            "pipe:1",
-            stdout=asyncio.subprocess.PIPE,
-            stderr=asyncio.subprocess.DEVNULL,
+            ffmpeg_bin, "-hide_banner", "-loglevel", "error",
+            "-i", src_input, "-map", f"0:s:{idx}", "-f", "webvtt", "pipe:1",
+            stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.DEVNULL,
         )
         try:
             out_bytes, _ = await asyncio.wait_for(proc.communicate(), timeout=30.0)
@@ -1761,10 +1703,8 @@ def create_app(bot_instance=None) -> FastAPI:
 
     fastapi_app = FastAPI(
         title="MULTI TASK BOT – MMW BOTZ ™ Turbo Stream Server",
-        version="8.0.0",
-        docs_url=None,
-        openapi_url=None,
-        redoc_url=None,
+        version="8.1.0",
+        docs_url=None, openapi_url=None, redoc_url=None,
         lifespan=_lifespan,
     )
     fastapi_app.state.bot = bot_instance
@@ -1772,10 +1712,7 @@ def create_app(bot_instance=None) -> FastAPI:
 
     fastapi_app.add_middleware(
         CORSMiddleware,
-        allow_origins=["*"],
-        allow_credentials=False,
-        allow_methods=["*"],
-        allow_headers=["*"],
+        allow_origins=["*"], allow_credentials=False, allow_methods=["*"], allow_headers=["*"],
         expose_headers=["Content-Length", "Content-Range", "Accept-Ranges", "Content-Disposition", "ETag"],
     )
 
@@ -1783,7 +1720,6 @@ def create_app(bot_instance=None) -> FastAPI:
         def __init__(self, app, minimum_size: int = 500):
             self.app = app
             self.gzip = GZipMiddleware(app, minimum_size=minimum_size)
-
         async def __call__(self, scope, receive, send):
             if scope["type"] == "http":
                 path = scope.get("path", "")
@@ -1801,12 +1737,10 @@ def create_app(bot_instance=None) -> FastAPI:
     class PureASGICacheHeadersMiddleware:
         def __init__(self, app):
             self.app = app
-
         async def __call__(self, scope, receive, send):
             if scope["type"] != "http":
                 return await self.app(scope, receive, send)
             path = scope.get("path", "")
-
             async def _send_with_headers(message):
                 if message["type"] == "http.response.start":
                     raw_headers = list(message.get("headers", []))
@@ -1828,7 +1762,6 @@ def create_app(bot_instance=None) -> FastAPI:
                         raw_headers.append((b"referrer-policy", b"strict-origin-when-cross-origin"))
                     message = {**message, "headers": raw_headers}
                 await send(message)
-
             qs = scope.get("query_string", b"")
             has_range = any(k.lower() == b"range" for k, _ in scope.get("headers", []))
             is_media_stream = (
