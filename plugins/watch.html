@@ -1,17 +1,20 @@
 <!DOCTYPE html>
 <html lang="en" data-theme="light">
 <head>
-    <link rel="dns-prefetch" href="https://cdn.jsdelivr.net">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-    
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="color-scheme" content="light dark">
     <title>{{ file_name | default("Watch Media") }} — MULTI TASK BOT – MMW BOTZ ™</title>
-    <script type="module" src="https://cdn.jsdelivr.net/npm/movi-player@0.4.1/dist/element.js"></script>
+    <script>try{var _t=localStorage.getItem('mmw-theme')||((matchMedia&&matchMedia('(prefers-color-scheme:dark)').matches)?'dark':'light');document.documentElement.setAttribute('data-theme',_t);}catch(_){}</script>
+    <link rel="dns-prefetch" href="https://cdn.jsdelivr.net">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" media="print" onload="this.media='all'">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" media="print" onload="this.media='all'">
+    <noscript>
+        <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    </noscript>
     <style>
         :root {
             --bg: radial-gradient(circle at 12% 10%, #e0f2fe 0%, #f8fafc 42%, #eef2ff 100%);
@@ -50,14 +53,13 @@
         * { box-sizing: border-box; margin: 0; padding: 0; }
         body {
             background: var(--bg);
-            background-attachment: fixed;
             color: var(--text);
             font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
             min-height: 100vh;
             display: flex;
             flex-direction: column;
             line-height: 1.45;
-            transition: background 0.15s ease, color 0.15s ease;
+            transition: color 0.15s ease;
         }
         .smallcap-ui { font-variant: small-caps; letter-spacing: 0.02em; }
         .smallcap-ui code, .smallcap-ui input, .smallcap-ui button, .smallcap-ui select, .smallcap-ui pre { font-variant: normal; }
@@ -69,8 +71,8 @@
 
         .liquid-glass {
             background: var(--glass);
-            backdrop-filter: blur(22px) saturate(165%);
-            -webkit-backdrop-filter: blur(22px) saturate(165%);
+            backdrop-filter: blur(14px) saturate(150%);
+            -webkit-backdrop-filter: blur(14px) saturate(150%);
             border: 1px solid var(--border);
             box-shadow: var(--shadow);
         }
@@ -81,14 +83,15 @@
             top: 0;
             z-index: 60;
             background: var(--glass-strong);
-            backdrop-filter: blur(24px) saturate(180%);
-            -webkit-backdrop-filter: blur(24px) saturate(180%);
+            backdrop-filter: blur(16px) saturate(165%);
+            -webkit-backdrop-filter: blur(16px) saturate(165%);
             border-bottom: 1px solid var(--border-accent);
             padding: 12px 16px;
             display: flex;
             align-items: center;
             justify-content: space-between;
             gap: 12px;
+            transform: translateZ(0);
         }
         .brand-wrap { display: flex; align-items: center; gap: 12px; min-width: 0; flex: 1; }
         .brand-logo {
@@ -129,14 +132,15 @@
             border: 1px solid var(--border-accent);
             box-shadow: var(--shadow);
             background: #000000;
+            contain: layout paint;
         }
         .player-box.is-video { aspect-ratio: 16 / 9; }
         .player-box.is-audio { min-height: 128px; display: flex; align-items: center; padding: 24px 16px; background: var(--glass); }
         .player-box.is-doc { background: var(--glass); min-height: 220px; }
-        .player-box video { width: 100%; height: 100%; display: block; object-fit: contain; background: #000000; }
+        .player-box video { width: 100%; height: 100%; display: block; object-fit: contain; background: #000000; transform: translateZ(0); }
         .player-box audio { width: 100%; }
         .player-box movi-player { width: 100%; height: 100%; display: block; background: #000000; }
-        .player-box movi-player video { width: 100%; height: 100%; object-fit: contain; background: #000000; }
+        .player-box movi-player video { width: 100%; height: 100%; object-fit: contain; background: #000000; transform: translateZ(0); }
         .player-box img.preview-image { width: 100%; max-height: 75vh; object-fit: contain; display: block; background: var(--glass-soft); }
         .player-box iframe.preview-frame { width: 100%; height: 70vh; border: none; display: block; background: #ffffff; }
         .text-preview-wrap { padding: 16px; background: var(--glass); }
@@ -151,23 +155,21 @@
             font-size: clamp(0.9rem, 2.1vw, 1.25rem); font-weight: 700;
             line-height: 1.4; color: #ffffff;
             text-shadow: 0 2px 6px rgba(0, 0, 0, 0.95), 0 0 2px rgba(0, 0, 0, 0.95);
+            will-change: contents;
         }
         .subtitle-overlay span {
             display: inline-block; background: rgba(2, 6, 23, 0.78);
-            backdrop-filter: blur(8px);
             padding: 5px 14px; border-radius: 10px; white-space: pre-wrap;
         }
         .player-status-toast {
             position: absolute; left: 14px; right: 14px; bottom: 58px;
             background: var(--glass-strong); color: var(--text); border: 1px solid var(--border-accent);
-            backdrop-filter: blur(16px);
             border-radius: 14px; padding: 9px 14px; font-size: 0.8rem; font-weight: 700;
             pointer-events: none; z-index: 20; box-shadow: 0 10px 26px rgba(15, 23, 42, 0.2);
         }
         .unmute-overlay-btn {
             position: absolute; top: 14px; right: 14px; z-index: 25;
             background: var(--glass-strong); color: var(--text); border: 1px solid var(--border-accent);
-            backdrop-filter: blur(14px);
             border-radius: 999px; padding: 8px 15px; font-size: 0.78rem; font-weight: 800;
             cursor: pointer; box-shadow: 0 8px 20px rgba(15, 23, 42, 0.22);
         }
@@ -204,8 +206,8 @@
         .player-settings {
             display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px;
             padding: 14px; border: 1px solid var(--border-accent); border-radius: 18px;
-            background: var(--glass-strong); backdrop-filter: blur(22px) saturate(170%);
-            -webkit-backdrop-filter: blur(22px) saturate(170%); box-shadow: var(--shadow);
+            background: var(--glass-strong); backdrop-filter: blur(14px) saturate(160%);
+            -webkit-backdrop-filter: blur(14px) saturate(160%); box-shadow: var(--shadow);
             margin-top: 10px;
             animation: settings-in .1s ease-out;
         }
@@ -262,10 +264,10 @@
 
         .stream-progress-box { margin-top: 14px; padding: 12px 14px; border-radius: 16px; background: var(--glass-soft); border: 1px solid var(--border-accent); font-size: 0.78rem; }
         .progress-top { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
-        .stream-progress-track { width: 100%; height: 8px; background: rgba(148, 163, 184, 0.22); border-radius: 999px; overflow: hidden; margin-top: 8px; }
-        .stream-progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #0ea5e9, #10b981); transition: width 0.08s linear; }
+        .stream-progress-track { position: relative; width: 100%; height: 8px; background: rgba(148, 163, 184, 0.22); border-radius: 999px; overflow: hidden; margin-top: 8px; }
+        .stream-progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #0ea5e9, #10b981); will-change: width; transition: width 0.08s linear; }
 
-        .players-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+        .players-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; content-visibility: auto; contain-intrinsic-size: auto 150px; }
         .player-card {
             display: flex; align-items: center; justify-content: space-between; gap: 10px;
             padding: 12px 14px; border-radius: 16px; text-decoration: none; color: var(--text);
@@ -293,23 +295,23 @@
         @media (max-width: 560px) {
             .players-grid { grid-template-columns: 1fr; }
             .hide-sm { display: none; }
-            .topbar { padding: 10px 12px; }
+            .topbar { padding: 10px 12px; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+            .liquid-glass { backdrop-filter: none; -webkit-backdrop-filter: none; background: var(--glass-strong); }
             .ultra-card { padding: 14px; border-radius: 18px; }
             .player-box { border-radius: 18px; }
         }
-    
 
         .gesture-hud {
             position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
             z-index: 28; pointer-events: none; padding: 12px 20px; border-radius: 16px;
-            background: rgba(2, 6, 23, 0.82); color: #ffffff; border: 1px solid var(--border-accent);
-            backdrop-filter: blur(14px); font-size: 1rem; font-weight: 800; letter-spacing: 0.03em;
+            background: rgba(2, 6, 23, 0.86); color: #ffffff; border: 1px solid var(--border-accent);
+            font-size: 1rem; font-weight: 800; letter-spacing: 0.03em;
             box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
         }
         .stats-overlay {
             position: absolute; top: 14px; left: 14px; z-index: 26;
-            background: rgba(2, 6, 23, 0.84); color: #e2e8f0; border: 1px solid rgba(56, 189, 248, 0.45);
-            backdrop-filter: blur(12px); border-radius: 14px; padding: 10px 14px;
+            background: rgba(2, 6, 23, 0.86); color: #e2e8f0; border: 1px solid rgba(56, 189, 248, 0.45);
+            border-radius: 14px; padding: 10px 14px;
             font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
             font-size: 0.72rem; line-height: 1.55; max-width: 310px; pointer-events: none;
         }
@@ -321,7 +323,7 @@
         }
         .bookmark-chip:hover { border-color: var(--accent); background: var(--pill-hover); }
         .bookmark-del { color: var(--danger); margin-left: 4px; font-weight: 900; cursor: pointer; }
-        .history-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; margin-top: 10px; }
+        .history-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; margin-top: 10px; content-visibility: auto; contain-intrinsic-size: auto 90px; }
         .history-card {
             display: flex; flex-direction: column; gap: 4px; padding: 10px 12px;
             border-radius: 14px; text-decoration: none; color: var(--text);
@@ -331,8 +333,8 @@
         .history-title { font-size: 0.8rem; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         .history-meta { font-size: 0.7rem; color: var(--muted); font-family: ui-monospace, monospace; }
         .modal-backdrop {
-            position: fixed; inset: 0; z-index: 90; background: rgba(2, 6, 23, 0.7);
-            backdrop-filter: blur(10px); display: flex; align-items: center; justify-content: center; padding: 16px;
+            position: fixed; inset: 0; z-index: 90; background: rgba(2, 6, 23, 0.72);
+            backdrop-filter: blur(8px); display: flex; align-items: center; justify-content: center; padding: 16px;
         }
         .modal-box {
             width: 100%; max-width: 560px; max-height: 85vh; overflow: auto;
@@ -348,8 +350,8 @@
             font-size: 0.74rem; margin-top: 8px; resize: none;
         }
         @media (max-width: 560px) { .kbd-grid { grid-template-columns: 1fr; } }
-.card,.player-card,.file-card,.ext-grid,.meta-grid{contain:layout style;}
-</style>
+        .card,.player-card,.file-card,.ext-grid,.meta-grid{contain:layout style;}
+    </style>
 </head>
 <body class="smallcap-ui">
 
@@ -383,7 +385,7 @@
     <main id="mainContainer" class="main-container">
         <div id="playerContainer" class="player-box {% if metadata.media_kind == 'audio' %}is-audio{% elif metadata.media_kind == 'video' %}is-video{% else %}is-doc{% endif %}">
             {% if metadata.media_kind == 'audio' %}
-            <audio id="mediaPlayer" autoplay playsinline crossorigin="anonymous" preload="auto" controls>
+            <audio id="mediaPlayer" autoplay playsinline crossorigin="anonymous" preload="auto" fetchpriority="high" controls>
                 <source src="{{ stream_url }}" type="{{ metadata.mime_type | default(mime_type | default('audio/mpeg')) }}">
             </audio>
             <button type="button" id="unmuteAutoplayBtn" onclick="playWithAudio()" class="unmute-overlay-btn hidden">▶ ᴛᴀᴘ ᴛᴏ ᴘʟᴀʏ ᴡɪᴛʜ ᴀᴜᴅɪᴏ</button>
@@ -392,6 +394,7 @@
                    controls
                    autoplay
                    preload="auto"
+                   fetchpriority="high"
                    playsinline
                    webkit-playsinline
                    crossorigin="anonymous"
@@ -401,7 +404,7 @@
             </video>
             <button type="button" id="unmuteAutoplayBtn" onclick="playWithAudio()" class="unmute-overlay-btn hidden">▶ ᴛᴀᴘ ᴛᴏ ᴘʟᴀʏ ᴡɪᴛʜ ᴀᴜᴅɪᴏ</button>
             {% elif metadata.media_kind == 'image' or (metadata.mime_type and metadata.mime_type.startswith('image/')) %}
-            <img id="imagePreview" src="{{ stream_url }}" alt="{{ file_name | default('Image Preview') }}" class="preview-image" loading="eager" decoding="sync">
+            <img id="imagePreview" src="{{ stream_url }}" alt="{{ file_name | default('Image Preview') }}" class="preview-image" loading="eager" decoding="async" fetchpriority="high">
             <div class="controls-row" style="padding: 10px 14px; margin-top: 0; background: var(--glass); border-top: 1px solid var(--border-accent);">
                 <button type="button" onclick="zoomImage(0.25)" class="btn btn-pill">🔍 +</button>
                 <button type="button" onclick="zoomImage(-0.25)" class="btn btn-pill">🔍 -</button>
@@ -537,7 +540,7 @@
                             </div>
                         </div>
                     </div>
-                                        <div class="settings-item settings-item-wide">
+                    <div class="settings-item settings-item-wide">
                         <label>🎨 ᴠɪᴅᴇᴏ ғx &amp; ᴄɪɴᴇᴍᴀ ᴄᴏʟᴏʀ sᴛᴜᴅɪᴏ · 🔍 ᴅɪɢɪᴛᴀʟ ᴢᴏᴏᴍ</label>
                         <div class="controls-row" style="margin-top: 0;">
                             <div class="slider-box"><span>◐ ᴄᴏɴᴛʀᴀsᴛ</span><input type="range" id="contrastSlider" min="50" max="200" step="5" value="100" oninput="setVideoFx()"><span id="contrastVal">100%</span></div>
@@ -904,6 +907,14 @@
             const subtitleOverlay = document.getElementById('subtitleOverlay');
             const vttCache = new Map();
 
+            let lastSubtitleText = '';
+            let stallWatchdogTimer = null;
+            let stallReconnectCount = 0;
+            let lastUiPct = -1;
+            let uiProgressRaf = 0;
+            let cachedHistoryList = null;
+            const createdObjectUrls = [];
+
             function getInnerMediaElement() {
                 if (!media) return null;
                 if (media.tagName === 'VIDEO' || media.tagName === 'AUDIO') return media;
@@ -930,6 +941,78 @@
                 if (media && Number.isFinite(media.currentTime)) return media.currentTime;
                 if (inner && Number.isFinite(inner.currentTime)) return inner.currentTime;
                 return 0;
+            }
+
+            function getBufferedAheadSec() {
+                const inner = getInnerMediaElement() || media;
+                if (!inner || !inner.buffered || inner.buffered.length === 0) return 0;
+                const cur = getMediaCurrentTime();
+                let ahead = 0;
+                try {
+                    for (let i = 0; i < inner.buffered.length; i++) {
+                        if (inner.buffered.start(i) <= cur + 1.5 && inner.buffered.end(i) >= cur) {
+                            ahead = Math.max(ahead, inner.buffered.end(i) - cur);
+                        }
+                    }
+                } catch (_) {}
+                return ahead;
+            }
+
+            function clearStallWatchdog() {
+                if (stallWatchdogTimer) {
+                    clearTimeout(stallWatchdogTimer);
+                    stallWatchdogTimer = null;
+                }
+            }
+
+            function scheduleStallRecovery() {
+                if (!media || media.paused || media.ended || !navigator.onLine) return;
+                if (stallWatchdogTimer) return;
+                const startPos = getMediaCurrentTime();
+                stallWatchdogTimer = setTimeout(() => {
+                    stallWatchdogTimer = null;
+                    if (!media || media.paused || media.ended || !navigator.onLine) return;
+                    const nowPos = getMediaCurrentTime();
+                    if (Math.abs(nowPos - startPos) >= 0.25) {
+                        stallReconnectCount = 0;
+                        return;
+                    }
+                    const inner = getInnerMediaElement() || media;
+                    try {
+                        if (inner && inner.buffered && inner.buffered.length > 0) {
+                            for (let i = 0; i < inner.buffered.length; i++) {
+                                const bStart = inner.buffered.start(i);
+                                const bEnd = inner.buffered.end(i);
+                                if (bStart > nowPos && bStart - nowPos <= 3.0 && bEnd > bStart + 0.2) {
+                                    media.currentTime = bStart + 0.05;
+                                    media.play().catch(() => {});
+                                    notify('⚡ sᴋɪᴘᴘᴇᴅ ʙᴜғғᴇʀ ɢᴀᴘ');
+                                    return;
+                                }
+                            }
+                        }
+                    } catch (_) {}
+                    if (stallReconnectCount < 4) {
+                        stallReconnectCount += 1;
+                        const savedRate = media.playbackRate || 1;
+                        const savedVol = media.volume;
+                        const savedMuted = media.muted;
+                        const sep = STREAM_URL.includes('?') ? '&' : '?';
+                        notify(`⚡ ғᴀsᴛ ʀᴇ-ʙᴜғғᴇʀɪɴɢ (${stallReconnectCount}/4)…`);
+                        try {
+                            media.src = `${STREAM_URL}${sep}sr=${Date.now()}`;
+                            media.load();
+                            media.addEventListener('loadedmetadata', () => {
+                                const dur = getMediaDuration();
+                                media.currentTime = dur > 0 ? Math.min(dur - 0.5, nowPos) : nowPos;
+                                media.playbackRate = savedRate;
+                                media.volume = savedVol;
+                                media.muted = savedMuted;
+                                media.play().catch(() => {});
+                            }, { once: true });
+                        } catch (_) {}
+                    }
+                }, 4000);
             }
 
             function formatBytes(bytes) {
@@ -1008,7 +1091,7 @@
                 try {
                     const Ctx = window.AudioContext || window.webkitAudioContext;
                     if (!Ctx) return false;
-                    if (!audioCtx) audioCtx = new Ctx();
+                    if (!audioCtx) audioCtx = new Ctx({ latencyHint: 'playback' });
                     if (!connectedAudioEls.has(targetEl)) {
                         const src = audioCtx.createMediaElementSource(targetEl);
                         eqLow = audioCtx.createBiquadFilter();
@@ -1054,6 +1137,7 @@
                 if (rotateDeg !== 0) parts.push(`rotate(${rotateDeg}deg)`);
                 if (isMirrored) parts.push('scaleX(-1)');
                 if (videoZoom !== 1) parts.push(`scale(${videoZoom})`);
+                parts.push('translateZ(0)');
                 media.style.transform = parts.join(' ');
             }
 
@@ -1125,7 +1209,7 @@
                 if (!media) return;
                 media.muted = false;
                 if (!Number.isFinite(media.volume) || media.volume <= 0) media.volume = 1.0;
-                ensureAudioPipeline();
+                if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
                 if (gainNode) gainNode.gain.value = currentGain;
                 try {
                     await media.play();
@@ -1144,6 +1228,7 @@
             window.forceBrowserPlay = () => {
                 if (!playerContainer || fallbackTriggered) return;
                 fallbackTriggered = true;
+                clearStallWatchdog();
                 const isAud = MEDIA_KIND === 'audio';
                 const savedPos = getMediaCurrentTime();
                 playerContainer.classList.remove('is-doc');
@@ -1158,6 +1243,7 @@
                 el.autoplay = true;
                 el.playsInline = true;
                 el.preload = 'auto';
+                el.setAttribute('fetchpriority', 'high');
                 el.crossOrigin = 'anonymous';
                 el.style.width = '100%';
                 el.style.height = '100%';
@@ -1186,7 +1272,7 @@
             window.togglePlayPause = () => {
                 if (!media) return;
                 media.muted = false;
-                ensureAudioPipeline();
+                if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
                 if (media.paused) media.play().catch(() => {});
                 else media.pause();
             };
@@ -1299,8 +1385,8 @@
                     media.muted = false;
                     media.volume = 1.0;
                     if (unmuteBtn) unmuteBtn.classList.add('hidden');
+                    ensureAudioPipeline();
                 }
-                ensureAudioPipeline();
                 if (gainNode && audioCtx) {
                     gainNode.gain.setTargetAtTime(currentGain, audioCtx.currentTime, 0.005);
                 }
@@ -1312,6 +1398,10 @@
             };
 
             window.applyEqualizer = (preset) => {
+                if (preset === 'normal' && !audioCtx) {
+                    notify('🎚 ᴇǫ: NORMAL');
+                    return;
+                }
                 if (!ensureAudioPipeline() || !eqLow || !eqMid || !eqHigh) return;
                 if (preset === 'bass') { eqLow.gain.value = 9; eqMid.gain.value = 0; eqHigh.gain.value = 1; }
                 else if (preset === 'voice') { eqLow.gain.value = -4; eqMid.gain.value = 7; eqHigh.gain.value = 3; }
@@ -1332,10 +1422,15 @@
                 const hu = Number(document.getElementById('hueSlider')?.value || 0);
                 const inner = getInnerMediaElement();
                 if (inner && inner !== media) inner.style.filter = '';
-                const parts = [`brightness(${br}%)`, `contrast(${ct}%)`, `saturate(${st}%)`];
-                if (hu !== 0) parts.push(`hue-rotate(${hu}deg)`);
-                if (nightEyeOn) parts.push('sepia(28%)');
-                media.style.filter = parts.join(' ');
+                const isDefault = br === 100 && ct === 100 && st === 100 && hu === 0 && !nightEyeOn;
+                if (isDefault) {
+                    media.style.filter = '';
+                } else {
+                    const parts = [`brightness(${br}%)`, `contrast(${ct}%)`, `saturate(${st}%)`];
+                    if (hu !== 0) parts.push(`hue-rotate(${hu}deg)`);
+                    if (nightEyeOn) parts.push('sepia(28%)');
+                    media.style.filter = parts.join(' ');
+                }
                 const bEl = document.getElementById('brightnessVal'); if (bEl) bEl.textContent = `${br}%`;
                 const cEl = document.getElementById('contrastVal'); if (cEl) cEl.textContent = `${ct}%`;
                 const sEl = document.getElementById('saturationVal'); if (sEl) sEl.textContent = `${st}%`;
@@ -1462,6 +1557,7 @@
                 const lbl = document.getElementById('subDelayVal');
                 if (sl) sl.value = String(subtitleDelaySec.toFixed(1));
                 if (lbl) lbl.textContent = `${subtitleDelaySec >= 0 ? '+' : ''}${subtitleDelaySec.toFixed(1)}s`;
+                lastSubtitleText = '';
                 renderSubtitleOverlay();
             };
             window.adjustSubDelay = (delta) => {
@@ -1481,6 +1577,7 @@
                 } else if (delayNode && audioCtx) {
                     delayNode.delayTime.setTargetAtTime(0, audioCtx.currentTime, 0.005);
                 }
+                lastSubtitleText = '';
                 renderSubtitleOverlay();
             };
             window.adjustAvSync = (deltaMs) => {
@@ -1556,8 +1653,11 @@
             function renderSubtitleOverlay() {
                 if (!subtitleOverlay || !media) return;
                 if (activeSubtitleIdx < 0 || activeSubtitleCues.length === 0) {
-                    subtitleOverlay.classList.add('hidden');
-                    subtitleOverlay.innerHTML = '';
+                    if (lastSubtitleText !== '') {
+                        lastSubtitleText = '';
+                        subtitleOverlay.classList.add('hidden');
+                        subtitleOverlay.innerHTML = '';
+                    }
                     return;
                 }
                 const now = getMediaCurrentTime() - subtitleDelaySec - avSyncOffsetSec;
@@ -1574,15 +1674,21 @@
                     if (c.start > now) break;
                     if (now >= c.start && now <= c.end) active.push(c.text);
                 }
-                if (active.length === 0) {
+                const joined = active.join('\n');
+                if (joined === lastSubtitleText) return;
+                lastSubtitleText = joined;
+                if (joined === '') {
                     subtitleOverlay.classList.add('hidden');
                     return;
                 }
-                subtitleOverlay.innerHTML = '';
-                const sp = document.createElement('span');
+                let sp = subtitleOverlay.firstElementChild;
+                if (!sp || sp.tagName !== 'SPAN') {
+                    subtitleOverlay.innerHTML = '';
+                    sp = document.createElement('span');
+                    subtitleOverlay.appendChild(sp);
+                }
                 if (subtitleOverlay.dataset.subBg) sp.style.background = subtitleOverlay.dataset.subBg;
-                sp.textContent = active.join('\n');
-                subtitleOverlay.appendChild(sp);
+                sp.textContent = joined;
                 subtitleOverlay.classList.remove('hidden');
             }
 
@@ -1728,7 +1834,6 @@
                 if (!media || val === '') return;
                 const idx = Number(val);
                 if (!Number.isFinite(idx) || idx < 0) return;
-                ensureAudioPipeline();
                 const api = media.player || media;
                 if (typeof api.selectAudioTrack === 'function') {
                     try {
@@ -1762,6 +1867,7 @@
                 const idx = Number(val);
                 activeSubtitleIdx = Number.isFinite(idx) ? idx : -1;
                 activeSubtitleCues = [];
+                lastSubtitleText = '';
                 const ccBtn = document.getElementById('ccBtn');
                 const api = media.player || media;
                 const inner = getInnerMediaElement();
@@ -1841,6 +1947,7 @@
             function attachSubtitleText(vttText, label, langCode = 'und') {
                 const blob = new Blob([vttText], { type: 'text/vtt' });
                 const url = URL.createObjectURL(blob);
+                createdObjectUrls.push(url);
                 vttCache.set(url, vttText);
                 const newIdx = serverSubtitleTracks.length;
                 serverSubtitleTracks.push({ language: label, lang_code: langCode, codec: 'VTT', url: url });
@@ -1853,6 +1960,7 @@
                     sel.value = String(newIdx);
                 }
                 activeSubtitleIdx = newIdx;
+                lastSubtitleText = '';
                 activeSubtitleCues = parseWebVtt(vttText);
                 renderSubtitleOverlay();
                 const ccBtn = document.getElementById('ccBtn');
@@ -1932,6 +2040,16 @@
                 watchAbortController = new AbortController();
                 const targetUrl = DOWNLOAD_URL || STREAM_URL;
                 let writable = null;
+                let dlUiRaf = 0;
+                const scheduleDlUi = (pct, recv, speed, statusLabel) => {
+                    if (dlUiRaf) return;
+                    dlUiRaf = requestAnimationFrame(() => {
+                        dlUiRaf = 0;
+                        if (watchStreamBar) watchStreamBar.style.width = pct.toFixed(1) + '%';
+                        if (watchStreamStats) watchStreamStats.textContent = `${pct.toFixed(1)}% • ${formatBytes(recv)} • ${formatBytes(speed)}/s`;
+                        if (watchStreamStatus && statusLabel) watchStreamStatus.textContent = statusLabel;
+                    });
+                };
                 try {
                     if (typeof window.showSaveFilePicker === 'function' && window.isSecureContext) {
                         try {
@@ -1973,13 +2091,20 @@
                                 let nextRange = 1;
                                 const pendingBuffers = new Map();
                                 let nextWriteIdx = 1;
+                                let flushing = false;
                                 const flushOrdered = async () => {
-                                    while (pendingBuffers.has(nextWriteIdx)) {
-                                        const buf = pendingBuffers.get(nextWriteIdx);
-                                        pendingBuffers.delete(nextWriteIdx);
-                                        if (writable) await writable.write(buf);
-                                        else parts.push(buf);
-                                        nextWriteIdx += 1;
+                                    if (flushing) return;
+                                    flushing = true;
+                                    try {
+                                        while (pendingBuffers.has(nextWriteIdx)) {
+                                            const buf = pendingBuffers.get(nextWriteIdx);
+                                            pendingBuffers.delete(nextWriteIdx);
+                                            if (writable) await writable.write(buf);
+                                            else parts.push(buf);
+                                            nextWriteIdx += 1;
+                                        }
+                                    } finally {
+                                        flushing = false;
                                     }
                                 };
                                 const worker = async () => {
@@ -2007,9 +2132,7 @@
                                         const elapsed = Math.max(0.001, (performance.now() - t0) / 1000);
                                         const speed = received / elapsed;
                                         const pct = Math.min(100, (received / EXPECTED_BYTES) * 100);
-                                        if (watchStreamBar) watchStreamBar.style.width = pct.toFixed(1) + '%';
-                                        if (watchStreamStats) watchStreamStats.textContent = `${pct.toFixed(1)}% • ${formatBytes(received)} • ${formatBytes(speed)}/s`;
-                                        if (watchStreamStatus) watchStreamStatus.textContent = '💾 sᴛʀᴇᴀᴍ sᴛᴀᴛᴜs: ᴍᴜʟᴛɪ-ᴛʜʀᴇᴀᴅ 206 sᴛʀᴇᴀᴍɪɴɢ…';
+                                        scheduleDlUi(pct, received, speed, '💾 sᴛʀᴇᴀᴍ sᴛᴀᴛᴜs: ᴍᴜʟᴛɪ-ᴛʜʀᴇᴀᴅ 206 sᴛʀᴇᴀᴍɪɴɢ…');
                                         await flushOrdered();
                                     }
                                 };
@@ -2051,9 +2174,7 @@
                             const pct = total > 0 ? Math.min(100, (received / total) * 100) : 100;
                             const elapsed = Math.max(0.001, (performance.now() - t0) / 1000);
                             const speed = received / elapsed;
-                            if (watchStreamBar) watchStreamBar.style.width = pct.toFixed(1) + '%';
-                            if (watchStreamStats) watchStreamStats.textContent = `${pct.toFixed(1)}% • ${formatBytes(received)} • ${formatBytes(speed)}/s`;
-                            if (watchStreamStatus) watchStreamStatus.textContent = '💾 sᴛʀᴇᴀᴍ sᴛᴀᴛᴜs: sᴛʀᴇᴀᴍɪɴɢ ᴄʜᴜɴᴋs ᴛᴏ ᴅɪsᴋ…';
+                            scheduleDlUi(pct, received, speed, '💾 sᴛʀᴇᴀᴍ sᴛᴀᴛᴜs: sᴛʀᴇᴀᴍɪɴɢ ᴄʜᴜɴᴋs ᴛᴏ ᴅɪsᴋ…');
                         }
                         if (writable) {
                             await writable.close();
@@ -2070,10 +2191,12 @@
                         }
                     }
 
+                    if (dlUiRaf) { cancelAnimationFrame(dlUiRaf); dlUiRaf = 0; }
                     if (watchStreamBar) watchStreamBar.style.width = '100%';
                     if (watchStreamStatus) watchStreamStatus.textContent = `✅ sᴛʀᴇᴀᴍ sᴛᴀᴛᴜs: ᴄᴏᴍᴘʟᴇᴛᴇᴅ (${formatBytes(received)})`;
                     notify('✅ sᴛʀᴇᴀᴍ sᴀᴠᴇᴅ ᴛᴏ ᴅɪsᴋ!');
                 } catch (err) {
+                    if (dlUiRaf) { cancelAnimationFrame(dlUiRaf); dlUiRaf = 0; }
                     if (writable) { try { await writable.abort(); } catch (_) {} }
                     if (err && err.name === 'AbortError') {
                         if (watchStreamStatus) watchStreamStatus.textContent = '✖ sᴛʀᴇᴀᴍ sᴛᴀᴛᴜs: ᴄᴀɴᴄᴇʟʟᴇᴅ';
@@ -2167,7 +2290,7 @@
                     const saved = JSON.parse(localStorage.getItem(storageKey) || '{}');
                     if (Number.isFinite(saved.volume) && saved.volume > 0) media.volume = Math.max(0.1, Math.min(1, saved.volume));
                     if (Number.isFinite(saved.position) && saved.position > 2) {
-                        media.addEventListener('loadedmetadata', () => {
+                        const applySavedPos = () => {
                             const dur = getMediaDuration();
                             if (dur <= 0 || saved.position < dur - 2) {
                                 media.currentTime = saved.position;
@@ -2178,7 +2301,9 @@
                                 }
                                 notify(`⏱ ʀᴇsᴜᴍᴇᴅ @ ${formatDuration(saved.position)}`);
                             }
-                        }, { once: true });
+                        };
+                        if (media.readyState >= 1) applySavedPos();
+                        else media.addEventListener('loadedmetadata', applySavedPos, { once: true });
                     }
                 } catch (_) {}
             }
@@ -2189,15 +2314,25 @@
                 const cur = getMediaCurrentTime();
                 const dur = getMediaDuration();
                 const nowMs = Date.now();
-                if (forcePersist || (nowMs - lastPersistTs) >= 2000) {
+                if (forcePersist || (nowMs - lastPersistTs) >= 5000) {
                     lastPersistTs = nowMs;
                     try { localStorage.setItem(storageKey, JSON.stringify({ position: cur, volume: media.volume })); } catch (_) {}
                     updateWatchHistory();
                 }
-                if (dur > 0) {
+                if (dur > 0 && !watchAbortController && !uiProgressRaf) {
                     const pct = Math.min(100, (cur / dur) * 100);
-                    if (watchStreamBar && !watchAbortController) watchStreamBar.style.width = pct.toFixed(1) + '%';
-                    if (watchStreamStats && !watchAbortController) watchStreamStats.textContent = `${pct.toFixed(1)}% • ${formatDuration(cur)} / ${formatDuration(dur)}`;
+                    const rounded = Math.round(pct * 10) / 10;
+                    if (rounded !== lastUiPct) {
+                        lastUiPct = rounded;
+                        uiProgressRaf = requestAnimationFrame(() => {
+                            uiProgressRaf = 0;
+                            if (watchStreamBar) watchStreamBar.style.width = rounded.toFixed(1) + '%';
+                            if (watchStreamStats) {
+                                const bufAhead = getBufferedAheadSec();
+                                watchStreamStats.textContent = `${rounded.toFixed(1)}% • ${formatDuration(cur)} / ${formatDuration(dur)}${bufAhead > 0 ? ' • +' + bufAhead.toFixed(0) + 's buf' : ''}`;
+                            }
+                        });
+                    }
                 }
             }
 
@@ -2208,11 +2343,13 @@
                 media.addEventListener('timeupdate', () => {
                     const cur = getMediaCurrentTime();
                     if (abStart !== null && abEnd !== null && cur >= abEnd) media.currentTime = abStart;
-                    renderSubtitleOverlay();
+                    if (activeSubtitleIdx >= 0 && activeSubtitleCues.length > 0) renderSubtitleOverlay();
                     saveState(false);
                 }, { passive: true });
                 media.addEventListener('volumechange', () => saveState(true), { passive: true });
                 media.addEventListener('canplay', () => {
+                    clearStallWatchdog();
+                    stallReconnectCount = 0;
                     syncPlayerTracksToSettings();
                     attemptAutoPlay();
                 }, { once: true });
@@ -2223,25 +2360,36 @@
                 media.addEventListener('waiting', () => {
                     notify('⚡ sᴛʀᴇᴀᴍɪɴɢ ʜᴛᴛᴘ 206 ʀᴀɴɢᴇ…', true);
                     if (watchStreamStatus && !watchAbortController) watchStreamStatus.textContent = '⚡ sᴛʀᴇᴀᴍ sᴛᴀᴛᴜs: ʟᴏᴀᴅɪɴɢ ʜᴛᴛᴘ 206 ʀᴀɴɢᴇ…';
-                });
+                    scheduleStallRecovery();
+                }, { passive: true });
+                media.addEventListener('stalled', () => {
+                    scheduleStallRecovery();
+                }, { passive: true });
                 media.addEventListener('playing', () => {
+                    clearStallWatchdog();
+                    stallReconnectCount = 0;
                     if (status) status.classList.add('hidden');
                     if (unmuteBtn) unmuteBtn.classList.add('hidden');
-                    ensureAudioPipeline();
+                    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
                     if (watchStreamStatus && !watchAbortController) watchStreamStatus.textContent = '⚡ sᴛʀᴇᴀᴍ sᴛᴀᴛᴜs: ʟɪᴠᴇ ʜᴛᴛᴘ 206 sᴛʀᴇᴀᴍɪɴɢ';
                     const playBtn = document.getElementById('playPauseBtn');
                     if (playBtn) playBtn.classList.add('active');
-                });
+                }, { passive: true });
                 media.addEventListener('pause', () => {
+                    clearStallWatchdog();
+                    saveState(true);
                     if (watchStreamStatus && !watchAbortController) watchStreamStatus.textContent = '⏸ sᴛʀᴇᴀᴍ sᴛᴀᴛᴜs: ᴘᴀᴜsᴇᴅ';
                     const playBtn = document.getElementById('playPauseBtn');
                     if (playBtn) playBtn.classList.remove('active');
-                });
+                }, { passive: true });
                 media.addEventListener('ended', () => {
+                    clearStallWatchdog();
+                    saveState(true);
                     if (watchStreamStatus && !watchAbortController) watchStreamStatus.textContent = '✅ sᴛʀᴇᴀᴍ sᴛᴀᴛᴜs: ᴘʟᴀʏʙᴀᴄᴋ ᴄᴏᴍᴘʟᴇᴛᴇᴅ';
-                });
+                }, { passive: true });
                 let mediaErrorRetries = 0;
                 media.addEventListener('error', () => {
+                    clearStallWatchdog();
                     if (media.tagName === 'MOVI-PLAYER' && !fallbackTriggered) {
                         notify('↻ sᴡɪᴛᴄʜɪɴɢ ᴛᴏ ɴᴀᴛɪᴠᴇ ʙʀᴏᴡsᴇʀ ᴘʟᴀʏᴇʀ…');
                         window.forceBrowserPlay();
@@ -2249,11 +2397,15 @@
                     }
                     if (mediaErrorRetries < 2) {
                         mediaErrorRetries += 1;
+                        const resumePos = getMediaCurrentTime();
                         try {
                             media.removeAttribute('crossorigin');
                             const sep = STREAM_URL.includes('?') ? '&' : '?';
                             media.src = `${STREAM_URL}${sep}r=${mediaErrorRetries}`;
                             media.load();
+                            if (resumePos > 1) {
+                                media.addEventListener('loadedmetadata', () => { media.currentTime = resumePos; }, { once: true });
+                            }
                             media.play().catch(() => {});
                             notify(`↻ ʀᴇᴄᴏɴɴᴇᴄᴛɪɴɢ ꜱᴛʀᴇᴀᴍ (${mediaErrorRetries}/2)…`);
                             return;
@@ -2270,8 +2422,11 @@
                     if (durEl && dur > 0) durEl.textContent = formatDuration(dur);
                     syncPlayerTracksToSettings();
                     attemptAutoPlay();
-                });
-                media.addEventListener('seeked', renderSubtitleOverlay);
+                }, { passive: true });
+                media.addEventListener('seeked', () => {
+                    clearStallWatchdog();
+                    if (activeSubtitleIdx >= 0 && activeSubtitleCues.length > 0) renderSubtitleOverlay();
+                }, { passive: true });
             }
 
             const subQueryEl = document.getElementById('subFinderQuery');
@@ -2291,6 +2446,15 @@
             document.addEventListener('pointerdown', () => {
                 if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
             }, { passive: true });
+
+            window.addEventListener('pagehide', () => {
+                saveState(true);
+                clearStallWatchdog();
+                for (const u of createdObjectUrls) { try { URL.revokeObjectURL(u); } catch (_) {} }
+            });
+            document.addEventListener('visibilitychange', () => {
+                if (document.visibilityState === 'hidden') saveState(true);
+            });
 
             window.toggleLoop = () => {
                 if (!media) return;
@@ -2363,6 +2527,7 @@
                 if (!playerContainer || moviLoading) return;
                 if (media && media.tagName === 'MOVI-PLAYER') return notify('🎬 ᴍᴏᴠɪ ᴇɴɢɪɴᴇ ᴀʟʀᴇᴀᴅʏ ᴀᴄᴛɪᴠᴇ');
                 moviLoading = true;
+                clearStallWatchdog();
                 const btn = document.getElementById('moviEngineBtn');
                 if (btn) btn.textContent = '⏳ ʟᴏᴀᴅɪɴɢ ᴍᴏᴠɪ…';
                 notify('⏳ ʟᴏᴀᴅɪɴɢ ᴍᴏᴠɪ ᴇɴɢɪɴᴇ…', true);
@@ -2451,6 +2616,8 @@
             };
             window.retryMedia = () => {
                 if (!media) return;
+                clearStallWatchdog();
+                stallReconnectCount = 0;
                 const position = getMediaCurrentTime();
                 media.muted = false;
                 if (typeof media.load === 'function') media.load();
@@ -2545,42 +2712,61 @@
             };
             renderBookmarks();
 
+            function getWatchHistoryCached() {
+                if (cachedHistoryList !== null) return cachedHistoryList;
+                try { cachedHistoryList = JSON.parse(localStorage.getItem('mmw-watch-history') || '[]'); } catch (_) { cachedHistoryList = []; }
+                if (!Array.isArray(cachedHistoryList)) cachedHistoryList = [];
+                return cachedHistoryList;
+            }
             function updateWatchHistory() {
                 if (!FILE_ID) return;
                 try {
-                    const hist = JSON.parse(localStorage.getItem('mmw-watch-history') || '[]').filter(x => x && x.id !== FILE_ID);
+                    const hist = getWatchHistoryCached().filter(x => x && x.id !== FILE_ID);
                     const cur = Math.floor(getMediaCurrentTime());
                     const dur = Math.floor(getMediaDuration());
                     hist.unshift({ id: FILE_ID, name: FILE_NAME, url: WATCH_URL, pos: cur, dur: dur, ts: Date.now() });
-                    localStorage.setItem('mmw-watch-history', JSON.stringify(hist.slice(0, 12)));
+                    cachedHistoryList = hist.slice(0, 12);
+                    localStorage.setItem('mmw-watch-history', JSON.stringify(cachedHistoryList));
                 } catch (_) {}
             }
             function renderWatchHistory() {
                 const sec = document.getElementById('recentHistorySection');
                 const grid = document.getElementById('recentHistoryGrid');
                 if (!sec || !grid) return;
-                let hist = [];
-                try { hist = JSON.parse(localStorage.getItem('mmw-watch-history') || '[]'); } catch (_) {}
+                const hist = getWatchHistoryCached();
                 const others = hist.filter(x => x && x.id && x.id !== FILE_ID);
                 if (!others.length) { sec.classList.add('hidden'); return; }
                 sec.classList.remove('hidden');
-                grid.innerHTML = '';
+                const frag = document.createDocumentFragment();
                 others.slice(0, 6).forEach(item => {
                     const a = document.createElement('a');
                     a.className = 'history-card';
                     a.href = item.url || (`/watch/${encodeURIComponent(item.id)}`);
                     const pct = item.dur > 0 ? Math.min(100, Math.round((item.pos / item.dur) * 100)) : 0;
-                    a.innerHTML = `<div class="history-title">🎬 ${item.name || item.id}</div><div class="history-meta">⏱ ${formatTimestamp(item.pos || 0)}${item.dur > 0 ? ' / ' + formatTimestamp(item.dur) + ' (' + pct + '%)' : ''}</div>`;
-                    grid.appendChild(a);
+                    const titleDiv = document.createElement('div');
+                    titleDiv.className = 'history-title';
+                    titleDiv.textContent = `🎬 ${item.name || item.id}`;
+                    const metaDiv = document.createElement('div');
+                    metaDiv.className = 'history-meta';
+                    metaDiv.textContent = `⏱ ${formatTimestamp(item.pos || 0)}${item.dur > 0 ? ' / ' + formatTimestamp(item.dur) + ' (' + pct + '%)' : ''}`;
+                    a.appendChild(titleDiv);
+                    a.appendChild(metaDiv);
+                    frag.appendChild(a);
                 });
+                grid.innerHTML = '';
+                grid.appendChild(frag);
             }
             window.clearWatchHistory = () => {
+                cachedHistoryList = [];
                 try { localStorage.removeItem('mmw-watch-history'); } catch (_) {}
                 renderWatchHistory();
                 notify('🗑 ʜɪsᴛᴏʀʏ ᴄʟᴇᴀʀᴇᴅ');
             };
-            updateWatchHistory();
-            renderWatchHistory();
+            const deferIdle = window.requestIdleCallback || ((fn) => setTimeout(fn, 120));
+            deferIdle(() => {
+                updateWatchHistory();
+                renderWatchHistory();
+            });
 
             window.toggleStatsOverlay = () => {
                 const box = document.getElementById('statsOverlay');
@@ -2594,16 +2780,7 @@
                         const inner = getInnerMediaElement() || media;
                         const cur = getMediaCurrentTime();
                         const dur = getMediaDuration();
-                        let bufAhead = 0;
-                        try {
-                            if (inner && inner.buffered && inner.buffered.length > 0) {
-                                for (let i = 0; i < inner.buffered.length; i++) {
-                                    if (inner.buffered.start(i) <= cur + 1 && inner.buffered.end(i) >= cur) {
-                                        bufAhead = Math.max(bufAhead, inner.buffered.end(i) - cur);
-                                    }
-                                }
-                            }
-                        } catch (_) {}
+                        const bufAhead = getBufferedAheadSec();
                         const q = (inner && typeof inner.getVideoPlaybackQuality === 'function') ? inner.getVideoPlaybackQuality() : null;
                         const vw = (inner && inner.videoWidth) || 0;
                         const vh = (inner && inner.videoHeight) || 0;
