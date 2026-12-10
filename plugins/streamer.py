@@ -109,7 +109,7 @@ async def generate_stream_response(client: Client, media_msg: Message, target_re
         return
     file_name = raw_name.replace("`", "'")
     mime_type = _resolve_tg_mime_fallback(file_name, raw_mime)
-    duration = time_formatter(seconds=duration_val) if duration_val > 0 else "Undetermined"
+    duration = time_formatter(seconds=duration_val) if duration_val > 0 else to_smallcaps("undetermined")
     tg_file_id = getattr(media, "file_id", None)
     thumb_id = getattr(media.thumbs[0], "file_id", None) if getattr(media, "thumbs", None) else None
     metadata = telegram_media_metadata(media, media_msg)
@@ -132,6 +132,12 @@ async def generate_stream_response(client: Client, media_msg: Message, target_re
         await file_repo.save_file(file_id=file_id, chat_id=log_msg.chat.id, message_id=log_msg.id, file_name=file_name, file_size=file_size, mime_type=mime_type, user_id=user_id, metadata=metadata, thumb_id=thumb_id, tg_file_id=tg_file_id)
     await set_cached_stream_file_id(media_msg.chat.id, media_msg.id, file_id)
     await cache.set(f"tg_msg_{file_id}", log_msg, ttl=900)
+    try:
+        import asyncio as _aio
+        from plugins.core_web import _warmup_stream_edges
+        _aio.create_task(_warmup_stream_edges(client, {"file_id": file_id, "chat_id": log_msg.chat.id, "message_id": log_msg.id, "file_size": file_size}))
+    except Exception:
+        pass
     urls = _build_stream_urls(file_id, is_code=is_code_file(file_name, mime_type))
     watch_url = urls["watch_url"]
     stream_url = urls["stream_url"]

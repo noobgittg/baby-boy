@@ -403,70 +403,70 @@
     <div class="container">
         <div class="header-badge">
             <span class="status-dot"></span>
-            <span>MULTI TASK BOT – MMW BOTZ ™ • PERSISTENT TASK RECOVERY & STREAM ENGINE</span>
+            <span>MULTI TASK BOT – MMW BOTZ ™ • ᴘᴇʀsɪsᴛᴇɴᴛ ᴛᴀsᴋ ʀᴇᴄᴏᴠᴇʀʏ & 5+ ᴍʙ/s sᴛʀᴇᴀᴍ ᴇɴɢɪɴᴇ</span>
         </div>
 
         <h1>MULTI TASK BOT – MMW BOTZ ™ Pro</h1>
         <p class="subtitle">
-            Ultra-Fast Asynchronous Telegram Media, Fault-Tolerant FFmpeg Compressor, Persistent Task Recovery, Auto-Renamer & Ultra Mega Fast Original Speed HTTP 206 8-Player Stream Engine.
+            ᴜʟᴛʀᴀ-ғᴀsᴛ ᴀsʏɴᴄʜʀᴏɴᴏᴜs ᴛᴇʟᴇɢʀᴀᴍ ᴍᴇᴅɪᴀ, ғᴀᴜʟᴛ-ᴛᴏʟᴇʀᴀɴᴛ ғғᴍᴘᴇɢ ᴄᴏᴍᴘʀᴇssᴏʀ, ᴘᴇʀsɪsᴛᴇɴᴛ ᴛᴀsᴋ ʀᴇᴄᴏᴠᴇʀʏ, ᴀᴜᴛᴏ-ʀᴇɴᴀᴍᴇʀ & 5+ ᴍʙ/s ᴏʀɪɢɪɴᴀʟ sᴘᴇᴇᴅ ʜᴛᴛᴘ 206 8-ᴘʟᴀʏᴇʀ sᴛʀᴇᴀᴍ ᴇɴɢɪɴᴇ.
         </p>
 
         <div class="metrics-grid">
             <div class="metric-card">
                 <span class="metric-value" id="val-users">{{ users_count }}</span>
-                <span class="metric-label">Active Users</span>
+                <span class="metric-label">ᴀᴄᴛɪᴠᴇ ᴜsᴇʀs</span>
             </div>
             <div class="metric-card">
                 <span class="metric-value" id="val-chats">{{ chats_count }}</span>
-                <span class="metric-label">Registered Chats</span>
+                <span class="metric-label">ʀᴇɢɪsᴛᴇʀᴇᴅ ᴄʜᴀᴛs</span>
             </div>
             <div class="metric-card">
                 <span class="metric-value" id="val-files">{{ files_count }}</span>
-                <span class="metric-label">Indexed Files</span>
+                <span class="metric-label">ɪɴᴅᴇxᴇᴅ ғɪʟᴇs</span>
             </div>
             <div class="metric-card">
                 <span class="metric-value" id="val-tasks">0</span>
-                <span class="metric-label">Completed Tasks</span>
+                <span class="metric-label">ᴄᴏᴍᴘʟᴇᴛᴇᴅ ᴛᴀsᴋs</span>
             </div>
             <div class="metric-card">
                 <span class="metric-value" id="val-recovered">0</span>
-                <span class="metric-label">Recovered Tasks</span>
+                <span class="metric-label">ʀᴇᴄᴏᴠᴇʀᴇᴅ ᴛᴀsᴋs</span>
             </div>
             <div class="metric-card">
                 <span class="metric-value" id="val-ping">-- ms</span>
-                <span class="metric-label">Server Latency</span>
+                <span class="metric-label">sᴇʀᴠᴇʀ ʟᴀᴛᴇɴᴄʏ</span>
             </div>
         </div>
 
         <div class="lookup-box">
             <div class="lookup-title">
-                <div><span></span> <span>Ultra Stream & File Search Inspector (Press / to focus)</span></div>
-                <button type="button" onclick="clearInspector()" style="background: none; border: none; color: var(--text-muted); cursor: pointer; font-size: 0.85rem;">Clear </button>
+                <div><span></span> <span>ᴜʟᴛʀᴀ sᴛʀᴇᴀᴍ & ғɪʟᴇ sᴇᴀʀᴄʜ ɪɴsᴘᴇᴄᴛᴏʀ (ᴘʀᴇss / ᴛᴏ ғᴏᴄᴜs)</span></div>
+                <button type="button" onclick="clearInspector()" style="background: none; border: none; color: var(--text-muted); cursor: pointer; font-size: 0.85rem;">ᴄʟᴇᴀʀ</button>
             </div>
             <div class="lookup-form">
                 <input type="text" id="lookup-input" class="lookup-input" placeholder="Enter File ID or Search Keyword (e.g. movie.mp4)..." onkeydown="if(event.key==='Enter') smartInspect()" />
-                <button type="button" class="lookup-btn" onclick="smartInspect()"> Inspect / Search</button>
-                <button type="button" class="lookup-btn-sec" onclick="searchFiles()"> Search Vault</button>
+                <button type="button" class="lookup-btn" onclick="smartInspect()">🔍 ɪɴsᴘᴇᴄᴛ / sᴇᴀʀᴄʜ</button>
+                <button type="button" class="lookup-btn-sec" onclick="searchFiles()">📂 sᴇᴀʀᴄʜ ᴠᴀᴜʟᴛ</button>
             </div>
             <div id="lookup-result"></div>
         </div>
 
         <div class="streamer-studio-box">
             <div class="lookup-title">
-                <div><span></span> <span>Zero-Buffer Chunk Streamer & Direct Disk Saver</span></div>
-                <span id="stream-mode-badge" style="font-size: 0.78rem; color: var(--accent);">Ready</span>
+                <div><span></span> <span>ᴢᴇʀᴏ-ʙᴜғғᴇʀ 5+ ᴍʙ/s ᴄʜᴜɴᴋ sᴛʀᴇᴀᴍᴇʀ & ᴅɪʀᴇᴄᴛ ᴅɪsᴋ sᴀᴠᴇʀ</span></div>
+                <span id="stream-mode-badge" style="font-size: 0.78rem; color: var(--accent);">ʀᴇᴀᴅʏ</span>
             </div>
             <div class="api-badges" id="api-feature-badges"></div>
             <div class="lookup-form">
                 <input type="text" id="stream-url-input" class="lookup-input" placeholder="Enter /stream/{file_id} URL or File ID for chunked disk stream..." />
-                <button type="button" class="lookup-btn" onclick="startChunkedNetworkDownload()">⬇ Stream to Disk</button>
-                <button type="button" class="lookup-btn-sec" onclick="triggerLocalFilePicker()"> Stream Local File</button>
-                <button type="button" id="cancel-stream-btn" class="lookup-btn-danger" onclick="cancelActiveStream()" style="display: none;"> Cancel</button>
+                <button type="button" class="lookup-btn" onclick="startChunkedNetworkDownload()">⬇ sᴛʀᴇᴀᴍ ᴛᴏ ᴅɪsᴋ</button>
+                <button type="button" class="lookup-btn-sec" onclick="triggerLocalFilePicker()">📁 sᴛʀᴇᴀᴍ ʟᴏᴄᴀʟ ғɪʟᴇ</button>
+                <button type="button" id="cancel-stream-btn" class="lookup-btn-danger" onclick="cancelActiveStream()" style="display: none;">✖ ᴄᴀɴᴄᴇʟ</button>
                 <input type="file" id="local-file-input" style="display: none;" onchange="handleLocalFileSelected(event)" />
             </div>
             <div class="progress-panel">
                 <div class="progress-header">
-                    <strong id="stream-status-msg">Status: Idle (Ready for zero-lag chunk streaming)</strong>
+                    <strong id="stream-status-msg">sᴛᴀᴛᴜs: ɪᴅʟᴇ (5+ ᴍʙ/s ᴢᴇʀᴏ-ʟᴀɢ ᴄʜᴜɴᴋ sᴛʀᴇᴀᴍɪɴɢ ʀᴇᴀᴅʏ)</strong>
                     <span id="stream-progress-pct" style="font-weight: 800; color: var(--accent);">0%</span>
                 </div>
                 <div class="progress-track">
@@ -483,43 +483,43 @@
 
                 <div id="home-recent-box" class="lookup-box" style="display: none;">
             <div class="lookup-title">
-                <div><span>🕒</span> <span>Recently Watched Media</span></div>
-                <button type="button" onclick="clearHomeHistory()" style="background: none; border: none; color: var(--text-muted); cursor: pointer; font-size: 0.85rem;">Clear</button>
+                <div><span>🕒</span> <span>ʀᴇᴄᴇɴᴛʟʏ ᴡᴀᴛᴄʜᴇᴅ ᴍᴇᴅɪᴀ</span></div>
+                <button type="button" onclick="clearHomeHistory()" style="background: none; border: none; color: var(--text-muted); cursor: pointer; font-size: 0.85rem;">ᴄʟᴇᴀʀ</button>
             </div>
             <div id="home-recent-list"></div>
         </div>
 
         <div class="features-grid">
-            <div class="feature-box"><span class="feature-icon"></span><span>Ultra Renamer & Templates</span></div>
-            <div class="feature-box"><span class="feature-icon"></span><span>Turbo FFmpeg H.264/HEVC</span></div>
-            <div class="feature-box"><span class="feature-icon"></span><span>Persistent Task Recovery</span></div>
-            <div class="feature-box"><span class="feature-icon"></span><span>Ultra HTTP 206 8-Player Stream</span></div>
-            <div class="feature-box"><span class="feature-icon"></span><span>File Pro Audio/Sub Muxer</span></div>
-            <div class="feature-box"><span class="feature-icon"></span><span>Zero-FloodWait Rate Manager</span></div>
-            <div class="feature-box"><span class="feature-icon"></span><span>Group & Channel Helpdesk</span></div>
-            <div class="feature-box"><span class="feature-icon"></span><span>24/7 Uptime & KeepAlive</span></div>
+            <div class="feature-box"><span class="feature-icon"></span><span>ᴜʟᴛʀᴀ ʀᴇɴᴀᴍᴇʀ & ᴛᴇᴍᴘʟᴀᴛᴇs</span></div>
+            <div class="feature-box"><span class="feature-icon"></span><span>ᴛᴜʀʙᴏ ғғᴍᴘᴇɢ ʜ.264/ʜᴇᴠᴄ</span></div>
+            <div class="feature-box"><span class="feature-icon"></span><span>ᴘᴇʀsɪsᴛᴇɴᴛ ᴛᴀsᴋ ʀᴇᴄᴏᴠᴇʀʏ</span></div>
+            <div class="feature-box"><span class="feature-icon"></span><span>ᴜʟᴛʀᴀ 5+ ᴍʙ/s ʜᴛᴛᴘ 206 8-ᴘʟᴀʏᴇʀ sᴛʀᴇᴀᴍ</span></div>
+            <div class="feature-box"><span class="feature-icon"></span><span>ғɪʟᴇ ᴘʀᴏ ᴀᴜᴅɪᴏ/sᴜʙ ᴍᴜxᴇʀ</span></div>
+            <div class="feature-box"><span class="feature-icon"></span><span>ᴢᴇʀᴏ-ғʟᴏᴏᴅᴡᴀɪᴛ ʀᴀᴛᴇ ᴍᴀɴᴀɢᴇʀ</span></div>
+            <div class="feature-box"><span class="feature-icon"></span><span>ɢʀᴏᴜᴘ & ᴄʜᴀɴɴᴇʟ ʜᴇʟᴘᴅᴇsᴋ</span></div>
+            <div class="feature-box"><span class="feature-icon"></span><span>24/7 ᴜᴘᴛɪᴍᴇ & ᴋᴇᴇᴘᴀʟɪᴠᴇ</span></div>
         </div>
 
         <div class="action-row">
             <a href="{{ watermark_url }}" class="btn btn-primary" target="_blank" rel="noopener">
-                 Official Channel
+                 ᴏғғɪᴄɪᴀʟ ᴄʜᴀɴɴᴇʟ
             </a>
             <button type="button" class="btn btn-outline" onclick="copyText('{{ watermark_url }}', 'Channel Link Copied!')">
-                 Copy Channel Link
+                 ᴄᴏᴘʏ ᴄʜᴀɴɴᴇʟ ʟɪɴᴋ
             </button>
             <button type="button" class="btn btn-outline" onclick="fetchLiveMetrics(true)">
-                 Refresh Telemetry
+                 ʀᴇғʀᴇsʜ ᴛᴇʟᴇᴍᴇᴛʀʏ
             </button>
             <a href="/api/tasks/report" class="btn btn-outline" target="_blank" rel="noopener">
-                 Task Recovery JSON
+                 ᴛᴀsᴋ ʀᴇᴄᴏᴠᴇʀʏ ᴊsᴏɴ
             </a>
             <a href="/health" class="btn btn-outline" target="_blank" rel="noopener">
-                 Health Check
+                 ʜᴇᴀʟᴛʜ ᴄʜᴇᴄᴋ
             </a>
         </div>
 
         <footer>
-             Powered by <a href="{{ watermark_url }}" target="_blank" rel="noopener">{{ watermark }}</a> • MULTI TASK BOT – MMW BOTZ ™ Engine
+             ᴘᴏᴡᴇʀᴇᴅ ʙʏ <a href="{{ watermark_url }}" target="_blank" rel="noopener">{{ watermark }}</a> • MULTI TASK BOT – MMW BOTZ ™ Engine
         </footer>
     </div>
 
@@ -620,7 +620,7 @@
 
             const suggestedName = customFileName || targetUrl.split('/').pop() || 'stream_download.bin';
             const t0 = performance.now();
-            updateStreamProgress(0, 0, t0, 'Initializing stream connection...');
+            updateStreamProgress(0, 0, t0, 'ɪɴɪᴛɪᴀʟɪᴢɪɴɢ sᴛʀᴇᴀᴍ ᴄᴏɴɴᴇᴄᴛɪᴏɴ...');
 
             let writable = null;
             try {
@@ -672,12 +672,21 @@
                                     const idx = nextRange++;
                                     const s = idx * chunkSize;
                                     const e = Math.min(totalBytes - 1, s + chunkSize - 1);
-                                    const r = await fetch(targetUrl, { headers: { Range: `bytes=${s}-${e}` }, signal: activeAbortController.signal });
-                                    if (!r.ok && r.status !== 206) throw new Error('HTTP ' + r.status);
-                                    const arr = new Uint8Array(await r.arrayBuffer());
+                                    let arr = null;
+                                    for (let tries = 0; tries < 3; tries++) {
+                                        try {
+                                            const r = await fetch(targetUrl, { headers: { Range: `bytes=${s}-${e}` }, signal: activeAbortController.signal });
+                                            if (!r.ok && r.status !== 206) throw new Error('HTTP ' + r.status);
+                                            arr = new Uint8Array(await r.arrayBuffer());
+                                            break;
+                                        } catch (re) {
+                                            if (re && re.name === 'AbortError') throw re;
+                                            if (tries === 2) throw re;
+                                        }
+                                    }
                                     pending.set(idx, arr);
                                     receivedBytes += arr.byteLength;
-                                    updateStreamProgress(receivedBytes, totalBytes, t0, '8x Ultra HTTP 206 Streaming...');
+                                    updateStreamProgress(receivedBytes, totalBytes, t0, '8x ᴜʟᴛʀᴀ 5+ ᴍʙ/s ʜᴛᴛᴘ 206 sᴛʀᴇᴀᴍɪɴɢ...');
                                     await flush();
                                 }
                             };
@@ -711,7 +720,7 @@
                             fallbackChunks.push(value);
                         }
                         receivedBytes += value.byteLength;
-                        updateStreamProgress(receivedBytes, totalBytes, t0, 'Streaming chunks to disk...');
+                        updateStreamProgress(receivedBytes, totalBytes, t0, 'sᴛʀᴇᴀᴍɪɴɢ ᴄʜᴜɴᴋs ᴛᴏ ᴅɪsᴋ...');
                     }
                 }
 
@@ -837,12 +846,7 @@
             }
         }
 
-        function showToast(msg) {
-            const toast = document.getElementById('toast');
-            toast.textContent = msg || 'Copied to clipboard!';
-            toast.className = 'show';
-            setTimeout(() => { toast.className = toast.className.replace('show', ''); }, 2800);
-        }
+        function showToast(msg) {}
 
         function copyText(text, successMsg) {
             if (navigator.clipboard && window.isSecureContext) {
@@ -1118,7 +1122,7 @@
                     a.className = 'lookup-btn';
                     a.style.padding = '8px 14px';
                     a.style.textDecoration = 'none';
-                    a.textContent = '▶ Resume';
+                    a.textContent = '▶ ʀᴇsᴜᴍᴇ';
                     row.appendChild(left);
                     row.appendChild(a);
                     list.appendChild(row);

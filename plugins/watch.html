@@ -351,6 +351,15 @@
         }
         @media (max-width: 560px) { .kbd-grid { grid-template-columns: 1fr; } }
         .card,.player-card,.file-card,.ext-grid,.meta-grid{contain:layout style;}
+        .player-status-toast { display: none !important; }
+        body.lights-off::before { content: ''; position: fixed; inset: 0; background: rgba(0,0,0,0.88); z-index: 55; pointer-events: none; }
+        body.lights-off #playerContainer { position: relative; z-index: 65; box-shadow: 0 0 90px rgba(0,0,0,0.95); }
+        .player-box.mini-floating { position: fixed !important; right: 16px; bottom: 16px; width: min(360px, 86vw) !important; z-index: 80; border-radius: 16px !important; box-shadow: 0 18px 44px rgba(0,0,0,0.55) !important; }
+        .player-box.audio-only-mode video { opacity: 0.04; }
+        .chapter-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; }
+        .chapter-chip { padding: 4px 9px; border-radius: 8px; font-size: 0.72rem; font-weight: 800; border: 1px solid var(--border-accent); background: var(--pill-bg); color: var(--text); cursor: pointer; }
+        .chapter-chip:hover { border-color: var(--accent); color: var(--accent); background: var(--pill-hover); }
+        
     </style>
 </head>
 <body class="smallcap-ui">
@@ -422,7 +431,7 @@
                         <a href="/code/{{ file_id }}" class="btn btn-pill btn-primary">🚀 ᴏᴘᴇɴ ғᴜʟʟ ᴄᴏᴅᴇ sᴛᴜᴅɪᴏ</a>
                     </div>
                 </div>
-                <pre id="inlineTextPreview" class="text-preview-pre">Loading preview...</pre>
+                <pre id="inlineTextPreview" class="text-preview-pre">ʟᴏᴀᴅɪɴɢ ᴘʀᴇᴠɪᴇᴡ...</pre>
             </div>
             {% else %}
             <div id="fallbackBox" class="fallback-box">
@@ -446,10 +455,7 @@
                 <span id="networkState" class="card-sub">🟢 ᴏɴʟɪɴᴇ</span>
             </div>
 
-            <div class="tip-banner">
-                <span>📱 ᴛɪᴘ: ᴄʜʀᴏᴍᴇ / ᴇᴅɢᴇ / sᴀғᴀʀɪ 16.4+ ʀᴇᴄᴏᴍᴍᴇɴᴅᴇᴅ. ғᴏʀ 4ᴋ ᴏʀ ᴅᴛs ᴀᴜᴅɪᴏ, ᴜsᴇ ᴇxᴛᴇʀɴᴀʟ ᴘʟᴀʏᴇʀs ʙᴇʟᴏᴡ.</span>
-                <span id="resumeBadge" class="badge-pill hidden">⏱ ʀᴇsᴜᴍᴇᴅ</span>
-            </div>
+            <div style="display:flex;justify-content:flex-end;margin-bottom:6px;"><span id="resumeBadge" class="badge-pill hidden">⏱ ʀᴇsᴜᴍᴇᴅ</span></div>
 
             {% if metadata.media_kind in ['audio', 'video'] %}
             <div class="player-settings-wrap">
@@ -471,7 +477,7 @@
                     <div class="settings-item">
                         <label for="settingsSpeedSelect">◷ ᴘʟᴀʏʙᴀᴄᴋ sᴘᴇᴇᴅ</label>
                         <select id="settingsSpeedSelect" class="track-select" onchange="setPlaybackRateFromSettings(this.value)">
-                            <option value="0.25">0.25x</option><option value="0.5">0.5x</option><option value="0.75">0.75x</option><option value="1" selected>1x (Normal)</option><option value="1.25">1.25x</option><option value="1.5">1.5x</option><option value="1.75">1.75x</option><option value="2">2x</option><option value="2.5">2.5x</option><option value="3">3x</option><option value="4">4x</option>
+                            <option value="0.25">0.25x</option><option value="0.5">0.5x</option><option value="0.75">0.75x</option><option value="1" selected>1x (ɴᴏʀᴍᴀʟ)</option><option value="1.25">1.25x</option><option value="1.5">1.5x</option><option value="1.75">1.75x</option><option value="2">2x</option><option value="2.5">2.5x</option><option value="3">3x</option><option value="4">4x</option>
                         </select>
                     </div>
                     <div class="settings-item">
@@ -519,15 +525,15 @@
                             <div class="sub-finder-row">
                                 <input type="text" id="subFinderQuery" class="sub-input" placeholder="Movie or episode title...">
                                 <select id="subFinderLang" class="track-select">
-                                    <option value="en">English (EN)</option>
-                                    <option value="ml">Malayalam (ML)</option>
-                                    <option value="hi">Hindi (HI)</option>
-                                    <option value="ta">Tamil (TA)</option>
-                                    <option value="te">Telugu (TE)</option>
-                                    <option value="es">Spanish (ES)</option>
-                                    <option value="ar">Arabic (AR)</option>
-                                    <option value="fr">French (FR)</option>
-                                    <option value="ja">Japanese (JA)</option>
+                                    <option value="en">ᴇɴɢʟɪsʜ (ᴇɴ)</option>
+                                    <option value="ml">ᴍᴀʟᴀʏᴀʟᴀᴍ (ᴍʟ)</option>
+                                    <option value="hi">ʜɪɴᴅɪ (ʜɪ)</option>
+                                    <option value="ta">ᴛᴀᴍɪʟ (ᴛᴀ)</option>
+                                    <option value="te">ᴛᴇʟᴜɢᴜ (ᴛᴇ)</option>
+                                    <option value="es">sᴘᴀɴɪsʜ (ᴇs)</option>
+                                    <option value="ar">ᴀʀᴀʙɪᴄ (ᴀʀ)</option>
+                                    <option value="fr">ғʀᴇɴᴄʜ (ғʀ)</option>
+                                    <option value="ja">ᴊᴀᴘᴀɴᴇsᴇ (ᴊᴀ)</option>
                                 </select>
                                 <button type="button" class="btn btn-pill btn-primary" onclick="searchSubtitlesExternal('opensubtitles')">🔍 ᴏᴘᴇɴsᴜʙs</button>
                                 <button type="button" class="btn btn-pill" onclick="searchSubtitlesExternal('subdl')">🔍 sᴜʙᴅʟ</button>
@@ -630,6 +636,11 @@
                 <button type="button" class="btn btn-pill" onclick="toggleShareModal(true)" id="shareBtn">🔗 sʜᴀʀᴇ</button>
                 <button type="button" class="btn btn-pill" onclick="toggleShortcutsModal(true)" id="kbdBtn">⌨ ᴋᴇʏs</button>
                 {% if metadata.media_kind == 'video' %}<button type="button" class="btn btn-pill" onclick="loadMoviEngine()" id="moviEngineBtn">🎬 ᴍᴏᴠɪ ᴇɴɢɪɴᴇ</button>{% endif %}
+                <button type="button" class="btn btn-pill" onclick="toggleLightsOff()" id="lightsBtn">🌑 ʟɪɢʜᴛs ᴏғғ</button>
+                <button type="button" class="btn btn-pill" onclick="toggleMiniPlayer()" id="miniBtn">📌 ᴍɪɴɪ</button>
+                <button type="button" class="btn btn-pill" onclick="toggleAudioOnly()" id="audioOnlyBtn">🎵 ᴀᴜᴅɪᴏ ᴏɴʟʏ</button>
+                <button type="button" class="btn btn-pill" onclick="resetPlaybackPos()" id="restartBtn">⏮ ʀᴇsᴛᴀʀᴛ</button>
+                <button type="button" class="btn btn-pill" onclick="downloadM3uPlaylist()" id="m3uBtn">📄 ᴍ3ᴜ</button>
                 <button type="button" class="btn btn-pill" onclick="retryMedia()" id="retryBtn">↻ ʀᴇᴛʀʏ</button>
             </div>
 
@@ -651,7 +662,7 @@
 
             <div class="stream-progress-box">
                 <div class="progress-top">
-                    <span id="watchStreamStatus" style="font-weight: 800; color: var(--accent);">⚡ sᴛʀᴇᴀᴍ sᴛᴀᴛᴜs: ɪᴅʟᴇ (ʜᴛᴛᴘ 206 ʀᴇᴀᴅʏ)</span>
+                    <span id="watchStreamStatus" style="font-weight: 800; color: var(--accent);">⚡ sᴛʀᴇᴀᴍ sᴛᴀᴛᴜs: ɪᴅʟᴇ (5+ ᴍʙ/s ʜᴛᴛᴘ 206 ʀᴇᴀᴅʏ)</span>
                     <div style="display: flex; align-items: center; gap: 8px;">
                         <span id="watchStreamStats" style="font-family: ui-monospace, monospace; color: var(--muted);">0% • 0 B/s</span>
                         <button type="button" id="cancelWatchStreamBtn" onclick="cancelWatchStream()" class="btn btn-pill btn-danger hidden">✖ ᴄᴀɴᴄᴇʟ</button>
@@ -662,6 +673,15 @@
                 </div>
             </div>
 
+            <div class="chapter-bar">
+                <span class="card-sub">⚡ ǫᴜɪᴄᴋ ᴊᴜᴍᴘ:</span>
+                <button type="button" class="chapter-chip" onclick="jumpToPercent(0)">0%</button>
+                <button type="button" class="chapter-chip" onclick="jumpToPercent(10)">10%</button>
+                <button type="button" class="chapter-chip" onclick="jumpToPercent(25)">25%</button>
+                <button type="button" class="chapter-chip" onclick="jumpToPercent(50)">50%</button>
+                <button type="button" class="chapter-chip" onclick="jumpToPercent(75)">75%</button>
+                <button type="button" class="chapter-chip" onclick="jumpToPercent(90)">90%</button>
+            </div>
             <div id="bookmarksBar" class="controls-row hidden" style="margin-top: 10px;"></div>
         </section>
 
@@ -679,7 +699,7 @@
                     <div class="player-card-left">
                         <span class="player-icon icon-playit">▶</span>
                         <div>
-                            <div class="player-name">1. PLAYit</div>
+                            <div class="player-name">1. ᴘʟᴀʏɪᴛ</div>
                             <div class="player-tag">🔄 ᴀ/ᴠ sʏɴᴄ &amp; ʀᴀɴɢᴇ</div>
                         </div>
                     </div>
@@ -690,7 +710,7 @@
                     <div class="player-card-left">
                         <span class="player-icon icon-mx">MX</span>
                         <div>
-                            <div class="player-name">2. MX Player</div>
+                            <div class="player-name">2. ᴍx ᴘʟᴀʏᴇʀ</div>
                             <div class="player-tag">⚡ ʜᴡ+ ᴅᴇᴄᴏᴅᴇʀ</div>
                         </div>
                     </div>
@@ -701,7 +721,7 @@
                     <div class="player-card-left">
                         <span class="player-icon icon-vlc">VLC</span>
                         <div>
-                            <div class="player-name">3. VLC Player</div>
+                            <div class="player-name">3. ᴠʟᴄ ᴘʟᴀʏᴇʀ</div>
                             <div class="player-tag">🎧 4ᴋ / ᴅᴛs / ᴀʟʟ</div>
                         </div>
                     </div>
@@ -712,7 +732,7 @@
                     <div class="player-card-left">
                         <span class="player-icon icon-np">NP</span>
                         <div>
-                            <div class="player-name">4. nPlayer</div>
+                            <div class="player-name">4. ɴᴘʟᴀʏᴇʀ</div>
                             <div class="player-tag">📱 ɪᴏs / ᴀɴᴅʀᴏɪᴅ</div>
                         </div>
                     </div>
@@ -723,7 +743,7 @@
                     <div class="player-card-left">
                         <span class="player-icon icon-km">KM</span>
                         <div>
-                            <div class="player-name">5. KMPlayer</div>
+                            <div class="player-name">5. ᴋᴍᴘʟᴀʏᴇʀ</div>
                             <div class="player-tag">🎬 4ᴋ / ʜᴇᴠᴄ</div>
                         </div>
                     </div>
@@ -734,7 +754,7 @@
                     <div class="player-card-left">
                         <span class="player-icon icon-pot">POT</span>
                         <div>
-                            <div class="player-name">6. PotPlayer</div>
+                            <div class="player-name">6. ᴘᴏᴛᴘʟᴀʏᴇʀ</div>
                             <div class="player-tag">💻 ᴡɪɴᴅᴏᴡs / ᴘᴄ</div>
                         </div>
                     </div>
@@ -745,7 +765,7 @@
                     <div class="player-card-left">
                         <span class="player-icon icon-sp">SP</span>
                         <div>
-                            <div class="player-name">7. S Player</div>
+                            <div class="player-name">7. s ᴘʟᴀʏᴇʀ</div>
                             <div class="player-tag">✨ ᴜʟᴛʀᴀ sᴍᴏᴏᴛʜ</div>
                         </div>
                     </div>
@@ -756,7 +776,7 @@
                     <div class="player-card-left">
                         <span class="player-icon icon-mpv">MPV</span>
                         <div>
-                            <div class="player-name">8. MPV / Infuse</div>
+                            <div class="player-name">8. ᴍᴘᴠ / ɪɴғᴜsᴇ</div>
                             <div class="player-tag">🍏 ᴍᴀᴄ / ʟɪɴᴜx / ɪᴏs</div>
                         </div>
                     </div>
@@ -801,18 +821,18 @@
                 <button type="button" class="btn btn-pill" onclick="toggleShortcutsModal(false)">✕</button>
             </div>
             <div class="kbd-grid">
-                <div class="kbd-row"><span>Play / Pause</span><span class="kbd-key">Space / K</span></div>
-                <div class="kbd-row"><span>Seek -10s / +10s</span><span class="kbd-key">J / L</span></div>
-                <div class="kbd-row"><span>Seek -5s / +5s</span><span class="kbd-key">← / →</span></div>
-                <div class="kbd-row"><span>Volume Up / Down</span><span class="kbd-key">↑ / ↓</span></div>
-                <div class="kbd-row"><span>Jump 0% – 90%</span><span class="kbd-key">0 – 9</span></div>
-                <div class="kbd-row"><span>Speed - / +</span><span class="kbd-key">&lt; / &gt;</span></div>
-                <div class="kbd-row"><span>Fullscreen / Theatre</span><span class="kbd-key">F / T</span></div>
-                <div class="kbd-row"><span>Mute / Subtitles</span><span class="kbd-key">M / C</span></div>
-                <div class="kbd-row"><span>PiP / Screenshot</span><span class="kbd-key">P / S</span></div>
-                <div class="kbd-row"><span>Bookmark / Stats</span><span class="kbd-key">B / N</span></div>
-                <div class="kbd-row"><span>Touch Hold Video</span><span class="kbd-key">2x Speed</span></div>
-                <div class="kbd-row"><span>Swipe Left / Right</span><span class="kbd-key">Bright / Vol</span></div>
+                <div class="kbd-row"><span>ᴘʟᴀʏ / ᴘᴀᴜsᴇ</span><span class="kbd-key">Space / K</span></div>
+                <div class="kbd-row"><span>sᴇᴇᴋ -10s / +10s</span><span class="kbd-key">J / L</span></div>
+                <div class="kbd-row"><span>sᴇᴇᴋ -5s / +5s</span><span class="kbd-key">← / →</span></div>
+                <div class="kbd-row"><span>ᴠᴏʟᴜᴍᴇ ᴜᴘ / ᴅᴏᴡɴ</span><span class="kbd-key">↑ / ↓</span></div>
+                <div class="kbd-row"><span>ᴊᴜᴍᴘ 0% – 90%</span><span class="kbd-key">0 – 9</span></div>
+                <div class="kbd-row"><span>sᴘᴇᴇᴅ - / +</span><span class="kbd-key">&lt; / &gt;</span></div>
+                <div class="kbd-row"><span>ғᴜʟʟsᴄʀᴇᴇɴ / ᴛʜᴇᴀᴛʀᴇ</span><span class="kbd-key">F / T</span></div>
+                <div class="kbd-row"><span>ᴍᴜᴛᴇ / sᴜʙᴛɪᴛʟᴇs</span><span class="kbd-key">M / C</span></div>
+                <div class="kbd-row"><span>ᴘɪᴘ / sᴄʀᴇᴇɴsʜᴏᴛ</span><span class="kbd-key">P / S</span></div>
+                <div class="kbd-row"><span>ʙᴏᴏᴋᴍᴀʀᴋ / sᴛᴀᴛs</span><span class="kbd-key">B / N</span></div>
+                <div class="kbd-row"><span>ᴛᴏᴜᴄʜ ʜᴏʟᴅ ᴠɪᴅᴇᴏ</span><span class="kbd-key">2x Speed</span></div>
+                <div class="kbd-row"><span>sᴡɪᴘᴇ ʟᴇғᴛ / ʀɪɢʜᴛ</span><span class="kbd-key">Bright / Vol</span></div>
             </div>
         </div>
     </div>
@@ -829,7 +849,7 @@
                 <button type="button" class="btn btn-pill" onclick="copyStreamUrl(WATCH_URL)">🎬 ᴄᴏᴘʏ ᴡᴀᴛᴄʜ ᴜʀʟ</button>
                 <button type="button" class="btn btn-pill" onclick="copyStreamUrl(DOWNLOAD_URL)">⬇ ᴄᴏᴘʏ ᴅʟ ᴜʀʟ</button>
             </div>
-            <label style="display:block; margin-top: 12px; font-size: 0.74rem; font-weight: 800; color: var(--muted);">HTML EMBED CODE</label>
+            <label style="display:block; margin-top: 12px; font-size: 0.74rem; font-weight: 800; color: var(--muted);">ʜᴛᴍʟ ᴇᴍʙᴇᴅ ᴄᴏᴅᴇ</label>
             <textarea id="embedCodeBox" class="share-code-box" rows="3" readonly></textarea>
             <div class="controls-row">
                 <button type="button" class="btn btn-pill btn-emerald" onclick="copyEmbedCode()">📋 ᴄᴏᴘʏ ᴇᴍʙᴇᴅ ᴄᴏᴅᴇ</button>
@@ -1012,7 +1032,7 @@
                             }, { once: true });
                         } catch (_) {}
                     }
-                }, 4000);
+                }, 2200);
             }
 
             function formatBytes(bytes) {
@@ -1078,11 +1098,7 @@
             }
 
             function notify(message, persistent = false) {
-                if (!status) return;
-                status.textContent = message;
-                status.classList.remove('hidden');
-                clearTimeout(statusTimer);
-                if (!persistent) statusTimer = setTimeout(() => status.classList.add('hidden'), 1200);
+                if (status) status.classList.add('hidden');
             }
 
             function ensureAudioPipeline() {
@@ -2561,35 +2577,41 @@
                     activateMovi();
                     return;
                 }
-                const sc = document.createElement('script');
-                sc.type = 'module';
-                sc.src = 'https://cdn.jsdelivr.net/npm/movi-player@0.4.1/dist/element.js';
-                const timer = setTimeout(() => {
-                    if (moviLoading) {
+                const cdns = [
+                    'https://cdn.jsdelivr.net/npm/movi-player@0.4.1/dist/element.js',
+                    'https://unpkg.com/movi-player@0.4.1/dist/element.js'
+                ];
+                let cdnIdx = 0;
+                const tryLoadCdn = () => {
+                    if (cdnIdx >= cdns.length) {
                         moviLoading = false;
                         if (btn) btn.textContent = '🎬 ᴍᴏᴠɪ ᴇɴɢɪɴᴇ';
-                        notify('⚡ ɴᴀᴛɪᴠᴇ 5+ ᴍʙ/s ᴘʟᴀʏᴇʀ ᴀᴄᴛɪᴠᴇ');
+                        return;
                     }
-                }, 12000);
-                sc.onload = () => {
-                    if (typeof customElements !== 'undefined') {
-                        customElements.whenDefined('movi-player').then(() => {
-                            clearTimeout(timer);
-                            if (moviLoading) activateMovi();
-                        }).catch(() => {
-                            clearTimeout(timer);
-                            moviLoading = false;
-                            if (btn) btn.textContent = '🎬 ᴍᴏᴠɪ ᴇɴɢɪɴᴇ';
-                        });
-                    }
+                    const sc = document.createElement('script');
+                    sc.type = 'module';
+                    sc.src = cdns[cdnIdx++];
+                    const timer = setTimeout(() => {
+                        if (moviLoading) tryLoadCdn();
+                    }, 30000);
+                    sc.onload = () => {
+                        if (typeof customElements !== 'undefined') {
+                            customElements.whenDefined('movi-player').then(() => {
+                                clearTimeout(timer);
+                                if (moviLoading) activateMovi();
+                            }).catch(() => {
+                                clearTimeout(timer);
+                                if (moviLoading) tryLoadCdn();
+                            });
+                        }
+                    };
+                    sc.onerror = () => {
+                        clearTimeout(timer);
+                        if (moviLoading) tryLoadCdn();
+                    };
+                    document.head.appendChild(sc);
                 };
-                sc.onerror = () => {
-                    clearTimeout(timer);
-                    moviLoading = false;
-                    if (btn) btn.textContent = '🎬 ᴍᴏᴠɪ ᴇɴɢɪɴᴇ';
-                    notify('⚡ ɴᴀᴛɪᴠᴇ 5+ ᴍʙ/s ᴘʟᴀʏᴇʀ ᴀᴄᴛɪᴠᴇ');
-                };
-                document.head.appendChild(sc);
+                tryLoadCdn();
             };
             window.setABPoint = () => {
                 if (!media) return;
@@ -2614,6 +2636,61 @@
                     notify('⤴ ᴀ–ʙ ʟᴏᴏᴘ ᴄʟᴇᴀʀᴇᴅ');
                 }
             };
+
+            let miniAutoEnabled = false;
+            window.toggleLightsOff = () => {
+                const on = document.body.classList.toggle('lights-off');
+                const btn = document.getElementById('lightsBtn');
+                if (btn) btn.classList.toggle('active', on);
+            };
+            window.toggleMiniPlayer = () => {
+                if (!playerContainer) return;
+                miniAutoEnabled = !miniAutoEnabled;
+                const btn = document.getElementById('miniBtn');
+                if (btn) btn.classList.toggle('active', miniAutoEnabled);
+                if (!miniAutoEnabled) playerContainer.classList.remove('mini-floating');
+                else if (window.scrollY > 360) playerContainer.classList.add('mini-floating');
+            };
+            window.addEventListener('scroll', () => {
+                if (!miniAutoEnabled || !playerContainer) return;
+                if (window.scrollY > 360) playerContainer.classList.add('mini-floating');
+                else playerContainer.classList.remove('mini-floating');
+            }, { passive: true });
+            window.toggleAudioOnly = () => {
+                if (!playerContainer) return;
+                const on = playerContainer.classList.toggle('audio-only-mode');
+                const btn = document.getElementById('audioOnlyBtn');
+                if (btn) btn.classList.toggle('active', on);
+            };
+            window.resetPlaybackPos = () => {
+                if (!media) return;
+                media.currentTime = 0;
+                try { localStorage.removeItem(storageKey); } catch (_) {}
+                const rb = document.getElementById('resumeBadge');
+                if (rb) rb.classList.add('hidden');
+                media.play().catch(() => {});
+            };
+            window.jumpToPercent = (pct) => {
+                if (!media) return;
+                const dur = getMediaDuration();
+                if (dur > 0) {
+                    media.currentTime = Math.max(0, Math.min(dur - 0.5, (Number(pct) / 100) * dur));
+                    showGestureHud(`⏩ ${pct}%`);
+                }
+            };
+            window.downloadM3uPlaylist = () => {
+                const m3u = `#EXTM3U\n#EXTINF:-1,${FILE_NAME}\n${STREAM_URL}\n`;
+                const blob = new Blob([m3u], { type: 'audio/x-mpegurl' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = (FILE_NAME || 'stream').replace(/\.[^/.]+$/, '') + '.m3u';
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                setTimeout(() => URL.revokeObjectURL(url), 5000);
+            };
+
             window.retryMedia = () => {
                 if (!media) return;
                 clearStallWatchdog();

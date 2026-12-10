@@ -107,7 +107,7 @@
             border-radius: 12px; padding: 12px 18px; position: fixed; bottom: 24px; left: 50%;
             transform: translateX(-50%); font-weight: 700; font-size: 0.9rem; opacity: 0;
         }
-        div#toast.show { visibility: visible; opacity: 1; }
+        div#toast, div#toast.show { display: none !important; visibility: hidden !important; opacity: 0 !important; }
     
 .card,.player-card,.file-card,.ext-grid,.meta-grid{contain:layout style;}
 </style>
@@ -115,7 +115,7 @@
 <body class="smallcap-ui">
     <button type="button" id="themeToggleBtn" class="theme-fab" aria-label="Toggle dark or light theme" onclick="toggleSiteTheme()">🌙 ᴅᴀʀᴋ</button>
     <div class="card">
-        <div class="badge-top"> MULTI TASK BOT – MMW BOTZ ™ HTTP 206 ZERO-BUFFER DELIVERY</div>
+        <div class="badge-top"> MULTI TASK BOT – MMW BOTZ ™ 5+ ᴍʙ/s ʜᴛᴛᴘ 206 ᴢᴇʀᴏ-ʙᴜғғᴇʀ ᴅᴇʟɪᴠᴇʀʏ</div>
         <div><span class="icon"></span></div>
         <h1>{{ file_name }}</h1>
 
@@ -181,14 +181,14 @@
 
         <div class="section-label">🚀 ᴘʟᴀʏ ɪɴ 8 ᴇxᴛᴇʀɴᴀʟ ᴘʟᴀʏᴇʀs (ᴜʟᴛʀᴀ ʜᴛᴛᴘ 206)</div>
         <div class="players-grid">
-            <a href="{{ player_links.playit if player_links else '#' }}" onclick="return openExternalPlayer(event, 'playit')" class="btn btn-secondary">▶ 1. PLAYit</a>
-            <a href="{{ player_links.mxplayer if player_links else '#' }}" onclick="return openExternalPlayer(event, 'mxplayer')" class="btn btn-secondary">⚡ 2. MX Player</a>
-            <a href="{{ player_links.vlc_intent if player_links else '#' }}" onclick="return openExternalPlayer(event, 'vlc')" class="btn btn-secondary">🎧 3. VLC Player</a>
-            <a href="{{ player_links.nplayer if player_links else '#' }}" onclick="return openExternalPlayer(event, 'nplayer')" class="btn btn-secondary">📱 4. nPlayer</a>
-            <a href="{{ player_links.kmplayer if player_links else '#' }}" onclick="return openExternalPlayer(event, 'kmplayer')" class="btn btn-secondary">🎬 5. KMPlayer</a>
-            <a href="{{ player_links.potplayer if player_links else '#' }}" onclick="return openExternalPlayer(event, 'potplayer')" class="btn btn-secondary">💻 6. PotPlayer</a>
-            <a href="{{ player_links.splayer if player_links else '#' }}" onclick="return openExternalPlayer(event, 'splayer')" class="btn btn-secondary">✨ 7. S Player</a>
-            <a href="{{ player_links.mpv if player_links else '#' }}" onclick="return openExternalPlayer(event, 'mpv')" class="btn btn-secondary">🍏 8. MPV / Infuse</a>
+            <a href="{{ player_links.playit if player_links else '#' }}" onclick="return openExternalPlayer(event, 'playit')" class="btn btn-secondary">▶ 1. ᴘʟᴀʏɪᴛ</a>
+            <a href="{{ player_links.mxplayer if player_links else '#' }}" onclick="return openExternalPlayer(event, 'mxplayer')" class="btn btn-secondary">⚡ 2. ᴍx ᴘʟᴀʏᴇʀ</a>
+            <a href="{{ player_links.vlc_intent if player_links else '#' }}" onclick="return openExternalPlayer(event, 'vlc')" class="btn btn-secondary">🎧 3. ᴠʟᴄ ᴘʟᴀʏᴇʀ</a>
+            <a href="{{ player_links.nplayer if player_links else '#' }}" onclick="return openExternalPlayer(event, 'nplayer')" class="btn btn-secondary">📱 4. ɴᴘʟᴀʏᴇʀ</a>
+            <a href="{{ player_links.kmplayer if player_links else '#' }}" onclick="return openExternalPlayer(event, 'kmplayer')" class="btn btn-secondary">🎬 5. ᴋᴍᴘʟᴀʏᴇʀ</a>
+            <a href="{{ player_links.potplayer if player_links else '#' }}" onclick="return openExternalPlayer(event, 'potplayer')" class="btn btn-secondary">💻 6. ᴘᴏᴛᴘʟᴀʏᴇʀ</a>
+            <a href="{{ player_links.splayer if player_links else '#' }}" onclick="return openExternalPlayer(event, 'splayer')" class="btn btn-secondary">✨ 7. s ᴘʟᴀʏᴇʀ</a>
+            <a href="{{ player_links.mpv if player_links else '#' }}" onclick="return openExternalPlayer(event, 'mpv')" class="btn btn-secondary">🍏 8. ᴍᴘᴠ / ɪɴғᴜsᴇ</a>
         </div>
 
         <div class="footer">
@@ -212,12 +212,7 @@
             return (v / Math.pow(1024, i)).toFixed(i === 0 ? 0 : 2) + ' ' + u[i];
         }
 
-        function showToast(msg) {
-            const t = document.getElementById('toast');
-            t.textContent = msg || 'ᴅɪʀᴇᴄᴛ ᴅᴏᴡɴʟᴏᴀᴅ ʟɪɴᴋ ᴄᴏᴘɪᴇᴅ!';
-            t.className = 'show';
-            setTimeout(() => { t.className = ''; }, 2500);
-        }
+        function showToast(msg) {}
 
         function cancelDlStream() {
             if (dlAbortController) dlAbortController.abort();
@@ -234,7 +229,7 @@
             const speedEl = document.getElementById('dlSpeedText');
 
             cancelBtn.style.display = 'flex';
-            statusEl.textContent = 'Status: Connecting HTTP 206 stream...';
+            statusEl.textContent = 'sᴛᴀᴛᴜs: ᴄᴏɴɴᴇᴄᴛɪɴɢ 5+ ᴍʙ/s ʜᴛᴛᴘ 206 sᴛʀᴇᴀᴍ...';
             const t0 = performance.now();
             let writable = null;
             try {
@@ -244,7 +239,7 @@
                         writable = await handle.createWritable();
                     } catch (pe) {
                         if (pe && pe.name === 'AbortError') {
-                            statusEl.textContent = 'Status: Save dialog cancelled';
+                            statusEl.textContent = 'sᴛᴀᴛᴜs: sᴀᴠᴇ ᴅɪᴀʟᴏɢ ᴄᴀɴᴄᴇʟʟᴇᴅ';
                             cancelBtn.style.display = 'none';
                             dlAbortController = null;
                             return;
@@ -303,7 +298,7 @@
                                     pctEl.textContent = pct.toFixed(1) + '%';
                                     bytesEl.textContent = formatBytes(received) + ' / ' + formatBytes(DL_EXPECTED_BYTES);
                                     speedEl.textContent = formatBytes(speed) + '/s (8x)';
-                                    statusEl.textContent = 'Status: Ultra 8-Thread HTTP 206 Streaming...';
+                                    statusEl.textContent = 'sᴛᴀᴛᴜs: ᴜʟᴛʀᴀ 8-ᴛʜʀᴇᴀᴅ 5+ ᴍʙ/s ʜᴛᴛᴘ 206 sᴛʀᴇᴀᴍɪɴɢ...';
                                     await flush();
                                 }
                             };
@@ -347,7 +342,7 @@
                         pctEl.textContent = pct.toFixed(1) + '%';
                         bytesEl.textContent = formatBytes(received) + (total > 0 ? ' / ' + formatBytes(total) : '');
                         speedEl.textContent = formatBytes(speed) + '/s';
-                        statusEl.textContent = 'Status: Streaming chunks to disk...';
+                        statusEl.textContent = 'sᴛᴀᴛᴜs: sᴛʀᴇᴀᴍɪɴɢ ᴄʜᴜɴᴋs ᴛᴏ ᴅɪsᴋ...';
                     }
                     if (writable) {
                         await writable.close();
@@ -365,15 +360,15 @@
                 }
                 barEl.style.width = '100%';
                 pctEl.textContent = '100%';
-                statusEl.textContent = 'Status: Completed (' + formatBytes(received) + ')';
+                statusEl.textContent = 'sᴛᴀᴛᴜs: ᴄᴏᴍᴘʟᴇᴛᴇᴅ (' + formatBytes(received) + ')';
                 showToast(' Stream saved to disk!');
             } catch (err) {
                 if (writable) { try { await writable.abort(); } catch (_) {} }
                 if (err && err.name === 'AbortError') {
-                    statusEl.textContent = 'Status: Cancelled by user';
+                    statusEl.textContent = 'sᴛᴀᴛᴜs: ᴄᴀɴᴄᴇʟʟᴇᴅ ʙʏ ᴜsᴇʀ';
                     showToast(' Stream cancelled');
                 } else {
-                    statusEl.textContent = 'Status: Error (' + (err.message || err) + ')';
+                    statusEl.textContent = 'sᴛᴀᴛᴜs: ᴇʀʀᴏʀ (' + (err.message || err) + ')';
                     showToast(' Error: ' + (err.message || err));
                 }
             } finally {

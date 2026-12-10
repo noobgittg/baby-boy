@@ -33,20 +33,17 @@ from plugins.core_utils import cache, humanbytes, task_manager
 from plugins.core_db import user_repo, chat_repo, file_repo, task_repo, FileRepository
 from plugins.media_types import media_kind, normalize_mime, browser_media_supported
 
-# ⟪IMP⟫ Reduced first slice (32KB) for faster first paint; larger prefetch window
 CHUNK_SIZE = 1024 * 1024
 FIRST_FRAME_SLICE = 32 * 1024
-STREAM_PREFETCH_CHUNKS = max(32, min(96, int(getattr(Config, "STREAM_PREFETCH_CHUNKS", 48) or 48)))
+STREAM_PREFETCH_CHUNKS = max(48, min(128, int(getattr(Config, "STREAM_PREFETCH_CHUNKS", 64) or 64)))
 LOCAL_READ_CHUNK = max(1024 * 1024, min(4 * 1024 * 1024, int(getattr(Config, "STREAM_CHUNK_SIZE", 2 * 1024 * 1024))))
 MAX_CONCURRENT_STREAMS = max(96, min(384, int(getattr(Config, "WORKERS", 64)) * 3))
 STREAM_PARALLEL_CONCURRENCY = 8
 AUTO_CACHE_CLEAR_INTERVAL = 30.0
 MAX_LOCK_ENTRIES = 512
 
-# ⟪IMP⟫ Prime with timeout so headers go out instantly on cold requests
-PRIME_TIMEOUT_S = 3.0
-# ⟪IMP⟫ Faster disconnect detection
-PREFETCH_GET_TIMEOUT_S = 1.0
+PRIME_TIMEOUT_S = 2.5
+PREFETCH_GET_TIMEOUT_S = 0.8
 
 def _json_resp(data: Any, status_code: int = 200, headers: Optional[Dict[str, str]] = None) -> Response:
     if _orjson is not None:
@@ -89,7 +86,6 @@ class StreamChunkLRUCache:
         self._hits += 1
         return data
 
-    # ⟪IMP⟫ Fast existence check without polluting hit/miss counters
     def contains(self, key: str) -> bool:
         entry = self._store.get(key)
         if entry is None:
@@ -156,10 +152,9 @@ class StreamChunkLRUCache:
             "hit_ratio_percent": hit_ratio,
         }
 
-# ⟪IMP⟫ Increased defaults for higher hit ratio under load
 STREAM_CHUNK_CACHE = StreamChunkLRUCache(
-    max_items=max(128, int(getattr(Config, "STREAM_CACHE_MAX_ITEMS", 192) or 192)),
-    max_bytes=max(128 * 1024 * 1024, int(getattr(Config, "STREAM_CACHE_MAX_BYTES", 192 * 1024 * 1024) or 192 * 1024 * 1024)),
+    max_items=max(192, int(getattr(Config, "STREAM_CACHE_MAX_ITEMS", 256) or 256)),
+    max_bytes=max(192 * 1024 * 1024, int(getattr(Config, "STREAM_CACHE_MAX_BYTES", 256 * 1024 * 1024) or 256 * 1024 * 1024)),
     ttl=300.0,
 )
 
@@ -334,9 +329,7 @@ def _extract_flood_seconds(exc: Exception) -> Optional[int]:
         match = re.search(r"(\d+)", str(exc))
         return max(1, int(match.group(1))) if match else 3
 
-# ⟪IMP⟫ Proper Range calculation: returns None for no-range/invalid-range
 def parse_range_header(value: Optional[str], file_size: int) -> Optional[Tuple[int, int]]:
-    """Parse HTTP Range header. Returns (start, end) inclusive, or None for full content."""
     if file_size <= 0:
         return None
     if not value:
@@ -357,7 +350,6 @@ def parse_range_header(value: Optional[str], file_size: int) -> Optional[Tuple[i
             return max(0, file_size - length), file_size - 1
         start = max(0, int(first))
         if start >= file_size:
-            # ⟪IMP⟫ Out-of-range start → serve last 64KB tail for resume clients
             tail_len = min(65536, file_size)
             return file_size - tail_len, file_size - 1
         end = int(last) if last else file_size - 1
@@ -583,7 +575,7 @@ async def get_cached_health_payload() -> Dict[str, Any]:
     payload = {
         "status": "healthy",
         "service": "MMW-BOT-PRO",
-        "stream_speed": "ultra-fast HTTP 206 zero-buffer streaming",
+        "stream_speed": "5+ MB/s ultra-fast HTTP 206 zero-buffer streaming",
         "external_players": 8,
         "timestamp": float(time.time()),
         "watermark": Config.WATERMARK,
@@ -628,7 +620,7 @@ async def get_cached_api_info(file_id: str, force_refresh: bool = False) -> Opti
         "file_size_formatted": humanbytes(file_doc.get("file_size", 0)),
         "mime_type": metadata.get("mime_type") or file_doc.get("mime_type"),
         "created_at": file_doc.get("created_at"),
-        "stream_speed": "turbo HTTP 206 zero-buffer streaming",
+        "stream_speed": "5+ MB/s ultra-fast HTTP 206 zero-buffer streaming",
         "stream_url": stream_url,
         "watch_url": f"{Config.BASE_URL}/watch/{file_id}",
         "download_url": f"{Config.BASE_URL}/download/{file_id}",
@@ -748,7 +740,6 @@ def _slice_chunk(chunk: bytes, current_part: int, part_count: int, first_part_cu
         return chunk[:last_part_cut]
     return chunk
 
-# ⟪IMP⟫ Optional request param for disconnect detection during edge fetch
 async def _get_or_fetch_edge_chunk(
     bot: Any,
     file_doc: Dict[str, Any],
@@ -786,7 +777,7 @@ async def _get_or_fetch_edge_chunk(
                 if tg_fid_raw and hasattr(bot, "parallel_get_file"):
                     edge_iter = bot.parallel_get_file(
                         tg_fid_raw, offset_chunk=chunk_idx, chunk_count=1,
-                        chunk_size=CHUNK_SIZE, concurrency=4,
+                        chunk_size=CHUNK_SIZE, concurrency=STREAM_PARALLEL_CONCURRENCY,
                     )
                 else:
                     edge_iter = bot.stream_media(active_msg, offset=chunk_idx, limit=1)
@@ -912,6 +903,15 @@ async def iter_12mbps_file_stream(
                 remaining_bytes -= len(sliced)
             current_part += 1
         if current_part > part_count or remaining_bytes <= 0:
+            next_idx = offset_chunks + part_count
+            if last_chunk_index >= next_idx and not STREAM_CHUNK_CACHE.contains(f"{file_id}:{next_idx}"):
+                try:
+                    ahead_end = min(last_chunk_index + 1, next_idx + 4)
+                    for _ai in range(next_idx, ahead_end):
+                        if not STREAM_CHUNK_CACHE.contains(f"{file_id}:{_ai}"):
+                            asyncio.create_task(_get_or_fetch_edge_chunk(bot, file_doc, _ai))
+                except Exception:
+                    pass
             return
 
         msg = await resolve_telegram_message(bot, file_doc)
@@ -929,8 +929,6 @@ async def iter_12mbps_file_stream(
             prefetch_q: asyncio.Queue = asyncio.Queue(maxsize=STREAM_PREFETCH_CHUNKS)
             _SENTINEL = object()
 
-            # ⟪IMP⟫ Fixed: never drains prefetched chunks on error or at EOS.
-            # Uses blocking put for backpressure → no data loss, no queue drain.
             async def _prefetch_producer(m_obj, start_off, lim):
                 emitted_error = False
                 try:
@@ -942,7 +940,7 @@ async def iter_12mbps_file_stream(
                     )
                     tg_fid_raw = getattr(media_ref, "file_id", None)
                     if tg_fid_raw and hasattr(bot, "parallel_get_file"):
-                        dyn_conc = min(STREAM_PARALLEL_CONCURRENCY, max(4, lim))
+                        dyn_conc = min(STREAM_PARALLEL_CONCURRENCY, max(6, lim))
                         chunk_iter = bot.parallel_get_file(
                             tg_fid_raw, offset_chunk=start_off, chunk_count=lim,
                             chunk_size=CHUNK_SIZE, concurrency=dyn_conc,
@@ -981,7 +979,6 @@ async def iter_12mbps_file_stream(
                     if request is not None and (current_part & 3) == 0 and await request.is_disconnected():
                         return
                     try:
-                        # ⟪IMP⟫ Faster disconnect detection (1s vs 2s)
                         item, prod_err = await asyncio.wait_for(prefetch_q.get(), timeout=PREFETCH_GET_TIMEOUT_S)
                     except asyncio.TimeoutError:
                         if request is not None and await request.is_disconnected():
@@ -1087,9 +1084,6 @@ class SafeStreamingResponse(StreamingResponse):
                 except Exception:
                     pass
 
-# ⟪IMP⟫ Timeout-bounded prime: headers go out immediately on cold path.
-# On timeout the generator is cancelled (locks released, cache warmed) and we
-# return None so the caller can retry with a now-warm cache.
 async def _prime_stream_iterator(
     iterator: AsyncGenerator[bytes, None],
     timeout_s: float = PRIME_TIMEOUT_S,
@@ -1097,6 +1091,12 @@ async def _prime_stream_iterator(
     try:
         first_chunk = await asyncio.wait_for(iterator.__anext__(), timeout=timeout_s)
     except asyncio.TimeoutError:
+        aclose = getattr(iterator, "aclose", None)
+        if callable(aclose):
+            try:
+                await aclose()
+            except Exception:
+                pass
         return None
     except StopAsyncIteration:
         aclose = getattr(iterator, "aclose", None)
@@ -1249,7 +1249,6 @@ async def _serve_raw_media(request: Request, file_doc: dict, file_id: str, range
     mime_type = _guess_mime_from_name(file_name, file_doc.get("mime_type"))
     etag = compute_etag(file_id, file_size)
 
-    # ⟪IMP⟫ If-Range validation: if client ETag mismatch, ignore Range → full 200
     if_range = request.headers.get("if-range")
     if if_range is not None and if_range.strip() != etag:
         range_header = None
@@ -1263,7 +1262,6 @@ async def _serve_raw_media(request: Request, file_doc: dict, file_id: str, range
             },
         )
 
-    # ⟪IMP⟫ Proper calculation: None → full content (200); tuple → partial (206)
     parsed_range = parse_range_header(range_header, file_size)
     if parsed_range is None:
         start, end = 0, max(0, file_size - 1)
@@ -1328,9 +1326,10 @@ async def _warmup_stream_edges(bot: Any, file_doc: Dict[str, Any]) -> None:
     if total_size <= 0:
         return
     last_idx = max(0, (total_size - 1) // CHUNK_SIZE)
-    # ⟪IMP⟫ Wider warmup window (first 8 chunks + tail) for instant seek
-    targets = list(range(0, min(8, last_idx + 1)))
-    if last_idx >= 8:
+    targets = list(range(0, min(12, last_idx + 1)))
+    if last_idx >= 12:
+        if last_idx - 1 >= 12:
+            targets.append(last_idx - 1)
         targets.append(last_idx)
     try:
         await asyncio.gather(
@@ -1380,7 +1379,7 @@ async def watch_page(request: Request, file_id: str):
         "download_url": download_url,
         "dl_page_url": dl_page_url,
         "player_links": player_links,
-        "stream_speed": "unlimited ultra-fast HTTP 206 streaming",
+        "stream_speed": "5+ MB/s ultra-fast HTTP 206 zero-buffer streaming",
         "watermark": Config.WATERMARK,
         "watermark_url": Config.WATERMARK_URL,
         "bot_name": Config.BOT_NAME,
@@ -1441,7 +1440,7 @@ async def download_page(
         "download_url": download_url,
         "watch_url": watch_url,
         "player_links": player_links,
-        "stream_speed": "unlimited ultra-fast HTTP 206 streaming",
+        "stream_speed": "5+ MB/s ultra-fast HTTP 206 zero-buffer streaming",
         "watermark": Config.WATERMARK,
         "watermark_url": Config.WATERMARK_URL,
         "bot_name": Config.BOT_NAME,
