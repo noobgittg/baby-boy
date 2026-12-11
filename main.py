@@ -1,5 +1,4 @@
 import logging
-logging.disable(logging.CRITICAL)
 import sys
 import os
 import asyncio
@@ -37,10 +36,12 @@ async def start_bot_and_services(bot: MMWProBot, service_tasks=None):
     service_tasks = service_tasks if service_tasks is not None else []
     try:
         await mongo.connect()
+        logger.info('MongoDB connected successfully')
     except Exception as e:
-        pass
+        logger.exception('MongoDB startup connection failed: %s', e)
 
     if not Config.BOT_TOKEN:
+        logger.error('BOT_TOKEN is missing; skipping bot startup')
         return
 
     try:
@@ -65,7 +66,7 @@ async def start_bot_and_services(bot: MMWProBot, service_tasks=None):
         log_action("bot_startup", status="ok", detail=f"keepalive={Config.KEEPALIVE_INTERVAL}s weekly_restart={Config.RESTART_INTERVAL}s max_tasks={Config.MAX_CONCURRENT_TASKS}")
 
     except Exception as e:
-        pass
+        logger.exception('Bot startup failed: %s', e)
 
 async def main():
     install_global_exception_hooks(asyncio.get_running_loop())

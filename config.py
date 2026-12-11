@@ -5,13 +5,11 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-
 def _clean_env(key: str, default: str = "") -> str:
     raw = os.environ.get(key, default)
     if raw is None:
         return default
     return str(raw).strip().strip("\"'").strip()
-
 
 def _parse_int(key: str, default: int, minimum: int = None, maximum: int = None) -> int:
     raw = _clean_env(key, str(default))
@@ -26,7 +24,6 @@ def _parse_int(key: str, default: int, minimum: int = None, maximum: int = None)
         val = min(maximum, val)
     return val
 
-
 def _parse_float(key: str, default: float, minimum: float = None, maximum: float = None) -> float:
     raw = _clean_env(key, str(default))
     m = re.search(r"-?\d+(?:\.\d+)?", raw)
@@ -39,7 +36,6 @@ def _parse_float(key: str, default: float, minimum: float = None, maximum: float
     if maximum is not None:
         val = min(maximum, val)
     return val
-
 
 class Config:
     API_ID: int = _parse_int("API_ID", 2040, minimum=1)
@@ -138,3 +134,34 @@ class Config:
         "TASK_JOURNAL_PATH",
         os.path.join(DOWNLOAD_DIR, ".persistent_tasks_journal.json")
     )
+
+    BTN_COLOR_AUTO_ENABLED: bool = _clean_env("BTN_COLOR_AUTO_ENABLED", "true").lower() in ("true", "1", "yes", "on")
+
+    @staticmethod
+    def _load_btn_icon_map() -> dict:
+        import json as _json
+        mapping = {}
+        raw_json = os.environ.get("BTN_ICON_MAP", "").strip()
+        if raw_json:
+            try:
+                parsed = _json.loads(raw_json)
+                if isinstance(parsed, dict):
+                    for k, v in parsed.items():
+                        sv = str(v).strip()
+                        if sv.isdigit():
+                            mapping[str(k).strip().lower()] = sv
+            except Exception:
+                pass
+        env_keys = (
+            "primary", "success", "danger", "forward", "settings", "close",
+            "cancel", "help", "about", "status", "stream", "download", "watch",
+            "admin", "back", "refresh", "channel", "bot", "delete", "start",
+            "updates", "support", "proghost", "unequify",
+        )
+        for key in env_keys:
+            val = os.environ.get(f"BTN_ICON_{key.upper()}", "").strip()
+            if val.isdigit():
+                mapping[key] = val
+        return mapping
+
+    BTN_ICON_MAP: dict = _load_btn_icon_map.__func__()

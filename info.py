@@ -5,7 +5,6 @@ from Script import script
 
 id_pattern = re.compile(r'^-?\d+$')
 
-
 def is_enabled(value, default: bool = True) -> bool:
     cleaned = str(value).strip().strip("\"'").lower()
     if cleaned in ["true", "yes", "1", "enable", "y", "on"]:
@@ -14,13 +13,11 @@ def is_enabled(value, default: bool = True) -> bool:
         return False
     return bool(default)
 
-
 def _parse_int_env(key: str, default: int = 0) -> int:
     raw = _clean_env(key, str(default))
     if raw and id_pattern.search(raw):
         return int(raw)
     return int(default)
-
 
 def _parse_prefixes(raw_val: str) -> list:
     cleaned = str(raw_val or "").strip().strip("\"'").strip()
@@ -31,7 +28,6 @@ def _parse_prefixes(raw_val: str) -> list:
         if std not in parts:
             parts.append(std)
     return parts
-
 
 SESSION = _clean_env("SESSION", "MMW_Pro_Manager")
 API_ID = Config.API_ID
