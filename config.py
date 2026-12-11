@@ -136,11 +136,16 @@ class Config:
     )
 
     BTN_COLOR_AUTO_ENABLED: bool = _clean_env("BTN_COLOR_AUTO_ENABLED", "true").lower() in ("true", "1", "yes", "on")
+    BTN_ICON_AUTO_ENABLED: bool = _clean_env("BTN_ICON_AUTO_ENABLED", "true").lower() in ("true", "1", "yes", "on")
 
     @staticmethod
     def _load_btn_icon_map() -> dict:
         import json as _json
-        mapping = {}
+        mapping = {
+            "primary": 5440389890787281213,
+            "success": 5355142851615283756,
+            "danger": 5354968347094046619,
+        }
         raw_json = os.environ.get("BTN_ICON_MAP", "").strip()
         if raw_json:
             try:
@@ -149,7 +154,7 @@ class Config:
                     for k, v in parsed.items():
                         sv = str(v).strip()
                         if sv.isdigit():
-                            mapping[str(k).strip().lower()] = sv
+                            mapping[str(k).strip().lower()] = int(sv)
             except Exception:
                 pass
         env_keys = (
@@ -161,7 +166,7 @@ class Config:
         for key in env_keys:
             val = os.environ.get(f"BTN_ICON_{key.upper()}", "").strip()
             if val.isdigit():
-                mapping[key] = val
+                mapping[key] = int(val)
         return mapping
 
     BTN_ICON_MAP: dict = _load_btn_icon_map.__func__()
