@@ -23,7 +23,6 @@ from info import (
     LOG_CHANNEL,
 )
 
-
 class Database:
     def __init__(self, database_name: str):
         uri = DATABASE_URI or SECONDDB_URI
@@ -1319,7 +1318,6 @@ class Database:
         except Exception:
             return 0.0, 512.0, 0.0
 
-
     async def get_all_group_notes(self, chat_id: int) -> Dict[str, Dict[str, Any]]:
         cid = int(chat_id)
         result: Dict[str, Dict[str, Any]] = {
@@ -1378,6 +1376,5 @@ class Database:
         if word and word.strip():
             words.append(word.strip().lower())
         return await self.update_blacklist_config(chat_id, words)
-
 
 db = Database(DATABASE_NAME)
