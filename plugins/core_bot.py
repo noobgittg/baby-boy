@@ -116,6 +116,9 @@ class MMWProBot(Client):
         self._last_dc_reset_ts = {}
         self._retired_sessions = []
         self._media_session_pool = {}
+        self._dc_auth_keys = {}
+        self._dc_auth_locks = {}
+        self._dc_warmup_tasks = {}
         self._pool_lock = asyncio.Lock()
         self._pyrospeed_enabled = False
         self._stopping = False
@@ -267,7 +270,7 @@ class MMWProBot(Client):
                             await asyncio.sleep(_fw_s)
                     except Exception as exc:
                         err_s = f"{type(exc).__name__} {exc}".lower()
-                        if any(k in err_s for k in ("session stopped", "connection", "reset", "timeout", "broken", "closed")):
+                        if any(k in err_s for k in ("auth_key", "authkey", "404", "session stopped", "connection", "reset", "timeout", "broken", "closed")):
                             await self._replace_dead_pool_session(dc_id, slot_idx % len(cur_pool), sess)
                         if _attempt >= 2:
                             raise
@@ -436,21 +439,35 @@ class MMWProBot(Client):
             else:
                 self._active_media_ops[dc_key] = cur
 
-    async def _create_single_media_session(self, dc_id: int):
-        from pyrogram.session import Session, Auth
-        from pyrogram.raw.functions.auth import ExportAuthorization, ImportAuthorization
+    async def _ensure_dc_auth_key(self, dc_id: int):
         own_dc = await self.storage.dc_id()
         is_test = await self.storage.test_mode()
         if dc_id == own_dc:
-            auth_key = await self.storage.auth_key()
-            s = Session(self, dc_id, auth_key, is_test, is_media=True)
-            await s.start()
-            return s
-        auth_key = await Auth(self, dc_id, is_test).create()
+            return await self.storage.auth_key(), is_test, False
+        cached_key = self._dc_auth_keys.get(dc_id)
+        if cached_key:
+            return cached_key, is_test, False
+        dc_lock = self._dc_auth_locks.setdefault(dc_id, asyncio.Lock())
+        async with dc_lock:
+            cached_key = self._dc_auth_keys.get(dc_id)
+            if cached_key:
+                return cached_key, is_test, False
+            from pyrogram.session import Auth
+            auth_key = await Auth(self, dc_id, is_test).create()
+            self._dc_auth_keys[dc_id] = auth_key
+            return auth_key, is_test, True
+
+    async def _create_single_media_session(self, dc_id: int, force_new_key: bool = False):
+        from pyrogram.session import Session
+        from pyrogram.raw.functions.auth import ExportAuthorization, ImportAuthorization
+        if force_new_key:
+            self._dc_auth_keys.pop(dc_id, None)
+        auth_key, is_test, need_import = await self._ensure_dc_auth_key(dc_id)
         s = Session(self, dc_id, auth_key, is_test, is_media=True)
         await s.start()
-        exported = await self.invoke(ExportAuthorization(dc_id=dc_id))
-        await s.invoke(ImportAuthorization(id=exported.id, bytes=exported.bytes))
+        if need_import:
+            exported = await self.invoke(ExportAuthorization(dc_id=dc_id))
+            await s.invoke(ImportAuthorization(id=exported.id, bytes=exported.bytes))
         return s
 
     async def _replace_dead_pool_session(self, dc_id: int, slot_idx: int, dead_sess):
@@ -462,25 +479,20 @@ class MMWProBot(Client):
                 return pool[slot_idx]
             await self._stop_session_safely(dead_sess)
             try:
-                fresh = await self._create_single_media_session(dc_id)
+                fresh = await self._create_single_media_session(dc_id, force_new_key=True)
                 entry = (fresh, asyncio.Semaphore(4))
                 pool[slot_idx] = entry
                 return entry
             except Exception:
                 return None
 
-    async def _get_parallel_media_sessions(self, dc_id: int, pool_size: int = 8):
-        pool_size = max(1, min(8, int(pool_size or 8)))
-        existing = self._media_session_pool.get(dc_id)
-        if existing and len(existing) >= pool_size:
-            return existing
-        async with self._pool_lock:
-            existing = self._media_session_pool.get(dc_id)
-            if existing and len(existing) >= pool_size:
-                return existing
-            sessions = list(existing or [])
-            needed = pool_size - len(sessions)
-            if needed > 0:
+    async def _expand_media_pool_bg(self, dc_id: int, target_size: int):
+        try:
+            async with self._pool_lock:
+                sessions = list(self._media_session_pool.get(dc_id) or [])
+                needed = target_size - len(sessions)
+                if needed <= 0:
+                    return
                 created = await asyncio.gather(
                     *(self._create_single_media_session(dc_id) for _ in range(needed)),
                     return_exceptions=True,
@@ -488,8 +500,34 @@ class MMWProBot(Client):
                 for item in created:
                     if not isinstance(item, BaseException) and item is not None:
                         sessions.append((item, asyncio.Semaphore(4)))
-            if sessions:
+                if sessions:
+                    self._media_session_pool[dc_id] = sessions
+        except Exception:
+            pass
+        finally:
+            self._dc_warmup_tasks.pop(dc_id, None)
+
+    async def _get_parallel_media_sessions(self, dc_id: int, pool_size: int = 6):
+        pool_size = max(1, min(8, int(pool_size or 6)))
+        existing = self._media_session_pool.get(dc_id)
+        if existing and len(existing) >= pool_size:
+            return existing
+        if existing and len(existing) >= 1:
+            if dc_id not in self._dc_warmup_tasks:
+                self._dc_warmup_tasks[dc_id] = asyncio.create_task(self._expand_media_pool_bg(dc_id, pool_size))
+            return existing
+        async with self._pool_lock:
+            existing = self._media_session_pool.get(dc_id)
+            if existing and len(existing) >= 1:
+                return existing
+            sessions = []
+            # Bootstrap 1 authorized session first (fast <300ms), then expand remaining in parallel
+            first = await self._create_single_media_session(dc_id)
+            if first is not None:
+                sessions.append((first, asyncio.Semaphore(4)))
                 self._media_session_pool[dc_id] = sessions
+                if pool_size > 1 and dc_id not in self._dc_warmup_tasks:
+                    self._dc_warmup_tasks[dc_id] = asyncio.create_task(self._expand_media_pool_bg(dc_id, pool_size))
             return sessions
 
     async def _close_media_session_pool(self):
@@ -574,7 +612,7 @@ class MMWProBot(Client):
                         err_s = f"{type(exc).__name__} {exc}".lower()
                         if "file_reference" in err_s:
                             raise
-                        if any(k in err_s for k in ("session stopped", "connection", "reset", "timeout", "broken", "closed")):
+                        if any(k in err_s for k in ("auth_key", "authkey", "404", "session stopped", "connection", "reset", "timeout", "broken", "closed")):
                             await self._replace_dead_pool_session(dc_id, slot_idx % len(cur_pool), sess)
                         if _attempt >= 2:
                             raise

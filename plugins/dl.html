@@ -1,496 +1,366 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <link rel="icon" href="/favicon.ico" type="image/svg+xml">
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="color-scheme" content="light dark">
-    <title>Download {{ file_name }} — MULTI TASK BOT – MMW BOTZ ™</title>
-    <style>
-        body, .card, .theme-fab, button, a { transition: background-color 0.18s ease, color 0.18s ease, border-color 0.18s ease; }
-
-        .smallcap-ui { font-variant: small-caps; letter-spacing: 0.015em; }
-        .smallcap-ui code, .smallcap-ui input, .smallcap-ui button { font-variant: normal; }
-        :root {
-            --bg: #ffffff;
-            --card-bg: #ffffff;
-            --surface-2: #f8fafc;
-            --card-border: rgba(14, 165, 233, 0.28);
-            --accent: #0284c7;
-            --accent-gradient: linear-gradient(135deg, #0ea5e9 0%, #4f46e5 100%);
-            --text-main: #0f172a;
-            --text-muted: #475569;
-        }
-        [data-theme="dark"] {
-            --bg: #0f172a;
-            --card-bg: #1e293b;
-            --surface-2: #0b1220;
-            --card-border: rgba(56, 189, 248, 0.34);
-            --accent: #38bdf8;
-            --text-main: #f8fafc;
-            --text-muted: #94a3b8;
-        }
-        .theme-fab {
-            position: fixed;
-            top: 14px;
-            right: 14px;
-            z-index: 999;
-            padding: 8px 14px;
-            border-radius: 999px;
-            border: 1px solid var(--card-border);
-            background: var(--card-bg);
-            color: var(--text-main);
-            font-size: 0.82rem;
-            font-weight: 700;
-            cursor: pointer;
-            box-shadow: 0 6px 18px rgba(15, 23, 42, 0.14);
-        }
-        * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
-        body {
-            background-color: var(--bg);
-            color: var(--text-main);
-            min-height: 100vh;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            padding: 24px 16px;
-        }
-        .card {
-            background: var(--card-bg);
-            border: 1px solid var(--card-border);
-            border-radius: 24px;
-            padding: 32px 24px;
-            max-width: 640px;
-            width: 100%;
-            text-align: center;
-            box-shadow: 0 16px 40px -12px rgba(15, 23, 42, 0.12);
-        }
-        .badge-top {
-            display: inline-flex; align-items: center; gap: 8px; padding: 6px 16px;
-            border-radius: 999px; background: rgba(5, 150, 105, 0.12); color: #059669;
-            border: 1px solid rgba(5, 150, 105, 0.3); font-size: 0.78rem; font-weight: 800; margin-bottom: 14px;
-        }
-        .icon { font-size: 2.8rem; margin-bottom: 10px; display: inline-block; }
-        h1 { font-size: 1.3rem; font-weight: 800; margin-bottom: 18px; word-break: break-all; line-height: 1.4; color: var(--text-main); }
-        .file-meta-box {
-            background: var(--surface-2); border: 1px solid rgba(15, 23, 42, 0.08); border-radius: 16px;
-            padding: 16px 18px; margin-bottom: 18px; display: flex; flex-direction: column;
-            gap: 10px; text-align: left; font-size: 0.9rem;
-        }
-        .meta-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
-        .meta-row .label { color: var(--text-muted); font-weight: 600; }
-        .meta-row .val { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-weight: 700; color: var(--accent); text-align: right; }
-        .dl-progress-box {
-            background: var(--surface-2); border: 1px solid var(--card-border); border-radius: 16px;
-            padding: 14px 16px; margin-bottom: 16px; text-align: left;
-        }
-        .dl-progress-header { display: flex; justify-content: space-between; align-items: center; font-size: 0.84rem; margin-bottom: 8px; }
-        .dl-progress-track { width: 100%; height: 10px; background: rgba(15, 23, 42, 0.1); border-radius: 999px; overflow: hidden; }
-        .dl-progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #0ea5e9, #10b981); }
-        .dl-progress-meta { display: flex; justify-content: space-between; margin-top: 8px; font-size: 0.78rem; color: var(--text-muted); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
-        .players-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 14px; }
-        .btn {
-            display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%;
-            padding: 13px; border-radius: 14px; font-weight: 800; font-size: 0.88rem;
-            text-decoration: none; cursor: pointer; border: none;
-        }
-        .btn-primary { background: var(--accent-gradient); color: #ffffff; margin-bottom: 10px; }
-        .btn-primary:hover { opacity: 0.95; }
-        .btn-secondary { background: var(--surface-2); color: var(--text-main); border: 1px solid var(--card-border); }
-        .btn-secondary:hover { background: #e0f2fe; border-color: var(--accent); }
-        .btn-danger { background: rgba(220, 38, 38, 0.1); color: #dc2626; border: 1px solid rgba(220, 38, 38, 0.35); margin-bottom: 10px; }
-        .section-label { font-size: 0.76rem; text-transform: uppercase; letter-spacing: 0.8px; color: var(--text-muted); margin: 14px 0 10px; font-weight: 800; }
-        .footer { font-size: 0.84rem; color: var(--text-muted); margin-top: 16px; }
-        .footer a { color: var(--accent); text-decoration: none; font-weight: 700; }
-        div#toast {
-            visibility: hidden; min-width: 240px; background: #059669; color: #ffffff; text-align: center;
-            border-radius: 12px; padding: 12px 18px; position: fixed; bottom: 24px; left: 50%;
-            transform: translateX(-50%); font-weight: 700; font-size: 0.9rem; opacity: 0;
-        }
-        div#toast, div#toast.show { display: none !important; visibility: hidden !important; opacity: 0 !important; }
-    
-.card,.player-card,.file-card,.ext-grid,.meta-grid{contain:layout style;}
-
-@keyframes mmw-btn-glow { 0%, 100% { filter: brightness(1); } 50% { filter: brightness(1.08); } }
-.btn-primary, .btn-accent { transition: transform 0.14s ease, box-shadow 0.14s ease; }
-.btn-primary:hover, .btn-accent:hover { transform: translateY(-1px); }
-@media (prefers-reduced-motion: reduce) { .btn-primary, .btn-accent { animation: none !important; transition: none !important; } }
-</style>
+<link rel="icon" href="/favicon.ico" type="image/svg+xml">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="color-scheme" content="light dark">
+<title>Download {{ file_name }} — MULTI TASK BOT – MMW BOTZ ™</title>
+<style>body,.card,.theme-fab,button,a{transition:background-color 0.18s ease,color 0.18s ease,border-color 0.18s ease}.smallcap-ui{font-variant:small-caps;letter-spacing:0.015em}.smallcap-ui code,.smallcap-ui input,.smallcap-ui button{font-variant:normal}:root{--bg:#ffffff;--card-bg:#ffffff;--surface-2:#f8fafc;--card-border:rgba(14,165,233,0.28);--accent:#0284c7;--accent-gradient:linear-gradient(135deg,#0ea5e9 0%,#4f46e5 100%);--text-main:#0f172a;--text-muted:#475569}[data-theme="dark"]{--bg:#0f172a;--card-bg:#1e293b;--surface-2:#0b1220;--card-border:rgba(56,189,248,0.34);--accent:#38bdf8;--text-main:#f8fafc;--text-muted:#94a3b8}.theme-fab{position:fixed;top:14px;right:14px;z-index:999;padding:8px 14px;border-radius:999px;border:1px solid var(--card-border);background:var(--card-bg);color:var(--text-main);font-size:0.82rem;font-weight:700;cursor:pointer;box-shadow:0 6px 18px rgba(15,23,42,0.14)}*{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}body{background-color:var(--bg);color:var(--text-main);min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px 16px}.card{background:var(--card-bg);border:1px solid var(--card-border);border-radius:24px;padding:32px 24px;max-width:640px;width:100%;text-align:center;box-shadow:0 16px 40px -12px rgba(15,23,42,0.12)}.badge-top{display:inline-flex;align-items:center;gap:8px;padding:6px 16px;border-radius:999px;background:rgba(5,150,105,0.12);color:#059669;border:1px solid rgba(5,150,105,0.3);font-size:0.78rem;font-weight:800;margin-bottom:14px}.icon{font-size:2.8rem;margin-bottom:10px;display:inline-block}h1{font-size:1.3rem;font-weight:800;margin-bottom:18px;word-break:break-all;line-height:1.4;color:var(--text-main)}.file-meta-box{background:var(--surface-2);border:1px solid rgba(15,23,42,0.08);border-radius:16px;padding:16px 18px;margin-bottom:18px;display:flex;flex-direction:column;gap:10px;text-align:left;font-size:0.9rem}.meta-row{display:flex;justify-content:space-between;align-items:center;gap:10px}.meta-row .label{color:var(--text-muted);font-weight:600}.meta-row .val{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-weight:700;color:var(--accent);text-align:right}.dl-progress-box{background:var(--surface-2);border:1px solid var(--card-border);border-radius:16px;padding:14px 16px;margin-bottom:16px;text-align:left}.dl-progress-header{display:flex;justify-content:space-between;align-items:center;font-size:0.84rem;margin-bottom:8px}.dl-progress-track{width:100%;height:10px;background:rgba(15,23,42,0.1);border-radius:999px;overflow:hidden}.dl-progress-fill{height:100%;width:0%;background:linear-gradient(90deg,#0ea5e9,#10b981)}.dl-progress-meta{display:flex;justify-content:space-between;margin-top:8px;font-size:0.78rem;color:var(--text-muted);font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}.players-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:14px}.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:13px;border-radius:14px;font-weight:800;font-size:0.88rem;text-decoration:none;cursor:pointer;border:none}.btn-primary{background:var(--accent-gradient);color:#ffffff;margin-bottom:10px}.btn-primary:hover{opacity:0.95}.btn-secondary{background:var(--surface-2);color:var(--text-main);border:1px solid var(--card-border)}.btn-secondary:hover{background:#e0f2fe;border-color:var(--accent)}.btn-danger{background:rgba(220,38,38,0.1);color:#dc2626;border:1px solid rgba(220,38,38,0.35);margin-bottom:10px}.section-label{font-size:0.76rem;text-transform:uppercase;letter-spacing:0.8px;color:var(--text-muted);margin:14px 0 10px;font-weight:800}.footer{font-size:0.84rem;color:var(--text-muted);margin-top:16px}.footer a{color:var(--accent);text-decoration:none;font-weight:700}div#toast{visibility:hidden;min-width:240px;background:#059669;color:#ffffff;text-align:center;border-radius:12px;padding:12px 18px;position:fixed;bottom:24px;left:50%;transform:translateX(-50%);font-weight:700;font-size:0.9rem;opacity:0}div#toast,div#toast.show{display:none !important;visibility:hidden !important;opacity:0 !important}.card,.player-card,.file-card,.ext-grid,.meta-grid{contain:layout style}@keyframes mmw-btn-glow{0%,100%{filter:brightness(1)}50%{filter:brightness(1.08)}}.btn-primary,.btn-accent{transition:transform 0.14s ease,box-shadow 0.14s ease}.btn-primary:hover,.btn-accent:hover{transform:translateY(-1px)}@media (prefers-reduced-motion:reduce){.btn-primary,.btn-accent{animation:none !important;transition:none !important}}.card,.players-grid,.file-card{content-visibility:auto;contain-intrinsic-size:auto 160px;box-shadow:0 2px 8px rgba(0,0,0,.14)!important}</style>
 </head>
 <body class="smallcap-ui">
-    <button type="button" id="themeToggleBtn" class="theme-fab" aria-label="Toggle dark or light theme" onclick="toggleSiteTheme()">🌙 ᴅᴀʀᴋ</button>
-    <div class="card">
-        <div class="badge-top"> MULTI TASK BOT – MMW BOTZ ™ 5+ ᴍʙ/s ʜᴛᴛᴘ 206 ᴢᴇʀᴏ-ʙᴜғғᴇʀ ᴅᴇʟɪᴠᴇʀʏ</div>
-        <div><span class="icon"></span></div>
-        <h1>{{ file_name }}</h1>
-
-        <div class="file-meta-box">
-            <div class="meta-row">
-                <span class="label"> ғɪʟᴇ sɪᴢᴇ:</span>
-                <span class="val">{{ file_size }}</span>
-            </div>
-            <div class="meta-row">
-                <span class="label"> ғᴏʀᴍᴀᴛ:</span>
-                <span class="val">{{ mime_type }}</span>
-            </div>
-            <div class="meta-row">
-                <span class="label"> sᴛʀᴇᴀᴍ sᴘᴇᴇᴅ:</span>
-                <span class="val">5+ ᴍʙ/s ᴜʟᴛʀᴀ ʜᴛᴛᴘ 206 ʀᴀɴɢᴇ</span>
-            </div>
-            <div class="meta-row">
-                <span class="label"> ʟᴀɴɢᴜᴀɢᴇ:</span>
-                <span class="val">{{ metadata.language | default('Undetermined') }}</span>
-            </div>
-            <div class="meta-row">
-                <span class="label"> ᴀᴜᴅɪᴏ ᴛʀᴀᴄᴋ:</span>
-                <span class="val">{{ metadata.audio_track | default('Undetermined') }}</span>
-            </div>
-        </div>
-
-        <div class="dl-progress-box">
-            <div class="dl-progress-header">
-                <strong id="dlStatusText">sᴛᴀᴛᴜs: ɪᴅʟᴇ (5+ ᴍʙ/s ʀᴇᴀᴅʏ)</strong>
-                <span id="dlProgressPct" style="color: var(--accent); font-weight: 800;">0%</span>
-            </div>
-            <div class="dl-progress-track">
-                <div id="dlProgressBar" class="dl-progress-fill"></div>
-            </div>
-            <div class="dl-progress-meta">
-                <span id="dlBytesText">0 B</span>
-                <span id="dlSpeedText">0.00 MB/s</span>
-            </div>
-        </div>
-
-        <div class="players-grid">
-            <a href="{{ watch_url }}#captionPanel" class="btn btn-secondary"> sᴇᴇ ᴄᴀᴘᴛɪᴏɴ</a>
-            <a href="{{ watch_url }}#audioPanel" class="btn btn-secondary"> sᴇᴇ ᴀᴜᴅɪᴏ</a>
-            <a href="{{ watch_url }}#languagePanel" class="btn btn-secondary"> sᴇᴇ ʟᴀɴɢᴜᴀɢᴇ</a>
-            <a href="{{ watch_url }}" class="btn btn-secondary"> ᴏᴘᴇɴ ᴘʟᴀʏᴇʀ</a>
-        </div>
-
-        <button type="button" class="btn btn-primary" onclick="streamSaveMedia()">
-             ᴢᴇʀᴏ-ʙᴜғғᴇʀ ᴄʜᴜɴᴋ sᴛʀᴇᴀᴍ ᴛᴏ ᴅɪsᴋ
-        </button>
-
-        <button type="button" id="dlCancelBtn" class="btn btn-danger" onclick="cancelDlStream()" style="display: none;">
-             ᴄᴀɴᴄᴇʟ ᴀᴄᴛɪᴠᴇ sᴛʀᴇᴀᴍ
-        </button>
-
-        <a href="{{ download_url }}" class="btn btn-secondary" style="margin-bottom: 10px;" download="{{ file_name }}">
-             ɪɴsᴛᴀɴᴛ ᴅɪʀᴇᴄᴛ ʙʏᴛᴇ-ʀᴀɴɢᴇ ᴅᴏᴡɴʟᴏᴀᴅ
-        </a>
-
-        <button type="button" class="btn btn-secondary" style="margin-bottom: 10px;" onclick="copyDirectUrl()">
-             ᴄᴏᴘʏ ᴅɪʀᴇᴄᴛ ᴅᴏᴡɴʟᴏᴀᴅ ʟɪɴᴋ
-        </button>
-
-        <div class="section-label">🚀 ᴘʟᴀʏ ɪɴ 8 ᴇxᴛᴇʀɴᴀʟ ᴘʟᴀʏᴇʀs (ᴜʟᴛʀᴀ ʜᴛᴛᴘ 206)</div>
-        <div class="players-grid">
-            <a href="{{ player_links.playit if player_links else '#' }}" onclick="return openExternalPlayer(event, 'playit')" class="btn btn-secondary">▶ 1. ᴘʟᴀʏɪᴛ</a>
-            <a href="{{ player_links.mxplayer if player_links else '#' }}" onclick="return openExternalPlayer(event, 'mxplayer')" class="btn btn-secondary">⚡ 2. ᴍx ᴘʟᴀʏᴇʀ</a>
-            <a href="{{ player_links.vlc_intent if player_links else '#' }}" onclick="return openExternalPlayer(event, 'vlc')" class="btn btn-secondary">🎧 3. ᴠʟᴄ ᴘʟᴀʏᴇʀ</a>
-            <a href="{{ player_links.nplayer if player_links else '#' }}" onclick="return openExternalPlayer(event, 'nplayer')" class="btn btn-secondary">📱 4. ɴᴘʟᴀʏᴇʀ</a>
-            <a href="{{ player_links.kmplayer if player_links else '#' }}" onclick="return openExternalPlayer(event, 'kmplayer')" class="btn btn-secondary">🎬 5. ᴋᴍᴘʟᴀʏᴇʀ</a>
-            <a href="{{ player_links.potplayer if player_links else '#' }}" onclick="return openExternalPlayer(event, 'potplayer')" class="btn btn-secondary">💻 6. ᴘᴏᴛᴘʟᴀʏᴇʀ</a>
-            <a href="{{ player_links.splayer if player_links else '#' }}" onclick="return openExternalPlayer(event, 'splayer')" class="btn btn-secondary">✨ 7. s ᴘʟᴀʏᴇʀ</a>
-            <a href="{{ player_links.mpv if player_links else '#' }}" onclick="return openExternalPlayer(event, 'mpv')" class="btn btn-secondary">🍏 8. ᴍᴘᴠ / ɪɴғᴜsᴇ</a>
-        </div>
-
-        <div class="footer">
-             ᴘᴏᴡᴇʀᴇᴅ ʙʏ <a href="{{ watermark_url }}" target="_blank" rel="noopener">{{ watermark }}</a> • <a href="/"> ᴅᴀsʜʙᴏᴀʀᴅ</a>
-        </div>
-    </div>
-
-    <div id="toast">ᴅɪʀᴇᴄᴛ ᴅᴏᴡɴʟᴏᴀᴅ ʟɪɴᴋ ᴄᴏᴘɪᴇᴅ!</div>
-
-    <script>
-        const MMWFastCache = new Map();
-        let dlAbortController = null;
-        const DL_URL = {{ download_url | tojson }};
-        const DL_FILE_NAME = {{ file_name | tojson }};
-        const DL_EXPECTED_BYTES = Number({{ file_size_bytes | default(0) | tojson }}) || 0;
-
-        function formatSpeedMB(bps) {
-            const mb = (Number(bps) || 0) / 1048576;
-            return mb.toFixed(2) + ' MB/s';
-        }
-
-        function formatBytes(bytes) {
-            const v = Number(bytes) || 0;
-            if (v <= 0) return '0 B';
-            const u = ['B', 'KB', 'MB', 'GB', 'TB'];
-            const i = Math.min(u.length - 1, Math.floor(Math.log(v) / Math.log(1024)));
-            return (v / Math.pow(1024, i)).toFixed(i === 0 ? 0 : 2) + ' ' + u[i];
-        }
-
-        function showToast(msg) {
-            const t = document.getElementById('toast');
-            if (!t) return;
-            t.textContent = msg;
-            t.classList.add('show');
-            clearTimeout(window._mmwToastTimer);
-            window._mmwToastTimer = setTimeout(() => t.classList.remove('show'), 2200);
-        }
-
-        function cancelDlStream() {
-            if (dlAbortController) dlAbortController.abort();
-        }
-
-        async function streamSaveMedia() {
-            if (dlAbortController) dlAbortController.abort();
-            dlAbortController = new AbortController();
-            const cancelBtn = document.getElementById('dlCancelBtn');
-            const statusEl = document.getElementById('dlStatusText');
-            const pctEl = document.getElementById('dlProgressPct');
-            const barEl = document.getElementById('dlProgressBar');
-            const bytesEl = document.getElementById('dlBytesText');
-            const speedEl = document.getElementById('dlSpeedText');
-
-            cancelBtn.style.display = 'flex';
-            statusEl.textContent = 'sᴛᴀᴛᴜs: ᴄᴏɴɴᴇᴄᴛɪɴɢ 12+ ᴍʙ/s ʜᴛᴛᴘ 206 sᴛʀᴇᴀᴍ...';
-            const t0 = performance.now();
-            let writable = null;
-            try {
-                if (typeof window.showSaveFilePicker === 'function' && window.isSecureContext) {
-                    try {
-                        const handle = await window.showSaveFilePicker({ suggestedName: DL_FILE_NAME });
-                        writable = await handle.createWritable();
-                    } catch (pe) {
-                        if (pe && pe.name === 'AbortError') {
-                            statusEl.textContent = 'sᴛᴀᴛᴜs: sᴀᴠᴇ ᴅɪᴀʟᴏɢ ᴄᴀɴᴄᴇʟʟᴇᴅ';
-                            cancelBtn.style.display = 'none';
-                            dlAbortController = null;
-                            return;
-                        }
-                    }
-                }
-                if (!writable && DL_EXPECTED_BYTES > 25 * 1024 * 1024) {
-                    const a = document.createElement('a');
-                    a.href = DL_URL;
-                    a.download = DL_FILE_NAME;
-                    document.body.appendChild(a);
-                    a.click();
-                    a.remove();
-                    barEl.style.width = '100%';
-                    pctEl.textContent = '⚡ ᴅɪʀᴇᴄᴛ';
-                    statusEl.textContent = 'sᴛᴀᴛᴜs: ɴᴀᴛɪᴠᴇ 12+ ᴍʙ/s ᴅɪʀᴇᴄᴛ ᴅᴏᴡɴʟᴏᴀᴅ sᴛᴀʀᴛᴇᴅ';
-                    speedEl.textContent = '12+ MB/s';
-                    showToast('⚡ Direct 12+ MB/s download started!');
-                    cancelBtn.style.display = 'none';
-                    dlAbortController = null;
-                    return;
-                }
-                let received = 0;
-                const chunkSize = 4 * 1024 * 1024;
-                let usedParallel = false;
-                if (DL_EXPECTED_BYTES > chunkSize) {
-                    try {
-                        const probe = await fetch(DL_URL, { headers: { Range: `bytes=0-${chunkSize - 1}` }, signal: dlAbortController.signal });
-                        if (probe.status === 206) {
-                            usedParallel = true;
-                            const firstBuf = new Uint8Array(await probe.arrayBuffer());
-                            received += firstBuf.byteLength;
-                            if (writable) await writable.write(firstBuf);
-                            const parts = writable ? null : [firstBuf];
-                            const totalRanges = Math.ceil(DL_EXPECTED_BYTES / chunkSize);
-                            const concurrency = 4;
-                            let nextRange = 1;
-                            const pending = new Map();
-                            let nextWrite = 1;
-                            const flush = async () => {
-                                while (pending.has(nextWrite)) {
-                                    const b = pending.get(nextWrite);
-                                    pending.delete(nextWrite);
-                                    if (writable) await writable.write(b);
-                                    else parts.push(b);
-                                    nextWrite += 1;
-                                }
-                            };
-                            const worker = async () => {
-                                while (nextRange < totalRanges) {
-                                    const idx = nextRange++;
-                                    const s = idx * chunkSize;
-                                    const e = Math.min(DL_EXPECTED_BYTES - 1, s + chunkSize - 1);
-                                    let arr = null;
-                                    for (let tries = 0; tries < 3; tries++) {
-                                        try {
-                                            const r = await fetch(DL_URL, { headers: { Range: `bytes=${s}-${e}` }, signal: dlAbortController.signal });
-                                            if (!r.ok && r.status !== 206) throw new Error('HTTP ' + r.status);
-                                            arr = new Uint8Array(await r.arrayBuffer());
-                                            break;
-                                        } catch (re) {
-                                            if (re && re.name === 'AbortError') throw re;
-                                            if (tries === 2) throw re;
-                                        }
-                                    }
-                                    pending.set(idx, arr);
-                                    received += arr.byteLength;
-                                    const elapsed = Math.max(0.001, (performance.now() - t0) / 1000);
-                                    const speed = received / elapsed;
-                                    const pct = Math.min(100, (received / DL_EXPECTED_BYTES) * 100);
-                                    barEl.style.width = pct.toFixed(1) + '%';
-                                    pctEl.textContent = pct.toFixed(1) + '%';
-                                    bytesEl.textContent = formatBytes(received) + ' / ' + formatBytes(DL_EXPECTED_BYTES);
-                                    speedEl.textContent = formatSpeedMB(speed);
-                                    statusEl.textContent = 'sᴛᴀᴛᴜs: 12+ ᴍʙ/s ʜᴛᴛᴘ 206 ᴍᴜʟᴛɪ-sᴛʀᴇᴀᴍɪɴɢ...';
-                                    await flush();
-                                }
-                            };
-                            await Promise.all(Array.from({ length: concurrency }, () => worker()));
-                            await flush();
-                            if (writable) await writable.close();
-                            else {
-                                const blob = new Blob(parts, { type: probe.headers.get('Content-Type') || 'application/octet-stream' });
-                                const url = URL.createObjectURL(blob);
-                                const a = document.createElement('a');
-                                a.href = url;
-                                a.download = DL_FILE_NAME;
-                                document.body.appendChild(a);
-                                a.click();
-                                a.remove();
-                                setTimeout(() => URL.revokeObjectURL(url), 10000);
-                            }
-                        }
-                    } catch (pe) {
-                        if (pe && pe.name === 'AbortError') throw pe;
-                        usedParallel = false;
-                        received = 0;
-                    }
-                }
-                if (!usedParallel) {
-                    const resp = await fetch(DL_URL, { signal: dlAbortController.signal });
-                    if (!resp.ok && resp.status !== 206) throw new Error('HTTP ' + resp.status);
-                    const total = Number(resp.headers.get('Content-Length')) || DL_EXPECTED_BYTES;
-                    const reader = resp.body.getReader();
-                    const chunks = [];
-                    while (true) {
-                        const { done, value } = await reader.read();
-                        if (done) break;
-                        if (writable) await writable.write(value);
-                        else chunks.push(value);
-                        received += value.byteLength;
-                        const pct = total > 0 ? Math.min(100, (received / total) * 100) : 100;
-                        const elapsed = Math.max(0.001, (performance.now() - t0) / 1000);
-                        const speed = received / elapsed;
-                        barEl.style.width = pct.toFixed(1) + '%';
-                        pctEl.textContent = pct.toFixed(1) + '%';
-                        bytesEl.textContent = formatBytes(received) + (total > 0 ? ' / ' + formatBytes(total) : '');
-                        speedEl.textContent = formatSpeedMB(speed);
-                        statusEl.textContent = 'sᴛᴀᴛᴜs: sᴛʀᴇᴀᴍɪɴɢ ᴄʜᴜɴᴋs ᴛᴏ ᴅɪsᴋ...';
-                    }
-                    if (writable) {
-                        await writable.close();
-                    } else {
-                        const blob = new Blob(chunks, { type: resp.headers.get('Content-Type') || 'application/octet-stream' });
-                        const url = URL.createObjectURL(blob);
-                        const a = document.createElement('a');
-                        a.href = url;
-                        a.download = DL_FILE_NAME;
-                        document.body.appendChild(a);
-                        a.click();
-                        a.remove();
-                        setTimeout(() => URL.revokeObjectURL(url), 10000);
-                    }
-                }
-                barEl.style.width = '100%';
-                pctEl.textContent = '100%';
-                statusEl.textContent = 'sᴛᴀᴛᴜs: ᴄᴏᴍᴘʟᴇᴛᴇᴅ (' + formatBytes(received) + ')';
-                showToast(' Stream saved to disk!');
-            } catch (err) {
-                if (writable) { try { await writable.abort(); } catch (_) {} }
-                if (err && err.name === 'AbortError') {
-                    statusEl.textContent = 'sᴛᴀᴛᴜs: ᴄᴀɴᴄᴇʟʟᴇᴅ ʙʏ ᴜsᴇʀ';
-                    showToast(' Stream cancelled');
-                } else {
-                    statusEl.textContent = 'sᴛᴀᴛᴜs: ᴇʀʀᴏʀ (' + (err.message || err) + ')';
-                    showToast(' Error: ' + (err.message || err));
-                }
-            } finally {
-                cancelBtn.style.display = 'none';
-                dlAbortController = null;
-            }
-        }
-
-        function copyDirectUrl() {
-            const fullUrl = new URL(DL_URL, window.location.origin).href;
-            if (navigator.clipboard && window.isSecureContext) {
-                navigator.clipboard.writeText(fullUrl);
-            } else {
-                const ta = document.createElement('textarea');
-                ta.value = fullUrl;
-                document.body.appendChild(ta);
-                ta.select();
-                document.execCommand('copy');
-                ta.remove();
-            }
-            showToast('ᴅɪʀᴇᴄᴛ ᴅᴏᴡɴʟᴏᴀᴅ ʟɪɴᴋ ᴄᴏᴘɪᴇᴅ!');
-        }
-
-        const PLAYER_LINKS = {
-            playit: {
-                intent: {{ (player_links.playit_intent if player_links else '') | tojson }},
-                scheme: {{ (player_links.playit if player_links else '') | tojson }}
-            },
-            mxplayer: {
-                intent: {{ (player_links.mxplayer if player_links else '') | tojson }},
-                fallback: {{ (player_links.mxplayer_pro if player_links else '') | tojson }},
-                scheme: {{ (player_links.mxplayer if player_links else '') | tojson }}
-            },
-            vlc: {
-                intent: {{ (player_links.vlc_intent if player_links else '') | tojson }},
-                scheme: {{ (player_links.vlc if player_links else '') | tojson }}
-            },
-            nplayer: {
-                intent: {{ (player_links.nplayer_intent if player_links else '') | tojson }},
-                scheme: {{ (player_links.nplayer if player_links else '') | tojson }}
-            },
-            kmplayer: {
-                intent: {{ (player_links.kmplayer_intent if player_links else '') | tojson }},
-                scheme: {{ (player_links.kmplayer if player_links else '') | tojson }}
-            },
-            potplayer: {
-                scheme: {{ (player_links.potplayer if player_links else '') | tojson }}
-            },
-            splayer: {
-                intent: {{ (player_links.splayer if player_links else '') | tojson }},
-                fallback: {{ (player_links.splayer_alt if player_links else '') | tojson }},
-                scheme: {{ (player_links.splayer if player_links else '') | tojson }}
-            },
-            mpv: {
-                scheme: {{ (player_links.mpv if player_links else '') | tojson }},
-                fallback: {{ (player_links.infuse if player_links else '') | tojson }}
-            }
-        };
-
-        function openExternalPlayer(event, key) {
-            const cfg = PLAYER_LINKS[key];
-            if (!cfg) return true;
-            const isAndroid = /Android/i.test(navigator.userAgent || '');
-            if (event) event.preventDefault();
-            if (isAndroid && cfg.intent) {
-                window.location.href = cfg.intent;
-                if (cfg.fallback) {
-                    setTimeout(() => { if (!document.hidden) window.location.href = cfg.fallback; }, 1100);
-                }
-            } else if (cfg.scheme) {
-                window.location.href = cfg.scheme;
-            }
-            return false;
-        }
-    
-            function applySiteTheme(mode) {
-                const isDark = mode === 'dark';
-                document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
-                const btn = document.getElementById('themeToggleBtn');
-                if (btn) { btn.textContent = isDark ? '☀️ ʟɪɢʜᴛ' : '🌙 ᴅᴀʀᴋ'; btn.setAttribute('aria-label', isDark ? 'Switch to light theme' : 'Switch to dark theme'); }
-            }
-            window.toggleSiteTheme = () => {
-                const cur = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
-                const next = cur === 'dark' ? 'light' : 'dark';
-                try { localStorage.setItem('mmw-theme', next); } catch (_) {}
-                applySiteTheme(next);
-            };
-            try { const saved = localStorage.getItem('mmw-theme'); const pref = (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light'; applySiteTheme(saved || pref); } catch (_) { applySiteTheme('light'); }
-    </script>
+<button type="button" id="themeToggleBtn" class="theme-fab" aria-label="Toggle dark or light theme" onclick="toggleSiteTheme()">🌙 ᴅᴀʀᴋ</button>
+<div class="card">
+<div class="badge-top"> MULTI TASK BOT – MMW BOTZ ™ 5+ ᴍʙ/s ʜᴛᴛᴘ 206 ᴢᴇʀᴏ-ʙᴜғғᴇʀ ᴅᴇʟɪᴠᴇʀʏ</div>
+<div><span class="icon"></span></div>
+<h1>{{ file_name }}</h1>
+<div class="file-meta-box">
+<div class="meta-row">
+<span class="label"> ғɪʟᴇ sɪᴢᴇ:</span>
+<span class="val">{{ file_size }}</span>
+</div>
+<div class="meta-row">
+<span class="label"> ғᴏʀᴍᴀᴛ:</span>
+<span class="val">{{ mime_type }}</span>
+</div>
+<div class="meta-row">
+<span class="label"> sᴛʀᴇᴀᴍ sᴘᴇᴇᴅ:</span>
+<span class="val">5+ ᴍʙ/s ᴜʟᴛʀᴀ ʜᴛᴛᴘ 206 ʀᴀɴɢᴇ</span>
+</div>
+<div class="meta-row">
+<span class="label"> ʟᴀɴɢᴜᴀɢᴇ:</span>
+<span class="val">{{ metadata.language | default('Undetermined') }}</span>
+</div>
+<div class="meta-row">
+<span class="label"> ᴀᴜᴅɪᴏ ᴛʀᴀᴄᴋ:</span>
+<span class="val">{{ metadata.audio_track | default('Undetermined') }}</span>
+</div>
+</div>
+<div class="dl-progress-box">
+<div class="dl-progress-header">
+<strong id="dlStatusText">sᴛᴀᴛᴜs: ɪᴅʟᴇ (5+ ᴍʙ/s ʀᴇᴀᴅʏ)</strong>
+<span id="dlProgressPct" style="color: var(--accent); font-weight: 800;">0%</span>
+</div>
+<div class="dl-progress-track">
+<div id="dlProgressBar" class="dl-progress-fill"></div>
+</div>
+<div class="dl-progress-meta">
+<span id="dlBytesText">0 B</span>
+<span id="dlSpeedText">0.00 MB/s</span>
+</div>
+</div>
+<div class="players-grid">
+<a href="{{ watch_url }}#captionPanel" class="btn btn-secondary"> sᴇᴇ ᴄᴀᴘᴛɪᴏɴ</a>
+<a href="{{ watch_url }}#audioPanel" class="btn btn-secondary"> sᴇᴇ ᴀᴜᴅɪᴏ</a>
+<a href="{{ watch_url }}#languagePanel" class="btn btn-secondary"> sᴇᴇ ʟᴀɴɢᴜᴀɢᴇ</a>
+<a href="{{ watch_url }}" class="btn btn-secondary"> ᴏᴘᴇɴ ᴘʟᴀʏᴇʀ</a>
+</div>
+<button type="button" class="btn btn-primary" onclick="streamSaveMedia()">
+ᴢᴇʀᴏ-ʙᴜғғᴇʀ ᴄʜᴜɴᴋ sᴛʀᴇᴀᴍ ᴛᴏ ᴅɪsᴋ
+</button>
+<button type="button" id="dlCancelBtn" class="btn btn-danger" onclick="cancelDlStream()" style="display: none;">
+ᴄᴀɴᴄᴇʟ ᴀᴄᴛɪᴠᴇ sᴛʀᴇᴀᴍ
+</button>
+<a href="{{ download_url }}" class="btn btn-secondary" style="margin-bottom: 10px;" download="{{ file_name }}">
+ɪɴsᴛᴀɴᴛ ᴅɪʀᴇᴄᴛ ʙʏᴛᴇ-ʀᴀɴɢᴇ ᴅᴏᴡɴʟᴏᴀᴅ
+</a>
+<button type="button" class="btn btn-secondary" style="margin-bottom: 10px;" onclick="copyDirectUrl()">
+ᴄᴏᴘʏ ᴅɪʀᴇᴄᴛ ᴅᴏᴡɴʟᴏᴀᴅ ʟɪɴᴋ
+</button>
+<div class="section-label">🚀 ᴘʟᴀʏ ɪɴ 8 ᴇxᴛᴇʀɴᴀʟ ᴘʟᴀʏᴇʀs (ᴜʟᴛʀᴀ ʜᴛᴛᴘ 206)</div>
+<div class="players-grid">
+<a href="{{ player_links.playit if player_links else '#' }}" onclick="return openExternalPlayer(event, 'playit')" class="btn btn-secondary">▶ 1. ᴘʟᴀʏɪᴛ</a>
+<a href="{{ player_links.mxplayer if player_links else '#' }}" onclick="return openExternalPlayer(event, 'mxplayer')" class="btn btn-secondary">⚡ 2. ᴍx ᴘʟᴀʏᴇʀ</a>
+<a href="{{ player_links.vlc_intent if player_links else '#' }}" onclick="return openExternalPlayer(event, 'vlc')" class="btn btn-secondary">🎧 3. ᴠʟᴄ ᴘʟᴀʏᴇʀ</a>
+<a href="{{ player_links.nplayer if player_links else '#' }}" onclick="return openExternalPlayer(event, 'nplayer')" class="btn btn-secondary">📱 4. ɴᴘʟᴀʏᴇʀ</a>
+<a href="{{ player_links.kmplayer if player_links else '#' }}" onclick="return openExternalPlayer(event, 'kmplayer')" class="btn btn-secondary">🎬 5. ᴋᴍᴘʟᴀʏᴇʀ</a>
+<a href="{{ player_links.potplayer if player_links else '#' }}" onclick="return openExternalPlayer(event, 'potplayer')" class="btn btn-secondary">💻 6. ᴘᴏᴛᴘʟᴀʏᴇʀ</a>
+<a href="{{ player_links.splayer if player_links else '#' }}" onclick="return openExternalPlayer(event, 'splayer')" class="btn btn-secondary">✨ 7. s ᴘʟᴀʏᴇʀ</a>
+<a href="{{ player_links.mpv if player_links else '#' }}" onclick="return openExternalPlayer(event, 'mpv')" class="btn btn-secondary">🍏 8. ᴍᴘᴠ / ɪɴғᴜsᴇ</a>
+</div>
+<div class="footer">
+ᴘᴏᴡᴇʀᴇᴅ ʙʏ <a href="{{ watermark_url }}" target="_blank" rel="noopener">{{ watermark }}</a> • <a href="/"> ᴅᴀsʜʙᴏᴀʀᴅ</a>
+</div>
+</div>
+<div id="toast">ᴅɪʀᴇᴄᴛ ᴅᴏᴡɴʟᴏᴀᴅ ʟɪɴᴋ ᴄᴏᴘɪᴇᴅ!</div>
+<script>
+const MMWFastCache = new Map();
+let dlAbortController = null;
+const DL_URL = {{ download_url | tojson }};
+const DL_FILE_NAME = {{ file_name | tojson }};
+const DL_EXPECTED_BYTES = Number({{ file_size_bytes | default(0) | tojson }}) || 0;
+function formatSpeedMB(bps) {
+const mb = (Number(bps) || 0) / 1048576;
+return mb.toFixed(2) + ' MB/s';
+}
+function formatBytes(bytes) {
+const v = Number(bytes) || 0;
+if (v <= 0) return '0 B';
+const u = ['B', 'KB', 'MB', 'GB', 'TB'];
+const i = Math.min(u.length - 1, Math.floor(Math.log(v) / Math.log(1024)));
+return (v / Math.pow(1024, i)).toFixed(i === 0 ? 0 : 2) + ' ' + u[i];
+}
+function showToast(msg) {
+const t = document.getElementById('toast');
+if (!t) return;
+t.textContent = msg;
+t.classList.add('show');
+clearTimeout(window._mmwToastTimer);
+window._mmwToastTimer = setTimeout(() => t.classList.remove('show'), 2200);
+}
+function cancelDlStream() {
+if (dlAbortController) dlAbortController.abort();
+}
+async function streamSaveMedia() {
+if (dlAbortController) dlAbortController.abort();
+dlAbortController = new AbortController();
+const cancelBtn = document.getElementById('dlCancelBtn');
+const statusEl = document.getElementById('dlStatusText');
+const pctEl = document.getElementById('dlProgressPct');
+const barEl = document.getElementById('dlProgressBar');
+const bytesEl = document.getElementById('dlBytesText');
+const speedEl = document.getElementById('dlSpeedText');
+cancelBtn.style.display = 'flex';
+statusEl.textContent = 'sᴛᴀᴛᴜs: ᴄᴏɴɴᴇᴄᴛɪɴɢ 12+ ᴍʙ/s ʜᴛᴛᴘ 206 sᴛʀᴇᴀᴍ...';
+const t0 = performance.now();
+let writable = null;
+try {
+if (typeof window.showSaveFilePicker === 'function' && window.isSecureContext) {
+try {
+const handle = await window.showSaveFilePicker({ suggestedName: DL_FILE_NAME });
+writable = await handle.createWritable();
+} catch (pe) {
+if (pe && pe.name === 'AbortError') {
+statusEl.textContent = 'sᴛᴀᴛᴜs: sᴀᴠᴇ ᴅɪᴀʟᴏɢ ᴄᴀɴᴄᴇʟʟᴇᴅ';
+cancelBtn.style.display = 'none';
+dlAbortController = null;
+return;
+}
+}
+}
+if (!writable && DL_EXPECTED_BYTES > 25 * 1024 * 1024) {
+const a = document.createElement('a');
+a.href = DL_URL;
+a.download = DL_FILE_NAME;
+document.body.appendChild(a);
+a.click();
+a.remove();
+barEl.style.width = '100%';
+pctEl.textContent = '⚡ ᴅɪʀᴇᴄᴛ';
+statusEl.textContent = 'sᴛᴀᴛᴜs: ɴᴀᴛɪᴠᴇ 12+ ᴍʙ/s ᴅɪʀᴇᴄᴛ ᴅᴏᴡɴʟᴏᴀᴅ sᴛᴀʀᴛᴇᴅ';
+speedEl.textContent = '12+ MB/s';
+showToast('⚡ Direct 12+ MB/s download started!');
+cancelBtn.style.display = 'none';
+dlAbortController = null;
+return;
+}
+let received = 0;
+const chunkSize = 4 * 1024 * 1024;
+let usedParallel = false;
+if (DL_EXPECTED_BYTES > chunkSize) {
+try {
+const probe = await fetch(DL_URL, { headers: { Range: `bytes=0-${chunkSize - 1}` }, signal: dlAbortController.signal });
+if (probe.status === 206) {
+usedParallel = true;
+const firstBuf = new Uint8Array(await probe.arrayBuffer());
+received += firstBuf.byteLength;
+if (writable) await writable.write(firstBuf);
+const parts = writable ? null : [firstBuf];
+const totalRanges = Math.ceil(DL_EXPECTED_BYTES / chunkSize);
+const concurrency = 4;
+let nextRange = 1;
+const pending = new Map();
+let nextWrite = 1;
+const flush = async () => {
+while (pending.has(nextWrite)) {
+const b = pending.get(nextWrite);
+pending.delete(nextWrite);
+if (writable) await writable.write(b);
+else parts.push(b);
+nextWrite += 1;
+}
+};
+const worker = async () => {
+while (nextRange < totalRanges) {
+const idx = nextRange++;
+const s = idx * chunkSize;
+const e = Math.min(DL_EXPECTED_BYTES - 1, s + chunkSize - 1);
+let arr = null;
+for (let tries = 0; tries < 3; tries++) {
+try {
+const r = await fetch(DL_URL, { headers: { Range: `bytes=${s}-${e}` }, signal: dlAbortController.signal });
+if (!r.ok && r.status !== 206) throw new Error('HTTP ' + r.status);
+arr = new Uint8Array(await r.arrayBuffer());
+break;
+} catch (re) {
+if (re && re.name === 'AbortError') throw re;
+if (tries === 2) throw re;
+}
+}
+pending.set(idx, arr);
+received += arr.byteLength;
+const elapsed = Math.max(0.001, (performance.now() - t0) / 1000);
+const speed = received / elapsed;
+const pct = Math.min(100, (received / DL_EXPECTED_BYTES) * 100);
+barEl.style.width = pct.toFixed(1) + '%';
+pctEl.textContent = pct.toFixed(1) + '%';
+bytesEl.textContent = formatBytes(received) + ' / ' + formatBytes(DL_EXPECTED_BYTES);
+speedEl.textContent = formatSpeedMB(speed);
+statusEl.textContent = 'sᴛᴀᴛᴜs: 12+ ᴍʙ/s ʜᴛᴛᴘ 206 ᴍᴜʟᴛɪ-sᴛʀᴇᴀᴍɪɴɢ...';
+await flush();
+}
+};
+await Promise.all(Array.from({ length: concurrency }, () => worker()));
+await flush();
+if (writable) await writable.close();
+else {
+const blob = new Blob(parts, { type: probe.headers.get('Content-Type') || 'application/octet-stream' });
+const url = URL.createObjectURL(blob);
+const a = document.createElement('a');
+a.href = url;
+a.download = DL_FILE_NAME;
+document.body.appendChild(a);
+a.click();
+a.remove();
+setTimeout(() => URL.revokeObjectURL(url), 10000);
+}
+}
+} catch (pe) {
+if (pe && pe.name === 'AbortError') throw pe;
+usedParallel = false;
+received = 0;
+}
+}
+if (!usedParallel) {
+const resp = await fetch(DL_URL, { signal: dlAbortController.signal });
+if (!resp.ok && resp.status !== 206) throw new Error('HTTP ' + resp.status);
+const total = Number(resp.headers.get('Content-Length')) || DL_EXPECTED_BYTES;
+const reader = resp.body.getReader();
+const chunks = [];
+while (true) {
+const { done, value } = await reader.read();
+if (done) break;
+if (writable) await writable.write(value);
+else chunks.push(value);
+received += value.byteLength;
+const pct = total > 0 ? Math.min(100, (received / total) * 100) : 100;
+const elapsed = Math.max(0.001, (performance.now() - t0) / 1000);
+const speed = received / elapsed;
+barEl.style.width = pct.toFixed(1) + '%';
+pctEl.textContent = pct.toFixed(1) + '%';
+bytesEl.textContent = formatBytes(received) + (total > 0 ? ' / ' + formatBytes(total) : '');
+speedEl.textContent = formatSpeedMB(speed);
+statusEl.textContent = 'sᴛᴀᴛᴜs: sᴛʀᴇᴀᴍɪɴɢ ᴄʜᴜɴᴋs ᴛᴏ ᴅɪsᴋ...';
+}
+if (writable) {
+await writable.close();
+} else {
+const blob = new Blob(chunks, { type: resp.headers.get('Content-Type') || 'application/octet-stream' });
+const url = URL.createObjectURL(blob);
+const a = document.createElement('a');
+a.href = url;
+a.download = DL_FILE_NAME;
+document.body.appendChild(a);
+a.click();
+a.remove();
+setTimeout(() => URL.revokeObjectURL(url), 10000);
+}
+}
+barEl.style.width = '100%';
+pctEl.textContent = '100%';
+statusEl.textContent = 'sᴛᴀᴛᴜs: ᴄᴏᴍᴘʟᴇᴛᴇᴅ (' + formatBytes(received) + ')';
+showToast(' Stream saved to disk!');
+} catch (err) {
+if (writable) { try { await writable.abort(); } catch (_) {} }
+if (err && err.name === 'AbortError') {
+statusEl.textContent = 'sᴛᴀᴛᴜs: ᴄᴀɴᴄᴇʟʟᴇᴅ ʙʏ ᴜsᴇʀ';
+showToast(' Stream cancelled');
+} else {
+statusEl.textContent = 'sᴛᴀᴛᴜs: ᴇʀʀᴏʀ (' + (err.message || err) + ')';
+showToast(' Error: ' + (err.message || err));
+}
+} finally {
+cancelBtn.style.display = 'none';
+dlAbortController = null;
+}
+}
+function copyDirectUrl() {
+const fullUrl = new URL(DL_URL, window.location.origin).href;
+if (navigator.clipboard && window.isSecureContext) {
+navigator.clipboard.writeText(fullUrl);
+} else {
+const ta = document.createElement('textarea');
+ta.value = fullUrl;
+document.body.appendChild(ta);
+ta.select();
+document.execCommand('copy');
+ta.remove();
+}
+showToast('ᴅɪʀᴇᴄᴛ ᴅᴏᴡɴʟᴏᴀᴅ ʟɪɴᴋ ᴄᴏᴘɪᴇᴅ!');
+}
+const PLAYER_LINKS = {
+playit: {
+intent: {{ (player_links.playit_intent if player_links else '') | tojson }},
+scheme: {{ (player_links.playit if player_links else '') | tojson }}
+},
+mxplayer: {
+intent: {{ (player_links.mxplayer if player_links else '') | tojson }},
+fallback: {{ (player_links.mxplayer_pro if player_links else '') | tojson }},
+scheme: {{ (player_links.mxplayer if player_links else '') | tojson }}
+},
+vlc: {
+intent: {{ (player_links.vlc_intent if player_links else '') | tojson }},
+scheme: {{ (player_links.vlc if player_links else '') | tojson }}
+},
+nplayer: {
+intent: {{ (player_links.nplayer_intent if player_links else '') | tojson }},
+scheme: {{ (player_links.nplayer if player_links else '') | tojson }}
+},
+kmplayer: {
+intent: {{ (player_links.kmplayer_intent if player_links else '') | tojson }},
+scheme: {{ (player_links.kmplayer if player_links else '') | tojson }}
+},
+potplayer: {
+scheme: {{ (player_links.potplayer if player_links else '') | tojson }}
+},
+splayer: {
+intent: {{ (player_links.splayer if player_links else '') | tojson }},
+fallback: {{ (player_links.splayer_alt if player_links else '') | tojson }},
+scheme: {{ (player_links.splayer if player_links else '') | tojson }}
+},
+mpv: {
+scheme: {{ (player_links.mpv if player_links else '') | tojson }},
+fallback: {{ (player_links.infuse if player_links else '') | tojson }}
+}
+};
+function openExternalPlayer(event, key) {
+const cfg = PLAYER_LINKS[key];
+if (!cfg) return true;
+const isAndroid = /Android/i.test(navigator.userAgent || '');
+if (event) event.preventDefault();
+if (isAndroid && cfg.intent) {
+window.location.href = cfg.intent;
+if (cfg.fallback) {
+setTimeout(() => { if (!document.hidden) window.location.href = cfg.fallback; }, 1100);
+}
+} else if (cfg.scheme) {
+window.location.href = cfg.scheme;
+}
+return false;
+}
+function applySiteTheme(mode) {
+const isDark = mode === 'dark';
+document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
+const btn = document.getElementById('themeToggleBtn');
+if (btn) { btn.textContent = isDark ? '☀️ ʟɪɢʜᴛ' : '🌙 ᴅᴀʀᴋ'; btn.setAttribute('aria-label', isDark ? 'Switch to light theme' : 'Switch to dark theme'); }
+}
+window.toggleSiteTheme = () => {
+const cur = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+const next = cur === 'dark' ? 'light' : 'dark';
+try { localStorage.setItem('mmw-theme', next); } catch (_) {}
+applySiteTheme(next);
+};
+try { const saved = localStorage.getItem('mmw-theme'); const pref = (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light'; applySiteTheme(saved || pref); } catch (_) { applySiteTheme('light'); }
+</script>
 </body>
 </html>

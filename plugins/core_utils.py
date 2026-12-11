@@ -2650,3 +2650,19 @@ async def fast_cached_get_me(client, ttl: float = 600.0):
 
 def fast_lru_cache(maxsize: int = 2048):
     return functools.lru_cache(maxsize=maxsize)
+
+def get_forward_origin_info(message: Any):
+    """Kurigram 2.2.28 forward_origin extractor without deprecated forward_from_chat/forward_from_message_id warnings."""
+    if message is None:
+        return None, None, False
+    origin = getattr(message, "forward_origin", None)
+    if origin is not None:
+        chat = getattr(origin, "chat", None) or getattr(origin, "sender_chat", None)
+        msg_id = getattr(origin, "message_id", None)
+        return chat, msg_id, True
+    if hasattr(message, "forward_origin"):
+        return None, None, False
+    chat = getattr(message, "forward_from_chat", None)
+    msg_id = getattr(message, "forward_from_message_id", None)
+    is_fwd = bool(chat or getattr(message, "forward_date", None) or getattr(message, "forward_from", None))
+    return chat, msg_id, is_fwd

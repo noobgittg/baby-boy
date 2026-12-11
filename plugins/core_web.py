@@ -869,7 +869,7 @@ async def _get_or_fetch_edge_chunk(
                             offset_chunk=chunk_idx,
                             chunk_count=1,
                             chunk_size=CHUNK_SIZE,
-                            concurrency=STREAM_PARALLEL_CONCURRENCY,
+                            concurrency=1,
                         )
                     else:
                         edge_iter = bot.stream_media(active_msg, offset=chunk_idx, limit=1)
@@ -1417,8 +1417,8 @@ async def _warmup_stream_edges(bot: Any, file_doc: Dict[str, Any]) -> None:
     if total_size <= 0:
         return
     last_idx = max(0, (total_size - 1) // CHUNK_SIZE)
-    targets = list(range(min(3, last_idx + 1)))
-    if last_idx >= 3:
+    targets = list(range(min(2, last_idx + 1)))
+    if last_idx >= 2:
         targets.append(last_idx)
     try:
         await asyncio.gather(

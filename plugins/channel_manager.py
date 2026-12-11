@@ -351,10 +351,13 @@ async def connect_channel_cmd(client: Client, message: Message):
         return await message.reply_text(" <b>ᴘʟᴇᴀꜱᴇ ʀᴜɴ <code>/connect</code> ꜰʀᴏᴍ ʏᴏᴜʀ ᴜꜱᴇʀ ᴀᴄᴄᴏᴜɴᴛ.</b>", parse_mode=enums.ParseMode.HTML)
 
     target_arg = message.command[1].strip() if len(message.command) > 1 else None
-    if not target_arg and message.forward_from_chat and message.forward_from_chat.type == enums.ChatType.CHANNEL:
-        target_arg = str(message.forward_from_chat.id)
-    elif not target_arg and message.reply_to_message and message.reply_to_message.forward_from_chat:
-        target_arg = str(message.reply_to_message.forward_from_chat.id)
+    from plugins.core_utils import get_forward_origin_info as _get_fwd_orig
+    _m_fwd_ch, _, _ = _get_fwd_orig(message)
+    _r_fwd_ch, _, _ = _get_fwd_orig(message.reply_to_message) if message.reply_to_message else (None, None, False)
+    if not target_arg and _m_fwd_ch and getattr(_m_fwd_ch, "type", None) == enums.ChatType.CHANNEL:
+        target_arg = str(_m_fwd_ch.id)
+    elif not target_arg and _r_fwd_ch:
+        target_arg = str(_r_fwd_ch.id)
 
     if not target_arg:
         return await message.reply_text(

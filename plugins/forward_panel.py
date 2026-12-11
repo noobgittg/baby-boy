@@ -43,6 +43,7 @@ from plugins.core_utils import (
     safe_reply_text,
     spawn_mega_task,
     styled_button,
+    get_forward_origin_info,
     to_smallcaps,
 )
 from utils import format_watermark_html, get_readable_time, is_admin_sync, make_progress_bar, temp
@@ -117,6 +118,10 @@ class ForwardJob:
     cancel_event: asyncio.Event = field(default_factory=asyncio.Event)
     worker_task: Optional[asyncio.Task] = None
     last_error: str = ""
+
+    @property
+    def total(self) -> int:
+        return max(1, int(self.last_msg_id or 0) - int(self.skip_count or 0))
 
 def _get_col(name: str):
     database = getattr(db, "db", None)
@@ -1327,13 +1332,14 @@ async def fwdp_callback_router(client: Client, query: CallbackQuery):
         new_job = ForwardJob(
             job_id=new_id,
             user_id=uid,
-            source_id=old_job.source_id,
-            target_id=old_job.target_id,
-            last_msg_id=old_job.last_msg_id,
-            skip_count=new_skip,
-            total=max(1, old_job.last_msg_id - new_skip),
             status_chat_id=query.message.chat.id,
             status_msg_id=query.message.id,
+            source_id=old_job.source_id,
+            source_title=old_job.source_title,
+            target_id=old_job.target_id,
+            target_title=old_job.target_title,
+            last_msg_id=old_job.last_msg_id,
+            skip_count=new_skip,
         )
         _FWD_JOBS[new_id] = new_job
         _ACTIVE_FWD_LOCKS[uid] = new_id
@@ -1536,8 +1542,9 @@ async def fwdp_interactive_input_handler(client: Client, message: Message):
 
     if step == "add_ch":
         _USER_STATES.pop(uid, None)
-        if message.forward_from_chat:
-            ch = message.forward_from_chat
+        _fwd_ch, _, _ = get_forward_origin_info(message)
+        if _fwd_ch:
+            ch = _fwd_ch
             await add_user_channel(uid, ch.id, ch.title or str(ch.id), ch.username or "")
             return await safe_reply_text(message, f"✅ <b>{to_smallcaps('channel added')}</b> : <code>{html.escape(ch.title or str(ch.id))}</code>{format_watermark_html()}", parse_mode=enums.ParseMode.HTML)
         try:
@@ -1611,10 +1618,11 @@ async def fwdp_interactive_input_handler(client: Client, message: Message):
         src_id: Optional[Union[int, str]] = None
         src_title = ""
         last_mid = 0
-        if message.forward_from_chat and message.forward_from_message_id:
-            src_id = message.forward_from_chat.id
-            src_title = message.forward_from_chat.title or str(src_id)
-            last_mid = int(message.forward_from_message_id)
+        _fwd_ch, _fwd_mid, _ = get_forward_origin_info(message)
+        if _fwd_ch and _fwd_mid:
+            src_id = _fwd_ch.id
+            src_title = getattr(_fwd_ch, "title", None) or str(src_id)
+            last_mid = int(_fwd_mid)
         else:
             m = _TG_MSG_LINK_RE.search(txt_raw)
             if m:
@@ -1650,9 +1658,10 @@ async def fwdp_interactive_input_handler(client: Client, message: Message):
     if step == "unequify_source":
         chat_id: Optional[Union[int, str]] = None
         last_mid = 0
-        if message.forward_from_chat and message.forward_from_message_id:
-            chat_id = message.forward_from_chat.id
-            last_mid = int(message.forward_from_message_id)
+        _fwd_ch, _fwd_mid, _ = get_forward_origin_info(message)
+        if _fwd_ch and _fwd_mid:
+            chat_id = _fwd_ch.id
+            last_mid = int(_fwd_mid)
         else:
             m = _TG_MSG_LINK_RE.search(txt_raw)
             if m:

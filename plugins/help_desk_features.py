@@ -2583,7 +2583,8 @@ async def hd_goodbye_handler(client: Client, message: Message):
 def _check_message_violates_locks(message: Message, locks: Dict[str, Any]) -> Optional[str]:
     if locks.get("all") or locks.get("msg"):
         return "all messages"
-    if locks.get("forward") and (message.forward_date or message.forward_from or message.forward_from_chat):
+    from plugins.core_utils import get_forward_origin_info as _get_fwd_orig
+    if locks.get("forward") and _get_fwd_orig(message)[2]:
         return "forwarded messages"
     if locks.get("via_bot") or (locks.get("inline") and message.via_bot):
         return "inline bots"
