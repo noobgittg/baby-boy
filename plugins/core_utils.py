@@ -350,6 +350,13 @@ class MemoryLogHandler(logging.Handler):
             if len(MEMORY_LOGS) > 8000:
                 del MEMORY_LOGS[: len(MEMORY_LOGS) - 8000]
             if record.levelno >= logging.WARNING:
+                if (
+                    record.levelno == logging.WARNING
+                    and str(record.name) == "pyrogram.session.session"
+                    and "Waiting for" in msg
+                    and "before continuing" in msg
+                ):
+                    return
                 EXTENDED_ISSUE_LOGS.append({
                     "ts": float(time.time()),
                     "level": str(record.levelname),
@@ -2561,6 +2568,15 @@ def install_global_kurigram_button_styler() -> bool:
         _mmw_styled_init._mmw_styled_wrapped = True
         _IKB.__init__ = _mmw_styled_init
         _GLOBAL_BTN_HOOK_INSTALLED = True
+        try:
+            logger.info(
+                "Kurigram button styler active: style=%s icon=%s keys=%s",
+                supports_style,
+                supports_icon,
+                list((getattr(Config, "BTN_ICON_MAP", None) or {}).keys()),
+            )
+        except Exception:
+            pass
         return True
     except Exception:
         return False

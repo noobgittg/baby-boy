@@ -119,6 +119,10 @@ class MMWProBot(Client):
         self._dc_auth_keys = {}
         self._dc_auth_locks = {}
         self._dc_warmup_tasks = {}
+        self._dc_getfile_cooldown = {}
+        self._dc_getfile_pace = {}
+        self._dc_getfile_last_launch = {}
+        self._dc_getfile_locks = {}
         self._pool_lock = asyncio.Lock()
         self._pyrospeed_enabled = False
         self._stopping = False
@@ -250,7 +254,7 @@ class MMWProBot(Client):
                                 ),
                                 retries=2,
                                 timeout=25,
-                                sleep_threshold=0,
+                                sleep_threshold=-1,
                             )
                         uploaded_bytes += len(chunk)
                         if callable(progress):
@@ -265,7 +269,7 @@ class MMWProBot(Client):
                         _fw_s = max(1, int(getattr(e, "value", 1) or 1))
                         try:
                             from plugins.core_utils import pro_floodwait_sleep
-                            await pro_floodwait_sleep(_fw_s, f"parallel_get_file(dc={dc_id})")
+                            await pro_floodwait_sleep(_fw_s, f"parallel_save_big_file(dc={dc_id})")
                         except Exception:
                             await asyncio.sleep(_fw_s)
                     except Exception as exc:
@@ -546,6 +550,37 @@ class MMWProBot(Client):
         from plugins.core_utils import fast_cached_get_chat_member
         return await fast_cached_get_chat_member(self, chat_id, user_id, ttl=ttl)
 
+    async def _wait_dc_getfile_slot(self, dc_id: int, slot_idx: int = 0) -> None:
+        dc_lock = self._dc_getfile_locks.setdefault(dc_id, asyncio.Lock())
+        async with dc_lock:
+            now = time.monotonic()
+            cd_until = self._dc_getfile_cooldown.get(dc_id, 0.0)
+            if cd_until > now:
+                wait_cd = (cd_until - now) + (slot_idx % 4) * 0.06
+                await asyncio.sleep(min(wait_cd, 30.0))
+                now = time.monotonic()
+            pace = self._dc_getfile_pace.get(dc_id, 0.025)
+            last_ts = self._dc_getfile_last_launch.get(dc_id, 0.0)
+            gap = (last_ts + pace) - now
+            if gap > 0:
+                await asyncio.sleep(min(gap, 0.5))
+                now = time.monotonic()
+            self._dc_getfile_last_launch[dc_id] = now
+
+    def _record_dc_getfile_floodwait(self, dc_id: int, wait_s: float) -> None:
+        now = time.monotonic()
+        self._dc_getfile_cooldown[dc_id] = max(
+            self._dc_getfile_cooldown.get(dc_id, 0.0),
+            now + max(1.0, float(wait_s)) + 0.15,
+        )
+        cur_pace = self._dc_getfile_pace.get(dc_id, 0.025)
+        self._dc_getfile_pace[dc_id] = min(0.35, max(0.10, cur_pace * 1.6))
+
+    def _record_dc_getfile_success(self, dc_id: int) -> None:
+        cur_pace = self._dc_getfile_pace.get(dc_id, 0.025)
+        if cur_pace > 0.025:
+            self._dc_getfile_pace[dc_id] = max(0.025, cur_pace * 0.92)
+
     async def parallel_get_file(self, file_id, offset_chunk: int = 0, chunk_count: int = 1, chunk_size: int = 1024 * 1024, concurrency: int = 8):
         if self._stopping or not getattr(self, "is_connected", True):
             raise ConnectionError("Client session is stopping or disconnected")
@@ -581,44 +616,43 @@ class MMWProBot(Client):
                 yield chunk
             return
 
-        workers = max(1, min(int(concurrency or 8) * 2, len(pool) * 4, chunk_count))
+        workers = max(1, min(int(concurrency or 4), len(pool) * 2, 6, chunk_count))
         sem = asyncio.Semaphore(workers)
 
         async def _fetch_one(idx: int) -> bytes:
             byte_offset = (offset_chunk + idx) * chunk_size
             slot_idx = idx % len(pool)
             async with sem:
-                for _attempt in range(3):
+                for _attempt in range(4):
                     cur_pool = self._media_session_pool.get(dc_id) or pool
                     entry = cur_pool[slot_idx % len(cur_pool)]
                     sess, sess_sem = entry if isinstance(entry, tuple) else (entry, sem)
                     try:
+                        await self._wait_dc_getfile_slot(dc_id, slot_idx)
                         async with sess_sem:
                             res = await sess.invoke(
                                 GetFile(location=location, offset=byte_offset, limit=chunk_size),
                                 retries=2,
                                 timeout=20,
-                                sleep_threshold=0,
+                                sleep_threshold=-1,
                             )
+                        self._record_dc_getfile_success(dc_id)
                         return getattr(res, "bytes", b"") or b""
                     except FloodWait as e:
                         _fw_s = max(1, int(getattr(e, "value", 1) or 1))
-                        try:
-                            from plugins.core_utils import pro_floodwait_sleep
-                            await pro_floodwait_sleep(_fw_s, f"parallel_get_file(dc={dc_id})")
-                        except Exception:
-                            await asyncio.sleep(_fw_s)
+                        self._record_dc_getfile_floodwait(dc_id, _fw_s)
+                        await asyncio.sleep(min(_fw_s + 0.12 + (slot_idx % 4) * 0.08, 30.0))
                     except Exception as exc:
                         err_s = f"{type(exc).__name__} {exc}".lower()
                         if "file_reference" in err_s:
                             raise
                         if any(k in err_s for k in ("auth_key", "authkey", "404", "session stopped", "connection", "reset", "timeout", "broken", "closed")):
                             await self._replace_dead_pool_session(dc_id, slot_idx % len(cur_pool), sess)
-                        if _attempt >= 2:
+                        if _attempt >= 3:
                             raise
             return b""
 
-        window = min(12, max(workers, 8))
+        window = min(10, max(workers + 2, 6))
         idx = 0
         pending = {}
         next_to_schedule = 0
@@ -723,7 +757,7 @@ class MMWProBot(Client):
         if not args:
             invoke_kwargs["retries"] = retries
             invoke_kwargs["timeout"] = timeout
-            invoke_kwargs["sleep_threshold"] = 0
+            invoke_kwargs["sleep_threshold"] = -1
         for attempt in range(4):
             if self._stopping:
                 raise ConnectionError("Client session is stopping")
