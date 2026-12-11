@@ -28,7 +28,6 @@ QUARTER_PRIVS = build_safe_type(
     can_invite_users=True,
 )
 
-
 async def _tier_promote_helper(
     client: Client,
     message: Message,
@@ -93,30 +92,25 @@ async def _tier_promote_helper(
             parse_mode=enums.ParseMode.HTML,
         )
 
-
 @Client.on_message(filters.command("halfpromote", prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def half_promote(client: Client, message: Message):
     """Promote member with half admin privileges (Delete, Invite, Pin, Video Chat)."""
     await _tier_promote_helper(client, message, HALF_PRIVS, "ʜᴀʟꜰ ᴘʀᴏᴍᴏᴛᴇ")
-
 
 @Client.on_message(filters.command("qpromote", prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def quarter_promote(client: Client, message: Message):
     """Promote member with quarter admin privileges (Invite Users & Manage Chat)."""
     await _tier_promote_helper(client, message, QUARTER_PRIVS, "ǫᴜᴀʀᴛᴇʀ ᴘʀᴏᴍᴏᴛᴇ")
 
-
 @Client.on_message(filters.command("ftitle", prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def full_title(client: Client, message: Message):
     """Full promote a user and assign a custom title in one step."""
     await _tier_promote_helper(client, message, PROMOTE_FULL_PRIVS, "ꜰᴜʟʟ ᴘʀᴏᴍᴏᴛᴇ + ᴛɪᴛʟᴇ", require_title=True)
 
-
 @Client.on_message(filters.command("htitle", prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def half_title(client: Client, message: Message):
     """Half promote a user and assign a custom title in one step."""
     await _tier_promote_helper(client, message, HALF_PRIVS, "ʜᴀʟꜰ ᴘʀᴏᴍᴏᴛᴇ + ᴛɪᴛʟᴇ", require_title=True)
-
 
 @Client.on_message(filters.command("qtitle", prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def quarter_title(client: Client, message: Message):

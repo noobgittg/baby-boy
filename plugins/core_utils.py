@@ -58,7 +58,7 @@ def _cached_smallcaps(text: str, convert_digits: bool = False) -> str:
             out.append("".join(cmap.get(c, c) for c in tok))
     return "".join(out)
 
-
+@functools.lru_cache(maxsize=4096)
 def to_smallcaps(text: str, convert_digits: bool = False) -> str:
     """Converts text into clean smallcap stylish font while preserving URLs, HTML tags, @mentions, and /commands."""
     if not text:
@@ -76,23 +76,19 @@ def to_smallcaps(text: str, convert_digits: bool = False) -> str:
             out.append("".join(cmap.get(c, c) for c in tok))
     return "".join(out)
 
-
 sc = to_smallcaps
 to_small_caps = to_smallcaps
 to_smallcap = to_smallcaps
 stylish = to_smallcaps
 to_bold_serif = to_smallcaps
 
-
 def format_watermark() -> str:
     import html as _html
     return f"\n\n📢 <b>{to_smallcaps('join')} : <a href='{Config.WATERMARK_URL}'>{_html.escape(str(Config.WATERMARK))}</a></b>"
 
-
 def format_watermark_html() -> str:
     import html as _html
     return f"\n\n📢 <b>{to_smallcaps('join')} : <a href='{Config.WATERMARK_URL}'>{_html.escape(str(Config.WATERMARK))}</a></b>"
-
 
 import logging.config
 import sys
@@ -122,7 +118,6 @@ _SECRET_PATTERNS = [
     re.compile(r"\bB[A-Za-z0-9_-]{140,}\b"),
 ]
 
-
 def redact_secrets(text: str) -> str:
     if not text:
         return ""
@@ -133,7 +128,6 @@ def redact_secrets(text: str) -> str:
     for pat in _SECRET_PATTERNS:
         cleaned = pat.sub("[REDACTED]", cleaned)
     return cleaned
-
 
 class RedactSecretsFilter(logging.Filter):
     def filter(self, record: logging.LogRecord) -> bool:
@@ -147,7 +141,6 @@ class RedactSecretsFilter(logging.Filter):
             pass
         return True
 
-
 FLOODWAIT_STATS: Dict[str, Any] = {
     "total_events": 0,
     "total_slept_seconds": 0,
@@ -159,10 +152,8 @@ FLOODWAIT_STATS: Dict[str, Any] = {
     "scheduled_resumed_edits": 0,
 }
 
-
 EXTENDED_ISSUE_LOGS: List[Dict[str, Any]] = []
 ACTION_LOGS: List[Dict[str, Any]] = []
-
 
 def log_action(
     action: str,
@@ -192,7 +183,6 @@ def log_action(
 
     return entry
 
-
 def get_action_logs_summary(limit: int = 50) -> Dict[str, Any]:
     counts: Dict[str, int] = {}
     for item in ACTION_LOGS:
@@ -204,7 +194,6 @@ def get_action_logs_summary(limit: int = 50) -> Dict[str, Any]:
         "recent": ACTION_LOGS[-max(1, min(200, int(limit or 50))):],
         "floodwait": dict(FLOODWAIT_STATS),
     }
-
 
 def record_bug_event(
     source: str,
@@ -255,7 +244,6 @@ def record_bug_event(
     except Exception:
         pass
 
-
 def get_bug_report_summary(limit: int = 25) -> Dict[str, Any]:
     with _BUG_DIGEST_LOCK:
         items = sorted(_BUG_DEDUP.values(), key=lambda x: x.get("last_ts", 0.0), reverse=True)
@@ -266,7 +254,6 @@ def get_bug_report_summary(limit: int = 25) -> Dict[str, Any]:
             "error_file_kb": err_file_kb,
             "items": [dict(it) for it in items[:max(1, min(100, int(limit or 25)))]],
         }
-
 
 def clear_bug_reports() -> int:
     with _BUG_DIGEST_LOCK:
@@ -282,7 +269,6 @@ def clear_bug_reports() -> int:
     except OSError:
         pass
     return cleared
-
 
 async def flush_bug_reports_to_log_channel(bot: Any, force: bool = False) -> bool:
     log_cid = int(getattr(Config, "LOG_CHANNEL", 0) or 0)
@@ -329,7 +315,6 @@ async def flush_bug_reports_to_log_channel(bot: Any, force: bool = False) -> boo
     except Exception:
         return False
 
-
 def install_global_exception_hooks(loop: Optional[asyncio.AbstractEventLoop] = None) -> None:
     def _sys_hook(exc_type, exc_value, exc_tb):
         if issubclass(exc_type, KeyboardInterrupt):
@@ -356,7 +341,6 @@ def install_global_exception_hooks(loop: Optional[asyncio.AbstractEventLoop] = N
             record_bug_event("asyncio.loop", exc or msg, context=msg, level="ERROR", tb_text=tb_str)
 
         loop.set_exception_handler(_loop_handler)
-
 
 class MemoryLogHandler(logging.Handler):
     def emit(self, record):
@@ -387,7 +371,6 @@ class MemoryLogHandler(logging.Handler):
                 )
         except Exception:
             pass
-
 
 def setup_logger(name: str = "MMW_PRO") -> logging.Logger:
     global _LOGGING_CONF_LOADED
@@ -473,9 +456,7 @@ def setup_logger(name: str = "MMW_PRO") -> logging.Logger:
         logging.getLogger(noisy).setLevel(logging.WARNING)
     return lg
 
-
 logger = setup_logger()
-
 
 def make_link_preview_options(disabled: bool = True):
     try:
@@ -483,7 +464,6 @@ def make_link_preview_options(disabled: bool = True):
         return LinkPreviewOptions(is_disabled=bool(disabled))
     except Exception:
         return None
-
 
 def _normalize_preview_kwargs(kwargs: Dict[str, Any]) -> Dict[str, Any]:
     if "disable_web_page_preview" in kwargs:
@@ -497,7 +477,6 @@ def _normalize_preview_kwargs(kwargs: Dict[str, Any]) -> Dict[str, Any]:
     if "link_preview_options" in kwargs and kwargs["link_preview_options"] is None:
         kwargs.pop("link_preview_options", None)
     return kwargs
-
 
 async def safe_get_chat_members_count(client: Any, chat_id: Any) -> int:
     """Kurigram/Pyrogram-compatible chat member counter with graceful fallback."""
@@ -518,12 +497,10 @@ async def safe_get_chat_members_count(client: Any, chat_id: Any) -> int:
         pass
     return 0
 
-
 DEFAULT_GROUP_REACTION_POOL = (
     "👍", "❤️", "🔥", "🥰", "👏", "😁", "🎉", "🤩", "🙏", "👌",
     "😍", "❤️‍🔥", "⚡", "🏆", "💯", "🫡", "🤗", "😎", "👾", "👀",
 )
-
 
 def pick_reaction_emoji(raw_setting: Any) -> str:
     val = str(raw_setting or "").strip()
@@ -540,7 +517,6 @@ def pick_reaction_emoji(raw_setting: Any) -> str:
     if len(tokens) == 1:
         return tokens[0]
     return random.choice(tokens)
-
 
 async def _send_single_reaction_rpc(client: Any, chat_id: Any, message_id: int, emoji_str: str) -> bool:
     if hasattr(client, "send_reaction"):
@@ -580,7 +556,6 @@ async def _send_single_reaction_rpc(client: Any, chat_id: Any, message_id: int, 
     except Exception:
         return False
 
-
 async def safe_set_reaction(client: Any, chat_id: Any, message_id: int, emoji: str) -> bool:
     if not client or not chat_id or not message_id or not emoji:
         return False
@@ -610,7 +585,6 @@ async def safe_set_reaction(client: Any, chat_id: Any, message_id: int, emoji: s
             return False
     return False
 
-
 def _flood_wait_seconds(error: Exception) -> int:
     """Extract exact server-provided wait duration from Pyrogram FloodWait exceptions."""
     try:
@@ -626,7 +600,6 @@ def _flood_wait_seconds(error: Exception) -> int:
     except (TypeError, ValueError):
         return 1
 
-
 def get_msg_text(msg: Any) -> str:
     """Safely extract text or caption from a Message (or return string directly if msg is already a str)."""
     if msg is None:
@@ -641,6 +614,89 @@ def get_msg_text(msg: Any) -> str:
         return cap
     return str(txt or cap or "")
 
+
+_DANGER_BTN_HINTS = (
+    "close", "cancel", "delete", "remove", "stop", "ban", "reset", "clear",
+    "kill", "revoke", "unlock", "disable", "off", "del", "drop", "purge",
+    "terminate", "kick", "mute", "warn", "danger", "❌", "🛑", "🗑️", "🚫", "✖",
+)
+_SUCCESS_BTN_HINTS = (
+    "start", "confirm", "yes", "enable", "save", "watch", "stream", "download",
+    "play", "refresh", "update", "join", "forward", "add", "create", "retry",
+    "resume", "approve", "donate", "fast", "boost", "active", "open", "see",
+    "✅", "▶", "⚡", "🚀", "📣", "➕", "🔄", "💖", "🎬", "⬇",
+)
+_ICON_KEYWORDS = (
+    ("forward", ("forward", "fwd", "🚀")),
+    ("unequify", ("unequify", "dedupe", "🧹")),
+    ("proghost", ("proghost", "ghost", "📡")),
+    ("settings", ("setting", "config", "filter", "⚙")),
+    ("stream", ("stream", "watch", "play", "🎬", "▶")),
+    ("download", ("download", "save", "⬇", "📥")),
+    ("close", ("close", "❌")),
+    ("cancel", ("cancel", "stop", "🛑")),
+    ("delete", ("delete", "remove", "clear", "reset", "🗑")),
+    ("refresh", ("refresh", "retry", "🔄")),
+    ("back", ("back", "home", "🔙", "🏠")),
+    ("help", ("help", "guide", "how to", "❓")),
+    ("about", ("about", "info", "ℹ")),
+    ("status", ("status", "stats", "ping", "usage", "📊", "🏓")),
+    ("admin", ("admin", "owner", "master", "👑", "🛡")),
+    ("channel", ("channel", "📢")),
+    ("bot", ("bot", "🤖")),
+    ("updates", ("update", "📣")),
+    ("support", ("support", "group", "💬")),
+)
+
+def _infer_button_style_and_icon(text: str, callback_data: Any = None, url: Any = None):
+    raw_t = str(text or "")
+    low_t = raw_t.lower()
+    low_cb = str(callback_data or "").lower()
+    hay = f"{low_t} {low_cb}"
+    style = "primary"
+    if any(k in hay for k in _DANGER_BTN_HINTS):
+        style = "danger"
+    elif any(k in hay for k in _SUCCESS_BTN_HINTS):
+        style = "success"
+    icon_id = None
+    icon_map = getattr(Config, "BTN_ICON_MAP", None) or {}
+    if icon_map:
+        for key, hints in _ICON_KEYWORDS:
+            if key in icon_map and any(h in hay for h in hints):
+                icon_id = icon_map[key]
+                break
+        if not icon_id:
+            icon_id = icon_map.get(style)
+    return style, icon_id
+
+def _apply_auto_style_to_btn(btn: Any) -> Any:
+    if btn is None or not getattr(Config, "BTN_COLOR_AUTO_ENABLED", True):
+        return btn
+    try:
+        cur_style = getattr(btn, "style", None)
+        cur_icon = getattr(btn, "icon_custom_emoji_id", None)
+        if cur_style is not None and cur_icon is not None:
+            return btn
+        inferred_style, inferred_icon = _infer_button_style_and_icon(
+            getattr(btn, "text", ""),
+            getattr(btn, "callback_data", None),
+            getattr(btn, "url", None),
+        )
+        if cur_style is None:
+            resolved = _resolve_button_style(inferred_style)
+            if resolved is not None:
+                try:
+                    setattr(btn, "style", resolved)
+                except Exception:
+                    pass
+        if cur_icon is None and inferred_icon:
+            try:
+                setattr(btn, "icon_custom_emoji_id", str(inferred_icon))
+            except Exception:
+                pass
+    except Exception:
+        pass
+    return btn
 
 def _normalize_reply_markup(reply_markup: Any) -> Any:
     """Normalize InlineKeyboardMarkup rows so strings or 1D button lists never raise AttributeError on .text."""
@@ -668,7 +724,7 @@ def _normalize_reply_markup(reply_markup: Any) -> Any:
                         elif b is not None:
                             if not hasattr(b, "text"):
                                 setattr(b, "text", str(b))
-                            row_btns.append(b)
+                            row_btns.append(_apply_auto_style_to_btn(b))
                     if row_btns:
                         norm_rows.append(row_btns)
                 elif isinstance(r, str):
@@ -676,12 +732,11 @@ def _normalize_reply_markup(reply_markup: Any) -> Any:
                 elif r is not None:
                     if not hasattr(r, "text"):
                         setattr(r, "text", str(r))
-                    norm_rows.append([r])
+                    norm_rows.append([_apply_auto_style_to_btn(r)])
             reply_markup.inline_keyboard = norm_rows
     except Exception:
         pass
     return reply_markup
-
 
 def _compute_edit_signature(text: Any, reply_markup: Any = None) -> str:
     """Compute a deterministic hash signature of message text + inline keyboard markup."""
@@ -710,7 +765,6 @@ def _compute_edit_signature(text: Any, reply_markup: Any = None) -> str:
     raw = f"{text or ''}||{markup_str}"
     return hashlib.md5(raw.encode("utf-8", errors="ignore")).hexdigest()
 
-
 def _extract_msg_identity(message: Any) -> Tuple[int, int]:
     if message is None or isinstance(message, (str, bytes, int, float, bool)):
         return (0, 0)
@@ -718,7 +772,6 @@ def _extract_msg_identity(message: Any) -> Tuple[int, int]:
     chat_id = int(getattr(chat, "id", 0) or getattr(message, "chat_id", 0) or 0)
     msg_id = int(getattr(message, "id", 0) or getattr(message, "message_id", 0) or 0)
     return (chat_id, msg_id)
-
 
 class TelegramRateLimitManager:
     """
@@ -886,13 +939,11 @@ class TelegramRateLimitManager:
             "adaptive_backoff_factor": self._adaptive_backoff_factor,
         }
 
-
 rate_limit_manager = TelegramRateLimitManager()
 
 _TELEGRAM_WRITE_BLOCK_UNTIL = 0.0
 _PROGRESS_EDIT_BLOCK_UNTIL = 0.0
 _TELEGRAM_WRITE_LOCK = asyncio.Lock()
-
 
 async def _set_write_cooldown(until: float) -> None:
     global _TELEGRAM_WRITE_BLOCK_UNTIL
@@ -901,7 +952,6 @@ async def _set_write_cooldown(until: float) -> None:
         _TELEGRAM_WRITE_BLOCK_UNTIL = max(_TELEGRAM_WRITE_BLOCK_UNTIL, capped)
         rate_limit_manager._client_cooldown_until = max(rate_limit_manager._client_cooldown_until, capped)
 
-
 def record_floodwait_event(method_name: str, wait_s: int) -> None:
     FLOODWAIT_STATS["total_events"] = int(FLOODWAIT_STATS.get("total_events", 0)) + 1
     FLOODWAIT_STATS["total_slept_seconds"] = int(FLOODWAIT_STATS.get("total_slept_seconds", 0)) + int(wait_s)
@@ -909,7 +959,6 @@ def record_floodwait_event(method_name: str, wait_s: int) -> None:
     FLOODWAIT_STATS["last_method"] = str(method_name)
     FLOODWAIT_STATS["last_timestamp"] = float(time.time())
     log_action("floodwait", status="floodwait", detail=f"method={method_name} wait={int(wait_s)}s total={FLOODWAIT_STATS['total_events']}")
-
 
 async def pro_floodwait_sleep(
     wait_s: int,
@@ -921,7 +970,6 @@ async def pro_floodwait_sleep(
     record_floodwait_event(context_label, exact_wait)
     await rate_limit_manager.notify_floodwait(context_label, exact_wait, chat_id=chat_id)
     await asyncio.sleep(exact_wait)
-
 
 async def handle_floodwait(
     coro_fn: Callable,
@@ -938,7 +986,6 @@ async def handle_floodwait(
             wait_s = _flood_wait_seconds(fw)
             await pro_floodwait_sleep(wait_s, context_label=context_label, chat_id=chat_id, attempt=attempt)
     return await coro_fn(*args, **kwargs)
-
 
 _RESPONSE_CTX_CACHE: contextvars.ContextVar[Optional[Dict[str, Any]]] = contextvars.ContextVar(
     "_RESPONSE_CTX_CACHE", default=None
@@ -972,7 +1019,6 @@ _TRANSIENT_KEY_PREFIXES = (
     "code_",
     "render_",
 )
-
 
 class FastMemoryCache:
     """
@@ -1221,9 +1267,7 @@ class FastMemoryCache:
                 "response_scopes_cleared": self._response_scopes_cleared,
             }
 
-
 cache = FastMemoryCache()
-
 
 async def execute_with_floodwait(
     coro_func,
@@ -1296,7 +1340,6 @@ async def execute_with_floodwait(
         raise last_exc
     return None
 
-
 def sanitize_send_document_kwargs(kwargs: Dict[str, Any]) -> Dict[str, Any]:
     """Ensure Pyrogram mutually exclusive send_document flags are never passed together."""
     clean = dict(kwargs or {})
@@ -1308,7 +1351,6 @@ def sanitize_send_document_kwargs(kwargs: Dict[str, Any]) -> Dict[str, Any]:
     elif "force_document" in clean and force_doc is None:
         clean.pop("force_document", None)
     return clean
-
 
 async def safe_send_document(client: Any, *args: Any, **kwargs: Any) -> Any:
     """Upload a document safely via Pyrogram without mutually exclusive parameter conflicts."""
@@ -1338,7 +1380,6 @@ async def safe_send_document(client: Any, *args: Any, **kwargs: Any) -> Any:
                         pass
             return await execute_with_floodwait(client.send_document, *args, **clean_kwargs)
         raise
-
 
 async def safe_edit_text(message: Any, text: Any = "", **kwargs: Any) -> Any:
     """
@@ -1478,7 +1519,6 @@ async def safe_edit_text(message: Any, text: Any = "", **kwargs: Any) -> Any:
                 return message
         return message
 
-
 async def safe_reply_text(target: Any, text: Any = "", **kwargs: Any) -> Any:
     """Reliable reply creation with centralized rate-limit pacing, FloodWait retry, and auto post-response cache clear."""
     global _TELEGRAM_WRITE_BLOCK_UNTIL
@@ -1544,13 +1584,11 @@ async def safe_reply_text(target: Any, text: Any = "", **kwargs: Any) -> Any:
             pass
     return None
 
-
 async def smart_sleep(base_delay: float = 0.05, chat_id: int = 0) -> None:
     """Adaptive async sleep scaled by live FloodWait pressure to prevent Telegram rate limits."""
     factor = rate_limit_manager._adaptive_backoff_factor if getattr(Config, "ADAPTIVE_SLEEP_ENABLED", True) else 1.0
     rem = rate_limit_manager.active_cooldown_seconds(chat_id)
     return None
-
 
 async def safe_answer_callback(query: Any, text: str = "", show_alert: bool = False, **kwargs: Any) -> bool:
     """Safely answer Telegram callback queries without crashing on expired query IDs or FloodWaits."""
@@ -1570,7 +1608,6 @@ async def safe_answer_callback(query: Any, text: str = "", show_alert: bool = Fa
         except Exception:
             return False
     return False
-
 
 async def safe_send_message(client: Any, **kwargs: Any) -> Any:
     """Reliable message send with centralized rate-limit pacing, FloodWait retry, and auto post-response cache clear."""
@@ -1616,7 +1653,6 @@ async def safe_send_message(client: Any, **kwargs: Any) -> Any:
             return None
     return None
 
-
 async def safe_forward_message(message: Any, chat_id: Any) -> Any:
     """Forward for indexing with bounded FloodWait retry and safe fallback."""
     global _TELEGRAM_WRITE_BLOCK_UNTIL
@@ -1639,7 +1675,6 @@ async def safe_forward_message(message: Any, chat_id: Any) -> Any:
         except Exception as error:
             return message
     return message
-
 
 async def safe_delete_messages(client: Any, chat_id: Any, message_ids: Any) -> bool:
     """Delete message batches with bounded FloodWait retry."""
@@ -1664,19 +1699,15 @@ async def safe_delete_messages(client: Any, chat_id: Any, message_ids: Any) -> b
             return False
     return False
 
-
 DEVIL_MODE_ACTIVE: bool = False
-
 
 def is_devil_mode_active() -> bool:
     return DEVIL_MODE_ACTIVE
-
 
 def set_devil_mode(state: bool) -> bool:
     global DEVIL_MODE_ACTIVE
     DEVIL_MODE_ACTIVE = bool(state)
     return DEVIL_MODE_ACTIVE
-
 
 async def is_admin(*args, **kwargs) -> bool:
     user_id = kwargs.get("user_id")
@@ -1698,7 +1729,6 @@ async def is_admin(*args, **kwargs) -> bool:
     except (ValueError, TypeError):
         return False
 
-
 async def check_admin(client: Any, message: Any) -> bool:
     user_id = message.from_user.id if message.from_user else 0
     if not await is_admin(client, user_id):
@@ -1711,6 +1741,13 @@ async def check_admin(client: Any, message: Any) -> bool:
         return False
     return True
 
+@functools.lru_cache(maxsize=4096)
+def format_speed_mbps(bytes_per_sec: Optional[float]) -> str:
+    try:
+        val = max(0.0, float(bytes_per_sec or 0.0)) / 1048576.0
+    except (TypeError, ValueError):
+        val = 0.0
+    return f"{val:.2f} MB/s"
 
 def humanbytes(size: Optional[int]) -> str:
     if not size or size <= 0:
@@ -1721,7 +1758,6 @@ def humanbytes(size: Optional[int]) -> str:
             break
         num_size /= 1024.0
     return f"{num_size:.2f} {unit}"
-
 
 def time_formatter(milliseconds: int = 0, seconds: Optional[int] = None) -> str:
     if seconds is not None:
@@ -1747,14 +1783,12 @@ def time_formatter(milliseconds: int = 0, seconds: Optional[int] = None) -> str:
     res += f"{secs}s"
     return res.strip() or "0s"
 
-
 def is_valid_url(url: str) -> bool:
     try:
         result = urlparse(url)
         return all([result.scheme in ["http", "https"], result.netloc])
     except Exception:
         return False
-
 
 _EMOJI_STRIP_RE = re.compile(
     "["
@@ -1779,7 +1813,6 @@ _EMOJI_STRIP_RE = re.compile(
     "]+",
     flags=re.UNICODE,
 )
-
 
 def sanitize_filename(name: str, max_bytes: int = 180) -> str:
     if not name:
@@ -1833,7 +1866,6 @@ def sanitize_filename(name: str, max_bytes: int = 180) -> str:
         cleaned = f"{stem_cut}{hash_tag}{ext_b}".strip(". ")
     return cleaned or f"file_{short_hash}.mp4"
 
-
 def safe_temp_filepath(directory: str, filename: str, prefix: str = "", suffix: str = "", max_bytes: int = 190) -> str:
     os.makedirs(directory, exist_ok=True)
     clean_base = sanitize_filename(filename or "file.bin", max_bytes=max(48, max_bytes - len(prefix.encode("utf-8")) - len(suffix.encode("utf-8")) - 12))
@@ -1854,9 +1886,7 @@ def safe_temp_filepath(directory: str, filename: str, prefix: str = "", suffix: 
         full_name = f"{prefix}{(''.join(kept).rstrip('. _-') or 'file')}_{h}{ext_b}{suffix}"
     return os.path.join(directory, full_name)
 
-
 _MULTIPART_EXTS = (".tar.gz", ".tar.bz2", ".tar.xz", ".tar.zst", ".tar.lz4")
-
 
 def clean_display_filename(name: str, preserve_ext: bool = False) -> str:
     if not name:
@@ -1880,7 +1910,6 @@ def clean_display_filename(name: str, preserve_ext: bool = False) -> str:
     if preserve_ext and ext:
         return sanitize_filename(f"{cleaned_stem}{ext}")
     return cleaned_stem
-
 
 def md_to_telegram_html(text: str) -> str:
     if not text or not isinstance(text, str):
@@ -1929,7 +1958,6 @@ def md_to_telegram_html(text: str) -> str:
         out = out.replace(f"\x00HTML{i_p}\x00", orig_tag)
     return out
 
-
 def clean_temp_files(*files):
     for f in files:
         if isinstance(f, (list, tuple, set)):
@@ -1946,12 +1974,10 @@ def clean_temp_files(*files):
             except Exception:
                 pass
 
-
 _PROGRESS_THROTTLE: Dict[Tuple[int, int, str], float] = {}
 _PROGRESS_STEP: Dict[Tuple[int, int, str], int] = {}
 _ACTIVE_PROGRESS_TASKS: Dict[Tuple[int, int], asyncio.Task] = {}
 _PROGRESS_TRACKERS: Dict[Tuple[int, int, str], "ProgressTracker"] = {}
-
 
 def render_progress_bar(percentage: float, width: int = 10) -> str:
     pct = min(100.0, max(0.0, float(percentage or 0.0)))
@@ -1962,7 +1988,6 @@ def render_progress_bar(percentage: float, width: int = 10) -> str:
     else:
         filled = min(width - 1, max(0, int(round((pct / 100.0) * width))))
     return ("▰" * filled) + ("▱" * (width - filled))
-
 
 class ProgressTracker:
     def __init__(self, total: float = 0.0, initial_processed: float = 0.0, window: int = 8):
@@ -2067,7 +2092,6 @@ class ProgressTracker:
             base = 3.0 if self.last_speed >= 4 * 1024 * 1024 else 4.0
         return min(8.0, max(3.0, max(floor_gap, base) + (jobs - 1) * 0.5))
 
-
 async def progress_for_pyrogram(
     current: int,
     total: int,
@@ -2143,7 +2167,7 @@ async def progress_for_pyrogram(
     tmp = (
         f" <b>{to_smallcaps(ud_type)}</b>...\n\n"
         f"{progress}"
-        f" <b>{to_smallcaps('speed')}</b> : <code>{humanbytes(speed)}/s</code>\n"
+        f" <b>{to_smallcaps('speed')}</b> : <code>{format_speed_mbps(speed)}</code>\n"
         f"{done_line}"
         f"⏱ <b>{to_smallcaps('elapsed')}</b> : <code>{time_formatter(seconds=elapsed_sec)}</code>\n"
         f"{eta_line}".rstrip("\n")
@@ -2160,7 +2184,6 @@ async def progress_for_pyrogram(
                 _ACTIVE_PROGRESS_TASKS.pop(msg_pair, None)
 
     _ACTIVE_PROGRESS_TASKS[msg_pair] = asyncio.create_task(_do_edit())
-
 
 class MediaTask:
     def __init__(
@@ -2187,7 +2210,6 @@ class MediaTask:
         self.created_at = time.time()
         self.updated_at = time.time()
         self.is_cancelled = False
-
 
 class TaskManager:
     """
@@ -2365,9 +2387,7 @@ class TaskManager:
         self._recovery_metrics["background_tasks"] = len(self._background_tasks)
         return dict(self._recovery_metrics)
 
-
 task_manager = TaskManager()
-
 
 def spawn_mega_task(coro, name: str = "mmw-user-task") -> asyncio.Task:
     return task_manager.spawn_background_task(coro, name=name)
@@ -2375,7 +2395,6 @@ def spawn_mega_task(coro, name: str = "mmw-user-task") -> asyncio.Task:
 _max_cfg = int(getattr(Config, "MAX_CONCURRENT_TASKS", 0) or 0)
 _ffmpeg_pool = int(getattr(Config, "FFMPEG_PARALLEL_JOBS", 4) or 4)
 MEDIA_JOB_SEMAPHORE = asyncio.Semaphore(_max_cfg if _max_cfg > 0 else max(2, _ffmpeg_pool))
-
 
 def bounded_media_job(func):
     """
@@ -2393,3 +2412,138 @@ def bounded_media_job(func):
         finally:
             cache.auto_clear_after_response_sync()
     return wrapped
+
+_BTN_STYLE_CHECKED = False
+_BTN_SUPPORTS_STYLE = False
+_BTN_STYLE_ENUM = None
+
+def _resolve_button_style(style_name):
+    global _BTN_STYLE_CHECKED, _BTN_SUPPORTS_STYLE, _BTN_STYLE_ENUM
+    if not _BTN_STYLE_CHECKED:
+        _BTN_STYLE_CHECKED = True
+        try:
+            import inspect
+            from pyrogram import enums as _p_enums
+            from pyrogram.types import InlineKeyboardButton as _IKB
+            sig = inspect.signature(_IKB.__init__)
+            _BTN_SUPPORTS_STYLE = "style" in sig.parameters
+            _BTN_STYLE_ENUM = getattr(_p_enums, "ButtonStyle", None)
+        except Exception:
+            _BTN_SUPPORTS_STYLE = False
+            _BTN_STYLE_ENUM = None
+    if not _BTN_SUPPORTS_STYLE or not style_name:
+        return None
+    key = str(style_name).strip().lower()
+    alias = {"blue": "primary", "green": "success", "red": "danger", "grey": "default", "gray": "default"}.get(key, key)
+    if _BTN_STYLE_ENUM is not None:
+        return getattr(_BTN_STYLE_ENUM, alias.upper(), None)
+    if alias in ("primary", "success", "danger"):
+        return alias
+    return None
+
+def styled_button(text: str, callback_data=None, url=None, style=None, icon_custom_emoji_id=None, **kwargs):
+    from pyrogram.types import InlineKeyboardButton as _IKB
+    kw = dict(kwargs)
+    if callback_data is not None:
+        kw["callback_data"] = callback_data
+    if url is not None:
+        kw["url"] = url
+    resolved = _resolve_button_style(style)
+    if resolved is not None:
+        kw["style"] = resolved
+    if icon_custom_emoji_id is None:
+        _, _auto_icon = _infer_button_style_and_icon(text, callback_data, url)
+        if _auto_icon:
+            icon_custom_emoji_id = _auto_icon
+    if icon_custom_emoji_id is not None:
+        kw["icon_custom_emoji_id"] = str(icon_custom_emoji_id)
+    try:
+        return _IKB(text, **kw)
+    except TypeError:
+        kw.pop("style", None)
+        kw.pop("icon_custom_emoji_id", None)
+        return _IKB(text, **kw)
+
+_URL_STRIP_RE = re.compile(
+    r"""(?:<a\s+[^>]*href=['"][^'"]+['"][^>]*>(.*?)</a>)"""
+    r"|(?:\[([^\]]+)\]\((?:https?://|t\.me/|telegram\.me/|www\.)[^)]+\))"
+    r"|(?:https?://\S+|www\.\S+|(?:t\.me|telegram\.me|telegram\.dog)/\S+)",
+    re.IGNORECASE,
+)
+
+def remove_urls_from_text(text: str) -> str:
+    if not text:
+        return ""
+    cleaned = _URL_STRIP_RE.sub(lambda m: (m.group(1) or m.group(2) or ""), str(text))
+    cleaned = re.sub(r"[ \t]{2,}", " ", cleaned)
+    cleaned = re.sub(r"\n{3,}", "\n\n", cleaned)
+    return cleaned.strip()
+
+def replace_usernames_in_text(text: str, old_username: str, new_username: str = "") -> str:
+    if not text or not old_username:
+        return str(text or "")
+    target = str(old_username).strip().lstrip("@")
+    if not target:
+        return str(text)
+    repl = str(new_username or "").strip()
+    if repl and not repl.startswith("@"):
+        repl = f"@{repl}"
+    pattern = re.compile(rf"(?<![A-Za-z0-9_.])@{re.escape(target)}(?![A-Za-z0-9_])", re.IGNORECASE)
+    return pattern.sub(repl, str(text))
+
+_CUSTOM_BTN_RE = re.compile(
+    r"\[([^\]]+)\]\[buttonurl:([^\]\s]+?)(?::(same))?(?:\|(primary|success|danger|blue|green|red|default))?\]",
+    re.IGNORECASE,
+)
+
+def parse_custom_buttons(raw_text: str, default_style: str = "primary"):
+    from pyrogram.types import InlineKeyboardMarkup as _IKM
+    if not raw_text:
+        return None
+    rows = []
+    for match in _CUSTOM_BTN_RE.finditer(str(raw_text)):
+        label = match.group(1).strip()
+        url = match.group(2).strip()
+        same_row = bool(match.group(3))
+        st = match.group(4) or default_style
+        if not url.startswith(("http://", "https://", "tg://")):
+            continue
+        btn = styled_button(label, url=url, style=st)
+        if same_row and rows:
+            rows[-1].append(btn)
+        else:
+            rows.append([btn])
+    return _IKM(rows) if rows else None
+
+async def fast_cached_get_chat(client, chat_id, ttl: float = 120.0):
+    key = f"fast_chat_{chat_id}"
+    cached = await cache.get(key)
+    if cached is not None:
+        return cached
+    chat_obj = await client.get_chat(chat_id)
+    if chat_obj is not None:
+        await cache.set(key, chat_obj, ttl=ttl)
+    return chat_obj
+
+async def fast_cached_get_chat_member(client, chat_id, user_id, ttl: float = 60.0):
+    key = f"fast_member_{chat_id}_{user_id}"
+    cached = await cache.get(key)
+    if cached is not None:
+        return cached
+    member = await client.get_chat_member(chat_id, user_id)
+    if member is not None:
+        await cache.set(key, member, ttl=ttl)
+    return member
+
+async def fast_cached_get_me(client, ttl: float = 600.0):
+    key = f"fast_me_{id(client)}"
+    cached = await cache.get(key)
+    if cached is not None:
+        return cached
+    me = await client.get_me()
+    if me is not None:
+        await cache.set(key, me, ttl=ttl)
+    return me
+
+def fast_lru_cache(maxsize: int = 2048):
+    return functools.lru_cache(maxsize=maxsize)

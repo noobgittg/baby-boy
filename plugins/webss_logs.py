@@ -29,7 +29,6 @@ from plugins.core_utils import safe_reply_text, execute_with_floodwait, MEMORY_L
 setup_logging()
 logger = logging.getLogger("GokuWebLogs")
 
-
 HEADERS = {
     "User-Agent": (
         "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
@@ -37,7 +36,6 @@ HEADERS = {
     ),
     "Content-Type": "application/json",
 }
-
 
 def _is_safe_public_url(raw_url: str) -> bool:
     """Validate URL scheme and block localhost/private-network SSRF targets."""
@@ -67,7 +65,6 @@ def _is_safe_public_url(raw_url: str) -> bool:
     except Exception:
         return False
 
-
 async def paste_to_pasty(content: str, extension: str = "txt") -> Tuple[bool, Optional[str], Optional[str]]:
     """Upload text to pasty.lus.pm. Returns (success, url, raw_url)."""
     url = "https://pasty.lus.pm/api/v1/pastes"
@@ -95,7 +92,6 @@ async def paste_to_pasty(content: str, extension: str = "txt") -> Tuple[bool, Op
                 return True, paste_url, raw_url
     except Exception:
         return False, None, None
-
 
 @Client.on_message(filters.command("web", prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def web_cmd(client: Client, message: Message):
@@ -198,7 +194,6 @@ async def web_cmd(client: Client, message: Message):
     except Exception as e:
         await safe_edit_message(status_msg, f" <b>ꜰᴀɪʟᴇᴅ:</b> <code>{html.escape(str(e))}</code>", parse_mode=enums.ParseMode.HTML)
 
-
 @Client.on_message(filters.command("webi", prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def web_cmdi(client: Client, message: Message):
     args = message.command
@@ -291,7 +286,6 @@ async def web_cmdi(client: Client, message: Message):
     except Exception as e:
         await safe_edit_message(status_msg, f" <b>ꜰᴀɪʟᴇᴅ:</b> <code>{html.escape(str(e))}</code>", parse_mode=enums.ParseMode.HTML)
 
-
 @Client.on_message(filters.command(["webss", "fwebss"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def webss_cmd(client: Client, message: Message):
     cmd = message.command[0].lower()
@@ -329,7 +323,6 @@ async def webss_cmd(client: Client, message: Message):
 
     except Exception as e:
         await safe_edit_message(progress_msg, f" <b>ꜰᴀɪʟᴇᴅ:</b> <code>{html.escape(str(e))}</code>", parse_mode=enums.ParseMode.HTML)
-
 
 def build_logs_markup(active_mode: str = "all", lines_count: int = 50) -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup([
@@ -389,7 +382,6 @@ def build_logs_markup(active_mode: str = "all", lines_count: int = 50) -> Inline
         ],
     ])
 
-
 def _render_logs_header(mode: str, lines_count: int) -> str:
     stats = get_log_analytics()
     fw = stats.get("floodwait_solver", {})
@@ -412,7 +404,6 @@ def _render_logs_header(mode: str, lines_count: int) -> str:
         f" <b>ᴛᴀꜱᴋꜱ:</b> <code>{tr.get('completed_tasks', 0)}/{tr.get('total_tasks_detected', tr.get('total_detected', 0))}</code>\n"
         "━━━━━━━━━━━━━━━━━━━━━━\n"
     )
-
 
 @Client.on_message(
     filters.command(
@@ -567,18 +558,17 @@ async def handle_logs_cmds(client: Client, message: Message):
 
     message.stop_propagation()
 
-
 @Client.on_callback_query(filters.regex(r"^logs_act#"))
 async def logs_action_cb(client: Client, query: CallbackQuery):
     if not query.from_user or not is_admin_sync(query.from_user.id):
-        return await query.answer(" ᴀᴅᴍɪɴꜱ ᴏɴʟʏ!", show_alert=True)
+        return await query.answer(" ᴀᴅᴍɪɴꜱ ᴏɴʟʏ!", show_alert=False)
 
     act = query.data.split("#", 1)[1]
 
     if act == "download":
         has_file = os.path.isfile(LOG_FILE_PATH) and os.path.getsize(LOG_FILE_PATH) > 0
         if not has_file and not MEMORY_LOGS:
-            return await query.answer("ℹ ʟᴏɢ ꜰɪʟᴇ ɪꜱ ᴇᴍᴘᴛʏ!", show_alert=True)
+            return await query.answer("ℹ ʟᴏɢ ꜰɪʟᴇ ɪꜱ ᴇᴍᴘᴛʏ!", show_alert=False)
 
         await query.answer(" ꜱᴇɴᴅɪɴɢ ꜰᴜʟʟ ʟᴏɢ ꜰɪʟᴇ...")
         if has_file:
@@ -620,7 +610,7 @@ async def logs_action_cb(client: Client, query: CallbackQuery):
                 parse_mode=enums.ParseMode.HTML,
             )
         else:
-            await query.answer(" ᴘᴀꜱᴛᴇ ꜱᴇʀᴠɪᴄᴇ ᴜɴᴀᴠᴀɪʟᴀʙʟᴇ; ᴜꜱᴇ ᴅᴏᴡɴʟᴏᴀᴅ ʙᴜᴛᴛᴏɴ.", show_alert=True)
+            await query.answer(" ᴘᴀꜱᴛᴇ ꜱᴇʀᴠɪᴄᴇ ᴜɴᴀᴠᴀɪʟᴀʙʟᴇ; ᴜꜱᴇ ᴅᴏᴡɴʟᴏᴀᴅ ʙᴜᴛᴛᴏɴ.", show_alert=False)
 
     elif act == "stats":
         await query.answer(" ʟᴏɢ & ꜰʟᴏᴏᴅᴡᴀɪᴛ ꜱᴛᴀᴛꜱ")
@@ -688,7 +678,7 @@ async def logs_action_cb(client: Client, query: CallbackQuery):
             with open(LOG_FILE_PATH, "w", encoding="utf-8") as f:
                 f.write("")
             MEMORY_LOGS.clear()
-            await query.answer(" ʟᴏɢꜱ ᴄʟᴇᴀʀᴇᴅ!", show_alert=True)
+            await query.answer(" ʟᴏɢꜱ ᴄʟᴇᴀʀᴇᴅ!", show_alert=False)
             await safe_edit_message(
                 query.message,
                 " <b>ʟᴏɢꜱ ᴄʟᴇᴀʀᴇᴅ ꜱᴜᴄᴄᴇꜱꜱꜰᴜʟʟʏ!</b> ",
@@ -701,7 +691,7 @@ async def logs_action_cb(client: Client, query: CallbackQuery):
                 parse_mode=enums.ParseMode.HTML,
             )
         except Exception as e:
-            await query.answer(f" ᴇʀʀᴏʀ: {e}", show_alert=True)
+            await query.answer(f" ᴇʀʀᴏʀ: {e}", show_alert=False)
 
     elif act == "close":
         await query.answer(" ᴄʟᴏꜱᴇᴅ")
@@ -710,4 +700,4 @@ async def logs_action_cb(client: Client, query: CallbackQuery):
         except Exception:
             pass
     else:
-        await query.answer(" ᴜɴᴋɴᴏᴡɴ ʟᴏɢ ᴀᴄᴛɪᴏɴ", show_alert=True)
+        await query.answer(" ᴜɴᴋɴᴏᴡɴ ʟᴏɢ ᴀᴄᴛɪᴏɴ", show_alert=False)

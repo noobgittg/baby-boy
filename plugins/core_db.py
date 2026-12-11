@@ -12,7 +12,6 @@ try:
 except ImportError:
     AsyncIOMotorClient = None
 
-
 def new_user_dict(user_id: int, first_name: str, username: Optional[str] = None) -> Dict[str, Any]:
     now_ts = float(time.time())
     uid = int(user_id)
@@ -45,7 +44,6 @@ def new_user_dict(user_id: int, first_name: str, username: Optional[str] = None)
         "updated_at": now_ts
     }
 
-
 def new_chat_dict(chat_id: int, title: str, chat_type: str) -> Dict[str, Any]:
     now_ts = float(time.time())
     cid = int(chat_id)
@@ -66,7 +64,6 @@ def new_chat_dict(chat_id: int, title: str, chat_type: str) -> Dict[str, Any]:
         "created_at": now_ts,
         "updated_at": now_ts
     }
-
 
 def new_file_dict(
     file_id: str,
@@ -98,7 +95,6 @@ def new_file_dict(
         "created_at": now_ts,
         "updated_at": now_ts
     }
-
 
 def new_task_dict(
     task_id: str,
@@ -156,7 +152,6 @@ def new_task_dict(
         "updated_at": now_ts,
         "completed_at": 0.0,
     }
-
 
 class InMemoryCollection:
     """Async in-memory Mongo-compatible collection so the bot never crashes if MongoDB is unreachable."""
@@ -355,7 +350,6 @@ class InMemoryCollection:
 
         return Cursor(matched)
 
-
 class InMemoryDB:
     __slots__ = ("users", "chats", "files", "auto_delete", "tasks")
 
@@ -365,7 +359,6 @@ class InMemoryDB:
         self.files = InMemoryCollection("file_id")
         self.auto_delete = InMemoryCollection()
         self.tasks = InMemoryCollection("task_id")
-
 
 class MongoManager:
     """
@@ -440,9 +433,7 @@ class MongoManager:
             self.db = None
             self._connected = False
 
-
 mongo = MongoManager()
-
 
 class UserRepository:
     __slots__ = ()
@@ -596,7 +587,6 @@ class UserRepository:
     async def delete_data(self, user_id: int) -> bool:
         return await self.delete_user(user_id)
 
-
 class ChatRepository:
     __slots__ = ()
 
@@ -697,7 +687,6 @@ class ChatRepository:
 
     async def remove_auto_delete_task(self, chat_id: int, message_id: int) -> bool:
         return await self.delete_auto_delete_task(chat_id, message_id)
-
 
 class FileRepository:
     __slots__ = ()
@@ -862,7 +851,6 @@ class FileRepository:
 
     async def delete_data(self, file_id: str) -> bool:
         return await self.delete_file(file_id)
-
 
 class TaskRepository:
     """
@@ -1127,7 +1115,6 @@ class TaskRepository:
             await cache.delete(f"task_{tid}")
         await self._remove_from_journal(tids)
         return docs
-
 
 user_repo = UserRepository()
 chat_repo = ChatRepository()

@@ -17,7 +17,6 @@ logger = logging.getLogger("GokuAfkExtras")
 
 _ACTIVE_TAGALL_CHATS: Set[int] = set()
 
-
 @Client.on_message(filters.command("afk", prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def set_afk_cmd(client: Client, message: Message):
     """Set user status as AFK (Away From Keyboard) with an optional reason."""
@@ -32,7 +31,6 @@ async def set_afk_cmd(client: Client, message: Message):
         quote=True,
         parse_mode=enums.ParseMode.HTML,
     )
-
 
 @Client.on_message(filters.group & filters.incoming & ~filters.service, group=6)
 async def afk_watchdog(client: Client, message: Message):
@@ -88,7 +86,6 @@ async def afk_watchdog(client: Client, message: Message):
                     )
                 except Exception:
                     pass
-
 
 @Client.on_message(filters.command(["tagall"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def tag_all_cmd(client: Client, message: Message):
@@ -165,7 +162,6 @@ async def tag_all_cmd(client: Client, message: Message):
     finally:
         _ACTIVE_TAGALL_CHATS.discard(chat_id)
 
-
 @Client.on_message(filters.command(["canceltag"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def cancel_tag_cmd(client: Client, message: Message):
     """Stop an active TagAll session in the group."""
@@ -179,7 +175,6 @@ async def cancel_tag_cmd(client: Client, message: Message):
         await message.reply_text(" <b>ᴛᴀɢ-ᴀʟʟ ꜱᴇꜱꜱɪᴏɴ ꜱᴛᴏᴘᴘᴇᴅ!</b>", quote=True, parse_mode=enums.ParseMode.HTML)
     else:
         await message.reply_text("ℹ <b>ɴᴏ ᴀᴄᴛɪᴠᴇ ᴛᴀɢ-ᴀʟʟ ꜱᴇꜱꜱɪᴏɴ ɪɴ ᴛʜɪꜱ ɢʀᴏᴜᴘ.</b>", quote=True, parse_mode=enums.ParseMode.HTML)
-
 
 @Client.on_message(filters.command(["zombies", "autobannow"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def zombies_cleaner_cmd(client: Client, message: Message):
@@ -264,7 +259,6 @@ async def zombies_cleaner_cmd(client: Client, message: Message):
         parse_mode=enums.ParseMode.HTML,
     )
 
-
 @Client.on_message(filters.command("autobanstats", prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def autoban_stats_cmd(client: Client, message: Message):
     """Show the latest auto-ban scan result for the group."""
@@ -291,13 +285,12 @@ async def autoban_stats_cmd(client: Client, message: Message):
         parse_mode=enums.ParseMode.HTML,
     )
 
-
 @Client.on_callback_query(filters.regex(r"^xtra\|clean_zombies$"))
 async def clean_zombies_cb(client: Client, query: CallbackQuery):
     chat_id = query.message.chat.id if query.message else 0
     uid = query.from_user.id if query.from_user else 0
     if not await is_chat_or_global_admin(client, chat_id, user_id=uid):
-        return await query.answer(" ᴀᴅᴍɪɴꜱ ᴏɴʟʏ!", show_alert=True)
+        return await query.answer(" ᴀᴅᴍɪɴꜱ ᴏɴʟʏ!", show_alert=False)
 
     await query.answer(" ᴄʟᴇᴀɴɪɴɢ ᴢᴏᴍʙɪᴇꜱ...")
     kicked = 0
@@ -317,7 +310,6 @@ async def clean_zombies_cb(client: Client, query: CallbackQuery):
         f" <b>ꜱᴜᴄᴄᴇꜱꜱꜰᴜʟʟʏ ʀᴇᴍᴏᴠᴇᴅ <code>{kicked}</code> ᴅᴇʟᴇᴛᴇᴅ ᴀᴄᴄᴏᴜɴᴛꜱ!</b>",
         parse_mode=enums.ParseMode.HTML,
     )
-
 
 @Client.on_message(filters.command(["bots"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def list_group_bots_cmd(client: Client, message: Message):
@@ -341,7 +333,6 @@ async def list_group_bots_cmd(client: Client, message: Message):
         quote=True,
         parse_mode=enums.ParseMode.HTML,
     )
-
 
 @Client.on_message(filters.command(["poll"], prefixes=COMMAND_PREFIXES))
 async def create_poll_cmd(client: Client, message: Message):

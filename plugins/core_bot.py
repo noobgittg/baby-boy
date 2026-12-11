@@ -259,7 +259,12 @@ class MMWProBot(Client):
                                 pass
                         return
                     except FloodWait as e:
-                        await asyncio.sleep(max(1, int(getattr(e, "value", 1) or 1)))
+                        _fw_s = max(1, int(getattr(e, "value", 1) or 1))
+                        try:
+                            from plugins.core_utils import pro_floodwait_sleep
+                            await pro_floodwait_sleep(_fw_s, f"parallel_get_file(dc={dc_id})")
+                        except Exception:
+                            await asyncio.sleep(_fw_s)
                     except Exception as exc:
                         err_s = f"{type(exc).__name__} {exc}".lower()
                         if any(k in err_s for k in ("session stopped", "connection", "reset", "timeout", "broken", "closed")):
@@ -495,6 +500,14 @@ class MMWProBot(Client):
                     await self._stop_session_safely(s)
             self._media_session_pool.clear()
 
+    async def get_chat_fast(self, chat_id, ttl: float = 120.0):
+        from plugins.core_utils import fast_cached_get_chat
+        return await fast_cached_get_chat(self, chat_id, ttl=ttl)
+
+    async def get_chat_member_fast(self, chat_id, user_id, ttl: float = 60.0):
+        from plugins.core_utils import fast_cached_get_chat_member
+        return await fast_cached_get_chat_member(self, chat_id, user_id, ttl=ttl)
+
     async def parallel_get_file(self, file_id, offset_chunk: int = 0, chunk_count: int = 1, chunk_size: int = 1024 * 1024, concurrency: int = 8):
         if self._stopping or not getattr(self, "is_connected", True):
             raise ConnectionError("Client session is stopping or disconnected")
@@ -551,7 +564,12 @@ class MMWProBot(Client):
                             )
                         return getattr(res, "bytes", b"") or b""
                     except FloodWait as e:
-                        await asyncio.sleep(max(1, int(getattr(e, "value", 1) or 1)))
+                        _fw_s = max(1, int(getattr(e, "value", 1) or 1))
+                        try:
+                            from plugins.core_utils import pro_floodwait_sleep
+                            await pro_floodwait_sleep(_fw_s, f"parallel_get_file(dc={dc_id})")
+                        except Exception:
+                            await asyncio.sleep(_fw_s)
                     except Exception as exc:
                         err_s = f"{type(exc).__name__} {exc}".lower()
                         if "file_reference" in err_s:
@@ -562,7 +580,7 @@ class MMWProBot(Client):
                             raise
             return b""
 
-        window = max(workers, 16)
+        window = min(12, max(workers, 8))
         idx = 0
         pending = {}
         next_to_schedule = 0

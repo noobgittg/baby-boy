@@ -111,13 +111,10 @@ SMALL_CAPS_MAP = str.maketrans(
     "ᴀʙᴄᴅᴇғɢʜɪᴊᴋʟᴍɴᴏᴘǫʀsᴛᴜᴠᴡxʏᴢᴀʙᴄᴅᴇғɢʜɪᴊᴋʟᴍɴᴏᴘǫʀsᴛᴜᴠᴡxʏᴢ",
 )
 
-
 def to_small_caps(text: str) -> str:
     return str(text).translate(SMALL_CAPS_MAP)
 
-
 ADMIN_ONLY_MSG = "🚫 ᴀᴅᴍɪɴs ᴏɴʟʏ — ɪᴛ's ɴᴏᴛ ғᴏʀ ʏᴏᴜ"
-
 
 class FastCache:
     def __init__(self, ttl: int = CACHE_TTL):
@@ -158,7 +155,6 @@ class FastCache:
             "cached_items": len(self._store),
         }
 
-
 SYSTEM_CACHE = FastCache()
 
 _CLIENT_POOL: Dict[str, motor.motor_asyncio.AsyncIOMotorClient] = {}
@@ -171,7 +167,6 @@ pending_import: Dict[int, Tuple[str, str]] = {}
 pending_create_index: Dict[int, Tuple[str, str]] = {}
 pending_search: Dict[int, Tuple[str, str]] = {}
 pending_bulk_delete: Dict[int, Tuple[str, str]] = {}
-
 
 def get_mongo_client(uri: str) -> motor.motor_asyncio.AsyncIOMotorClient:
     if uri not in _CLIENT_POOL:
@@ -186,38 +181,31 @@ def get_mongo_client(uri: str) -> motor.motor_asyncio.AsyncIOMotorClient:
         )
     return _CLIENT_POOL[uri]
 
-
 def _h6(uri: str) -> str:
     return hashlib.md5(uri.encode()).hexdigest()[:6]
 
-
 def _ch4(db_name: str, coll_name: str) -> str:
     return hashlib.md5(f"{db_name}{SEP}{coll_name}".encode()).hexdigest()[:4]
-
 
 def _ses_put(uri: str, db_name: str, display: str, is_raw: bool = False) -> str:
     key = _h6(uri)
     _SES[key] = (uri, db_name, display, is_raw)
     return key
 
-
 def _ses_get(key: str) -> Tuple[str, str, str, bool]:
     if key not in _SES:
         raise ValueError("❌ " + to_small_caps("Session expired – please run /mongo again."))
     return _SES[key]
-
 
 def _cses_put(db_name: str, coll_name: str) -> str:
     key = _ch4(db_name, coll_name)
     _CSES[key] = f"{db_name}{SEP}{coll_name}"
     return key
 
-
 def _cses_get(key: str) -> Tuple[str, str]:
     if key not in _CSES:
         raise ValueError("❌ " + to_small_caps("Collection session expired."))
     return _CSES[key].split(SEP, 1)
-
 
 DB_REGISTRY: Dict[str, Tuple[str, str, str]] = {}
 if DATABASE_URI:
@@ -234,7 +222,6 @@ for _k, (_u, _dn, _dp) in DB_REGISTRY.items():
     if _u:
         _ses_put(_u, _dn, _dp, is_raw=False)
 
-
 def _host_label(uri: str) -> str:
     try:
         if "@" in uri:
@@ -243,13 +230,11 @@ def _host_label(uri: str) -> str:
     except Exception:
         return "mongodb"
 
-
 async def _register_uri(uri: str) -> str:
     parsed_path = urlparse(uri).path.lstrip("/").split("?")[0].strip()
     db_name = parsed_path if parsed_path else DEFAULT_DB_NAME
     disp = f"🔗 {html.escape(_host_label(uri))}"
     return _ses_put(uri, db_name, disp, is_raw=True)
-
 
 async def _resolve_label_to_hash(label: str) -> str:
     s = label.strip()
@@ -263,7 +248,6 @@ async def _resolve_label_to_hash(label: str) -> str:
         return _ses_put(uri, db_n, disp, is_raw=False)
     raise ValueError(f"❌ {to_small_caps('Provide a valid MongoDB URI or configure DATABASE_URI')}: {html.escape(label)}")
 
-
 def is_admin(user_id: Optional[int]) -> bool:
     if not user_id:
         return False
@@ -272,7 +256,6 @@ def is_admin(user_id: Optional[int]) -> bool:
         return uid in ADMINS or (OWNER_ID and uid == OWNER_ID)
     except Exception:
         return False
-
 
 def is_admin_section(target_label_or_hash: str) -> bool:
     try:
@@ -286,7 +269,6 @@ def is_admin_section(target_label_or_hash: str) -> bool:
         pass
     return False
 
-
 def format_bytes(bytes_num: float) -> str:
     if bytes_num is None or bytes_num < 0:
         return to_small_caps("Unknown")
@@ -295,7 +277,6 @@ def format_bytes(bytes_num: float) -> str:
             return f"{bytes_num:.2f} {unit}"
         bytes_num /= 1024
     return f"{bytes_num:.2f} PB"
-
 
 async def safe_edit_message(msg: Message, text: str, reply_markup: Optional[InlineKeyboardMarkup] = None):
     for _ in range(2):
@@ -308,7 +289,6 @@ async def safe_edit_message(msg: Message, text: str, reply_markup: Optional[Inli
             await asyncio.sleep(max(1, int(getattr(fw, "value", 1))))
         except Exception as e:
             return
-
 
 def create_live_pusher(msg: Message, lock: asyncio.Lock):
     lines: List[str] = []
@@ -327,7 +307,6 @@ def create_live_pusher(msg: Message, lock: asyncio.Lock):
 
     return push_line, lines
 
-
 async def list_working_databases(
     client: motor.motor_asyncio.AsyncIOMotorClient, default_db: str, is_raw: bool
 ) -> List[str]:
@@ -339,7 +318,6 @@ async def list_working_databases(
         return valid_dbs if valid_dbs else [default_db]
     except Exception:
         return [default_db]
-
 
 async def batch_flush_insert(collection, batch: list) -> Tuple[int, int]:
     if not batch:
@@ -353,7 +331,6 @@ async def batch_flush_insert(collection, batch: list) -> Tuple[int, int]:
         return inserted, dupes
     except Exception as e:
         return 0, len(batch)
-
 
 async def copy_collection_data(src_coll, dst_coll) -> Tuple[int, int, int]:
     total_docs = await src_coll.estimated_document_count()
@@ -377,11 +354,9 @@ async def copy_collection_data(src_coll, dst_coll) -> Tuple[int, int, int]:
         dupes += dup
     return total_docs, inserted, dupes
 
-
 async def clean_collection_data(coll) -> int:
     res = await coll.delete_many({})
     return res.deleted_count
-
 
 async def export_collection_to_json(coll) -> bytes:
     docs = []
@@ -389,7 +364,6 @@ async def export_collection_to_json(coll) -> bytes:
         doc["_id"] = str(doc["_id"])
         docs.append(doc)
     return json.dumps(docs, ensure_ascii=False, indent=2, default=str).encode("utf-8")
-
 
 async def export_collection_to_csv(coll) -> bytes:
     docs = []
@@ -409,7 +383,6 @@ async def export_collection_to_csv(coll) -> bytes:
         writer.writerow(row)
     return output.getvalue().encode("utf-8")
 
-
 async def get_target_collections(uri: str, db_name: str, is_raw: bool, ch: str) -> List[Tuple[str, str]]:
     if ch != "ALL":
         if ch in _CSES:
@@ -426,7 +399,6 @@ async def get_target_collections(uri: str, db_name: str, is_raw: bool, ch: str) 
         except Exception:
             continue
     return targets
-
 
 async def fetch_database_stats(uri: str, db_name: str, is_raw: bool) -> dict:
     cache_key = f"stats::{_h6(uri)}"
@@ -459,26 +431,22 @@ async def fetch_database_stats(uri: str, db_name: str, is_raw: bool) -> dict:
     SYSTEM_CACHE.set(cache_key, res)
     return res
 
-
 async def measure_ping(uri: str) -> float:
     client = get_mongo_client(uri)
     t0 = _time.monotonic()
     await client.admin.command("ping")
     return round((_time.monotonic() - t0) * 1000, 2)
 
-
 def build_back_button(h: str, page: int = 0) -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup([[
         InlineKeyboardButton("◀️ " + to_small_caps("Back to Dashboard"), callback_data=f"{CALLBACK_PREFIX}:OV:{h}:{page}")
     ]])
-
 
 def build_yes_no_keyboard(yes_cb: str, no_cb: str, yes_label: str = "✅ " + to_small_caps("Yes")) -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup([[
         InlineKeyboardButton(yes_label, callback_data=yes_cb),
         InlineKeyboardButton("❌ " + to_small_caps("Cancel"), callback_data=no_cb),
     ]])
-
 
 def build_overview_keyboard(h: str, items: List[Tuple[str, str, int]], page: int) -> InlineKeyboardMarkup:
     start = page * PAGE_SIZE
@@ -529,7 +497,6 @@ def build_overview_keyboard(h: str, items: List[Tuple[str, str, int]], page: int
     ])
     return InlineKeyboardMarkup(rows)
 
-
 def build_collection_detail_keyboard(h: str, ch: str) -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup([
         [
@@ -552,7 +519,6 @@ def build_collection_detail_keyboard(h: str, ch: str) -> InlineKeyboardMarkup:
             InlineKeyboardButton("◀️ " + to_small_caps("Back to Overview"), callback_data=f"{CALLBACK_PREFIX}:OV:{h}:0"),
         ],
     ])
-
 
 async def render_overview_panel(h: str, page: int = 0) -> Tuple[str, InlineKeyboardMarkup]:
     uri, db_name, display, is_raw = _ses_get(h)
@@ -590,7 +556,6 @@ async def render_overview_panel(h: str, page: int = 0) -> Tuple[str, InlineKeybo
         header += f"• <i>{to_small_caps('No collections found')}</i>\n"
 
     return header, build_overview_keyboard(h, items, page)
-
 
 @Client.on_message(filters.command("helpdb", prefixes=COMMAND_PREFIXES) & filters.private)
 async def cmd_help(client: Client, message: Message):
@@ -633,7 +598,6 @@ async def cmd_help(client: Client, message: Message):
     )
     await message.reply(text, parse_mode=enums.ParseMode.HTML)
 
-
 @Client.on_message(filters.command("mongostatus", prefixes=COMMAND_PREFIXES) & filters.private)
 async def cmd_status(client: Client, message: Message):
     c_stats = SYSTEM_CACHE.stats()
@@ -649,7 +613,6 @@ async def cmd_status(client: Client, message: Message):
         f"📑 <b>{to_small_caps('Cached Collection Sessions')} :</b> {len(_CSES)}"
     )
     await message.reply(text, parse_mode=enums.ParseMode.HTML)
-
 
 @Client.on_message(filters.command("mongo", prefixes=COMMAND_PREFIXES) & filters.private & filters.incoming)
 async def cmd_mongo(client: Client, message: Message):
@@ -672,7 +635,6 @@ async def cmd_mongo(client: Client, message: Message):
         await safe_edit_message(wait, text, kb)
     except Exception as e:
         await safe_edit_message(wait, f"❌ {to_small_caps('Error')}: {html.escape(str(e))}")
-
 
 @Client.on_message(filters.command("copydb", prefixes=COMMAND_PREFIXES) & filters.private)
 async def cmd_copydb(client: Client, message: Message):
@@ -729,11 +691,9 @@ async def cmd_copydb(client: Client, message: Message):
     except Exception as e:
         await safe_edit_message(wait, f"❌ {to_small_caps('Error')}: {html.escape(str(e))}")
 
-
 @Client.on_message(filters.command("copyto", prefixes=COMMAND_PREFIXES) & filters.private)
 async def cmd_copyto(client: Client, message: Message):
     await cmd_copydb(client, message)
-
 
 @Client.on_message(filters.command("transferdb", prefixes=COMMAND_PREFIXES) & filters.private)
 async def cmd_transferdb(client: Client, message: Message):
@@ -793,7 +753,6 @@ async def cmd_transferdb(client: Client, message: Message):
     except Exception as e:
         await safe_edit_message(wait, f"❌ {to_small_caps('Error')}: {html.escape(str(e))}")
 
-
 @Client.on_message(filters.command("transferdbpro", prefixes=COMMAND_PREFIXES) & filters.private)
 async def cmd_transferdbpro(client: Client, message: Message):
     args = message.command[1:]
@@ -829,7 +788,6 @@ async def cmd_transferdbpro(client: Client, message: Message):
     except Exception as e:
         await safe_edit_message(wait, f"❌ {to_small_caps('Error')}: {html.escape(str(e))}")
 
-
 @Client.on_message(filters.command("copysingle", prefixes=COMMAND_PREFIXES) & filters.private)
 async def cmd_copysingle(client: Client, message: Message):
     args = message.command[1:]
@@ -863,7 +821,6 @@ async def cmd_copysingle(client: Client, message: Message):
         )
     except Exception as e:
         await safe_edit_message(wait, f"❌ {to_small_caps('Error')}: {html.escape(str(e))}")
-
 
 @Client.on_message(filters.command("movesingle", prefixes=COMMAND_PREFIXES) & filters.private)
 async def cmd_movesingle(client: Client, message: Message):
@@ -904,7 +861,6 @@ async def cmd_movesingle(client: Client, message: Message):
     except Exception as e:
         await safe_edit_message(wait, f"❌ {to_small_caps('Error')}: {html.escape(str(e))}")
 
-
 @Client.on_message(filters.command("cleandb", prefixes=COMMAND_PREFIXES) & filters.private)
 async def cmd_cleandb(client: Client, message: Message):
     args = message.command[1:]
@@ -933,14 +889,12 @@ async def cmd_cleandb(client: Client, message: Message):
     except Exception as e:
         await safe_edit_message(wait, f"❌ {to_small_caps('Error')}: {html.escape(str(e))}")
 
-
 @Client.on_message(filters.command("cleandbpro", prefixes=COMMAND_PREFIXES) & filters.private)
 async def cmd_cleandbpro(client: Client, message: Message):
     if not is_admin(message.from_user.id if message.from_user else None):
         await message.reply(ADMIN_ONLY_MSG, parse_mode=enums.ParseMode.HTML)
         return
     await cmd_cleandb(client, message)
-
 
 @Client.on_message(filters.command("renamepro", prefixes=COMMAND_PREFIXES) & filters.private)
 async def cmd_renamepro(client: Client, message: Message):
@@ -967,7 +921,6 @@ async def cmd_renamepro(client: Client, message: Message):
     except Exception as e:
         await safe_edit_message(wait, f"❌ {to_small_caps('Error')}: {html.escape(str(e))}")
 
-
 @Client.on_message(filters.command("editname", prefixes=COMMAND_PREFIXES) & filters.private)
 async def cmd_editname(client: Client, message: Message):
     args = message.command[1:]
@@ -975,7 +928,6 @@ async def cmd_editname(client: Client, message: Message):
         await message.reply("❓ Usage: <code>/editname &lt;target&gt; &lt;old_coll&gt; &lt;new_coll&gt;</code>", parse_mode=enums.ParseMode.HTML)
         return
     await cmd_renamepro(client, message)
-
 
 @Client.on_message(filters.command("backuppro", prefixes=COMMAND_PREFIXES) & filters.private)
 async def cmd_backuppro(client: Client, message: Message):
@@ -1027,7 +979,6 @@ async def cmd_backuppro(client: Client, message: Message):
     except Exception as e:
         await safe_edit_message(wait, f"❌ {to_small_caps('Error')}: {html.escape(str(e))}")
 
-
 @Client.on_message(filters.command("restorepro", prefixes=COMMAND_PREFIXES) & filters.private)
 async def cmd_restorepro(client: Client, message: Message):
     args = message.command[1:]
@@ -1072,7 +1023,6 @@ async def cmd_restorepro(client: Client, message: Message):
                 os.remove(file_path)
             except Exception:
                 pass
-
 
 @Client.on_message(filters.command("readdbpro", prefixes=COMMAND_PREFIXES) & filters.private)
 async def cmd_readdbpro(client: Client, message: Message):
@@ -1127,11 +1077,9 @@ async def cmd_readdbpro(client: Client, message: Message):
             except Exception:
                 pass
 
-
 @Client.on_message(filters.command("readddb", prefixes=COMMAND_PREFIXES) & filters.private)
 async def cmd_readddb(client: Client, message: Message):
     await cmd_readdbpro(client, message)
-
 
 @Client.on_message(filters.command("export", prefixes=COMMAND_PREFIXES) & filters.private)
 async def cmd_export(client: Client, message: Message):
@@ -1174,7 +1122,6 @@ async def cmd_export(client: Client, message: Message):
     except Exception as e:
         await safe_edit_message(wait, f"❌ {to_small_caps('Error')}: {html.escape(str(e))}")
 
-
 @Client.on_message(filters.command("exportcsv", prefixes=COMMAND_PREFIXES) & filters.private)
 async def cmd_exportcsv(client: Client, message: Message):
     args = message.command[1:]
@@ -1215,7 +1162,6 @@ async def cmd_exportcsv(client: Client, message: Message):
         await wait.delete()
     except Exception as e:
         await safe_edit_message(wait, f"❌ {to_small_caps('Error')}: {html.escape(str(e))}")
-
 
 @Client.on_message(filters.command("importcsv", prefixes=COMMAND_PREFIXES) & filters.private)
 async def cmd_importcsv(client: Client, message: Message):
@@ -1270,16 +1216,13 @@ async def cmd_importcsv(client: Client, message: Message):
             except Exception:
                 pass
 
-
 @Client.on_message(filters.command("import", prefixes=COMMAND_PREFIXES) & filters.private)
 async def cmd_import(client: Client, message: Message):
     await cmd_readdbpro(client, message)
 
-
 @Client.on_message(filters.command("download", prefixes=COMMAND_PREFIXES) & filters.private)
 async def cmd_download(client: Client, message: Message):
     await cmd_export(client, message)
-
 
 @Client.on_message(filters.command("scan", prefixes=COMMAND_PREFIXES) & filters.private)
 async def cmd_scan(client: Client, message: Message):
@@ -1297,7 +1240,6 @@ async def cmd_scan(client: Client, message: Message):
         await safe_edit_message(wait, text, kb)
     except Exception as e:
         await safe_edit_message(wait, f"❌ {to_small_caps('Error')}: {html.escape(str(e))}")
-
 
 @Client.on_message(filters.command("delete", prefixes=COMMAND_PREFIXES) & filters.private)
 async def cmd_delete(client: Client, message: Message):
@@ -1319,7 +1261,6 @@ async def cmd_delete(client: Client, message: Message):
         await safe_edit_message(wait, f"✅ <b>{to_small_caps('Deleted')} {cnt:,} {to_small_caps('docs from')} <code>{html.escape(coll_name)}</code></b>")
     except Exception as e:
         await safe_edit_message(wait, f"❌ {to_small_caps('Error')}: {html.escape(str(e))}")
-
 
 @Client.on_message(filters.command("dropall", prefixes=COMMAND_PREFIXES) & filters.private)
 async def cmd_dropall(client: Client, message: Message):
@@ -1344,11 +1285,9 @@ async def cmd_dropall(client: Client, message: Message):
     except Exception as e:
         await safe_edit_message(wait, f"❌ {to_small_caps('Error')}: {html.escape(str(e))}")
 
-
 @Client.on_message(filters.command("clearurl", prefixes=COMMAND_PREFIXES) & filters.private)
 async def cmd_clearurl(client: Client, message: Message):
     await cmd_dropall(client, message)
-
 
 @Client.on_message(filters.command("dbstats", prefixes=COMMAND_PREFIXES) & filters.private)
 async def cmd_dbstats(client: Client, message: Message):
@@ -1379,7 +1318,6 @@ async def cmd_dbstats(client: Client, message: Message):
         await safe_edit_message(wait, text)
     except Exception as e:
         await safe_edit_message(wait, f"❌ {to_small_caps('Error')}: {html.escape(str(e))}")
-
 
 @Client.on_message(filters.command("collstats", prefixes=COMMAND_PREFIXES) & filters.private)
 async def cmd_collstats(client: Client, message: Message):
@@ -1413,7 +1351,6 @@ async def cmd_collstats(client: Client, message: Message):
     except Exception as e:
         await safe_edit_message(wait, f"❌ {to_small_caps('Error')}: {html.escape(str(e))}")
 
-
 @Client.on_message(filters.command("pingdb", prefixes=COMMAND_PREFIXES) & filters.private)
 async def cmd_pingdb(client: Client, message: Message):
     args = message.command[1:]
@@ -1429,7 +1366,6 @@ async def cmd_pingdb(client: Client, message: Message):
         await safe_edit_message(wait, f"⚡ <b>{to_small_caps('MongoDB Ping')} :</b> <code>{latency} ms</code>\n🔗 {display}")
     except Exception as e:
         await safe_edit_message(wait, f"❌ {to_small_caps('Ping failed')}: {html.escape(str(e))}")
-
 
 @Client.on_message(filters.command("pingall", prefixes=COMMAND_PREFIXES) & filters.private)
 async def cmd_pingall(client: Client, message: Message):
@@ -1451,7 +1387,6 @@ async def cmd_pingall(client: Client, message: Message):
                 lines.append(f"• {disp}: <code>{to_small_caps('Error')} ({html.escape(str(e))})</code>\n")
 
     await safe_edit_message(wait, "".join(lines))
-
 
 @Client.on_message(filters.command("mediastats", prefixes=COMMAND_PREFIXES) & filters.private)
 async def cmd_mediastats(client: Client, message: Message):
@@ -1477,7 +1412,6 @@ async def cmd_mediastats(client: Client, message: Message):
                 lines.append(f"{disp} : <code>{to_small_caps('Error')}: {html.escape(str(e))}</code>\n\n")
 
     await safe_edit_message(wait, "".join(lines))
-
 
 @Client.on_message(filters.command("findone", prefixes=COMMAND_PREFIXES) & filters.private)
 async def cmd_findone(client: Client, message: Message):
@@ -1509,7 +1443,6 @@ async def cmd_findone(client: Client, message: Message):
     except Exception as e:
         await safe_edit_message(wait, f"❌ {to_small_caps('Error')}: {html.escape(str(e))}")
 
-
 @Client.on_message(filters.command("countdocs", prefixes=COMMAND_PREFIXES) & filters.private)
 async def cmd_countdocs(client: Client, message: Message):
     args = message.command[1:]
@@ -1536,7 +1469,6 @@ async def cmd_countdocs(client: Client, message: Message):
         )
     except Exception as e:
         await message.reply(f"❌ {to_small_caps('Error')}: {html.escape(str(e))}", parse_mode=enums.ParseMode.HTML)
-
 
 @Client.on_message(filters.command("listcolls", prefixes=COMMAND_PREFIXES) & filters.private)
 async def cmd_listcolls(client: Client, message: Message):
@@ -1565,7 +1497,6 @@ async def cmd_listcolls(client: Client, message: Message):
     except Exception as e:
         await safe_edit_message(wait, f"❌ {to_small_caps('Error')}: {html.escape(str(e))}")
 
-
 @Client.on_message(filters.command("listdbs", prefixes=COMMAND_PREFIXES) & filters.private)
 async def cmd_listdbs(client: Client, message: Message):
     args = message.command[1:]
@@ -1591,7 +1522,6 @@ async def cmd_listdbs(client: Client, message: Message):
         await message.reply("".join(lines)[:4000], parse_mode=enums.ParseMode.HTML)
     except Exception as e:
         await message.reply(f"❌ {to_small_caps('Error')}: {html.escape(str(e))}", parse_mode=enums.ParseMode.HTML)
-
 
 @Client.on_message(filters.command("indexes", prefixes=COMMAND_PREFIXES) & filters.private)
 async def cmd_indexes(client: Client, message: Message):
@@ -1621,7 +1551,6 @@ async def cmd_indexes(client: Client, message: Message):
     except Exception as e:
         await message.reply(f"❌ {to_small_caps('Error')}: {html.escape(str(e))}", parse_mode=enums.ParseMode.HTML)
 
-
 @Client.on_message(filters.command("createindex", prefixes=COMMAND_PREFIXES) & filters.private)
 async def cmd_createindex(client: Client, message: Message):
     args = message.command[1:]
@@ -1646,7 +1575,6 @@ async def cmd_createindex(client: Client, message: Message):
     except Exception as e:
         await message.reply(f"❌ {to_small_caps('Error')}: {html.escape(str(e))}", parse_mode=enums.ParseMode.HTML)
 
-
 @Client.on_message(filters.command("dropindex", prefixes=COMMAND_PREFIXES) & filters.private)
 async def cmd_dropindex(client: Client, message: Message):
     args = message.command[1:]
@@ -1667,7 +1595,6 @@ async def cmd_dropindex(client: Client, message: Message):
         await message.reply(f"✅ <b>{to_small_caps('Index dropped')} :</b> <code>{html.escape(index_name)}</code>", parse_mode=enums.ParseMode.HTML)
     except Exception as e:
         await message.reply(f"❌ {to_small_caps('Error')}: {html.escape(str(e))}", parse_mode=enums.ParseMode.HTML)
-
 
 @Client.on_message(filters.command("duplicates", prefixes=COMMAND_PREFIXES) & filters.private)
 async def cmd_duplicates(client: Client, message: Message):
@@ -1707,7 +1634,6 @@ async def cmd_duplicates(client: Client, message: Message):
     except Exception as e:
         await safe_edit_message(wait, f"❌ {to_small_caps('Error')}: {html.escape(str(e))}")
 
-
 @Client.on_message(filters.command("removedupes", prefixes=COMMAND_PREFIXES) & filters.private)
 async def cmd_removedupes(client: Client, message: Message):
     args = message.command[1:]
@@ -1744,7 +1670,6 @@ async def cmd_removedupes(client: Client, message: Message):
     except Exception as e:
         await safe_edit_message(wait, f"❌ {to_small_caps('Error')}: {html.escape(str(e))}")
 
-
 @Client.on_message(filters.command("schema", prefixes=COMMAND_PREFIXES) & filters.private)
 async def cmd_schema(client: Client, message: Message):
     args = message.command[1:]
@@ -1775,7 +1700,6 @@ async def cmd_schema(client: Client, message: Message):
         await safe_edit_message(wait, "".join(lines)[:4000])
     except Exception as e:
         await safe_edit_message(wait, f"❌ {to_small_caps('Error')}: {html.escape(str(e))}")
-
 
 @Client.on_message(filters.command("searchdocs", prefixes=COMMAND_PREFIXES) & filters.private)
 async def cmd_searchdocs(client: Client, message: Message):
@@ -1819,7 +1743,6 @@ async def cmd_searchdocs(client: Client, message: Message):
     except Exception as e:
         await safe_edit_message(wait, f"❌ {to_small_caps('Error')}: {html.escape(str(e))}")
 
-
 @Client.on_message(filters.command("findbyid", prefixes=COMMAND_PREFIXES) & filters.private)
 async def cmd_findbyid(client: Client, message: Message):
     args = message.command[1:]
@@ -1857,7 +1780,6 @@ async def cmd_findbyid(client: Client, message: Message):
     except Exception as e:
         await message.reply(f"❌ {to_small_caps('Error')}: {html.escape(str(e))}", parse_mode=enums.ParseMode.HTML)
 
-
 @Client.on_message(filters.command("deletedoc", prefixes=COMMAND_PREFIXES) & filters.private)
 async def cmd_deletedoc(client: Client, message: Message):
     args = message.command[1:]
@@ -1893,7 +1815,6 @@ async def cmd_deletedoc(client: Client, message: Message):
     except Exception as e:
         await message.reply(f"❌ {to_small_caps('Error')}: {html.escape(str(e))}", parse_mode=enums.ParseMode.HTML)
 
-
 @Client.on_message(filters.command("emptycolls", prefixes=COMMAND_PREFIXES) & filters.private)
 async def cmd_emptycolls(client: Client, message: Message):
     args = message.command[1:]
@@ -1928,7 +1849,6 @@ async def cmd_emptycolls(client: Client, message: Message):
     except Exception as e:
         await safe_edit_message(wait, f"❌ {to_small_caps('Error')}: {html.escape(str(e))}")
 
-
 @Client.on_message(filters.command("dropempty", prefixes=COMMAND_PREFIXES) & filters.private)
 async def cmd_dropempty(client: Client, message: Message):
     args = message.command[1:]
@@ -1956,7 +1876,6 @@ async def cmd_dropempty(client: Client, message: Message):
         await safe_edit_message(wait, f"✅ <b>{to_small_caps('Dropped')} {dropped} {to_small_caps('empty collections.')}</b>")
     except Exception as e:
         await safe_edit_message(wait, f"❌ {to_small_caps('Error')}: {html.escape(str(e))}")
-
 
 @Client.on_message(filters.command("largestcolls", prefixes=COMMAND_PREFIXES) & filters.private)
 async def cmd_largestcolls(client: Client, message: Message):
@@ -1993,7 +1912,6 @@ async def cmd_largestcolls(client: Client, message: Message):
     except Exception as e:
         await safe_edit_message(wait, f"❌ {to_small_caps('Error')}: {html.escape(str(e))}")
 
-
 @Client.on_message(filters.command("docsize", prefixes=COMMAND_PREFIXES) & filters.private)
 async def cmd_docsize(client: Client, message: Message):
     args = message.command[1:]
@@ -2025,7 +1943,6 @@ async def cmd_docsize(client: Client, message: Message):
     except Exception as e:
         await message.reply(f"❌ {to_small_caps('Error')}: {html.escape(str(e))}", parse_mode=enums.ParseMode.HTML)
 
-
 @Client.on_message(filters.command("renamefield", prefixes=COMMAND_PREFIXES) & filters.private)
 async def cmd_renamefield(client: Client, message: Message):
     args = message.command[1:]
@@ -2049,7 +1966,6 @@ async def cmd_renamefield(client: Client, message: Message):
     except Exception as e:
         await safe_edit_message(wait, f"❌ {to_small_caps('Error')}: {html.escape(str(e))}")
 
-
 @Client.on_message(filters.command("removefield", prefixes=COMMAND_PREFIXES) & filters.private)
 async def cmd_removefield(client: Client, message: Message):
     args = message.command[1:]
@@ -2072,7 +1988,6 @@ async def cmd_removefield(client: Client, message: Message):
         await safe_edit_message(wait, f"✅ <b>{to_small_caps('Field Removed!')}</b>\n• {to_small_caps('Modified Docs')}: <code>{res.modified_count:,}</code>")
     except Exception as e:
         await safe_edit_message(wait, f"❌ {to_small_caps('Error')}: {html.escape(str(e))}")
-
 
 @Client.on_message(filters.command("setfield", prefixes=COMMAND_PREFIXES) & filters.private)
 async def cmd_setfield(client: Client, message: Message):
@@ -2101,7 +2016,6 @@ async def cmd_setfield(client: Client, message: Message):
         await safe_edit_message(wait, f"✅ <b>{to_small_caps('Field Updated!')}</b>\n• {to_small_caps('Modified Docs')}: <code>{res.modified_count:,}</code>")
     except Exception as e:
         await safe_edit_message(wait, f"❌ {to_small_caps('Error')}: {html.escape(str(e))}")
-
 
 @Client.on_message(filters.command("replacetext", prefixes=COMMAND_PREFIXES) & filters.private)
 async def cmd_replacetext(client: Client, message: Message):
@@ -2141,7 +2055,6 @@ async def cmd_replacetext(client: Client, message: Message):
     except Exception as e:
         await safe_edit_message(wait, f"❌ {to_small_caps('Error')}: {html.escape(str(e))}")
 
-
 @Client.on_message(filters.command("compactdb", prefixes=COMMAND_PREFIXES) & filters.private)
 async def cmd_compactdb(client: Client, message: Message):
     args = message.command[1:]
@@ -2167,7 +2080,6 @@ async def cmd_compactdb(client: Client, message: Message):
         await safe_edit_message(wait, f"✅ <b>{to_small_caps('Compaction completed on')} {display}</b>")
     except Exception as e:
         await safe_edit_message(wait, f"❌ {to_small_caps('Error')}: {html.escape(str(e))}")
-
 
 @Client.on_message(filters.command("serverinfo", prefixes=COMMAND_PREFIXES) & filters.private)
 async def cmd_serverinfo(client: Client, message: Message):
@@ -2196,7 +2108,6 @@ async def cmd_serverinfo(client: Client, message: Message):
     except Exception as e:
         await message.reply(f"❌ {to_small_caps('Error')}: {html.escape(str(e))}", parse_mode=enums.ParseMode.HTML)
 
-
 @Client.on_message(filters.command("connpool", prefixes=COMMAND_PREFIXES) & filters.private)
 async def cmd_connpool(client: Client, message: Message):
     if not is_admin(message.from_user.id if message.from_user else None):
@@ -2209,7 +2120,6 @@ async def cmd_connpool(client: Client, message: Message):
 
     lines.append(f"\n📦 {to_small_caps('Total Active Client Instances')} : <b>{len(_CLIENT_POOL)}</b>")
     await message.reply("".join(lines), parse_mode=enums.ParseMode.HTML)
-
 
 @Client.on_message(filters.command("closepool", prefixes=COMMAND_PREFIXES) & filters.private)
 async def cmd_closepool(client: Client, message: Message):
@@ -2226,7 +2136,6 @@ async def cmd_closepool(client: Client, message: Message):
     _CLIENT_POOL.clear()
     SYSTEM_CACHE.invalidate()
     await message.reply(f"🧹 <b>{to_small_caps('Connection pool closed')} ({count} {to_small_caps('clients flushed')}).</b>", parse_mode=enums.ParseMode.HTML)
-
 
 @Client.on_message(filters.command("validatecoll", prefixes=COMMAND_PREFIXES) & filters.private)
 async def cmd_validatecoll(client: Client, message: Message):
@@ -2252,7 +2161,6 @@ async def cmd_validatecoll(client: Client, message: Message):
     except Exception as e:
         await message.reply(f"❌ {to_small_caps('Error')}: {html.escape(str(e))}", parse_mode=enums.ParseMode.HTML)
 
-
 @Client.on_message(filters.command("syncmedia", prefixes=COMMAND_PREFIXES) & filters.private)
 async def cmd_syncmedia(client: Client, message: Message):
     args = message.command[1:]
@@ -2265,7 +2173,6 @@ async def cmd_syncmedia(client: Client, message: Message):
         return
 
     await cmd_copydb(client, message)
-
 
 @Client.on_message(filters.command("clonestructure", prefixes=COMMAND_PREFIXES) & filters.private)
 async def cmd_clonestructure(client: Client, message: Message):
@@ -2312,7 +2219,6 @@ async def cmd_clonestructure(client: Client, message: Message):
     except Exception as e:
         await safe_edit_message(wait, f"❌ {to_small_caps('Error')}: {html.escape(str(e))}")
 
-
 @Client.on_message(filters.command("diffcolls", prefixes=COMMAND_PREFIXES) & filters.private)
 async def cmd_diffcolls(client: Client, message: Message):
     args = message.command[1:]
@@ -2346,7 +2252,6 @@ async def cmd_diffcolls(client: Client, message: Message):
         await message.reply(text, parse_mode=enums.ParseMode.HTML)
     except Exception as e:
         await message.reply(f"❌ {to_small_caps('Error')}: {html.escape(str(e))}", parse_mode=enums.ParseMode.HTML)
-
 
 @Client.on_message(filters.command("exportindexes", prefixes=COMMAND_PREFIXES) & filters.private)
 async def cmd_exportindexes(client: Client, message: Message):
@@ -2386,7 +2291,6 @@ async def cmd_exportindexes(client: Client, message: Message):
             )
     except Exception as e:
         await message.reply(f"❌ {to_small_caps('Error')}: {html.escape(str(e))}", parse_mode=enums.ParseMode.HTML)
-
 
 @Client.on_message(filters.command("restoreindexes", prefixes=COMMAND_PREFIXES) & filters.private)
 async def cmd_restoreindexes(client: Client, message: Message):
@@ -2431,7 +2335,6 @@ async def cmd_restoreindexes(client: Client, message: Message):
             except Exception:
                 pass
 
-
 @Client.on_message(filters.command("bulkdelete", prefixes=COMMAND_PREFIXES) & filters.private)
 async def cmd_bulkdelete(client: Client, message: Message):
     args = message.command[1:]
@@ -2460,7 +2363,6 @@ async def cmd_bulkdelete(client: Client, message: Message):
     except Exception as e:
         await message.reply(f"❌ {to_small_caps('Error')}: {html.escape(str(e))}", parse_mode=enums.ParseMode.HTML)
 
-
 @Client.on_message(filters.command("healthcheck", prefixes=COMMAND_PREFIXES) & filters.private)
 async def cmd_healthcheck(client: Client, message: Message):
     wait = await message.reply(f"🩺 <b>{to_small_caps('Running system diagnostic audit...')}</b>", parse_mode=enums.ParseMode.HTML)
@@ -2486,7 +2388,6 @@ async def cmd_healthcheck(client: Client, message: Message):
     )
     await safe_edit_message(wait, text)
 
-
 @Client.on_message(filters.command("sessioninfo", prefixes=COMMAND_PREFIXES) & filters.private)
 async def cmd_sessioninfo(client: Client, message: Message):
     if not is_admin(message.from_user.id if message.from_user else None):
@@ -2505,7 +2406,6 @@ async def cmd_sessioninfo(client: Client, message: Message):
         f"• {to_small_caps('Pending Searches')} : <code>{len(pending_search)}</code>"
     )
     await message.reply(text, parse_mode=enums.ParseMode.HTML)
-
 
 @Client.on_message(filters.command("resetsessions", prefixes=COMMAND_PREFIXES) & filters.private)
 async def cmd_resetsessions(client: Client, message: Message):
@@ -2529,7 +2429,6 @@ async def cmd_resetsessions(client: Client, message: Message):
 
     await message.reply(f"🧹 <b>{to_small_caps('All user sessions and states have been reset!')}</b>", parse_mode=enums.ParseMode.HTML)
 
-
 @Client.on_message(filters.command("mongoid", prefixes=COMMAND_PREFIXES) & filters.private)
 async def cmd_myid(client: Client, message: Message):
     if not message.from_user:
@@ -2544,17 +2443,14 @@ async def cmd_myid(client: Client, message: Message):
     )
     await message.reply(text, parse_mode=enums.ParseMode.HTML)
 
-
 @Client.on_message(filters.command("cachestats", prefixes=COMMAND_PREFIXES) & filters.private)
 async def cmd_cachestats(client: Client, message: Message):
     await cmd_status(client, message)
-
 
 @Client.on_message(filters.command("clearcache", prefixes=COMMAND_PREFIXES) & filters.private)
 async def cmd_clearcache(client: Client, message: Message):
     SYSTEM_CACHE.invalidate()
     await message.reply(f"🧹 <b>{to_small_caps('System cache flushed successfully!')}</b>", parse_mode=enums.ParseMode.HTML)
-
 
 @Client.on_message(
     filters.private
@@ -2563,7 +2459,7 @@ async def cmd_clearcache(client: Client, message: Message):
         "cleandbpro", "renamepro", "editname", "backuppro", "restorepro", "readdbpro",
         "readddb", "export", "import", "download", "scan", "delete", "dropall",
         "clearurl", "dbstats", "collstats", "mongoid", "cachestats", "clearcache",
-        "status", "helpdb", "pingdb", "pingall", "mediastats", "findone", "countdocs",
+        "helpdb", "pingdb", "pingall", "mediastats", "findone", "countdocs",
         "listcolls", "listdbs", "indexes", "createindex", "dropindex", "duplicates",
         "removedupes", "schema", "searchdocs", "findbyid", "deletedoc", "emptycolls",
         "dropempty", "largestcolls", "docsize", "renamefield", "removefield",
@@ -2667,7 +2563,6 @@ async def handle_user_replies(client: Client, message: Message):
             await message.reply(f"❌ {to_small_caps('Search failed')}: {html.escape(str(e))}", parse_mode=enums.ParseMode.HTML)
         return
 
-
 @Client.on_callback_query(filters.regex(rf"^{CALLBACK_PREFIX}:"))
 async def handle_callback_query(client: Client, cb: CallbackQuery):
     if not cb.from_user or not cb.message:
@@ -2689,7 +2584,7 @@ async def handle_callback_query(client: Client, cb: CallbackQuery):
 
     if len(parts) < 3:
         try:
-            await cb.answer(to_small_caps("Invalid callback"), show_alert=True)
+            await cb.answer(to_small_caps("Invalid callback"), show_alert=False)
         except QueryIdInvalid:
             pass
         return
@@ -2699,7 +2594,7 @@ async def handle_callback_query(client: Client, cb: CallbackQuery):
 
     if is_admin_section(h) and not is_admin(user_id):
         try:
-            await cb.answer(ADMIN_ONLY_MSG, show_alert=True)
+            await cb.answer(ADMIN_ONLY_MSG, show_alert=False)
         except QueryIdInvalid:
             pass
         return
@@ -2708,7 +2603,7 @@ async def handle_callback_query(client: Client, cb: CallbackQuery):
         uri, db_name, display, is_raw = _ses_get(h)
     except Exception as e:
         try:
-            await cb.answer(str(e), show_alert=True)
+            await cb.answer(str(e), show_alert=False)
         except QueryIdInvalid:
             pass
         return
@@ -2885,7 +2780,7 @@ async def handle_callback_query(client: Client, cb: CallbackQuery):
         elif action == "PG":
             latency = await measure_ping(uri)
             try:
-                await cb.answer(f"⚡ Ping: {latency} ms", show_alert=True)
+                await cb.answer(f"⚡ Ping: {latency} ms", show_alert=False)
             except QueryIdInvalid:
                 pass
 
@@ -2914,7 +2809,7 @@ async def handle_callback_query(client: Client, cb: CallbackQuery):
                         empty.append(c)
             if not empty:
                 try:
-                    await cb.answer(to_small_caps("No empty collections found!"), show_alert=True)
+                    await cb.answer(to_small_caps("No empty collections found!"), show_alert=False)
                 except QueryIdInvalid:
                     pass
                 return
@@ -2927,7 +2822,7 @@ async def handle_callback_query(client: Client, cb: CallbackQuery):
 
         elif action == "DE":
             try:
-                await cb.answer(to_small_caps("Confirm Deletion"), show_alert=True)
+                await cb.answer(to_small_caps("Confirm Deletion"), show_alert=False)
             except QueryIdInvalid:
                 pass
             if ch == "ALL":
@@ -2975,12 +2870,12 @@ async def handle_callback_query(client: Client, cb: CallbackQuery):
         elif action == "DD":
             if not is_admin(user_id):
                 try:
-                    await cb.answer(ADMIN_ONLY_MSG, show_alert=True)
+                    await cb.answer(ADMIN_ONLY_MSG, show_alert=False)
                 except QueryIdInvalid:
                     pass
                 return
             try:
-                await cb.answer(to_small_caps("Confirm Drop All"), show_alert=True)
+                await cb.answer(to_small_caps("Confirm Drop All"), show_alert=False)
             except QueryIdInvalid:
                 pass
             text = f"💥 <b>{to_small_caps('Confirm Dropping All Databases on')} {display}</b>"
@@ -2990,7 +2885,7 @@ async def handle_callback_query(client: Client, cb: CallbackQuery):
         elif action == "DX":
             if not is_admin(user_id):
                 try:
-                    await cb.answer(ADMIN_ONLY_MSG, show_alert=True)
+                    await cb.answer(ADMIN_ONLY_MSG, show_alert=False)
                 except QueryIdInvalid:
                     pass
                 return
@@ -3008,12 +2903,12 @@ async def handle_callback_query(client: Client, cb: CallbackQuery):
         elif action == "CW":
             if not is_admin(user_id):
                 try:
-                    await cb.answer(ADMIN_ONLY_MSG, show_alert=True)
+                    await cb.answer(ADMIN_ONLY_MSG, show_alert=False)
                 except QueryIdInvalid:
                     pass
                 return
             try:
-                await cb.answer(to_small_caps("Confirm Clear Whole URL"), show_alert=True)
+                await cb.answer(to_small_caps("Confirm Clear Whole URL"), show_alert=False)
             except QueryIdInvalid:
                 pass
             text = f"🖊️ <b>{to_small_caps('Confirm clearing all collections on')} {display}</b>"
@@ -3023,7 +2918,7 @@ async def handle_callback_query(client: Client, cb: CallbackQuery):
         elif action == "CX":
             if not is_admin(user_id):
                 try:
-                    await cb.answer(ADMIN_ONLY_MSG, show_alert=True)
+                    await cb.answer(ADMIN_ONLY_MSG, show_alert=False)
                 except QueryIdInvalid:
                     pass
                 return
@@ -3041,24 +2936,21 @@ async def handle_callback_query(client: Client, cb: CallbackQuery):
 
         else:
             try:
-                await cb.answer(to_small_caps("Unknown action"), show_alert=True)
+                await cb.answer(to_small_caps("Unknown action"), show_alert=False)
             except QueryIdInvalid:
                 pass
     except Exception as e:
         try:
-            await cb.answer(f"❌ {str(e)[:150]}", show_alert=True)
+            await cb.answer(f"❌ {str(e)[:150]}", show_alert=False)
         except Exception:
             await safe_edit_message(cb.message, f"❌ {to_small_caps('Error')}: {html.escape(str(e))}", build_back_button(h))
-
 
 _job: Optional["SendJob"] = None
 _task: Optional[asyncio.Task] = None
 _SEND_INTERVAL = 0.5
 
-
 def _is_mongo_admin(user_id: Optional[int]) -> bool:
     return is_admin(user_id)
-
 
 @dataclass
 class SendJob:
@@ -3080,10 +2972,8 @@ class SendJob:
     position: int = 0
     total_available: int = 0
 
-
 def _sc(text: str) -> str:
     return to_small_caps(str(text))
-
 
 async def _emit_log(
     client: Client,
@@ -3125,7 +3015,6 @@ async def _emit_log(
             )
         except Exception as log_exc:
             pass
-
 
 def _parse_args(command: List[str]) -> Tuple[Tuple[Tuple[int, Optional[int]], ...], Optional[int], Optional[str]]:
     targets: List[Tuple[int, Optional[int]]] = []
@@ -3169,7 +3058,6 @@ def _parse_args(command: List[str]) -> Tuple[Tuple[Tuple[int, Optional[int]], ..
 
     return tuple(targets), total_limit, source_col
 
-
 def _controls(job: SendJob, *, confirm: bool = False, stop: bool = False) -> InlineKeyboardMarkup:
     rows: List[List[InlineKeyboardButton]] = [
         [InlineKeyboardButton(f"📊 {_sc('live status')}", callback_data=f"mongo:status:{job.token}")]
@@ -3182,7 +3070,6 @@ def _controls(job: SendJob, *, confirm: bool = False, stop: bool = False) -> Inl
     if stop:
         rows[0].append(InlineKeyboardButton(f"🛑 {_sc('stop job')}", callback_data=f"mongo:stop:{job.token}"))
     return InlineKeyboardMarkup(rows)
-
 
 def _stats(job: SendJob) -> str:
     per_channel_lines = []
@@ -3215,7 +3102,6 @@ def _stats(job: SendJob) -> str:
     )
     return text
 
-
 def _get_active_db():
     if not DATABASE_URI:
         return None
@@ -3224,13 +3110,11 @@ def _get_active_db():
     except Exception:
         return None
 
-
 def _checkpoint_col():
     db = _get_active_db()
     if db is None:
         raise RuntimeError("mongodb is not connected.")
     return db["mongo_send_jobs"]
-
 
 async def _detect_catalog_collection(preferred: Optional[str] = None) -> Tuple[str, int]:
     db = _get_active_db()
@@ -3255,7 +3139,6 @@ async def _detect_catalog_collection(preferred: Optional[str] = None) -> Tuple[s
 
     return "files", 0
 
-
 async def _save_checkpoint(job: SendJob) -> None:
     doc = {
         "owner": job.owner,
@@ -3274,7 +3157,6 @@ async def _save_checkpoint(job: SendJob) -> None:
     }
     await _checkpoint_col().update_one({"_id": "active"}, {"$set": doc}, upsert=True)
 
-
 def _restore_job(doc: Dict[str, Any]) -> SendJob:
     job = SendJob(
         owner=int(doc["owner"]),
@@ -3291,7 +3173,6 @@ def _restore_job(doc: Dict[str, Any]) -> SendJob:
     job.last_oid = str(doc.get("last_oid") or "")
     job.position = int(doc.get("position", 0))
     return job
-
 
 async def _iter_mongo_catalog(col_name: str, after_oid: str = ""):
     db = _get_active_db()
@@ -3323,14 +3204,12 @@ async def _iter_mongo_catalog(col_name: str, after_oid: str = ""):
         seen_media_keys.add(dedup_key)
         yield doc
 
-
 def _build_caption(doc: Dict[str, Any]) -> str:
     file_name = str(doc.get("file_name") or "Media File").strip()
     file_size = int(doc.get("file_size") or 0)
     size_str = f"\n📦 <b>{_sc('size')}:</b> <code>{format_bytes(file_size)}</code>" if file_size > 0 else ""
     safe_name = html.escape(file_name)
     return f"🎬 <b>{safe_name}</b>{size_str}"[:1024]
-
 
 async def _dispatch_single_doc(client: Client, chat_id: int, doc: Dict[str, Any]) -> bool:
     caption = _build_caption(doc)
@@ -3370,13 +3249,11 @@ async def _dispatch_single_doc(client: Client, chat_id: int, doc: Dict[str, Any]
 
     return False
 
-
 async def _wait_or_stop(job: SendJob, seconds: float) -> None:
     try:
         await asyncio.wait_for(job.stop.wait(), timeout=seconds)
     except asyncio.TimeoutError:
         return
-
 
 async def _run_send_worker(client: Client, status_msg: Message, job: SendJob) -> None:
     try:
@@ -3464,7 +3341,6 @@ async def _run_send_worker(client: Client, status_msg: Message, job: SendJob) ->
         await _emit_log(client, "worker_failed", job=job, user_id=job.owner, detail=job.errors, to_channel=True)
 
     await safe_edit_message(status_msg, _stats(job), reply_markup=_controls(job))
-
 
 async def mongo_send_command(client: Client, message: Message):
     global _job
@@ -3569,7 +3445,6 @@ async def mongo_send_command(client: Client, message: Message):
         parse_mode=enums.ParseMode.HTML,
     )
 
-
 @Client.on_callback_query(filters.regex(r"^mongo:(start|cancel|status|stop):"))
 async def handle_mongo_callback(client: Client, query: CallbackQuery):
     global _task
@@ -3588,7 +3463,7 @@ async def handle_mongo_callback(client: Client, query: CallbackQuery):
         or parts[2] != job.token
     ):
         try:
-            return await query.answer(f"⛔ {_sc('this /mongo session is invalid or belongs to another admin.')}", show_alert=True)
+            return await query.answer(f"⛔ {_sc('this /mongo session is invalid or belongs to another admin.')}", show_alert=False)
         except QueryIdInvalid:
             return
 
@@ -3611,13 +3486,13 @@ async def handle_mongo_callback(client: Client, query: CallbackQuery):
             job.stop.set()
             await _emit_log(client, "stop_requested", job=job, user_id=query.from_user.id)
         try:
-            return await query.answer(f"🛑 {_sc('stopping job after current file...')}", show_alert=True)
+            return await query.answer(f"🛑 {_sc('stopping job after current file...')}", show_alert=False)
         except QueryIdInvalid:
             return
 
     if job.phase != "awaiting confirmation" or _time.monotonic() - job.created >= 600:
         try:
-            return await query.answer(f"⏳ {_sc('preview expired or already started. run /mongo again.')}", show_alert=True)
+            return await query.answer(f"⏳ {_sc('preview expired or already started. run /mongo again.')}", show_alert=False)
         except QueryIdInvalid:
             return
 

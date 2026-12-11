@@ -38,7 +38,6 @@ PE_SEP = "|"
 _TG_POST_LINK_RE = re.compile(r"(?:https?://)?t\.me/(?:c/(\d+)/|([A-Za-z0-9_]+)/)(\d+)")
 _HANDLE_OR_TME_RE = re.compile(r"(@[A-Za-z0-9_]{4,}|https?://t\.me/[A-Za-z0-9_+/]+)", re.I)
 
-
 def _parse_post_link(raw: str) -> Tuple[Optional[Union[int, str]], Optional[int]]:
     m = _TG_POST_LINK_RE.search(str(raw or "").strip())
     if not m:
@@ -48,7 +47,6 @@ def _parse_post_link(raw: str) -> Tuple[Optional[Union[int, str]], Optional[int]
     if priv_cid:
         return int(f"-100{priv_cid}"), mid
     return f"@{pub_uname}", mid
-
 
 def _build_custom_url_keyboard(
     raw_spec: str,
@@ -79,7 +77,6 @@ def _build_custom_url_keyboard(
             rows.append(row_btns)
 
     return InlineKeyboardMarkup(rows) if rows else None
-
 
 async def _resolve_editable_message(
     client: Client,
@@ -140,7 +137,6 @@ async def _resolve_editable_message(
 
     return False, None, " ᴘʟᴇᴀꜱᴇ <b>ʀᴇᴘʟʏ ᴛᴏ ᴀ ᴍᴇꜱꜱᴀɢᴇ</b> ᴏʀ ᴘʀᴏᴠɪᴅᴇ ᴀ <code>https://t.me/...</code> ᴘᴏꜱᴛ ʟɪɴᴋ / ᴍᴇꜱꜱᴀɢᴇ ɪᴅ!"
 
-
 async def _apply_in_place_edit(
     target_msg: Message,
     new_text: Optional[str],
@@ -167,7 +163,6 @@ async def _apply_in_place_edit(
         return True, " ᴍᴇꜱꜱᴀɢᴇ ᴛᴇxᴛ & ʙᴜᴛᴛᴏɴꜱ ᴜᴘᴅᴀᴛᴇᴅ!"
     except Exception as e:
         return False, f"<code>{html.escape(str(e))}</code>"
-
 
 def build_editstudio_home_view() -> Tuple[str, InlineKeyboardMarkup]:
     text = (
@@ -210,7 +205,6 @@ def build_editstudio_home_view() -> Tuple[str, InlineKeyboardMarkup]:
         ],
     ])
     return text, buttons
-
 
 def build_post_inspector_view(target_msg: Message) -> Tuple[str, InlineKeyboardMarkup]:
     cid = target_msg.chat.id
@@ -260,7 +254,6 @@ def build_post_inspector_view(target_msg: Message) -> Tuple[str, InlineKeyboardM
     ])
     return text, kb
 
-
 @Client.on_message(filters.command(["editstudio"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def editstudio_cmd(client: Client, message: Message):
     """Open the interactive Post, Media, Button & Feature Editing Studio."""
@@ -272,7 +265,6 @@ async def editstudio_cmd(client: Client, message: Message):
             return await message.reply_text(text, reply_markup=kb, quote=True, parse_mode=enums.ParseMode.HTML, link_preview_options=make_link_preview_options(True))
     text, kb = build_editstudio_home_view()
     await message.reply_text(text, reply_markup=kb, quote=True, parse_mode=enums.ParseMode.HTML, link_preview_options=make_link_preview_options(True))
-
 
 @Client.on_message(filters.command(["editpost"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def editpost_cmd(client: Client, message: Message):
@@ -307,7 +299,6 @@ async def editpost_cmd(client: Client, message: Message):
         parse_mode=enums.ParseMode.HTML,
     )
 
-
 @Client.on_message(filters.command(["editcaption"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def editcaption_cmd(client: Client, message: Message):
     """Edit the caption of a replied media post or channel post while preserving inline buttons."""
@@ -328,7 +319,6 @@ async def editcaption_cmd(client: Client, message: Message):
     if not success:
         return await message.reply_text(f" <b>{to_smallcaps('caption edit failed')}:</b> {note}", quote=True, parse_mode=enums.ParseMode.HTML)
     await message.reply_text(f" <b>{to_smallcaps('caption updated on message')} <code>{target_msg.id}</code>!</b>", quote=True, parse_mode=enums.ParseMode.HTML)
-
 
 @Client.on_message(filters.command(["editbuttons", "addbtn", "delbuttons"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def editbuttons_cmd(client: Client, message: Message):
@@ -377,7 +367,6 @@ async def editbuttons_cmd(client: Client, message: Message):
         parse_mode=enums.ParseMode.HTML,
     )
 
-
 @Client.on_message(filters.command(["rebrand"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def rebrand_post_cmd(client: Client, message: Message):
     """Replace @usernames/links or custom find|replace text in a replied post or channel message."""
@@ -413,7 +402,6 @@ async def rebrand_post_cmd(client: Client, message: Message):
         quote=True,
         parse_mode=enums.ParseMode.HTML,
     )
-
 
 @Client.on_message(filters.command("formatpost", prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def formatpost_cmd(client: Client, message: Message):
@@ -460,7 +448,6 @@ async def formatpost_cmd(client: Client, message: Message):
         quote=True,
         parse_mode=enums.ParseMode.HTML,
     )
-
 
 @Client.on_message(filters.command(["editmedia"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def editmedia_cmd(client: Client, message: Message):
@@ -529,7 +516,6 @@ async def editmedia_cmd(client: Client, message: Message):
     except Exception as e:
         await message.reply_text(f" <b>{to_smallcaps('media swap failed')}:</b> <code>{html.escape(str(e))}</code>", quote=True, parse_mode=enums.ParseMode.HTML)
 
-
 @Client.on_callback_query(filters.regex(r"^postedit\|"))
 async def postedit_callback_router(client: Client, query: CallbackQuery):
     uid = query.from_user.id if query.from_user else 0
@@ -544,39 +530,39 @@ async def postedit_callback_router(client: Client, query: CallbackQuery):
     if action in ("inspect", "rebrand", "addwmbtn", "delbtns", "pin", "clone") and len(parts) >= 4:
         cid, mid = int(parts[2]), int(parts[3])
         if not await is_chat_or_global_admin(client, cid, user_id=uid):
-            return await query.answer(" ᴀᴅᴍɪɴꜱ / ᴏᴡɴᴇʀ ᴏɴʟʏ!", show_alert=True)
+            return await query.answer(" ᴀᴅᴍɪɴꜱ / ᴏᴡɴᴇʀ ᴏɴʟʏ!", show_alert=False)
         try:
             target_msg = await client.get_messages(cid, mid)
         except Exception as e:
-            return await query.answer(f" {e}", show_alert=True)
+            return await query.answer(f" {e}", show_alert=False)
         if not target_msg or target_msg.empty:
-            return await query.answer(" ᴍᴇꜱꜱᴀɢᴇ ɴᴏ ʟᴏɴɢᴇʀ ᴇxɪꜱᴛꜱ!", show_alert=True)
+            return await query.answer(" ᴍᴇꜱꜱᴀɢᴇ ɴᴏ ʟᴏɴɢᴇʀ ᴇxɪꜱᴛꜱ!", show_alert=False)
 
         if action == "rebrand":
             orig_txt = target_msg.text or target_msg.caption or ""
             rep = f"@{Config.WATERMARK_URL.rstrip('/').split('/')[-1]}"
             new_txt = _HANDLE_OR_TME_RE.sub(rep, orig_txt) if orig_txt else f" {Config.WATERMARK}"
             await _apply_in_place_edit(target_msg, html.escape(new_txt), target_msg.reply_markup)
-            await query.answer(" ʀᴇʙʀᴀɴᴅᴇᴅ @ʟɪɴᴋꜱ!", show_alert=True)
+            await query.answer(" ʀᴇʙʀᴀɴᴅᴇᴅ @ʟɪɴᴋꜱ!", show_alert=False)
         elif action == "addwmbtn":
             kb = _build_custom_url_keyboard(f" {Config.WATERMARK} | {Config.WATERMARK_URL}", existing_markup=target_msg.reply_markup, append=True)
             await _apply_in_place_edit(target_msg, None, kb, keep_existing_text=True)
-            await query.answer(" ʙʀᴀɴᴅ ʙᴜᴛᴛᴏɴ ᴀᴅᴅᴇᴅ!", show_alert=True)
+            await query.answer(" ʙʀᴀɴᴅ ʙᴜᴛᴛᴏɴ ᴀᴅᴅᴇᴅ!", show_alert=False)
         elif action == "delbtns":
             await _apply_in_place_edit(target_msg, None, None, keep_existing_text=True)
-            await query.answer(" ʙᴜᴛᴛᴏɴꜱ ʀᴇᴍᴏᴠᴇᴅ!", show_alert=True)
+            await query.answer(" ʙᴜᴛᴛᴏɴꜱ ʀᴇᴍᴏᴠᴇᴅ!", show_alert=False)
         elif action == "pin":
             try:
                 await client.pin_chat_message(cid, mid, disable_notification=True)
-                await query.answer(" ᴘᴏꜱᴛ ᴘɪɴɴᴇᴅ!", show_alert=True)
+                await query.answer(" ᴘᴏꜱᴛ ᴘɪɴɴᴇᴅ!", show_alert=False)
             except Exception as e:
-                return await query.answer(f" {e}", show_alert=True)
+                return await query.answer(f" {e}", show_alert=False)
         elif action == "clone":
             try:
                 await target_msg.copy(chat_id=query.message.chat.id)
-                await query.answer(" ᴘᴏꜱᴛ ᴄʟᴏɴᴇᴅ ᴡɪᴛʜᴏᴜᴛ ᴛᴀɢ!", show_alert=True)
+                await query.answer(" ᴘᴏꜱᴛ ᴄʟᴏɴᴇᴅ ᴡɪᴛʜᴏᴜᴛ ᴛᴀɢ!", show_alert=False)
             except Exception as e:
-                return await query.answer(f" {e}", show_alert=True)
+                return await query.answer(f" {e}", show_alert=False)
         else:
             await query.answer(" ʀᴇꜰʀᴇꜱʜᴇᴅ")
 
@@ -587,13 +573,13 @@ async def postedit_callback_router(client: Client, query: CallbackQuery):
     if action == "fmt" and len(parts) >= 5:
         style, cid, mid = parts[2], int(parts[3]), int(parts[4])
         if not await is_chat_or_global_admin(client, cid, user_id=uid):
-            return await query.answer(" ᴀᴅᴍɪɴꜱ / ᴏᴡɴᴇʀ ᴏɴʟʏ!", show_alert=True)
+            return await query.answer(" ᴀᴅᴍɪɴꜱ / ᴏᴡɴᴇʀ ᴏɴʟʏ!", show_alert=False)
         target_msg = await client.get_messages(cid, mid)
         if not target_msg or target_msg.empty:
-            return await query.answer(" ᴍᴇꜱꜱᴀɢᴇ ɴᴏᴛ ꜰᴏᴜɴᴅ!", show_alert=True)
+            return await query.answer(" ᴍᴇꜱꜱᴀɢᴇ ɴᴏᴛ ꜰᴏᴜɴᴅ!", show_alert=False)
         raw_txt = target_msg.text or target_msg.caption or ""
         if not raw_txt:
-            return await query.answer(" ᴘᴏꜱᴛ ʜᴀꜱ ɴᴏ ᴛᴇxᴛ/ᴄᴀᴘᴛɪᴏɴ!", show_alert=True)
+            return await query.answer(" ᴘᴏꜱᴛ ʜᴀꜱ ɴᴏ ᴛᴇxᴛ/ᴄᴀᴘᴛɪᴏɴ!", show_alert=False)
 
         if style == "smallcaps":
             styled = html.escape(to_smallcaps(raw_txt))
@@ -609,7 +595,6 @@ async def postedit_callback_router(client: Client, query: CallbackQuery):
         fresh_msg = await client.get_messages(cid, mid)
         text, kb = build_post_inspector_view(fresh_msg or target_msg)
         return await safe_edit_message(query.message, text, reply_markup=kb, parse_mode=enums.ParseMode.HTML)
-
 
 async def build_group_feature_editor_view(chat_id: int, chat_title: str = "") -> Tuple[str, InlineKeyboardMarkup]:
     cfg = await db.get_helpdesk_config(chat_id)
@@ -683,7 +668,6 @@ async def build_group_feature_editor_view(chat_id: int, chat_title: str = "") ->
     ])
     return text, kb
 
-
 @Client.on_message(filters.command(["gsettings"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def gsettings_cmd(client: Client, message: Message):
     """Open the interactive Group Feature & Limits Editor for Group Admin/Owner or Bot ADMINS."""
@@ -717,7 +701,6 @@ async def gsettings_cmd(client: Client, message: Message):
     text, kb = await build_group_feature_editor_view(target_cid, title)
     await message.reply_text(text, reply_markup=kb, quote=True, parse_mode=enums.ParseMode.HTML)
 
-
 @Client.on_callback_query(filters.regex(r"^gfeat\|"))
 async def gfeat_callback_router(client: Client, query: CallbackQuery):
     uid = query.from_user.id if query.from_user else 0
@@ -728,7 +711,7 @@ async def gfeat_callback_router(client: Client, query: CallbackQuery):
         if query.message and query.message.chat.type in (enums.ChatType.GROUP, enums.ChatType.SUPERGROUP):
             cid = query.message.chat.id
             if not await is_chat_or_global_admin(client, cid, user_id=uid):
-                return await query.answer(" ɢʀᴏᴜᴘ ᴀᴅᴍɪɴꜱ/ᴏᴡɴᴇʀ ᴏʀ ʙᴏᴛ ᴀᴅᴍɪɴꜱ ᴏɴʟʏ!", show_alert=True)
+                return await query.answer(" ɢʀᴏᴜᴘ ᴀᴅᴍɪɴꜱ/ᴏᴡɴᴇʀ ᴏʀ ʙᴏᴛ ᴀᴅᴍɪɴꜱ ᴏɴʟʏ!", show_alert=False)
             await query.answer(" ɢʀᴏᴜᴘ ꜰᴇᴀᴛᴜʀᴇ ᴇᴅɪᴛᴏʀ")
             text, kb = await build_group_feature_editor_view(cid, query.message.chat.title or "")
             return await safe_edit_message(query.message, text, reply_markup=kb, parse_mode=enums.ParseMode.HTML)
@@ -763,11 +746,11 @@ async def gfeat_callback_router(client: Client, query: CallbackQuery):
         return await safe_edit_message(query.message, guide_txt, reply_markup=guide_kb, parse_mode=enums.ParseMode.HTML)
 
     if len(parts) < 3 or not parts[2].lstrip("-").isdigit():
-        return await query.answer(" ɪɴᴠᴀʟɪᴅ ɢʀᴏᴜᴘ!", show_alert=True)
+        return await query.answer(" ɪɴᴠᴀʟɪᴅ ɢʀᴏᴜᴘ!", show_alert=False)
 
     cid = int(parts[2])
     if not await is_chat_or_global_admin(client, cid, user_id=uid):
-        return await query.answer(" ɢʀᴏᴜᴘ ᴀᴅᴍɪɴꜱ/ᴏᴡɴᴇʀ ᴏʀ ʙᴏᴛ ᴀᴅᴍɪɴꜱ ᴏɴʟʏ!", show_alert=True)
+        return await query.answer(" ɢʀᴏᴜᴘ ᴀᴅᴍɪɴꜱ/ᴏᴡɴᴇʀ ᴏʀ ʙᴏᴛ ᴀᴅᴍɪɴꜱ ᴏɴʟʏ!", show_alert=False)
 
     cfg = await db.get_helpdesk_config(cid)
 
@@ -856,7 +839,6 @@ async def gfeat_callback_router(client: Client, query: CallbackQuery):
             title = str(cid)
     text, kb = await build_group_feature_editor_view(cid, title)
     await safe_edit_message(query.message, text, reply_markup=kb, parse_mode=enums.ParseMode.HTML)
-
 
 @Client.on_message(
     filters.command(
@@ -1033,7 +1015,6 @@ async def extra_group_admin_skills_cmd(client: Client, message: Message):
         except Exception as e:
             return await message.reply_text(f" <b>{to_smallcaps('restore failed')}:</b> <code>{html.escape(str(e))}</code>", quote=True, parse_mode=enums.ParseMode.HTML)
 
-
 async def build_channel_feature_editor_view(channel_id: int, title: str = "") -> Tuple[str, InlineKeyboardMarkup]:
     cfg = await db.get_channel_config(channel_id, title=title or "Channel")
 
@@ -1092,7 +1073,6 @@ async def build_channel_feature_editor_view(channel_id: int, title: str = "") ->
     ])
     return text, kb
 
-
 @Client.on_message(filters.command(["csettings"], prefixes=COMMAND_PREFIXES))
 async def csettings_cmd(client: Client, message: Message):
     """Open the interactive Channel Feature & Template Editor for Channel Admin/Owner or Bot ADMINS."""
@@ -1103,7 +1083,6 @@ async def csettings_cmd(client: Client, message: Message):
         return
     text, kb = await build_channel_feature_editor_view(chat_obj.id, chat_obj.title or "Channel")
     await message.reply_text(text, reply_markup=kb, quote=True, parse_mode=enums.ParseMode.HTML)
-
 
 @Client.on_callback_query(filters.regex(r"^cfeat\|"))
 async def cfeat_callback_router(client: Client, query: CallbackQuery):
@@ -1123,17 +1102,17 @@ async def cfeat_callback_router(client: Client, query: CallbackQuery):
             text, kb = await build_channel_help_view(client, uid, "home")
             return await safe_edit_message(query.message, text, reply_markup=kb, parse_mode=enums.ParseMode.HTML)
         if not await is_chat_or_global_admin(client, conn_id, user_id=uid):
-            return await query.answer(" ᴄʜᴀɴɴᴇʟ ᴀᴅᴍɪɴ/ᴏᴡɴᴇʀ ᴏʀ ʙᴏᴛ ᴀᴅᴍɪɴꜱ ᴏɴʟʏ!", show_alert=True)
+            return await query.answer(" ᴄʜᴀɴɴᴇʟ ᴀᴅᴍɪɴ/ᴏᴡɴᴇʀ ᴏʀ ʙᴏᴛ ᴀᴅᴍɪɴꜱ ᴏɴʟʏ!", show_alert=False)
         await query.answer(" ᴄʜᴀɴɴᴇʟ ꜰᴇᴀᴛᴜʀᴇ ᴇᴅɪᴛᴏʀ")
         text, kb = await build_channel_feature_editor_view(conn_id)
         return await safe_edit_message(query.message, text, reply_markup=kb, parse_mode=enums.ParseMode.HTML)
 
     if len(parts) < 3 or not parts[2].lstrip("-").isdigit():
-        return await query.answer(" ɪɴᴠᴀʟɪᴅ ᴄʜᴀɴɴᴇʟ!", show_alert=True)
+        return await query.answer(" ɪɴᴠᴀʟɪᴅ ᴄʜᴀɴɴᴇʟ!", show_alert=False)
 
     cid = int(parts[2])
     if not await is_chat_or_global_admin(client, cid, user_id=uid):
-        return await query.answer(" ᴄʜᴀɴɴᴇʟ ᴀᴅᴍɪɴ/ᴏᴡɴᴇʀ ᴏʀ ʙᴏᴛ ᴀᴅᴍɪɴꜱ ᴏɴʟʏ!", show_alert=True)
+        return await query.answer(" ᴄʜᴀɴɴᴇʟ ᴀᴅᴍɪɴ/ᴏᴡɴᴇʀ ᴏʀ ʙᴏᴛ ᴀᴅᴍɪɴꜱ ᴏɴʟʏ!", show_alert=False)
 
     cfg = await db.get_channel_config(cid)
 
@@ -1179,13 +1158,12 @@ async def cfeat_callback_router(client: Client, query: CallbackQuery):
                 "button_url": Config.WATERMARK_URL,
             },
         )
-        await query.answer(" ᴘʀᴏ ᴡᴀᴛᴇʀᴍᴀʀᴋ + 4-ᴘʟᴀʏᴇʀ ꜱᴛʀᴇᴀᴍ ᴘʀᴇꜱᴇᴛ ᴀᴘᴘʟɪᴇᴅ!", show_alert=True)
+        await query.answer(" ᴘʀᴏ ᴡᴀᴛᴇʀᴍᴀʀᴋ + 4-ᴘʟᴀʏᴇʀ ꜱᴛʀᴇᴀᴍ ᴘʀᴇꜱᴇᴛ ᴀᴘᴘʟɪᴇᴅ!", show_alert=False)
     else:
         await query.answer(" ᴄʜᴀɴɴᴇʟ ꜰᴇᴀᴛᴜʀᴇ ᴇᴅɪᴛᴏʀ")
 
     text, kb = await build_channel_feature_editor_view(cid, cfg.get("title", "Channel"))
     await safe_edit_message(query.message, text, reply_markup=kb, parse_mode=enums.ParseMode.HTML)
-
 
 @Client.on_message(
     filters.command(["creplace", "cblacklist", "csignature", "cclone", "crestore"], prefixes=COMMAND_PREFIXES)

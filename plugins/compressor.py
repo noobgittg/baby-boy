@@ -76,7 +76,6 @@ async def run_auto_compress_workflow(client, media_msg, user_id):
     status = await safe_reply_text(media_msg, f" <b>{to_smallcaps(f'auto-compressing media ({scale_h}p {preset})...')}</b>", quote=True)
     return await perform_compression_job(client, media_msg, status, user_id, scale_h, 28, preset, False, None)
 
-
 _RE_RES = re.compile(r"\b(240|360|480|540|720|1080)p\b")
 _RE_CRF = re.compile(r"\bcrf\s*(\d{2})\b")
 _RE_AUD = re.compile(r"\b(48k|64k|96k|128k|160k|192k|copy)\b")
@@ -159,7 +158,7 @@ async def compress_command_handler(client, message):
 @Client.on_callback_query(filters.regex(r"^compress_menu_(\d+)"))
 async def compress_menu_callback(client, query):
     mid=int(query.matches[0].group(1)); orig=await client.get_messages(query.message.chat.id,mid)
-    if not orig or not orig.media: return await query.answer(to_smallcaps("media not found!"),show_alert=True)
+    if not orig or not orig.media: return await query.answer(to_smallcaps("media not found!"),show_alert=False)
     await query.answer(" FFMPEG COMPRESSOR"); await show_compression_menu(orig,query.message,is_callback=True)
 
 async def show_compression_menu(media_msg, target_msg, is_callback=False, custom_target_mb=None):
@@ -220,7 +219,7 @@ async def custom_compress_callback_handler(client, query):
     action=query.matches[0].group(1); mid=int(query.matches[0].group(2)); a1=query.matches[0].group(3); a2=query.matches[0].group(4); a3=query.matches[0].group(5)
     uid=query.from_user.id if query.from_user else query.message.chat.id
     orig_msg=await client.get_messages(query.message.chat.id,mid)
-    if not orig_msg or not orig_msg.media: return await query.answer(to_smallcaps("original media not found!"),show_alert=True)
+    if not orig_msg or not orig_msg.media: return await query.answer(to_smallcaps("original media not found!"),show_alert=False)
     media=extract_message_media(orig_msg)[0]; orig=int(getattr(media,"file_size",0) or 0); dur=int(getattr(media,"duration",0) or 0)
     cfg=await _get_or_init_custom_comp_cfg(uid,mid,orig,dur)
     if action=="open": await query.answer(" CUSTOM ULTRA-FAST COMPRESSOR"); return await show_custom_compress_menu(orig_msg,query.message,uid,is_callback=True)
@@ -274,7 +273,7 @@ async def execute_compression(client, query):
     if is_target: target_mb=min(1900.0,float(query.matches[0].group(3))); scale_h=0; crf=28; preset="hyper"
     else: scale_h=int(query.matches[0].group(3)); crf=int(query.matches[0].group(4)); preset=query.matches[0].group(5); target_mb=None
     orig_msg=await client.get_messages(query.message.chat.id,mid)
-    if not orig_msg or not orig_msg.media: return await query.answer(to_smallcaps("original media not found!"),show_alert=True)
+    if not orig_msg or not orig_msg.media: return await query.answer(to_smallcaps("original media not found!"),show_alert=False)
     await query.answer(" STARTING FFMPEG COMPRESSION...")
     cancel=InlineKeyboardMarkup([[InlineKeyboardButton(f"❌ {to_smallcaps('cancel compression')}",callback_data="cancel_op")]])
     status=await safe_edit_text(query.message,f"⏳ <b>{to_smallcaps('initializing ffmpeg compression workflow...')}</b>",reply_markup=cancel)
@@ -343,12 +342,31 @@ async def perform_compression_job(client, original_msg, status, user_id, scale_h
             ok=False; last_err=None
             for a in range(max_retries):
                 try:
-                    await download_media_with_auth_recovery(client=client,message=original_msg,file_name=input_path,progress=progress_for_pyrogram,progress_args=(" downloading media for ffmpeg",status,start))
-                    if os.path.exists(input_path) and os.path.getsize(input_path)>0: ok=True; break
+                    if a > 0:
+                        try:
+                            refreshed_m = await client.get_messages(chat_id, mid)
+                            if refreshed_m and not getattr(refreshed_m, "empty", False):
+                                original_msg = refreshed_m
+                        except Exception:
+                            pass
+                    dl_res = await download_media_with_auth_recovery(client=client,message=original_msg,file_name=input_path,progress=progress_for_pyrogram,progress_args=(" downloading media for ffmpeg",status,start))
+                    if dl_res and os.path.exists(dl_res) and os.path.getsize(dl_res) > 0:
+                        if os.path.abspath(dl_res) != os.path.abspath(input_path):
+                            try:
+                                os.replace(dl_res, input_path)
+                            except OSError:
+                                input_path = dl_res
+                                await task_repo.update_task(task_id, {"input_path": input_path})
+                        ok = True
+                        break
+                    if os.path.exists(input_path) and os.path.getsize(input_path) > 0:
+                        ok = True
+                        break
+                    last_err = RuntimeError("Downloaded file was empty or unavailable after Telegram fetch")
                 except asyncio.CancelledError: raise
                 except Exception as e:
                     last_err=e; task_manager.record_metric(retries=1,error=str(e)); await task_repo.record_task_error(task_id,f"Download attempt {a+1} failed: {e}",stage="downloading"); await task_repo.update_task(task_id,{"retry_count":a+1,"status":"retrying"})
-                    pass
+                    await asyncio.sleep(min(2.0 * (a + 1), 6.0))
             if not ok:
                 cur=await task_repo.get_task(task_id) or {}
                 if int(cur.get("recovery_count",0))<max_retries: await task_repo.update_task(task_id,{"status":"interrupted","stage":"downloading"}); await safe_edit_text(status,f"⏳ <b>{to_smallcaps('download interrupted; queued for auto-resume')}</b> : <code>{last_err or 'retrying'}</code>")
@@ -632,12 +650,12 @@ async def task_management_callback(client, query):
     uid=query.from_user.id if query.from_user else 0; action=query.matches[0].group(1); payload=query.matches[0].group(2)
     if action=="del":
         doc=await task_repo.get_task(payload)
-        if not doc: return await query.answer(to_smallcaps("task already removed!"),show_alert=True)
-        if int(doc.get("user_id") or 0)!=uid and uid not in Config.ADMINS: return await query.answer(to_smallcaps("unauthorized!"),show_alert=True)
+        if not doc: return await query.answer(to_smallcaps("task already removed!"),show_alert=False)
+        if int(doc.get("user_id") or 0)!=uid and uid not in Config.ADMINS: return await query.answer(to_smallcaps("unauthorized!"),show_alert=False)
         await _delete_single_task_safely(payload); await query.answer(to_smallcaps("task deleted!"))
     else:
         if payload=="global":
-            if uid not in Config.ADMINS: return await query.answer(to_smallcaps("admins only!"),show_alert=True)
+            if uid not in Config.ADMINS: return await query.answer(to_smallcaps("admins only!"),show_alert=False)
             deleted=await task_repo.clear_tasks(user_id=None,statuses=["completed","failed","cancelled","skipped"])
         else: deleted=await task_repo.clear_tasks(user_id=uid,statuses=["completed","failed","cancelled","skipped"])
         for d in deleted: _safe_cleanup_task_workdir(d.get("work_dir"))

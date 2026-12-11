@@ -63,10 +63,8 @@ _USER_MEDIA_LOCKS: dict[int, asyncio.Lock] = {}
 _USER_LAST_MEDIA_TS: dict[int, float] = {}
 _IN_FLIGHT_RENAME: dict[str, str] = {}
 
-
 def _esc(val: Any) -> str:
     return html.escape(str(val if val is not None else ""), quote=True)
-
 
 def _prune_user_media_locks(now_ts: float, max_entries: int = 1000, ttl_seconds: float = 600.0) -> None:
     if len(_USER_MEDIA_LOCKS) <= max_entries:
@@ -80,7 +78,6 @@ def _prune_user_media_locks(now_ts: float, max_entries: int = 1000, ttl_seconds:
         _USER_MEDIA_LOCKS.pop(uid, None)
         _USER_LAST_MEDIA_TS.pop(uid, None)
 
-
 def _extract_cached_msg_id(cached_val: Any) -> int:
     try:
         if isinstance(cached_val, dict):
@@ -88,7 +85,6 @@ def _extract_cached_msg_id(cached_val: Any) -> int:
         return int(cached_val or 0)
     except (TypeError, ValueError):
         return 0
-
 
 async def resolve_target_media_message(client: Client, message: Message, user_id: int = 0) -> Optional[Message]:
     uid = user_id or (message.from_user.id if getattr(message, "from_user", None) else 0)
@@ -131,7 +127,6 @@ async def resolve_target_media_message(client: Client, message: Message, user_id
                 pass
     return None
 
-
 async def _prompt_rename_input(
     client: Client,
     chat_id: int,
@@ -165,7 +160,6 @@ async def _prompt_rename_input(
         parse_mode=ParseMode.HTML,
         reply_markup=ForceReply(placeholder=to_smallcaps("enter new file name...")),
     )
-
 
 async def render_media_studio_card(
     client: Client,
@@ -381,14 +375,12 @@ async def render_media_studio_card(
         link_preview_options=make_link_preview_options(True),
     )
 
-
 @Client.on_callback_query(filters.regex(r"^rename_restricted_(\d+)$"))
 async def rename_restricted_alert_cb(client: Client, query: CallbackQuery):
     await query.answer(
         f"🚫 {to_smallcaps('rename is restricted for files above 2 gb! use fast compress or file stream (supports any size).')}",
-        show_alert=True,
+        show_alert=False,
     )
-
 
 @Client.on_callback_query(filters.regex(r"^back_to_media_(\d+)$"))
 async def back_to_media_cb(client: Client, query: CallbackQuery):
@@ -396,7 +388,7 @@ async def back_to_media_cb(client: Client, query: CallbackQuery):
     user_id = query.from_user.id if query.from_user else query.message.chat.id
     original = await execute_with_floodwait(client.get_messages, query.message.chat.id, target_id)
     if not original or extract_message_media(original)[0] is None:
-        await query.answer(f"❌ {to_smallcaps('media not found!')}", show_alert=True)
+        await query.answer(f"❌ {to_smallcaps('media not found!')}", show_alert=False)
         return await safe_edit_text(
             query.message,
             f"❌ <b>{to_smallcaps('media no longer exists!')}</b>{format_watermark()}",
@@ -404,7 +396,6 @@ async def back_to_media_cb(client: Client, query: CallbackQuery):
         )
     await query.answer(f"🔙 {to_smallcaps('back to media')}")
     return await render_media_studio_card(client, original, user_id, target_msg=query.message, is_edit=True)
-
 
 @Client.on_message(filters.private & (filters.document | filters.video | filters.audio | filters.animation | filters.voice | filters.video_note))
 async def incoming_file_entry(client: Client, message: Message):
@@ -423,7 +414,6 @@ async def incoming_file_entry(client: Client, message: Message):
     async with lock:
         _USER_LAST_MEDIA_TS[uid] = now_ts
         return await _process_incoming_file(client, message, user)
-
 
 async def _process_incoming_file(client: Client, message: Message, user):
     uid = user.id if user else 0
@@ -450,7 +440,6 @@ async def _process_incoming_file(client: Client, message: Message, user):
     is_video = bool(message.video or message.animation or message.video_note or is_video_mime(normalized_mime))
     is_audio = bool(message.audio or message.voice or is_audio_mime(normalized_mime))
     is_compressible = is_video or is_audio or is_code_file(raw_file_name, normalized_mime)
-
 
     if u.get("auto_compress") and is_compressible:
         from plugins.compressor import run_auto_compress_workflow
@@ -482,7 +471,6 @@ async def _process_incoming_file(client: Client, message: Message, user):
 
     await render_media_studio_card(client, message, uid, is_edit=False)
 
-
 @Client.on_message(filters.private & filters.command(["autorename"], prefixes=COMMAND_PREFIXES))
 async def toggle_autorename_cmd(client: Client, message: Message):
     user_id = message.from_user.id if message.from_user else message.chat.id
@@ -512,7 +500,6 @@ async def toggle_autorename_cmd(client: Client, message: Message):
             InlineKeyboardButton(f"🏠 {to_smallcaps('home')}", callback_data="nav_home"),
         ]]),
     )
-
 
 def apply_rename_template(
     raw_name: str,
@@ -569,7 +556,6 @@ def apply_rename_template(
         base_name = f"{base_name}{sep_s}{suffix}"
     return sanitize_filename(f"{base_name}{ext}")
 
-
 @Client.on_message(filters.private & filters.command(["setformat", "delformat"], prefixes=COMMAND_PREFIXES))
 async def set_rename_format_handler(client: Client, message: Message):
     user_id = message.from_user.id if message.from_user else message.chat.id
@@ -623,7 +609,6 @@ async def set_rename_format_handler(client: Client, message: Message):
         parse_mode=ParseMode.HTML,
     )
 
-
 @Client.on_message(filters.private & filters.command(["setprefix"], prefixes=COMMAND_PREFIXES))
 async def set_prefix_handler(client: Client, message: Message):
     user_id = message.from_user.id if message.from_user else message.chat.id
@@ -668,7 +653,6 @@ async def set_prefix_handler(client: Client, message: Message):
         f"{format_watermark()}",
         parse_mode=ParseMode.HTML,
     )
-
 
 @Client.on_message(filters.private & filters.command(["setsuffix"], prefixes=COMMAND_PREFIXES))
 async def set_suffix_handler(client: Client, message: Message):
@@ -715,7 +699,6 @@ async def set_suffix_handler(client: Client, message: Message):
         parse_mode=ParseMode.HTML,
     )
 
-
 @Client.on_message(filters.private & filters.command(["delprefix", "delsuffix"], prefixes=COMMAND_PREFIXES))
 async def del_prefix_suffix(client: Client, message: Message):
     user_id = message.from_user.id if message.from_user else message.chat.id
@@ -734,7 +717,6 @@ async def del_prefix_suffix(client: Client, message: Message):
             f"🗑 <b>{to_smallcaps('file suffix removed successfully!')}</b>{format_watermark()}",
             parse_mode=ParseMode.HTML,
         )
-
 
 @Client.on_message(filters.private & filters.command(["rename", "fastrename"], prefixes=COMMAND_PREFIXES))
 async def rename_cmd_handler(client: Client, message: Message):
@@ -806,20 +788,19 @@ async def rename_cmd_handler(client: Client, message: Message):
 
     await show_rename_options(message, target.id, new_name)
 
-
 @Client.on_callback_query(filters.regex(r"^rename_(\d+)$"))
 async def rename_callback_ask(client: Client, query: CallbackQuery):
     msg_id = int(query.matches[0].group(1))
     user_id = query.from_user.id if query.from_user else query.message.chat.id
     original = await execute_with_floodwait(client.get_messages, query.message.chat.id, msg_id)
     if not original or extract_message_media(original)[0] is None:
-        return await query.answer(f"❌ {to_smallcaps('media not found!')}", show_alert=True)
+        return await query.answer(f"❌ {to_smallcaps('media not found!')}", show_alert=False)
 
     media = extract_message_media(original)[0]
     if int(getattr(media, "file_size", 0) or 0) > MAX_BOT_FILE_SIZE:
         await query.answer(
             f"🚫 {to_smallcaps('rename restricted for files > 2gb! use compress or stream.')}",
-            show_alert=True,
+            show_alert=False,
         )
         return await render_media_studio_card(
             client, original, user_id, target_msg=query.message, is_edit=True
@@ -835,7 +816,6 @@ async def rename_callback_ask(client: Client, query: CallbackQuery):
         old_name=old_name,
         delete_first_msg=query.message,
     )
-
 
 @Client.on_message(filters.private & filters.text, group=1)
 async def reply_force_rename_collector(client: Client, message: Message):
@@ -906,7 +886,6 @@ async def reply_force_rename_collector(client: Client, message: Message):
         )
     await show_rename_options(message, msg_id, new_name)
 
-
 async def show_rename_options(message: Message, target_id: int, new_name: str):
     btn = [
         [
@@ -937,7 +916,6 @@ async def show_rename_options(message: Message, target_id: int, new_name: str):
         reply_markup=InlineKeyboardMarkup(btn),
     )
 
-
 @Client.on_callback_query(filters.regex(r"^renameto_(doc|vid|aud|auto)_(\d+)$"))
 async def execute_rename_operation(client: Client, query: CallbackQuery):
     upload_type = query.matches[0].group(1)
@@ -946,7 +924,7 @@ async def execute_rename_operation(client: Client, query: CallbackQuery):
 
     original_msg = await execute_with_floodwait(client.get_messages, query.message.chat.id, target_id)
     if not original_msg or extract_message_media(original_msg)[0] is None:
-        await query.answer(f"❌ {to_smallcaps('original media not found!')}", show_alert=True)
+        await query.answer(f"❌ {to_smallcaps('original media not found!')}", show_alert=False)
         return await safe_edit_text(
             query.message,
             f"❌ <b>{to_smallcaps('original media no longer exists!')}</b>{format_watermark()}",
@@ -957,7 +935,7 @@ async def execute_rename_operation(client: Client, query: CallbackQuery):
     if int(getattr(media, "file_size", 0) or 0) > MAX_BOT_FILE_SIZE:
         await query.answer(
             f"🚫 {to_smallcaps('rename is restricted for files above 2 gb!')}",
-            show_alert=True,
+            show_alert=False,
         )
         return await render_media_studio_card(
             client, original_msg, user_id, target_msg=query.message, is_edit=True
@@ -991,7 +969,6 @@ async def execute_rename_operation(client: Client, query: CallbackQuery):
     await run_rename_workflow(
         client, original_msg, query.message, user_id, target_id, new_name, upload_type, is_edit=True
     )
-
 
 @bounded_media_job
 async def run_rename_workflow(
@@ -1175,6 +1152,20 @@ async def run_rename_workflow(
                     progress=progress_for_pyrogram,
                     progress_args=(" 📥 fast downloading file", status_msg, start_time),
                 )
+                if (not dl_res or not os.path.exists(dl_res)) and not os.path.exists(download_path):
+                    try:
+                        refreshed_m = await client.get_messages(chat_id, original_msg_id)
+                        if refreshed_m and not getattr(refreshed_m, "empty", False):
+                            original_msg = refreshed_m
+                            dl_res = await download_media_with_auth_recovery(
+                                client=client,
+                                message=original_msg,
+                                file_name=download_path,
+                                progress=progress_for_pyrogram,
+                                progress_args=(" 📥 fast downloading file", status_msg, start_time),
+                            )
+                    except Exception:
+                        pass
                 if dl_res and os.path.exists(dl_res) and os.path.abspath(dl_res) != os.path.abspath(download_path):
                     try:
                         os.replace(dl_res, download_path)
@@ -1409,7 +1400,6 @@ async def run_rename_workflow(
                             parse_mode=ParseMode.HTML,
                         )
                     return await task_repo.get_task(task_id)
-
 
         if sent_msg:
             try:

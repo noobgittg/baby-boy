@@ -5,7 +5,6 @@ from pyrogram.types import Message, InlineKeyboardMarkup, InlineKeyboardButton, 
 from plugins.core_db import user_repo
 from plugins.core_utils import to_smallcaps, format_watermark, safe_edit_text, safe_reply_text, make_link_preview_options
 
-
 @Client.on_message(filters.private & filters.command(["autocaption"], prefixes=COMMAND_PREFIXES))
 async def toggle_autocaption_cmd(client: Client, message: Message):
     if not message.from_user:
@@ -32,7 +31,6 @@ async def toggle_autocaption_cmd(client: Client, message: Message):
             ]
         ])
     )
-
 
 @Client.on_callback_query(filters.regex(r"^caption_toggle_cb$"))
 async def caption_toggle_callback(client: Client, query: CallbackQuery):
@@ -173,7 +171,7 @@ async def del_caption_handler(client: Client, message: Message):
 @Client.on_callback_query(filters.regex(r"^caption_reset_cb$"))
 async def caption_reset_callback(client: Client, query: CallbackQuery):
     await user_repo.update_user(query.from_user.id, {"custom_caption": None, "captions_list": []})
-    await query.answer(to_smallcaps("captions reset!"), show_alert=True)
+    await query.answer(to_smallcaps("captions reset!"), show_alert=False)
     await safe_edit_text(query.message,
         f"🗑️ <b>{to_smallcaps('captions reset')}</b>\n\n"
         f"✅ <b>{to_smallcaps('all your custom captions have been reset to default.')}</b>"

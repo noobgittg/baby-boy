@@ -1,8 +1,8 @@
+import functools
 import mimetypes
 import os
 
 AUDIO_MIME_TYPES = {
-    # ---------------- Core / common ----------------
     "audio/aac",
     "audio/aacp",
     "audio/x-aac",
@@ -193,7 +193,6 @@ AUDIO_MIME_TYPES = {
     "audio/vnd.audible",
     "audio/vnd.audible.aax",
     "audio/vnd.audible.aa",
-    # ---------------- Professional / broadcast ----------------
     "audio/bwf",
     "audio/x-bwf",
     "audio/w64",
@@ -251,7 +250,6 @@ AUDIO_MIME_TYPES = {
     "audio/vnd.digital-winds",
     "audio/vnd.dra",
     "audio/vnd.rip",
-    # ---------------- Tracker / module ----------------
     "audio/x-mod",
     "audio/x-s3m",
     "audio/x-xm",
@@ -265,16 +263,13 @@ AUDIO_MIME_TYPES = {
     "audio/x-stm",
     "audio/x-ult",
     "audio/x-uni",
-    # ---------------- Ringtone ----------------
     "audio/x-rtttl",
     "audio/vnd.nokia.ringing-tone",
     "audio/vnd.nuera.ecelp4800.ringtone",
-    # ---------------- Playlist-ish ----------------
     "application/vnd.apple.mpegurl",
     "application/x-mpegurl",
     "application/xspf+xml",
     "application/pls+xml",
-    # ---------------- Misc application/ wrappers ----------------
     "application/x-ape",
     "application/x-flac",
     "application/x-wav",
@@ -288,7 +283,6 @@ AUDIO_MIME_TYPES = {
 }
 
 VIDEO_MIME_TYPES = {
-    # ---------------- Core / common ----------------
     "video/3gpp",
     "video/3gpp2",
     "video/annodex",
@@ -392,7 +386,6 @@ VIDEO_MIME_TYPES = {
     "video/vnd.apple.mpegurl",
     "video/x-mpegurl",
     "video/mpegurl",
-    # ---------------- Professional / broadcast ----------------
     "video/gxf",
     "video/x-gxf",
     "video/lxf",
@@ -432,7 +425,6 @@ VIDEO_MIME_TYPES = {
     "video/ismv",
     "video/isma",
     "video/ism",
-    # ---------------- Streaming manifests / segments ----------------
     "application/vnd.ms-sstr+xml",
     "application/dash+xml",
     "application/x-flash-video",
@@ -462,7 +454,6 @@ VIDEO_MIME_TYPES = {
 }
 
 _VIDEO_EXTENSIONS = {
-    # ---------------- Common consumer ----------------
     ".mp4": "video/mp4",
     ".m4v": "video/mp4",
     ".m4s": "video/mp4",
@@ -533,7 +524,6 @@ _VIDEO_EXTENSIONS = {
     ".ismv": "video/ismv",
     ".isma": "video/isma",
     ".ismc": "video/ism",
-    # ---------------- Broadcast / professional ----------------
     ".gxf": "video/gxf",
     ".lxf": "video/lxf",
     ".r3d": "video/r3d",
@@ -551,18 +541,15 @@ _VIDEO_EXTENSIONS = {
     ".dv100": "video/dv100",
     ".siv": "video/siv",
     ".mod": "video/mpeg",
-    # ---------------- Security / surveillance ----------------
     ".dav": "video/x-dav",
     ".mjpg": "video/mjpeg",
     ".mjpeg": "video/mjpeg",
-    # ---------------- Animation ----------------
     ".fla": "application/x-shockwave-flash",
     ".swf": "application/x-shockwave-flash",
     ".swz": "application/x-shockwave-flash",
 }
 
 _AUDIO_EXTENSIONS = {
-    # ---------------- Common consumer ----------------
     ".mp3": "audio/mpeg",
     ".mp2": "audio/mp2",
     ".mp1": "audio/mp1",
@@ -637,7 +624,6 @@ _AUDIO_EXTENSIONS = {
     ".awb": "audio/amr-wb",
     ".amr-wb": "audio/amr-wb",
     ".amr-nb": "audio/amr",
-    # ---------------- Professional / broadcast ----------------
     ".bwf": "audio/bwf",
     ".bwav": "audio/bwf",
     ".w64": "audio/w64",
@@ -646,7 +632,6 @@ _AUDIO_EXTENSIONS = {
     ".nist": "audio/nist",
     ".cda": "audio/cdda",
     ".weba": "audio/weba",
-    # ---------------- Voice / speech codecs ----------------
     ".sln": "audio/sln",
     ".sln12": "audio/sln",
     ".sln16": "audio/sln",
@@ -656,7 +641,6 @@ _AUDIO_EXTENSIONS = {
     ".qcp": "audio/qcelp",
     ".evrc": "audio/evrc",
     ".smv": "audio/smv",
-    # ---------------- Tracker / module ----------------
     ".mod": "audio/x-mod",
     ".s3m": "audio/x-s3m",
     ".xm": "audio/x-xm",
@@ -670,7 +654,6 @@ _AUDIO_EXTENSIONS = {
     ".stm": "audio/x-stm",
     ".ult": "audio/x-ult",
     ".uni": "audio/x-uni",
-    # ---------------- Ringtone ----------------
     ".rtttl": "audio/x-rtttl",
     ".rtx": "audio/x-rtttl",
     ".nokia": "audio/vnd.nokia.ringing-tone",
@@ -680,7 +663,6 @@ _AUDIO_EXTENSIONS = {
     ".mld": "audio/midi",
     ".xmf": "audio/midi",
     ".mxmf": "audio/midi",
-    # ---------------- Game audio ----------------
     ".wem": "audio/x-wem",
     ".bnk": "audio/x-bnk",
 }
@@ -768,7 +750,6 @@ _IMAGE_EXTENSIONS = {
 }
 
 _DOCUMENT_EXTENSIONS = {
-    # ---------------- Microsoft Office / Works ----------------
     ".pdf": "application/pdf",
     ".doc": "application/msword",
     ".docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
@@ -817,7 +798,6 @@ _DOCUMENT_EXTENSIONS = {
     ".msg": "application/vnd.ms-outlook",
     ".pst": "application/vnd.ms-outlook",
     ".ost": "application/vnd.ms-outlook",
-    # ---------------- OpenDocument / ODF ----------------
     ".odt": "application/vnd.oasis.opendocument.text",
     ".ott": "application/vnd.oasis.opendocument.text-template",
     ".odm": "application/vnd.oasis.opendocument.text-master",
@@ -834,18 +814,15 @@ _DOCUMENT_EXTENSIONS = {
     ".fods": "application/vnd.oasis.opendocument.spreadsheet-flat-xml",
     ".fodp": "application/vnd.oasis.opendocument.presentation-flat-xml",
     ".fodg": "application/vnd.oasis.opendocument.graphics-flat-xml",
-    # ---------------- Apple iWork ----------------
     ".pages": "application/vnd.apple.pages",
     ".numbers": "application/vnd.apple.numbers",
     ".key": "application/vnd.apple.keynote",
-    # ---------------- Kingsoft WPS (China / global) ----------------
     ".wps": "application/vnd.ms-works",
     ".wpt": "application/vnd.ms-works",
     ".et": "application/vnd.kingsoft-spreadsheet",
     ".ett": "application/vnd.kingsoft-spreadsheet.template",
     ".dps": "application/vnd.kingsoft-presentation",
     ".dpt": "application/vnd.kingsoft-presentation.template",
-    # ---------------- StarOffice / Apache OpenOffice ----------------
     ".sxw": "application/vnd.sun.xml.writer",
     ".sxc": "application/vnd.sun.xml.calc",
     ".sxi": "application/vnd.sun.xml.impress",
@@ -856,7 +833,6 @@ _DOCUMENT_EXTENSIONS = {
     ".stc": "application/vnd.sun.xml.calc.template",
     ".sti": "application/vnd.sun.xml.impress.template",
     ".std": "application/vnd.sun.xml.draw.template",
-    # ---------------- Other office suites ----------------
     ".abw": "application/x-abiword",
     ".zabw": "application/x-abiword",
     ".wpd": "application/vnd.wordperfect",
@@ -871,7 +847,6 @@ _DOCUMENT_EXTENSIONS = {
     ".jtd": "application/x-ichitaro",
     ".jaw": "application/x-ichitaro",
     ".jbw": "application/x-justsystem",
-    # ---------------- E-books ----------------
     ".epub": "application/epub+zip",
     ".epub2": "application/epub+zip",
     ".epub3": "application/epub+zip",
@@ -895,18 +870,15 @@ _DOCUMENT_EXTENSIONS = {
     ".ibooks": "application/x-ibooks+zip",
     ".opf": "application/oebps-package+xml",
     ".ncx": "application/x-dtbncx+xml",
-    # ---------------- Comics ----------------
     ".cbz": "application/x-cbz",
     ".cbr": "application/x-cbr",
     ".cbt": "application/x-cbt",
     ".cb7": "application/x-cb7",
     ".cba": "application/x-cba",
-    # ---------------- CHM / help ----------------
     ".chm": "application/x-chm",
     ".hlp": "application/x-help",
     ".xps": "application/vnd.ms-xpsdocument",
     ".oxps": "application/vnd.ms-xpsdocument",
-    # ---------------- DVI / PostScript / TeX ----------------
     ".dvi": "application/x-dvi",
     ".ps": "application/postscript",
     ".eps": "application/postscript",
@@ -916,7 +888,6 @@ _DOCUMENT_EXTENSIONS = {
     ".eps3": "application/postscript",
     ".ai": "application/postscript",
     ".ait": "application/postscript",
-    # ---------------- Desktop publishing ----------------
     ".indd": "application/x-indesign",
     ".idml": "application/vnd.adobe.indesign-idml-package",
     ".indt": "application/x-indesign",
@@ -925,7 +896,6 @@ _DOCUMENT_EXTENSIONS = {
     ".qxp": "application/x-quarkxpress",
     ".sla": "application/x-scribus",
     ".scd": "application/x-scribus",
-    # ---------------- Email / calendars / contacts ----------------
     ".eml": "message/rfc822",
     ".emlx": "message/rfc822",
     ".mbox": "application/mbox",
@@ -943,7 +913,6 @@ _DOCUMENT_EXTENSIONS = {
     ".vcf": "text/vcard",
     ".vcard": "text/vcard",
     ".vcal": "text/x-vcalendar",
-    # ---------------- Databases ----------------
     ".sqlite": "application/x-sqlite3",
     ".sqlite3": "application/x-sqlite3",
     ".sqlitedb": "application/x-sqlite3",
@@ -956,11 +925,9 @@ _DOCUMENT_EXTENSIONS = {
     ".dbf": "application/x-dbf",
     ".fpt": "application/x-foxpro",
     ".cdx": "application/x-foxpro",
-    # ---------------- Notes / knowledge ----------------
     ".enex": "application/x-evernote",
     ".textbundle": "application/x-textbundle",
     ".textpack": "application/x-textbundle",
-    # ---------------- Mind maps ----------------
     ".mm": "application/x-freemind",
     ".xmind": "application/x-xmind",
     ".mindnode": "application/x-mindnode",
@@ -968,14 +935,12 @@ _DOCUMENT_EXTENSIONS = {
     ".opml": "text/x-opml",
     ".mup": "application/x-mup",
     ".bop": "application/x-mindmap",
-    # ---------------- Diagrams ----------------
     ".drawio": "application/x-drawio",
     ".dio": "application/x-drawio",
     ".gliffy": "application/x-gliffy",
     ".dia": "application/x-dia",
     ".fig": "application/x-xfig",
     ".xfig": "application/x-xfig",
-    # ---------------- CAD ----------------
     ".dwg": "application/acad",
     ".dxf": "application/dxf",
     ".dwf": "model/vnd.dwf",
@@ -999,9 +964,7 @@ _DOCUMENT_EXTENSIONS = {
     ".ipt": "application/x-inventor",
     ".iam": "application/x-inventor",
     ".idw": "application/x-inventor",
-    # ---------------- Project management ----------------
     ".gan": "application/x-ganttproject",
-    # ---------------- Finance ----------------
     ".ofx": "application/x-ofx",
     ".qfx": "application/x-qfx",
     ".qif": "application/x-qif",
@@ -1010,15 +973,12 @@ _DOCUMENT_EXTENSIONS = {
     ".qbb": "application/x-quickbooks",
     ".qbm": "application/x-quickbooks",
     ".qbmb": "application/x-quickbooks",
-    # ---------------- Medical / imaging ----------------
     ".dcm": "application/dicom",
     ".dicom": "application/dicom",
-    # ---------------- Signed / encrypted messages ----------------
     ".p7m": "application/pkcs7-mime",
     ".p7s": "application/pkcs7-signature",
     ".p7c": "application/pkcs7-mime",
     ".p7b": "application/x-pkcs7-certificates",
-    # ---------------- Text markup / desktop pub text ----------------
     ".textile": "text/x-textile",
     ".mdown": "text/markdown",
     ".mkdn": "text/markdown",
@@ -1046,7 +1006,6 @@ _DOCUMENT_EXTENSIONS = {
     ".me": "text/troff",
     ".texi": "text/x-texinfo",
     ".texinfo": "text/x-texinfo",
-    # ---------------- Archives / packages ----------------
     ".zip": "application/zip",
     ".zipx": "application/zip",
     ".rar": "application/x-rar-compressed",
@@ -1423,7 +1382,6 @@ CODE_MIME_TYPES = {
     "application/x-subrip",
     "text/x-subrip",
     "application/ttml+xml",
-    # Additional subtitle / caption MIMEs
     "text/sami",
     "application/smil+xml",
     "application/ttml+xml",
@@ -1433,7 +1391,6 @@ CODE_MIME_TYPES = {
     "text/x-ssa",
     "text/x-ass",
     "text/x-lrc",
-    # Additional markup / web
     "application/x-yaml",
     "application/vnd.yaml",
     "text/x-ini",
@@ -1548,10 +1505,9 @@ MIME_LANGUAGE_MAP = {
     "text/x-lrc": "subtitle",
 }
 
-
+@functools.lru_cache(maxsize=1024)
 def normalize_mime(value: str | None) -> str:
     return (value or "application/octet-stream").split(";", 1)[0].strip().lower()
-
 
 def _infer_mime_from_extension(file_name: str | None) -> str | None:
     ext = os.path.splitext(str(file_name or "").strip().lower())[1]
@@ -1570,17 +1526,15 @@ def _infer_mime_from_extension(file_name: str | None) -> str | None:
     guessed = mimetypes.guess_type(str(file_name or ""))[0]
     return normalize_mime(guessed) if guessed else None
 
-
 def is_audio_mime(value: str | None) -> bool:
     mime = normalize_mime(value)
     return mime.startswith("audio/") or mime in AUDIO_MIME_TYPES
-
 
 def is_video_mime(value: str | None) -> bool:
     mime = normalize_mime(value)
     return mime.startswith("video/") or mime in VIDEO_MIME_TYPES
 
-
+@functools.lru_cache(maxsize=1024)
 def is_code_file(file_name: str | None = None, mime_type: str | None = None) -> bool:
     ext = os.path.splitext(str(file_name or "").strip().lower())[1]
     mime = normalize_mime(mime_type)
@@ -1594,7 +1548,6 @@ def is_code_file(file_name: str | None = None, mime_type: str | None = None) -> 
         return True
     return mime in CODE_MIME_TYPES
 
-
 def detect_code_language(file_name: str | None = None, mime_type: str | None = None) -> str:
     ext = os.path.splitext(str(file_name or "").strip().lower())[1]
     mime = normalize_mime(mime_type)
@@ -1604,7 +1557,7 @@ def detect_code_language(file_name: str | None = None, mime_type: str | None = N
         return CODE_EXTENSIONS[ext][0]
     return MIME_LANGUAGE_MAP.get(mime, "text")
 
-
+@functools.lru_cache(maxsize=1024)
 def media_kind(value: str | None, file_name: str | None = None) -> str:
     mime = normalize_mime(value)
     ext = os.path.splitext(str(file_name or "").strip().lower())[1]
@@ -1626,7 +1579,7 @@ def media_kind(value: str | None, file_name: str | None = None) -> str:
         return "code"
     return "document"
 
-
+@functools.lru_cache(maxsize=1024)
 def browser_media_supported(value: str | None, file_name: str | None = None) -> bool:
     mime = normalize_mime(value)
     kind = media_kind(mime, file_name)
@@ -1668,7 +1621,6 @@ def browser_media_supported(value: str | None, file_name: str | None = None) -> 
         "text/vcard",
         "message/rfc822",
     }
-
 
 def extract_message_media(message):
     if not message:

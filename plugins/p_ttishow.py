@@ -14,7 +14,6 @@ from plugins.core_utils import safe_get_chat_members_count
 
 logger = logging.getLogger("MMWChatAdmin")
 
-
 @Client.on_message(filters.new_chat_members & filters.group, group=1)
 async def save_group(bot: Client, message: Message):
     r_j_check = [u.id for u in message.new_chat_members]
@@ -82,7 +81,6 @@ async def save_group(bot: Client, message: Message):
             parse_mode=enums.ParseMode.HTML,
         )
 
-
 @Client.on_message(filters.command("leave", prefixes=COMMAND_PREFIXES) & filters.user(ADMINS))
 async def leave_a_chat(bot: Client, message: Message):
     if len(message.command) == 1:
@@ -117,7 +115,6 @@ async def leave_a_chat(bot: Client, message: Message):
 
     except Exception as e:
         await message.reply(f" <b>ᴇʀʀᴏʀ:</b> <code>{e}</code>", parse_mode=enums.ParseMode.HTML)
-
 
 @Client.on_message(filters.command("disable", prefixes=COMMAND_PREFIXES) & filters.user(ADMINS))
 async def disable_chat(bot: Client, message: Message):
@@ -165,7 +162,6 @@ async def disable_chat(bot: Client, message: Message):
     except Exception:
         pass
 
-
 @Client.on_message(filters.command("enable", prefixes=COMMAND_PREFIXES) & filters.user(ADMINS))
 async def re_enable_chat(bot: Client, message: Message):
     if len(message.command) == 1:
@@ -189,7 +185,6 @@ async def re_enable_chat(bot: Client, message: Message):
 
     await message.reply(f" <b>ᴄʜᴀᴛ <code>{chat_}</code> ʀᴇ-ᴇɴᴀʙʟᴇᴅ.</b>", parse_mode=enums.ParseMode.HTML)
 
-
 @Client.on_message(filters.command("invite", prefixes=COMMAND_PREFIXES) & filters.user(ADMINS))
 async def gen_invite(bot: Client, message: Message):
     if len(message.command) == 1:
@@ -208,7 +203,6 @@ async def gen_invite(bot: Client, message: Message):
         return await message.reply(f" <b>ᴇʀʀᴏʀ:</b> <code>{e}</code>", parse_mode=enums.ParseMode.HTML)
 
     await message.reply(f" <b>ɪɴᴠɪᴛᴇ ʟɪɴᴋ:</b>\n{link.invite_link}", parse_mode=enums.ParseMode.HTML)
-
 
 @Client.on_message(filters.command(["botban"], prefixes=COMMAND_PREFIXES) & filters.user(ADMINS))
 async def ban_a_user(bot: Client, message: Message):
@@ -248,7 +242,6 @@ async def ban_a_user(bot: Client, message: Message):
 
     await message.reply(f" {k.mention} (<code>{k.id}</code>) <b>ʙᴀɴɴᴇᴅ ꜰʀᴏᴍ ᴜꜱɪɴɢ ᴛʜᴇ ʙᴏᴛ.</b>", parse_mode=enums.ParseMode.HTML)
 
-
 @Client.on_message(filters.command(["botunban"], prefixes=COMMAND_PREFIXES) & filters.user(ADMINS))
 async def unban_a_user(bot: Client, message: Message):
     if len(message.command) == 1:
@@ -279,7 +272,6 @@ async def unban_a_user(bot: Client, message: Message):
 
     await message.reply(f" {k.mention} (<code>{k.id}</code>) <b>ᴜɴʙᴀɴɴᴇᴅ ꜰʀᴏᴍ ᴛʜᴇ ʙᴏᴛ.</b>", parse_mode=enums.ParseMode.HTML)
 
-
 @Client.on_message(filters.command("users", prefixes=COMMAND_PREFIXES) & filters.user(ADMINS))
 async def list_users(bot: Client, message: Message):
     raju = await message.reply("⏳ <b>ɢᴇᴛᴛɪɴɢ ᴜꜱᴇʀ ʟɪꜱᴛ...</b>", parse_mode=enums.ParseMode.HTML)
@@ -309,7 +301,6 @@ async def list_users(bot: Client, message: Message):
         await message.reply_document("users.txt", caption=f" <b>ᴜꜱᴇʀ ʟɪꜱᴛ ({len(users)})</b>", reply_markup=btn, parse_mode=enums.ParseMode.HTML)
         await raju.delete()
         os.remove("users.txt")
-
 
 @Client.on_message(filters.command(["chats"], prefixes=COMMAND_PREFIXES) & filters.user(ADMINS))
 async def list_chats(bot: Client, message: Message):

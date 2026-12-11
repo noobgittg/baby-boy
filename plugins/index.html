@@ -396,6 +396,13 @@
         }
     
 .card,.player-card,.file-card,.ext-grid,.meta-grid{contain:layout style;}
+
+.file-card, .stat-card { content-visibility: auto; contain-intrinsic-size: auto 96px; }
+
+@keyframes mmw-btn-glow { 0%, 100% { filter: brightness(1); } 50% { filter: brightness(1.08); } }
+.btn-primary, .btn-accent { transition: transform 0.14s ease, box-shadow 0.14s ease; }
+.btn-primary:hover, .btn-accent:hover { transform: translateY(-1px); }
+@media (prefers-reduced-motion: reduce) { .btn-primary, .btn-accent { animation: none !important; transition: none !important; } }
 </style>
 </head>
 <body class="smallcap-ui">
@@ -474,7 +481,7 @@
                 </div>
                 <div class="progress-stats">
                     <span id="stream-bytes-info">0 B / 0 B</span>
-                    <span id="stream-speed-info">0.0 MB/s</span>
+                    <span id="stream-speed-info">0.00 MB/s</span>
                     <span id="stream-eta-info">ETA: --</span>
                 </div>
             </div>
@@ -526,8 +533,37 @@
     <div id="toast">Copied to clipboard!</div>
 
     <script>
+        
+        const MMWFastCache = (() => {
+            const mem = new Map();
+            return {
+                get(key) {
+                    const m = mem.get(key);
+                    if (m && m.exp > Date.now()) return m.val;
+                    try {
+                        const raw = sessionStorage.getItem('mmwfc:' + key);
+                        if (raw) {
+                            const p = JSON.parse(raw);
+                            if (p && p.exp > Date.now()) { mem.set(key, p); return p.val; }
+                        }
+                    } catch (_) {}
+                    return null;
+                },
+                set(key, val, ttlMs = 30000) {
+                    const entry = { exp: Date.now() + ttlMs, val };
+                    mem.set(key, entry);
+                    try { sessionStorage.setItem('mmwfc:' + key, JSON.stringify(entry)); } catch (_) {}
+                }
+            };
+        })();
+
         let activeAbortController = null;
         let activeObjectUrl = null;
+
+        function formatSpeedMB(bps) {
+            const mb = (Number(bps) || 0) / 1048576;
+            return mb.toFixed(2) + ' MB/s';
+        }
 
         function formatBytes(bytes) {
             const val = Number(bytes) || 0;
@@ -584,7 +620,7 @@
             if (bar) bar.style.width = pct.toFixed(1) + '%';
             if (pctEl) pctEl.textContent = pct.toFixed(1) + '%';
             if (bytesEl) bytesEl.textContent = formatBytes(received) + (total > 0 ? ' / ' + formatBytes(total) : '');
-            if (speedEl) speedEl.textContent = formatBytes(speedBps) + '/s';
+            if (speedEl) speedEl.textContent = formatSpeedMB(speedBps);
             if (etaEl) etaEl.textContent = 'ETA: ' + (total > received ? formatSeconds(remainingSec) : '0s');
             if (statusEl && statusText) statusEl.textContent = 'Status: ' + statusText;
         }
@@ -645,7 +681,7 @@
                 try {
                     const headResp = await fetch(targetUrl, { method: 'HEAD', signal: activeAbortController.signal });
                     totalBytes = Number(headResp.headers.get('Content-Length')) || 0;
-                    const chunkSize = 8 * 1024 * 1024;
+                    const chunkSize = 2 * 1024 * 1024;
                     if (totalBytes > chunkSize) {
                         const probe = await fetch(targetUrl, { headers: { Range: `bytes=0-${chunkSize - 1}` }, signal: activeAbortController.signal });
                         if (probe.status === 206) {
@@ -690,7 +726,7 @@
                                     await flush();
                                 }
                             };
-                            await Promise.all(Array.from({ length: 8 }, () => worker()));
+                            await Promise.all(Array.from({ length: 3 }, () => worker()));
                             await flush();
                         }
                     }
@@ -950,12 +986,16 @@
             resBox.style.display = 'block';
             resBox.textContent = '⏳ Inspecting file record...';
             try {
-                const resp = await fetch('/api/info/' + encodeURIComponent(input), { cache: 'no-store' });
-                if (!resp.ok) {
-                    resBox.textContent = ' File ID not found in database.';
-                    return false;
+                let data = MMWFastCache.get('info:' + input);
+                if (!data) {
+                    const resp = await fetch('/api/info/' + encodeURIComponent(input));
+                    if (!resp.ok) {
+                        resBox.textContent = ' ғɪʟᴇ ɪᴅ ɴᴏᴛ ғᴏᴜɴᴅ.';
+                        return false;
+                    }
+                    data = await resp.json();
+                    MMWFastCache.set('info:' + input, data, 60000);
                 }
-                const data = await resp.json();
                 const wrapper = document.createElement('div');
                 wrapper.style.display = 'flex';
                 wrapper.style.flexDirection = 'column';
@@ -1003,12 +1043,16 @@
             resBox.style.display = 'block';
             resBox.textContent = ' Searching indexed files...';
             try {
-                const resp = await fetch('/api/search?q=' + encodeURIComponent(input), { cache: 'no-store' });
-                if (!resp.ok) {
-                    resBox.textContent = ' Failed to search files.';
-                    return;
+                let data = MMWFastCache.get('q:' + input.toLowerCase());
+                if (!data) {
+                    const resp = await fetch('/api/search?q=' + encodeURIComponent(input));
+                    if (!resp.ok) {
+                        resBox.textContent = ' ғᴀɪʟᴇᴅ ᴛᴏ sᴇᴀʀᴄʜ ғɪʟᴇs.';
+                        return;
+                    }
+                    data = await resp.json();
+                    MMWFastCache.set('q:' + input.toLowerCase(), data, 30000);
                 }
-                const data = await resp.json();
                 if (!data.results || data.results.length === 0) {
                     resBox.textContent = ` No files found matching "${input}".`;
                     return;

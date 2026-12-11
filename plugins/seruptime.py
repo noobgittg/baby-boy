@@ -185,7 +185,6 @@ QUOTA_PRESETS: List[Tuple[str, int]] = [
 
 _DB_LOCK = asyncio.Lock()
 
-
 def _get_uptime_collection():
     if primary_motor_db is not None:
         return primary_motor_db["uptime_monitors"]
@@ -193,14 +192,12 @@ def _get_uptime_collection():
         return users_db.db["uptime_monitors"]
     return None
 
-
 def _get_uptime_users_collection():
     if primary_motor_db is not None:
         return primary_motor_db["uptime_users_meta"]
     if users_db is not None and getattr(users_db, "db", None) is not None:
         return users_db.db["uptime_users_meta"]
     return None
-
 
 UPTIME_COL = _get_uptime_collection()
 UPTIME_USERS_COL = _get_uptime_users_collection()
@@ -215,7 +212,6 @@ _BOT_CLIENT: Optional[Client] = None
 _BOOTSTRAPPED: bool = False
 _INDEX_ENSURED: bool = False
 
-
 def is_authorized_admin(user_id: Optional[int]) -> bool:
     """Strictly verify whether `user_id` is listed in ADMINS."""
     if user_id is None:
@@ -228,7 +224,6 @@ def is_authorized_admin(user_id: Optional[int]) -> bool:
         return False
     return bool(is_admin_sync(user_id))
 
-
 def detect_platform(url: str) -> str:
     """Detect cloud hosting provider from URL hostname."""
     try:
@@ -239,7 +234,6 @@ def detect_platform(url: str) -> str:
     except Exception:
         pass
     return " Web"
-
 
 def normalize_and_validate_url(raw_url: str) -> Tuple[Optional[str], Optional[str]]:
     """Normalize URL and block private/loopback SSRF targets."""
@@ -272,12 +266,10 @@ def normalize_and_validate_url(raw_url: str) -> Tuple[Optional[str], Optional[st
     except Exception as e:
         return None, f"Malformed URL: <code>{html.escape(str(e))}</code>"
 
-
 _DURATION_TOKEN_RE = re.compile(
     r"(\d+(?:\.\d+)?)\s*(days|day|d|hours|hour|hrs|hr|h|minutes|minute|mins|min|m|seconds|second|secs|sec|s)?",
     re.IGNORECASE,
 )
-
 
 def parse_interval(raw_tokens: List[str]) -> Tuple[Optional[int], Optional[str]]:
     """Parse user-supplied interval tokens into seconds."""
@@ -326,7 +318,6 @@ def parse_interval(raw_tokens: List[str]) -> Tuple[Optional[int], Optional[str]]
         return None, "Maximum interval is <code>30</code> Days."
     return secs, None
 
-
 def format_interval_readable(seconds: int) -> str:
     """Format seconds into a clean human-readable string (e.g., '1m (60s)' or '5m')."""
     seconds = max(1, int(seconds))
@@ -347,7 +338,6 @@ def format_interval_readable(seconds: int) -> str:
         return f"{short} ({seconds}s)"
     return short
 
-
 def format_timestamp(ts: Optional[float]) -> str:
     if not ts:
         return "None"
@@ -355,7 +345,6 @@ def format_timestamp(ts: Optional[float]) -> str:
         return datetime.fromtimestamp(float(ts)).strftime("%Y-%m-%d %H:%M:%S")
     except Exception:
         return "None"
-
 
 def format_relative_ago(ts: Optional[float]) -> str:
     if not ts:
@@ -371,11 +360,9 @@ def format_relative_ago(ts: Optional[float]) -> str:
         return f"{diff // 3600}h {(diff % 3600) // 60}m ago"
     return f"{diff // 86400}d ago"
 
-
 def make_uptime_bar(percent: float, length: int = 10) -> str:
     filled = max(0, min(length, round(length * percent / 100.0)))
     return "▰" * filled + "▱" * (length - filled)
-
 
 def _save_local_backup() -> None:
     try:
@@ -388,7 +375,6 @@ def _save_local_backup() -> None:
     except Exception as e:
         pass
 
-
 def _load_local_backup() -> Dict[str, Dict[str, Any]]:
     if not os.path.isfile(LOCAL_BACKUP_FILE):
         return {}
@@ -398,7 +384,6 @@ def _load_local_backup() -> Dict[str, Dict[str, Any]]:
             return data if isinstance(data, dict) else {}
     except Exception:
         return {}
-
 
 def _save_local_user_meta() -> None:
     try:
@@ -411,7 +396,6 @@ def _save_local_user_meta() -> None:
     except Exception as e:
         pass
 
-
 def _load_local_user_meta() -> Dict[int, Dict[str, Any]]:
     if not os.path.isfile(LOCAL_USER_META_FILE):
         return {}
@@ -423,7 +407,6 @@ def _load_local_user_meta() -> Dict[int, Dict[str, Any]]:
             return {int(k): v for k, v in data.items() if str(k).lstrip("-").isdigit() and isinstance(v, dict)}
     except Exception:
         return {}
-
 
 async def _ensure_indexes() -> None:
     global _INDEX_ENSURED
@@ -439,7 +422,6 @@ async def _ensure_indexes() -> None:
         _INDEX_ENSURED = True
     except Exception as e:
         pass
-
 
 async def save_monitor_doc(doc: Dict[str, Any]) -> None:
     async with _DB_LOCK:
@@ -458,7 +440,6 @@ async def save_monitor_doc(doc: Dict[str, Any]) -> None:
             except Exception as e:
                 pass
 
-
 async def delete_monitor_doc(mid: str) -> bool:
     async with _DB_LOCK:
         existed = mid in MONITORS_STORE
@@ -472,7 +453,6 @@ async def delete_monitor_doc(mid: str) -> bool:
             except Exception as e:
                 pass
         return existed
-
 
 async def get_or_create_user_meta(user_id: int, default_name: str = "") -> Dict[str, Any]:
     uid = int(user_id)
@@ -498,7 +478,6 @@ async def get_or_create_user_meta(user_id: int, default_name: str = "") -> Dict[
     USER_META_STORE[uid] = meta
     return meta
 
-
 async def save_user_meta(user_id: int, updates: Dict[str, Any]) -> Dict[str, Any]:
     async with _DB_LOCK:
         uid = int(user_id)
@@ -519,7 +498,6 @@ async def save_user_meta(user_id: int, updates: Dict[str, Any]) -> Dict[str, Any
             except Exception as e:
                 pass
         return meta
-
 
 async def load_all_monitors_from_db() -> List[Dict[str, Any]]:
     """Load monitors and user metadata from MongoDB and merge with local backup."""
@@ -560,7 +538,6 @@ async def load_all_monitors_from_db() -> List[Dict[str, Any]]:
         _save_local_user_meta()
         return list(MONITORS_STORE.values())
 
-
 def get_user_monitors(user_id: int, include_all_for_admin: bool = False) -> List[Dict[str, Any]]:
     uid = int(user_id)
     items = [
@@ -569,7 +546,6 @@ def get_user_monitors(user_id: int, include_all_for_admin: bool = False) -> List
     ]
     items.sort(key=lambda d: d.get("created_ts", 0), reverse=True)
     return items
-
 
 async def get_all_registered_users_merged() -> List[Dict[str, Any]]:
     """Build a unified list of all registered bot users and all monitor owners."""
@@ -659,7 +635,6 @@ async def get_all_registered_users_merged() -> List[Dict[str, Any]]:
     result.sort(key=lambda u: (u["total_monitors"] > 0, u["total_monitors"], u["total_checks"], u["user_id"]), reverse=True)
     return result
 
-
 async def get_http_session():
     global _HTTP_SESSION
     if aiohttp is None:
@@ -674,7 +649,6 @@ async def get_http_session():
         )
     return _HTTP_SESSION
 
-
 def _sync_ping_fallback(url: str) -> Tuple[bool, Optional[int], str]:
     if requests is not None:
         resp = requests.get(url, headers=HEADERS, timeout=15, allow_redirects=True)
@@ -686,7 +660,6 @@ def _sync_ping_fallback(url: str) -> Tuple[bool, Optional[int], str]:
         code = getattr(resp, "status", 200)
         is_up = 200 <= code < 400
         return is_up, code, "" if is_up else f"HTTP {code}"
-
 
 async def ping_url_once(url: str) -> Tuple[bool, Optional[int], float, str]:
     """Perform a fast HTTP GET request to keep the target service awake."""
@@ -716,7 +689,6 @@ async def ping_url_once(url: str) -> Tuple[bool, Optional[int], float, str]:
     except Exception as e:
         latency_ms = round((time.perf_counter() - start) * 1000.0, 1)
         return False, None, latency_ms, f"{type(e).__name__}: {str(e)[:60]}"
-
 
 async def execute_monitor_check(mid: str) -> Optional[Dict[str, Any]]:
     """Run a single check for monitor `mid`, update metrics, and trigger alerts."""
@@ -765,7 +737,6 @@ async def execute_monitor_check(mid: str) -> Optional[Dict[str, Any]]:
             await _send_status_alert(doc, is_recovery=True)
 
     return doc
-
 
 async def _send_status_alert(doc: Dict[str, Any], is_recovery: bool) -> None:
     if _BOT_CLIENT is None:
@@ -820,7 +791,6 @@ async def _send_status_alert(doc: Dict[str, Any], is_recovery: bool) -> None:
     except Exception as e:
         pass
 
-
 async def _monitor_loop(mid: str) -> None:
     """Continuous async keep-alive worker for a single monitor."""
     try:
@@ -855,7 +825,6 @@ async def _monitor_loop(mid: str) -> None:
         if hasattr(temp, "ACTIVE_TASKS"):
             temp.ACTIVE_TASKS.pop(f"uptime_{mid}", None)
 
-
 def start_monitor_worker(mid: str) -> None:
     """Start or restart the background asyncio task for monitor `mid`."""
     stop_monitor_worker(mid)
@@ -871,7 +840,6 @@ def start_monitor_worker(mid: str) -> None:
     except RuntimeError:
         pass
 
-
 def stop_monitor_worker(mid: str) -> None:
     """Cancel and clean up the background asyncio task for monitor `mid`."""
     task = MONITOR_TASKS.pop(mid, None)
@@ -879,7 +847,6 @@ def stop_monitor_worker(mid: str) -> None:
         temp.ACTIVE_TASKS.pop(f"uptime_{mid}", None)
     if task and not task.done():
         task.cancel()
-
 
 async def resume_uptime_monitors(client: Optional[Client] = None) -> int:
     """Load all persisted monitors from MongoDB/disk and start their background loops."""
@@ -899,7 +866,6 @@ async def resume_uptime_monitors(client: Optional[Client] = None) -> int:
         pass
     return started
 
-
 async def _ensure_engine_ready(client: Optional[Client] = None) -> None:
     global _BOT_CLIENT
     if client is not None:
@@ -907,13 +873,11 @@ async def _ensure_engine_ready(client: Optional[Client] = None) -> None:
     if not _BOOTSTRAPPED:
         await resume_uptime_monitors(client)
 
-
 try:
     _running_loop = asyncio.get_running_loop()
     _running_loop.call_later(3.0, lambda: asyncio.ensure_future(resume_uptime_monitors()))
 except RuntimeError:
     pass
-
 
 def _status_badge(doc: Dict[str, Any]) -> str:
     if not doc.get("enabled", True):
@@ -926,7 +890,6 @@ def _status_badge(doc: Dict[str, Any]) -> str:
         return f" DOWN (HTTP {code})" if code else " DOWN"
     return " UNKNOWN"
 
-
 def _status_icon(doc: Dict[str, Any]) -> str:
     if not doc.get("enabled", True):
         return "⏸"
@@ -936,7 +899,6 @@ def _status_icon(doc: Dict[str, Any]) -> str:
     if st == "DOWN":
         return ""
     return ""
-
 
 def format_monitor_details_text(doc: Dict[str, Any], show_owner: bool = False) -> str:
     """Format comprehensive Service Monitor Details card."""
@@ -994,7 +956,6 @@ def format_monitor_details_text(doc: Dict[str, Any], show_owner: bool = False) -
         lines.append(f"┣ <b>Root Cause:</b> <code>{html.escape(str(last_err))}</code>")
     lines.append(f"┗ <b>Added:</b> <code>{added_str}</code>")
     return "\n".join(lines)
-
 
 def build_monitor_detail_keyboard(
     doc: Dict[str, Any],
@@ -1065,7 +1026,6 @@ def build_monitor_detail_keyboard(
 
     return InlineKeyboardMarkup(rows)
 
-
 def build_interval_picker_keyboard(mid: str, page: int = 0, ctx: str = "user") -> InlineKeyboardMarkup:
     rows: List[List[InlineKeyboardButton]] = []
     current_row: List[InlineKeyboardButton] = []
@@ -1087,7 +1047,6 @@ def build_interval_picker_keyboard(mid: str, page: int = 0, ctx: str = "user") -
         InlineKeyboardButton(" ᴄʟᴏꜱᴇ", callback_data="up_close"),
     ])
     return InlineKeyboardMarkup(rows)
-
 
 def build_listup_view(user_id: int, page: int = 0) -> Tuple[str, InlineKeyboardMarkup]:
     monitors = get_user_monitors(user_id)
@@ -1190,7 +1149,6 @@ def build_listup_view(user_id: int, page: int = 0) -> Tuple[str, InlineKeyboardM
 
     return "\n".join(lines), InlineKeyboardMarkup(buttons)
 
-
 def build_help_text() -> str:
     return (
         " <b>ꜰᴀꜱᴛ ᴜᴘᴛɪᴍᴇ ᴍᴏɴɪᴛᴏʀ — ᴘʀᴏ ɢᴜɪᴅᴇ</b> \n"
@@ -1219,7 +1177,6 @@ def build_help_text() -> str:
         "• Strictly for <code>ADMINS</code> — full user & global uptime management."
     )
 
-
 def make_monitor_json_bytes(doc_or_list: Any, filename: str = "monitor.json") -> io.BytesIO:
     clean = (
         [{k: v for k, v in d.items() if k != "_id"} for d in doc_or_list]
@@ -1230,7 +1187,6 @@ def make_monitor_json_bytes(doc_or_list: Any, filename: str = "monitor.json") ->
     bio = io.BytesIO(raw)
     bio.name = filename
     return bio
-
 
 async def create_and_start_monitor(
     user_id: int,
@@ -1311,7 +1267,6 @@ async def create_and_start_monitor(
     start_monitor_worker(mid)
     return MONITORS_STORE.get(mid, doc), None
 
-
 async def build_upad_dashboard_view() -> Tuple[str, InlineKeyboardMarkup]:
     """Build the main `/upad` Admin Control Panel overview."""
     all_users = await get_all_registered_users_merged()
@@ -1385,7 +1340,6 @@ async def build_upad_dashboard_view() -> Tuple[str, InlineKeyboardMarkup]:
     ])
     return text, markup
 
-
 async def build_upad_users_list_view(page: int = 0, flt: str = "all") -> Tuple[str, InlineKeyboardMarkup]:
     """Build paginated list of registered users with filter tabs."""
     all_users = await get_all_registered_users_merged()
@@ -1457,7 +1411,6 @@ async def build_upad_users_list_view(page: int = 0, flt: str = "all") -> Tuple[s
         InlineKeyboardButton(" ᴀᴅᴍɪɴ ʜᴏᴍᴇ", callback_data="upad_home"),
     ])
     return "\n".join(lines), InlineKeyboardMarkup(buttons)
-
 
 async def build_upad_user_detail_view(target_uid: int, back_page: int = 0) -> Tuple[str, InlineKeyboardMarkup]:
     """Build detailed Admin User Inspector with full permission controls."""
@@ -1548,7 +1501,6 @@ async def build_upad_user_detail_view(target_uid: int, back_page: int = 0) -> Tu
         ],
     ])
     return "\n".join(lines), markup
-
 
 def build_upad_monitors_list_view(
     page: int = 0,
@@ -1652,7 +1604,6 @@ def build_upad_monitors_list_view(
 
     return "\n".join(lines), InlineKeyboardMarkup(buttons)
 
-
 async def build_upad_search_results_view(query_str: str) -> Tuple[str, InlineKeyboardMarkup]:
     """Search across all registered users and all monitors."""
     q = (query_str or "").strip().lower()
@@ -1702,7 +1653,6 @@ async def build_upad_search_results_view(query_str: str) -> Tuple[str, InlineKey
         InlineKeyboardButton(" ᴀᴅᴍɪɴ ʜᴏᴍᴇ", callback_data="upad_home"),
     ])
     return "\n".join(lines), InlineKeyboardMarkup(buttons)
-
 
 @Client.on_message(
     filters.command(["uptime"], prefixes=CMD_PREFIXES) & filters.incoming,
@@ -1825,7 +1775,6 @@ async def uptime_command_handler(client: Client, message: Message):
         link_preview_options=make_link_preview_options(True),
     )
     message.stop_propagation()
-
 
 @Client.on_message(
     filters.command(["revoke"], prefixes=CMD_PREFIXES) & filters.incoming,
@@ -1955,7 +1904,6 @@ async def revoke_command_handler(client: Client, message: Message):
     )
     message.stop_propagation()
 
-
 @Client.on_message(
     filters.command(["listup"], prefixes=CMD_PREFIXES) & filters.incoming,
     group=-1,
@@ -1975,7 +1923,6 @@ async def listup_command_handler(client: Client, message: Message):
         quote=True,
     )
     message.stop_propagation()
-
 
 @Client.on_message(
     filters.command("upad", prefixes=CMD_PREFIXES) & filters.incoming,
@@ -2018,7 +1965,6 @@ async def upad_admin_command_handler(client: Client, message: Message):
     )
     message.stop_propagation()
 
-
 def _is_awaiting_uptime_input(_, __, message: Message) -> bool:
     if not message.from_user or not message.text:
         return False
@@ -2033,9 +1979,7 @@ def _is_awaiting_uptime_input(_, __, message: Message) -> bool:
         return False
     return True
 
-
 uptime_wizard_filter = filters.create(_is_awaiting_uptime_input)
-
 
 @Client.on_message((filters.private | filters.group) & uptime_wizard_filter, group=-1)
 async def handle_uptime_wizard_input(client: Client, message: Message):
@@ -2228,7 +2172,6 @@ async def handle_uptime_wizard_input(client: Client, message: Message):
         message.stop_propagation()
         return
 
-
 @Client.on_callback_query(filters.regex(r"^upad_"))
 async def upad_admin_callback_handler(client: Client, query: CallbackQuery):
     """Strictly ADMINS-only callback router for all /upad actions."""
@@ -2236,7 +2179,7 @@ async def upad_admin_callback_handler(client: Client, query: CallbackQuery):
     user_id = query.from_user.id if query.from_user else None
 
     if not is_authorized_admin(user_id):
-        return await query.answer(" Access Denied: Administrators Only!", show_alert=True)
+        return await query.answer(" Access Denied: Administrators Only!", show_alert=False)
 
     data = query.data
     parts = data.split("#")
@@ -2407,7 +2350,7 @@ async def upad_admin_callback_handler(client: Client, query: CallbackQuery):
         q_val = int(parts[2]) if len(parts) > 2 and parts[2].isdigit() else MAX_MONITORS_PER_USER
         back_page = int(parts[3]) if len(parts) > 3 and parts[3].isdigit() else 0
         await save_user_meta(target_uid, {"max_monitors": q_val})
-        await query.answer(f" Quota updated to {q_val}!", show_alert=True)
+        await query.answer(f" Quota updated to {q_val}!", show_alert=False)
         text, markup = await build_upad_user_detail_view(target_uid, back_page=back_page)
         await query.message.edit_text(text, reply_markup=markup, parse_mode=enums.ParseMode.HTML, link_preview_options=make_link_preview_options(True))
         return
@@ -2416,7 +2359,7 @@ async def upad_admin_callback_handler(client: Client, query: CallbackQuery):
         target_uid = int(parts[1]) if len(parts) > 1 and parts[1].lstrip("-").isdigit() else 0
         back_page = int(parts[2]) if len(parts) > 2 and parts[2].isdigit() else 0
         if is_authorized_admin(target_uid):
-            return await query.answer(" Cannot ban or restrict another Administrator!", show_alert=True)
+            return await query.answer(" Cannot ban or restrict another Administrator!", show_alert=False)
 
         meta = await get_or_create_user_meta(target_uid)
         currently_banned = bool(meta.get("uptime_disabled", False)) or (target_uid in getattr(temp, "BANNED_USERS", []))
@@ -2451,7 +2394,7 @@ async def upad_admin_callback_handler(client: Client, query: CallbackQuery):
 
         await query.answer(
             " User restricted & monitors paused!" if new_ban_state else " User access restored & monitors resumed!",
-            show_alert=True,
+            show_alert=False,
         )
         text, markup = await build_upad_user_detail_view(target_uid, back_page=back_page)
         await query.message.edit_text(text, reply_markup=markup, parse_mode=enums.ParseMode.HTML, link_preview_options=make_link_preview_options(True))
@@ -2462,7 +2405,7 @@ async def upad_admin_callback_handler(client: Client, query: CallbackQuery):
         back_page = int(parts[2]) if len(parts) > 2 and parts[2].isdigit() else 0
         u_mons = get_user_monitors(target_uid)
         if not u_mons:
-            return await query.answer(" User has no monitors to ping!", show_alert=True)
+            return await query.answer(" User has no monitors to ping!", show_alert=False)
         await query.answer(f" Pinging {len(u_mons)} monitor(s)...")
         await asyncio.gather(*(execute_monitor_check(m["monitor_id"]) for m in u_mons), return_exceptions=True)
         text, markup = await build_upad_user_detail_view(target_uid, back_page=back_page)
@@ -2477,7 +2420,7 @@ async def upad_admin_callback_handler(client: Client, query: CallbackQuery):
         back_page = int(parts[2]) if len(parts) > 2 and parts[2].isdigit() else 0
         u_mons = get_user_monitors(target_uid)
         if not u_mons:
-            return await query.answer(" User has no monitors!", show_alert=True)
+            return await query.answer(" User has no monitors!", show_alert=False)
         any_enabled = any(m.get("enabled", True) for m in u_mons)
         for doc in u_mons:
             mid = doc["monitor_id"]
@@ -2491,7 +2434,7 @@ async def upad_admin_callback_handler(client: Client, query: CallbackQuery):
                 doc["status"] = "UNKNOWN"
                 await save_monitor_doc(doc)
                 start_monitor_worker(mid)
-        await query.answer("⏸ All user monitors paused!" if any_enabled else "▶ All user monitors resumed!", show_alert=True)
+        await query.answer("⏸ All user monitors paused!" if any_enabled else "▶ All user monitors resumed!", show_alert=False)
         text, markup = await build_upad_user_detail_view(target_uid, back_page=back_page)
         try:
             await query.message.edit_text(text, reply_markup=markup, parse_mode=enums.ParseMode.HTML, link_preview_options=make_link_preview_options(True))
@@ -2541,12 +2484,12 @@ async def upad_admin_callback_handler(client: Client, query: CallbackQuery):
                         await users_db.delete_user(target_uid)
                     except Exception:
                         pass
-            await query.answer(f" Purged User {target_uid} & {len(u_mons)} monitors!", show_alert=True)
+            await query.answer(f" Purged User {target_uid} & {len(u_mons)} monitors!", show_alert=False)
             text, markup = await build_upad_users_list_view(page=back_page, flt="all")
             await query.message.edit_text(text, reply_markup=markup, parse_mode=enums.ParseMode.HTML, link_preview_options=make_link_preview_options(True))
             return
 
-        await query.answer(f" Deleted {len(u_mons)} monitors for User {target_uid}!", show_alert=True)
+        await query.answer(f" Deleted {len(u_mons)} monitors for User {target_uid}!", show_alert=False)
         text, markup = await build_upad_user_detail_view(target_uid, back_page=back_page)
         await query.message.edit_text(text, reply_markup=markup, parse_mode=enums.ParseMode.HTML, link_preview_options=make_link_preview_options(True))
         return
@@ -2573,7 +2516,7 @@ async def upad_admin_callback_handler(client: Client, query: CallbackQuery):
     if action == "upad_ping_global":
         all_mons = [m for m in MONITORS_STORE.values() if m.get("enabled", True)]
         if not all_mons:
-            return await query.answer(" No active monitors to ping!", show_alert=True)
+            return await query.answer(" No active monitors to ping!", show_alert=False)
         await query.answer(f" Pinging all {len(all_mons)} active monitors...")
         await asyncio.gather(*(execute_monitor_check(m["monitor_id"]) for m in all_mons), return_exceptions=True)
         text, markup = await build_upad_dashboard_view()
@@ -2587,7 +2530,7 @@ async def upad_admin_callback_handler(client: Client, query: CallbackQuery):
         enable_target = action == "upad_resume_all"
         all_mons = list(MONITORS_STORE.values())
         if not all_mons:
-            return await query.answer(" No monitors found!", show_alert=True)
+            return await query.answer(" No monitors found!", show_alert=False)
         for doc in all_mons:
             mid = doc["monitor_id"]
             doc["enabled"] = enable_target
@@ -2601,7 +2544,7 @@ async def upad_admin_callback_handler(client: Client, query: CallbackQuery):
                 start_monitor_worker(mid)
         await query.answer(
             f"▶ Resumed all {len(all_mons)} monitors!" if enable_target else f"⏸ Paused all {len(all_mons)} monitors!",
-            show_alert=True,
+            show_alert=False,
         )
         text, markup = await build_upad_dashboard_view()
         try:
@@ -2613,7 +2556,7 @@ async def upad_admin_callback_handler(client: Client, query: CallbackQuery):
     if action == "upad_export_global":
         all_mons = list(MONITORS_STORE.values())
         if not all_mons:
-            return await query.answer(" No monitors to export!", show_alert=True)
+            return await query.answer(" No monitors to export!", show_alert=False)
         await query.answer(" Exporting global JSON backup...")
         bio = make_monitor_json_bytes(all_mons, filename=f"global_uptime_backup_{int(time.time())}.json")
         await query.message.reply_document(
@@ -2675,21 +2618,19 @@ async def upad_admin_callback_handler(client: Client, query: CallbackQuery):
             stop_monitor_worker(mid)
             await delete_monitor_doc(mid)
 
-        await query.answer(f" Deleted {len(to_delete)} monitor(s)!", show_alert=True)
+        await query.answer(f" Deleted {len(to_delete)} monitor(s)!", show_alert=False)
         text, markup = await build_upad_dashboard_view()
         await query.message.edit_text(text, reply_markup=markup, parse_mode=enums.ParseMode.HTML, link_preview_options=make_link_preview_options(True))
         return
 
-
 def _can_manage_monitor(user_id: int, doc: Dict[str, Any]) -> bool:
     return int(doc.get("user_id", 0)) == int(user_id) or is_authorized_admin(user_id)
-
 
 @Client.on_callback_query(filters.regex(r"^up_"))
 async def uptime_callback_handler(client: Client, query: CallbackQuery):
     await _ensure_engine_ready(client)
     if not query.from_user:
-        return await query.answer(" Invalid user", show_alert=True)
+        return await query.answer(" Invalid user", show_alert=False)
 
     user_id = query.from_user.id
     data = query.data
@@ -2792,7 +2733,7 @@ async def uptime_callback_handler(client: Client, query: CallbackQuery):
         page = int(page_str) if page_str.isdigit() else 0
         monitors = get_user_monitors(user_id)
         if not monitors:
-            return await query.answer(" No monitors to ping!", show_alert=True)
+            return await query.answer(" No monitors to ping!", show_alert=False)
         await query.answer(f" Pinging {len(monitors)} site(s)...")
         await asyncio.gather(*(execute_monitor_check(m["monitor_id"]) for m in monitors), return_exceptions=True)
         text, markup = build_listup_view(user_id, page=page)
@@ -2810,7 +2751,7 @@ async def uptime_callback_handler(client: Client, query: CallbackQuery):
     if data == "up_export_all":
         monitors = get_user_monitors(user_id)
         if not monitors:
-            return await query.answer(" No monitors to export!", show_alert=True)
+            return await query.answer(" No monitors to export!", show_alert=False)
         await query.answer(" Exporting JSON...")
         bio = make_monitor_json_bytes(monitors, filename=f"uptime_monitors_{user_id}.json")
         await query.message.reply_document(
@@ -2823,7 +2764,7 @@ async def uptime_callback_handler(client: Client, query: CallbackQuery):
     if data == "up_clear_ask":
         monitors = get_user_monitors(user_id)
         if not monitors:
-            return await query.answer(" Nothing to clear!", show_alert=True)
+            return await query.answer(" Nothing to clear!", show_alert=False)
         await query.answer(" Confirm clear all")
         await query.message.edit_text(
             f" <b>Confirm Delete All Monitors?</b>\n\n"
@@ -2844,7 +2785,7 @@ async def uptime_callback_handler(client: Client, query: CallbackQuery):
             mid = doc["monitor_id"]
             stop_monitor_worker(mid)
             await delete_monitor_doc(mid)
-        await query.answer(f" Deleted {len(monitors)} monitors!", show_alert=True)
+        await query.answer(f" Deleted {len(monitors)} monitors!", show_alert=False)
         text, markup = build_listup_view(user_id, page=0)
         await query.message.edit_text(text, reply_markup=markup, parse_mode=enums.ParseMode.HTML)
         return
@@ -2856,15 +2797,15 @@ async def uptime_callback_handler(client: Client, query: CallbackQuery):
     ctx = parts[3] if len(parts) > 3 else "user"
 
     if ctx != "user" and not is_authorized_admin(user_id):
-        return await query.answer(" Access Denied: Administrators only!", show_alert=True)
+        return await query.answer(" Access Denied: Administrators only!", show_alert=False)
 
     admin_origin = ctx if ctx != "user" else None
 
     doc = MONITORS_STORE.get(mid)
     if not doc:
-        return await query.answer(" Monitor not found or already deleted.", show_alert=True)
+        return await query.answer(" Monitor not found or already deleted.", show_alert=False)
     if not _can_manage_monitor(user_id, doc):
-        return await query.answer(" You can only manage your own monitors!", show_alert=True)
+        return await query.answer(" You can only manage your own monitors!", show_alert=False)
 
     if action == "up_view":
         USER_WIZARD.pop(user_id, None)
@@ -3084,7 +3025,7 @@ async def uptime_callback_handler(client: Client, query: CallbackQuery):
         owner_uid = int(doc.get("user_id", user_id))
         stop_monitor_worker(mid)
         await delete_monitor_doc(mid)
-        await query.answer(f" Removed {name_del}!", show_alert=True)
+        await query.answer(f" Removed {name_del}!", show_alert=False)
 
         if admin_origin:
             if admin_origin.startswith("umons_"):

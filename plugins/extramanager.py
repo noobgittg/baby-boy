@@ -322,7 +322,6 @@ XMGR_FEATURE_COUNT = len(XMGR_ALL_FEATURES)
 _RECENT_POST_HASHES: Dict[int, List[str]] = {}
 _LAST_POST_TS: Dict[int, float] = {}
 
-
 def get_default_xmgr_config() -> Dict[str, Any]:
     return {
         "features": {k: v[2] for k, v in XMGR_ALL_FEATURES.items()},
@@ -349,7 +348,6 @@ def get_default_xmgr_config() -> Dict[str, Any]:
         "updated_at": float(time.time()),
     }
 
-
 async def get_channel_xmgr_config(channel_id: int) -> Dict[str, Any]:
     defaults = get_default_xmgr_config()
     chat_doc = await db.get_chat_doc(int(channel_id)) or {}
@@ -375,14 +373,12 @@ async def get_channel_xmgr_config(channel_id: int) -> Dict[str, Any]:
         "updated_at": float(saved.get("updated_at") or time.time()),
     }
 
-
 async def save_channel_xmgr_config(channel_id: int, cfg: Dict[str, Any]) -> None:
     cfg["updated_at"] = float(time.time())
     chat_doc = await db.get_chat_doc(int(channel_id))
     if not chat_doc:
         await db.add_chat(int(channel_id), f"Channel {channel_id}")
     await db.update_chat(int(channel_id), {"xmgr_config": cfg})
-
 
 async def _resolve_target_channel(client: Client, message: Message) -> Tuple[int, str]:
     if message.chat and message.chat.type == enums.ChatType.CHANNEL:
@@ -411,7 +407,6 @@ async def _resolve_target_channel(client: Client, message: Message) -> Tuple[int
                 return conn_cid, f"Channel {conn_cid}"
     return 0, ""
 
-
 async def _is_channel_admin(client: Client, channel_id: int, user_id: int) -> bool:
     if is_admin_sync(user_id):
         return True
@@ -424,7 +419,6 @@ async def _is_channel_admin(client: Client, channel_id: int, user_id: int) -> bo
     except Exception:
         return False
 
-
 def _count_enabled(cfg: Dict[str, Any], cat_key: Optional[str] = None) -> Tuple[int, int]:
     feats = cfg.get("features") or {}
     if cat_key and cat_key in XMGR_CATEGORIES:
@@ -433,7 +427,6 @@ def _count_enabled(cfg: Dict[str, Any], cat_key: Optional[str] = None) -> Tuple[
         keys = list(XMGR_ALL_FEATURES.keys())
     enabled = sum(1 for k in keys if feats.get(k, False))
     return enabled, len(keys)
-
 
 def _render_home_panel(channel_id: int, title: str, cfg: Dict[str, Any]) -> Tuple[str, InlineKeyboardMarkup]:
     on_cnt, total_cnt = _count_enabled(cfg)
@@ -476,7 +469,6 @@ def _render_home_panel(channel_id: int, title: str, cfg: Dict[str, Any]) -> Tupl
         InlineKeyboardButton(f"❌ {to_smallcaps('close')}", callback_data=f"xmgr{XMGR_SEP}close{XMGR_SEP}{channel_id}{XMGR_SEP}0"),
     ])
     return text, InlineKeyboardMarkup(rows)
-
 
 def _render_category_panel(
     channel_id: int,
@@ -534,7 +526,6 @@ def _render_category_panel(
         InlineKeyboardButton(f"❌ {to_smallcaps('close')}", callback_data=f"xmgr{XMGR_SEP}close{XMGR_SEP}{channel_id}{XMGR_SEP}0"),
     ])
     return text, InlineKeyboardMarkup(rows)
-
 
 def apply_caption_transforms(
     raw_caption: str,
@@ -662,7 +653,6 @@ def apply_caption_transforms(
         out = out[:1017] + "..."
     return out
 
-
 def build_channel_post_buttons(
     cfg: Dict[str, Any],
     channel_username: str = "",
@@ -691,7 +681,6 @@ def build_channel_post_buttons(
     else:
         rows = [[b] for b in btns]
     return InlineKeyboardMarkup(rows)
-
 
 async def apply_extramanager_channel_pipeline(client: Client, message: Message) -> None:
     if not message.chat or message.chat.type != enums.ChatType.CHANNEL:
@@ -830,7 +819,6 @@ async def apply_extramanager_channel_pipeline(client: Client, message: Message) 
                 pass
             break
 
-
 @Client.on_message(filters.command(["extramanager"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def extramanager_command(client: Client, message: Message):
     from plugins.core_utils import log_action
@@ -860,7 +848,6 @@ async def extramanager_command(client: Client, message: Message):
         link_preview_options=make_link_preview_options(True),
     )
 
-
 @Client.on_message(filters.channel & filters.incoming, group=6)
 async def extramanager_channel_listener(client: Client, message: Message):
     spawn_mega_task(
@@ -868,21 +855,20 @@ async def extramanager_channel_listener(client: Client, message: Message):
         name=f"xmgr-ch-{message.chat.id}-{message.id}",
     )
 
-
 @Client.on_callback_query(filters.regex(r"^xmgr\|"))
 async def extramanager_callback(client: Client, query: CallbackQuery):
     parts = query.data.split(XMGR_SEP)
     if len(parts) < 4:
-        return await query.answer(" Invalid action", show_alert=True)
+        return await query.answer(" Invalid action", show_alert=False)
     action, raw_cid, arg = parts[1], parts[2], parts[3]
     try:
         cid = int(raw_cid)
     except ValueError:
-        return await query.answer(" Invalid channel ID", show_alert=True)
+        return await query.answer(" Invalid channel ID", show_alert=False)
 
     uid = query.from_user.id if query.from_user else 0
     if not await _is_channel_admin(client, cid, uid):
-        return await query.answer(" ᴄʜᴀɴɴᴇʟ ᴀᴅᴍɪɴꜱ ᴏɴʟʏ", show_alert=True)
+        return await query.answer(" ᴄʜᴀɴɴᴇʟ ᴀᴅᴍɪɴꜱ ᴏɴʟʏ", show_alert=False)
 
     from plugins.core_utils import log_action
     log_action("extramanager_cb", user_id=query.from_user.id if query.from_user else 0, chat_id=cid, detail=f"action={action}")
@@ -911,7 +897,7 @@ async def extramanager_callback(client: Client, query: CallbackQuery):
     if action == "cat":
         cat_key, page_s = (arg.split(":", 1) + ["0"])[:2]
         if cat_key not in XMGR_CATEGORIES:
-            return await query.answer(" Unknown category", show_alert=True)
+            return await query.answer(" Unknown category", show_alert=False)
         await query.answer(XMGR_CATEGORIES[cat_key][0])
         text, markup = _render_category_panel(cid, cat_key, int(page_s or 0), cfg)
         return await safe_edit_message(query.message, text, reply_markup=markup, parse_mode=enums.ParseMode.HTML)
@@ -919,7 +905,7 @@ async def extramanager_callback(client: Client, query: CallbackQuery):
     if action == "tog":
         fkey, page_s = (arg.split(":", 1) + ["0"])[:2]
         if fkey not in XMGR_ALL_FEATURES:
-            return await query.answer(" Unknown feature", show_alert=True)
+            return await query.answer(" Unknown feature", show_alert=False)
         cat_key, flabel, _ = XMGR_ALL_FEATURES[fkey]
         cfg["features"][fkey] = not bool(cfg["features"].get(fkey, False))
         await save_channel_xmgr_config(cid, cfg)
@@ -931,7 +917,7 @@ async def extramanager_callback(client: Client, query: CallbackQuery):
     if action in ("caton", "catoff"):
         cat_key, page_s = (arg.split(":", 1) + ["0"])[:2]
         if cat_key not in XMGR_CATEGORIES:
-            return await query.answer(" Unknown category", show_alert=True)
+            return await query.answer(" Unknown category", show_alert=False)
         new_val = action == "caton"
         for fkey, _, _ in XMGR_CATEGORIES[cat_key][2]:
             cfg["features"][fkey] = new_val

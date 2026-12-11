@@ -26,7 +26,6 @@ from plugins.core_utils import make_link_preview_options
 
 logger = logging.getLogger("GokuNotesFilters")
 
-
 async def _send_saved_payload(
     client: Client,
     message: Message,
@@ -70,7 +69,6 @@ async def _send_saved_payload(
         )
     except Exception as e:
         pass
-
 
 @Client.on_message(filters.command("save", prefixes=COMMAND_PREFIXES))
 async def save_note_cmd(client: Client, message: Message):
@@ -122,7 +120,6 @@ async def save_note_cmd(client: Client, message: Message):
         parse_mode=enums.ParseMode.HTML,
     )
 
-
 @Client.on_message(filters.command("get", prefixes=COMMAND_PREFIXES))
 async def get_note_cmd(client: Client, message: Message):
     """Retrieve a saved note by name."""
@@ -133,7 +130,6 @@ async def get_note_cmd(client: Client, message: Message):
     if not doc:
         return await message.reply_text(f" <b>ɴᴏᴛᴇ <code>#{html.escape(name)}</code> ɴᴏᴛ ꜰᴏᴜɴᴅ.</b>", quote=True, parse_mode=enums.ParseMode.HTML)
     await _send_saved_payload(client, message, doc)
-
 
 @Client.on_message(filters.command(["notes"], prefixes=COMMAND_PREFIXES))
 async def list_notes_cmd(client: Client, message: Message):
@@ -151,7 +147,6 @@ async def list_notes_cmd(client: Client, message: Message):
         parse_mode=enums.ParseMode.HTML,
     )
 
-
 @Client.on_message(filters.command(["clear"], prefixes=COMMAND_PREFIXES))
 async def clear_note_cmd(client: Client, message: Message):
     """Delete a specific saved note."""
@@ -168,7 +163,6 @@ async def clear_note_cmd(client: Client, message: Message):
         await message.reply_text(f" <b>ɴᴏᴛᴇ <code>#{html.escape(name)}</code> ᴅᴇʟᴇᴛᴇᴅ!</b>", quote=True, parse_mode=enums.ParseMode.HTML)
     else:
         await message.reply_text(f"ℹ <b>ɴᴏᴛᴇ <code>#{html.escape(name)}</code> ɴᴏᴛ ꜰᴏᴜɴᴅ.</b>", quote=True, parse_mode=enums.ParseMode.HTML)
-
 
 @Client.on_message(filters.command("clearall", prefixes=COMMAND_PREFIXES))
 async def clear_all_notes_cmd(client: Client, message: Message):
@@ -190,7 +184,6 @@ async def clear_all_notes_cmd(client: Client, message: Message):
         quote=True,
         parse_mode=enums.ParseMode.HTML,
     )
-
 
 @Client.on_message(filters.command("filter", prefixes=COMMAND_PREFIXES))
 async def add_filter_cmd(client: Client, message: Message):
@@ -241,7 +234,6 @@ async def add_filter_cmd(client: Client, message: Message):
         parse_mode=enums.ParseMode.HTML,
     )
 
-
 def _render_filters_page(chat_id: int, keys: list, page: int = 0) -> tuple[str, Optional[InlineKeyboardMarkup]]:
     per_page = 10
     total = len(keys)
@@ -264,7 +256,6 @@ def _render_filters_page(chat_id: int, keys: list, page: int = 0) -> tuple[str, 
     kb = InlineKeyboardMarkup([nav_row, [InlineKeyboardButton(" Close", callback_data="close_data")]])
     return text, kb
 
-
 @Client.on_message(filters.command(["filters"], prefixes=COMMAND_PREFIXES))
 async def list_filters_cmd(client: Client, message: Message):
     """List all active custom auto-filters in the chat with pagination buttons."""
@@ -279,7 +270,6 @@ async def list_filters_cmd(client: Client, message: Message):
         quote=True,
         parse_mode=enums.ParseMode.HTML,
     )
-
 
 @Client.on_message(filters.command(["stop"], prefixes=COMMAND_PREFIXES))
 async def stop_filter_cmd(client: Client, message: Message):
@@ -297,7 +287,6 @@ async def stop_filter_cmd(client: Client, message: Message):
         await message.reply_text(f" <b>ꜱᴛᴏᴘᴘᴇᴅ ᴀᴜᴛᴏ-ꜰɪʟᴛᴇʀ:</b> <code>{html.escape(trig)}</code>", quote=True, parse_mode=enums.ParseMode.HTML)
     else:
         await message.reply_text(f"ℹ <b>ꜰɪʟᴛᴇʀ <code>{html.escape(trig)}</code> ɴᴏᴛ ꜰᴏᴜɴᴅ.</b>", quote=True, parse_mode=enums.ParseMode.HTML)
-
 
 @Client.on_message(filters.command("stopall", prefixes=COMMAND_PREFIXES))
 async def stop_all_filters_cmd(client: Client, message: Message):
@@ -319,7 +308,6 @@ async def stop_all_filters_cmd(client: Client, message: Message):
         quote=True,
         parse_mode=enums.ParseMode.HTML,
     )
-
 
 @Client.on_message(filters.command(["addblacklist", "rmblacklist", "blacklist", "unblacklistall", "blacklistmode"], prefixes=COMMAND_PREFIXES))
 async def blacklist_cmds(client: Client, message: Message):
@@ -380,7 +368,6 @@ async def blacklist_cmds(client: Client, message: Message):
             parse_mode=enums.ParseMode.HTML,
         )
 
-
 @Client.on_callback_query(filters.regex(r"^(notes|fltr)\|"))
 async def notes_filters_cb(client: Client, query: CallbackQuery):
     chat_id = query.message.chat.id if query.message else 0
@@ -392,23 +379,22 @@ async def notes_filters_cb(client: Client, query: CallbackQuery):
         pg = int(act.split("|", 1)[1]) if act.split("|", 1)[1].isdigit() else 0
         fltrs = await db.get_all_filters(chat_id)
         if not fltrs:
-            return await query.answer("ℹ ɴᴏ ꜰɪʟᴛᴇʀꜱ!", show_alert=True)
+            return await query.answer("ℹ ɴᴏ ꜰɪʟᴛᴇʀꜱ!", show_alert=False)
         text, kb = _render_filters_page(chat_id, sorted(fltrs.keys()), page=pg)
         await query.answer(f" Page {pg + 1}")
         return await safe_edit_message(query.message, text, reply_markup=kb, parse_mode=enums.ParseMode.HTML)
 
     if not await is_chat_or_global_admin(client, chat_id, user_id=uid):
-        return await query.answer(" ᴀᴅᴍɪɴꜱ ᴏɴʟʏ!", show_alert=True)
+        return await query.answer(" ᴀᴅᴍɪɴꜱ ᴏɴʟʏ!", show_alert=False)
 
     if prefix == "notes" and act == "clearall_ok":
         cnt = await db.delete_all_notes(chat_id)
-        await query.answer(f" ᴅᴇʟᴇᴛᴇᴅ {cnt} ɴᴏᴛᴇꜱ!", show_alert=True)
+        await query.answer(f" ᴅᴇʟᴇᴛᴇᴅ {cnt} ɴᴏᴛᴇꜱ!", show_alert=False)
         await safe_edit_message(query.message, f" <b>ᴅᴇʟᴇᴛᴇᴅ ᴀʟʟ <code>{cnt}</code> ɴᴏᴛᴇꜱ ɪɴ ᴛʜɪꜱ ᴄʜᴀᴛ!</b>", parse_mode=enums.ParseMode.HTML)
     elif prefix == "fltr" and act == "stopall_ok":
         cnt = await db.delete_all_filters(chat_id)
-        await query.answer(f" ꜱᴛᴏᴘᴘᴇᴅ {cnt} ꜰɪʟᴛᴇʀꜱ!", show_alert=True)
+        await query.answer(f" ꜱᴛᴏᴘᴘᴇᴅ {cnt} ꜰɪʟᴛᴇʀꜱ!", show_alert=False)
         await safe_edit_message(query.message, f" <b>ꜱᴛᴏᴘᴘᴇᴅ ᴀʟʟ <code>{cnt}</code> ᴀᴜᴛᴏ-ꜰɪʟᴛᴇʀꜱ ɪɴ ᴛʜɪꜱ ᴄʜᴀᴛ!</b>", parse_mode=enums.ParseMode.HTML)
-
 
 @Client.on_message((filters.group | filters.channel) & filters.incoming & ~filters.service, group=5)
 async def notes_filters_blacklist_watchdog(client: Client, message: Message):

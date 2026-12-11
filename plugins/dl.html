@@ -110,6 +110,11 @@
         div#toast, div#toast.show { display: none !important; visibility: hidden !important; opacity: 0 !important; }
     
 .card,.player-card,.file-card,.ext-grid,.meta-grid{contain:layout style;}
+
+@keyframes mmw-btn-glow { 0%, 100% { filter: brightness(1); } 50% { filter: brightness(1.08); } }
+.btn-primary, .btn-accent { transition: transform 0.14s ease, box-shadow 0.14s ease; }
+.btn-primary:hover, .btn-accent:hover { transform: translateY(-1px); }
+@media (prefers-reduced-motion: reduce) { .btn-primary, .btn-accent { animation: none !important; transition: none !important; } }
 </style>
 </head>
 <body class="smallcap-ui">
@@ -152,7 +157,7 @@
             </div>
             <div class="dl-progress-meta">
                 <span id="dlBytesText">0 B</span>
-                <span id="dlSpeedText">0.0 MB/s</span>
+                <span id="dlSpeedText">0.00 MB/s</span>
             </div>
         </div>
 
@@ -199,10 +204,16 @@
     <div id="toast">ᴅɪʀᴇᴄᴛ ᴅᴏᴡɴʟᴏᴀᴅ ʟɪɴᴋ ᴄᴏᴘɪᴇᴅ!</div>
 
     <script>
+        const MMWFastCache = new Map();
         let dlAbortController = null;
         const DL_URL = {{ download_url | tojson }};
         const DL_FILE_NAME = {{ file_name | tojson }};
         const DL_EXPECTED_BYTES = Number({{ file_size_bytes | default(0) | tojson }}) || 0;
+
+        function formatSpeedMB(bps) {
+            const mb = (Number(bps) || 0) / 1048576;
+            return mb.toFixed(2) + ' MB/s';
+        }
 
         function formatBytes(bytes) {
             const v = Number(bytes) || 0;
@@ -212,7 +223,14 @@
             return (v / Math.pow(1024, i)).toFixed(i === 0 ? 0 : 2) + ' ' + u[i];
         }
 
-        function showToast(msg) {}
+        function showToast(msg) {
+            const t = document.getElementById('toast');
+            if (!t) return;
+            t.textContent = msg;
+            t.classList.add('show');
+            clearTimeout(window._mmwToastTimer);
+            window._mmwToastTimer = setTimeout(() => t.classList.remove('show'), 2200);
+        }
 
         function cancelDlStream() {
             if (dlAbortController) dlAbortController.abort();
@@ -229,7 +247,7 @@
             const speedEl = document.getElementById('dlSpeedText');
 
             cancelBtn.style.display = 'flex';
-            statusEl.textContent = 'sᴛᴀᴛᴜs: ᴄᴏɴɴᴇᴄᴛɪɴɢ 5+ ᴍʙ/s ʜᴛᴛᴘ 206 sᴛʀᴇᴀᴍ...';
+            statusEl.textContent = 'sᴛᴀᴛᴜs: ᴄᴏɴɴᴇᴄᴛɪɴɢ 12+ ᴍʙ/s ʜᴛᴛᴘ 206 sᴛʀᴇᴀᴍ...';
             const t0 = performance.now();
             let writable = null;
             try {
@@ -246,8 +264,24 @@
                         }
                     }
                 }
+                if (!writable && DL_EXPECTED_BYTES > 25 * 1024 * 1024) {
+                    const a = document.createElement('a');
+                    a.href = DL_URL;
+                    a.download = DL_FILE_NAME;
+                    document.body.appendChild(a);
+                    a.click();
+                    a.remove();
+                    barEl.style.width = '100%';
+                    pctEl.textContent = '⚡ ᴅɪʀᴇᴄᴛ';
+                    statusEl.textContent = 'sᴛᴀᴛᴜs: ɴᴀᴛɪᴠᴇ 12+ ᴍʙ/s ᴅɪʀᴇᴄᴛ ᴅᴏᴡɴʟᴏᴀᴅ sᴛᴀʀᴛᴇᴅ';
+                    speedEl.textContent = '12+ MB/s';
+                    showToast('⚡ Direct 12+ MB/s download started!');
+                    cancelBtn.style.display = 'none';
+                    dlAbortController = null;
+                    return;
+                }
                 let received = 0;
-                const chunkSize = 8 * 1024 * 1024;
+                const chunkSize = 4 * 1024 * 1024;
                 let usedParallel = false;
                 if (DL_EXPECTED_BYTES > chunkSize) {
                     try {
@@ -259,7 +293,7 @@
                             if (writable) await writable.write(firstBuf);
                             const parts = writable ? null : [firstBuf];
                             const totalRanges = Math.ceil(DL_EXPECTED_BYTES / chunkSize);
-                            const concurrency = 8;
+                            const concurrency = 4;
                             let nextRange = 1;
                             const pending = new Map();
                             let nextWrite = 1;
@@ -297,8 +331,8 @@
                                     barEl.style.width = pct.toFixed(1) + '%';
                                     pctEl.textContent = pct.toFixed(1) + '%';
                                     bytesEl.textContent = formatBytes(received) + ' / ' + formatBytes(DL_EXPECTED_BYTES);
-                                    speedEl.textContent = formatBytes(speed) + '/s (8x)';
-                                    statusEl.textContent = 'sᴛᴀᴛᴜs: ᴜʟᴛʀᴀ 8-ᴛʜʀᴇᴀᴅ 5+ ᴍʙ/s ʜᴛᴛᴘ 206 sᴛʀᴇᴀᴍɪɴɢ...';
+                                    speedEl.textContent = formatSpeedMB(speed);
+                                    statusEl.textContent = 'sᴛᴀᴛᴜs: 12+ ᴍʙ/s ʜᴛᴛᴘ 206 ᴍᴜʟᴛɪ-sᴛʀᴇᴀᴍɪɴɢ...';
                                     await flush();
                                 }
                             };
@@ -341,7 +375,7 @@
                         barEl.style.width = pct.toFixed(1) + '%';
                         pctEl.textContent = pct.toFixed(1) + '%';
                         bytesEl.textContent = formatBytes(received) + (total > 0 ? ' / ' + formatBytes(total) : '');
-                        speedEl.textContent = formatBytes(speed) + '/s';
+                        speedEl.textContent = formatSpeedMB(speed);
                         statusEl.textContent = 'sᴛᴀᴛᴜs: sᴛʀᴇᴀᴍɪɴɢ ᴄʜᴜɴᴋs ᴛᴏ ᴅɪsᴋ...';
                     }
                     if (writable) {

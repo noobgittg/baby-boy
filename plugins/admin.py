@@ -53,7 +53,6 @@ from plugins.core_utils import (
 logger = logging.getLogger("MMWAdminPanel")
 START_TIME = BOT_START_TIME
 
-
 def build_admin_dashboard_buttons() -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup([
         [
@@ -106,7 +105,6 @@ def build_admin_dashboard_buttons() -> InlineKeyboardMarkup:
         ],
     ])
 
-
 def build_admin_help_text() -> str:
     devil_state = " ᴏɴ" if (temp.DEVIL_MODE or is_devil_mode_active()) else " ᴏꜰꜰ"
     maint_state = " ᴏɴ" if temp.MAINTENANCE_MODE else " ᴏꜰꜰ"
@@ -136,7 +134,6 @@ def build_admin_help_text() -> str:
         " <b>ꜱᴇʟᴇᴄᴛ ᴀ ᴍᴏᴅᴜʟᴇ ʙᴇʟᴏᴡ ᴛᴏ ᴍᴀɴᴀɢᴇ ᴛʜᴇ ʙᴏᴛ:</b>"
     )
 
-
 async def build_dbstatus_text() -> str:
     used_mb, free_mb, ping_ms = await db.get_db_storage_stats()
     users_cnt, chats_cnt, chnls_cnt, notes_cnt, filters_cnt, warns_cnt, modlogs_cnt, files_cnt = await asyncio.gather(
@@ -161,7 +158,6 @@ async def build_dbstatus_text() -> str:
         f"   ├  <b>ᴀᴄᴛɪᴠᴇ ᴡᴀʀɴꜱ:</b> <code>{warns_cnt:,}</code> │  <b>ᴍᴏᴅ ʟᴏɢꜱ:</b> <code>{modlogs_cnt:,}</code>\n"
         f"   └  <b>ᴜꜱᴇᴅ:</b> <code>{used_mb:.2f} ᴍʙ</code> │ <b>ꜰʀᴇᴇ:</b> <code>{free_mb:.2f} ᴍʙ</code>"
     )
-
 
 async def build_bot_status_text() -> str:
     uptime = await get_bot_uptime()
@@ -192,7 +188,6 @@ async def build_bot_status_text() -> str:
         f" <b>ᴅᴇᴠɪʟ ᴍᴏᴅᴇ:</b> <code>{'ᴇɴᴀʙʟᴇᴅ ' if (temp.DEVIL_MODE or is_devil_mode_active()) else 'ꜱᴛᴀɴᴅᴀʀᴅ '}</code>\n"
         f" <b>ᴍᴀɪɴᴛᴇɴᴀɴᴄᴇ:</b> <code>{'ᴀᴄᴛɪᴠᴇ ' if temp.MAINTENANCE_MODE else 'ᴏꜰꜰ '}</code>"
     )
-
 
 async def build_stats_formatted_text() -> str:
     (
@@ -226,7 +221,6 @@ async def build_stats_formatted_text() -> str:
         used_mb,
         free_mb,
     )
-
 
 async def build_global_config_view() -> tuple[str, InlineKeyboardMarkup]:
     cfg = await db.get_bot_config()
@@ -317,7 +311,6 @@ async def build_global_config_view() -> tuple[str, InlineKeyboardMarkup]:
     ])
     return text, buttons
 
-
 @Client.on_message(
     filters.command(["admin", "stats"], prefixes=COMMAND_PREFIXES)
     & filters.incoming
@@ -358,7 +351,6 @@ async def admin_help_cmd(client: Client, message: Message):
         quote=True,
     )
 
-
 @Client.on_message(filters.command(["dbstatus"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def dbstatus_cmd(client: Client, message: Message):
     if not message.from_user or not is_admin_sync(message.from_user.id):
@@ -377,13 +369,11 @@ async def dbstatus_cmd(client: Client, message: Message):
     ])
     await safe_edit_message(wait_msg, text, reply_markup=buttons, parse_mode=enums.ParseMode.HTML)
 
-
 @Client.on_message(filters.command("cache", prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def admin_cache_command(client: Client, message: Message):
     if not message.from_user or not is_admin_sync(message.from_user.id):
         return await message.reply_text(" <b>ᴀᴅᴍɪɴꜱ ᴏɴʟʏ!</b>", parse_mode=enums.ParseMode.HTML)
     await render_cache_card(message, is_edit=False)
-
 
 async def render_cache_card(target_msg: Message, is_edit: bool = False):
     stats = await cache.get_stats()
@@ -414,7 +404,6 @@ async def render_cache_card(target_msg: Message, is_edit: bool = False):
     else:
         await target_msg.reply_text(text, reply_markup=InlineKeyboardMarkup(buttons), parse_mode=enums.ParseMode.HTML, link_preview_options=make_link_preview_options(True))
 
-
 @Client.on_message(filters.command(["user"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def admin_userinfo_command(client: Client, message: Message):
     if not message.from_user or not is_admin_sync(message.from_user.id):
@@ -427,7 +416,6 @@ async def admin_userinfo_command(client: Client, message: Message):
         )
     target_id = int(message.command[1])
     await render_userinfo_card(message, target_id, is_edit=False)
-
 
 async def render_users_page(target_msg: Message, page: int = 1, is_edit: bool = False):
     total_users = await user_repo.get_total_users()
@@ -478,7 +466,6 @@ async def render_users_page(target_msg: Message, page: int = 1, is_edit: bool = 
     else:
         await target_msg.reply_text(text, reply_markup=InlineKeyboardMarkup(buttons), parse_mode=enums.ParseMode.HTML, link_preview_options=make_link_preview_options(True))
 
-
 async def render_userinfo_card(target_msg: Message, target_id: int, is_edit: bool = False):
     u = await user_repo.get_user(target_id)
     if not u:
@@ -527,7 +514,6 @@ async def render_userinfo_card(target_msg: Message, target_id: int, is_edit: boo
     else:
         await target_msg.reply_text(text, reply_markup=InlineKeyboardMarkup(buttons), parse_mode=enums.ParseMode.HTML, link_preview_options=make_link_preview_options(True))
 
-
 @Client.on_message(filters.command(["dev"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def dev_mode_cmd(client: Client, message: Message):
     if not message.from_user or not is_admin_sync(message.from_user.id):
@@ -542,7 +528,6 @@ async def dev_mode_cmd(client: Client, message: Message):
         set_devil_mode(False)
 
     await render_dev_console(message, is_edit=False)
-
 
 async def render_dev_console(target_msg: Message, is_edit: bool = False):
     users_count = await db.total_users_count()
@@ -595,7 +580,6 @@ async def render_dev_console(target_msg: Message, is_edit: bool = False):
     else:
         await target_msg.reply_text(dev_text, reply_markup=InlineKeyboardMarkup(buttons), parse_mode=enums.ParseMode.HTML, link_preview_options=make_link_preview_options(True))
 
-
 @Client.on_message(
     filters.command(["restart"], prefixes=COMMAND_PREFIXES) & filters.user(ADMINS)
 )
@@ -613,7 +597,6 @@ async def soft_restart(client: Client, message: Message):
         pass
     await safe_edit_message(msg, " <b>ʀᴇꜱᴛᴀʀᴛ ɪɴɪᴛɪᴀᴛᴇᴅ!</b> ", parse_mode=enums.ParseMode.HTML)
     os.execl(sys.executable, sys.executable, *sys.argv)
-
 
 @Client.on_message(
     filters.command(["update"], prefixes=COMMAND_PREFIXES) & filters.user(ADMINS)
@@ -649,7 +632,6 @@ async def git_update_and_restart(client: Client, message: Message):
     except Exception as e:
         await msg.edit_text(f" <b>ᴜᴘᴅᴀᴛᴇ ᴇʀʀᴏʀ:</b>\n<code>{html.escape(str(e))}</code>", parse_mode=enums.ParseMode.HTML)
 
-
 @Client.on_message(filters.command("reboot", prefixes=COMMAND_PREFIXES) & filters.user(ADMINS))
 async def full_reboot_command(client: Client, message: Message):
     msg = await message.reply_text("<b> ʀᴇʙᴏᴏᴛɪɴɢ ʙᴏᴛ...</b>", parse_mode=enums.ParseMode.HTML)
@@ -660,7 +642,6 @@ async def full_reboot_command(client: Client, message: Message):
         pass
     await safe_edit_message(msg, "<b> ʀᴇʙᴏᴏᴛ ꜱᴇǫᴜᴇɴᴄᴇ ꜱᴛᴀʀᴛᴇᴅ</b>", parse_mode=enums.ParseMode.HTML)
     os.execl(sys.executable, sys.executable, *sys.argv)
-
 
 @Client.on_message(filters.command(["gbanlist", "setvar", "getvar", "delvar", "tunestream", "admintasks", "killtask"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def extra_advanced_admin_cmds(client: Client, message: Message):
@@ -769,11 +750,10 @@ async def extra_advanced_admin_cmds(client: Client, message: Message):
                 cancelled += 1
         return await message.reply_text(f" <b>{to_smallcaps(f'stopped {cancelled} active media tasks!')}</b>", parse_mode=enums.ParseMode.HTML)
 
-
 @Client.on_callback_query(filters.regex(r"^adm_panel#"))
 async def admin_panel_callback(client: Client, query: CallbackQuery):
     if not query.from_user or not is_admin_sync(query.from_user.id):
-        return await query.answer(" ᴀᴅᴍɪɴꜱ ᴏɴʟʏ!", show_alert=True)
+        return await query.answer(" ᴀᴅᴍɪɴꜱ ᴏɴʟʏ!", show_alert=False)
 
     raw_action = query.data.split("#", 1)[1]
     parts = raw_action.split("#")
@@ -993,7 +973,7 @@ async def admin_panel_callback(client: Client, query: CallbackQuery):
             db._mem_hd_grp.clear()
         if isinstance(getattr(db, '_mem_chnl_cfg', None), dict):
             db._mem_chnl_cfg.clear()
-        await query.answer(f" ᴄʟᴇᴀʀᴇᴅ {u_rem + g_rem + c_rem} ᴄᴀᴄʜᴇ ᴇɴᴛʀɪᴇꜱ!", show_alert=True)
+        await query.answer(f" ᴄʟᴇᴀʀᴇᴅ {u_rem + g_rem + c_rem} ᴄᴀᴄʜᴇ ᴇɴᴛʀɪᴇꜱ!", show_alert=False)
         await safe_edit_message(
             query.message,
             f" <b>ɪɴ-ᴍᴇᴍᴏʀʏ ᴄᴀᴄʜᴇ ᴄʟᴇᴀʀᴇᴅ!</b> \n\n"
@@ -1096,7 +1076,7 @@ async def admin_panel_callback(client: Client, query: CallbackQuery):
         set_devil_mode(new_devil)
         await query.answer(
             f" ᴅᴇᴠɪʟᴍᴏᴅ: {'ᴇɴᴀʙʟᴇᴅ' if new_devil else 'ᴅɪꜱᴀʙʟᴇᴅ'}",
-            show_alert=True,
+            show_alert=False,
         )
         text, buttons = await build_global_config_view()
         await safe_edit_message(query.message, text, reply_markup=buttons, parse_mode=enums.ParseMode.HTML)
@@ -1199,12 +1179,12 @@ async def admin_panel_callback(client: Client, query: CallbackQuery):
             await db.re_enable_chat(cid)
             if cid in temp.BANNED_CHATS:
                 temp.BANNED_CHATS.remove(cid)
-            await query.answer(" ɢʀᴏᴜᴘ ᴇɴᴀʙʟᴇᴅ!", show_alert=True)
+            await query.answer(" ɢʀᴏᴜᴘ ᴇɴᴀʙʟᴇᴅ!", show_alert=False)
         else:
             await db.disable_chat(cid, "Disabled via Admin Panel")
             if cid not in temp.BANNED_CHATS:
                 temp.BANNED_CHATS.append(cid)
-            await query.answer(" ɢʀᴏᴜᴘ ᴅɪꜱᴀʙʟᴇᴅ!", show_alert=True)
+            await query.answer(" ɢʀᴏᴜᴘ ᴅɪꜱᴀʙʟᴇᴅ!", show_alert=False)
         query.data = f"adm_panel#gview#{cid}"
         return await admin_panel_callback(client, query)
 
@@ -1215,15 +1195,15 @@ async def admin_panel_callback(client: Client, query: CallbackQuery):
             await query.answer(" ɪɴᴠɪᴛᴇ ʟɪɴᴋ ɢᴇɴᴇʀᴀᴛᴇᴅ!")
             await query.message.reply_text(f" <b>{to_smallcaps('invite link for')} <code>{cid}</code>:</b>\n<code>{lnk}</code>", parse_mode=enums.ParseMode.HTML)
         except Exception as e:
-            await query.answer(f" {e}", show_alert=True)
+            await query.answer(f" {e}", show_alert=False)
 
     elif action == "gleave" and len(parts) > 1:
         cid = int(parts[1])
         try:
             await client.leave_chat(cid)
-            await query.answer(" ʟᴇꜰᴛ ɢʀᴏᴜᴘ!", show_alert=True)
+            await query.answer(" ʟᴇꜰᴛ ɢʀᴏᴜᴘ!", show_alert=False)
         except Exception as e:
-            await query.answer(f" {e}", show_alert=True)
+            await query.answer(f" {e}", show_alert=False)
         query.data = "adm_panel#groups_page#1"
         return await admin_panel_callback(client, query)
 
@@ -1306,7 +1286,7 @@ async def admin_panel_callback(client: Client, query: CallbackQuery):
         cid = int(parts[1])
         cfg = await db.get_channel_config(cid)
         await db.connect_user_channel(query.from_user.id, cid, title=cfg.get("title", "Channel"))
-        await query.answer(f" ᴄᴏɴɴᴇᴄᴛᴇᴅ ᴛᴏ {cid}!", show_alert=True)
+        await query.answer(f" ᴄᴏɴɴᴇᴄᴛᴇᴅ ᴛᴏ {cid}!", show_alert=False)
 
     elif action == "security_hub":
         await query.answer(" ɢʟᴏʙᴀʟ ꜱᴇᴄᴜʀɪᴛʏ ʜᴜʙ")
@@ -1347,7 +1327,7 @@ async def admin_panel_callback(client: Client, query: CallbackQuery):
         for uid_b in b_u:
             await db.remove_ban(uid_b)
         temp.BANNED_USERS = []
-        await query.answer(f" ᴜɴʙᴀɴɴᴇᴅ {len(b_u)} ᴜꜱᴇʀꜱ!", show_alert=True)
+        await query.answer(f" ᴜɴʙᴀɴɴᴇᴅ {len(b_u)} ᴜꜱᴇʀꜱ!", show_alert=False)
         query.data = "adm_panel#security_hub"
         return await admin_panel_callback(client, query)
 
@@ -1441,13 +1421,13 @@ async def admin_panel_callback(client: Client, query: CallbackQuery):
         for tid in list(task_manager._tasks.keys()):
             if await task_manager.cancel_task(tid):
                 stopped += 1
-        await query.answer(f" ꜱᴛᴏᴘᴘᴇᴅ {stopped} ᴍᴇᴅɪᴀ ᴊᴏʙꜱ!", show_alert=True)
+        await query.answer(f" ꜱᴛᴏᴘᴘᴇᴅ {stopped} ᴍᴇᴅɪᴀ ᴊᴏʙꜱ!", show_alert=False)
         query.data = "adm_panel#tasks_hub"
         return await admin_panel_callback(client, query)
 
     elif action == "force_gc":
         freed = gc.collect()
-        await query.answer(f" ɢᴄ ꜰʀᴇᴇᴅ {freed} ᴏʙᴊᴇᴄᴛꜱ!", show_alert=True)
+        await query.answer(f" ɢᴄ ꜰʀᴇᴇᴅ {freed} ᴏʙᴊᴇᴄᴛꜱ!", show_alert=False)
         query.data = "adm_panel#tasks_hub"
         return await admin_panel_callback(client, query)
 
@@ -1464,13 +1444,12 @@ async def admin_panel_callback(client: Client, query: CallbackQuery):
             parse_mode=enums.ParseMode.HTML,
         )
 
-
 @Client.on_callback_query(
     filters.regex(r"^admin_(panel_back|stats|clear_cache|clean|restart|close|settings|dbstats|cache_info|logs|broadcast_info)$")
 )
 async def legacy_admin_callbacks(client: Client, query: CallbackQuery):
     if not query.from_user or not is_admin_sync(query.from_user.id):
-        return await query.answer(to_smallcaps("access denied!"), show_alert=True)
+        return await query.answer(to_smallcaps("access denied!"), show_alert=False)
 
     action = query.matches[0].group(1)
     if action == "panel_back":
@@ -1482,7 +1461,7 @@ async def legacy_admin_callbacks(client: Client, query: CallbackQuery):
     elif action in ("clear_cache", "clean"):
         await cache.clear()
         USER_CACHE.clear()
-        await query.answer(to_smallcaps("in-memory cache cleared!"), show_alert=True)
+        await query.answer(to_smallcaps("in-memory cache cleared!"), show_alert=False)
         await safe_edit_message(query.message, build_admin_help_text(), reply_markup=build_admin_dashboard_buttons(), parse_mode=enums.ParseMode.HTML)
     elif action == "cache_info":
         await query.answer(" ᴄᴀᴄʜᴇ ᴛᴇʟᴇᴍᴇᴛʀʏ")
@@ -1505,7 +1484,7 @@ async def legacy_admin_callbacks(client: Client, query: CallbackQuery):
         except Exception:
             pass
     elif action == "restart":
-        await query.answer(to_smallcaps("checkpointing tasks & initiating bot restart..."), show_alert=True)
+        await query.answer(to_smallcaps("checkpointing tasks & initiating bot restart..."), show_alert=False)
         try:
             from plugins.compressor import checkpoint_active_tasks_before_shutdown
             await checkpoint_active_tasks_before_shutdown("admin_callback_restart")
@@ -1513,39 +1492,36 @@ async def legacy_admin_callbacks(client: Client, query: CallbackQuery):
             pass
         os.execl(sys.executable, sys.executable, *sys.argv)
 
-
 @Client.on_callback_query(filters.regex(r"^admin_users_page_(\d+)$"))
 async def admin_users_pagination_callback(client: Client, query: CallbackQuery):
     if not query.from_user or not is_admin_sync(query.from_user.id):
-        return await query.answer(to_smallcaps("access denied!"), show_alert=True)
+        return await query.answer(to_smallcaps("access denied!"), show_alert=False)
     page = int(query.matches[0].group(1))
     await query.answer(f" ᴜꜱᴇʀꜱ ᴘᴀɢᴇ {page}")
     await render_users_page(query.message, page=page, is_edit=True)
 
-
 @Client.on_callback_query(filters.regex(r"^admin_toggle_ban_(\d+)$"))
 async def admin_toggle_ban_callback(client: Client, query: CallbackQuery):
     if not query.from_user or not is_admin_sync(query.from_user.id):
-        return await query.answer(to_smallcaps("access denied!"), show_alert=True)
+        return await query.answer(to_smallcaps("access denied!"), show_alert=False)
     target_id = int(query.matches[0].group(1))
     u = await user_repo.get_user(target_id)
     if u and u.get("is_banned"):
         await db.remove_ban(target_id)
         if target_id in temp.BANNED_USERS:
             temp.BANNED_USERS.remove(target_id)
-        await query.answer(to_smallcaps("user unbanned!"), show_alert=True)
+        await query.answer(to_smallcaps("user unbanned!"), show_alert=False)
     else:
         await db.ban_user(target_id, "Banned via Admin Panel")
         if target_id not in temp.BANNED_USERS:
             temp.BANNED_USERS.append(target_id)
-        await query.answer(to_smallcaps("user banned!"), show_alert=True)
+        await query.answer(to_smallcaps("user banned!"), show_alert=False)
     await render_userinfo_card(query.message, target_id, is_edit=True)
-
 
 @Client.on_callback_query(filters.regex(r"^dev_(toggle|close|gc)$"))
 async def dev_callbacks(client: Client, query: CallbackQuery):
     if not query.from_user or not is_admin_sync(query.from_user.id):
-        return await query.answer(to_smallcaps("access denied!"), show_alert=True)
+        return await query.answer(to_smallcaps("access denied!"), show_alert=False)
 
     action = query.matches[0].group(1)
     if action == "toggle":
@@ -1556,7 +1532,7 @@ async def dev_callbacks(client: Client, query: CallbackQuery):
         await render_dev_console(query.message, is_edit=True)
     elif action == "gc":
         collected = gc.collect()
-        await query.answer(to_smallcaps(f"gc complete: {collected} objects freed!"), show_alert=True)
+        await query.answer(to_smallcaps(f"gc complete: {collected} objects freed!"), show_alert=False)
         await render_dev_console(query.message, is_edit=True)
     elif action == "close":
         await query.answer(" ᴄʟᴏꜱᴇᴅ")
@@ -1564,7 +1540,6 @@ async def dev_callbacks(client: Client, query: CallbackQuery):
             await query.message.delete()
         except Exception:
             pass
-
 
 async def _render_upannel_home(target_uid: int) -> tuple:
     from plugins.start import build_home_text
@@ -1590,7 +1565,6 @@ async def _render_upannel_home(target_uid: int) -> tuple:
         ],
     ]
     return header, InlineKeyboardMarkup(rows)
-
 
 async def _render_upannel_settings(target_uid: int) -> tuple:
     u = await user_repo.get_or_create(target_uid, f"User {target_uid}", None)
@@ -1641,7 +1615,6 @@ async def _render_upannel_settings(target_uid: int) -> tuple:
     ]
     return text, InlineKeyboardMarkup(rows)
 
-
 @Client.on_message(filters.command(["upannel"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def upannel_command(client: Client, message: Message):
     uid = message.from_user.id if message.from_user else 0
@@ -1677,12 +1650,11 @@ async def upannel_command(client: Client, message: Message):
         link_preview_options=make_link_preview_options(True),
     )
 
-
 @Client.on_callback_query(filters.regex(r"^upannel#(\d+)#([a-z0-9_]+)$"))
 async def upannel_callback_handler(client: Client, query: CallbackQuery):
     uid = query.from_user.id if query.from_user else 0
     if not is_admin_sync(uid):
-        return await query.answer(" ʙᴏᴛ ᴀᴅᴍɪɴꜱ ᴏɴʟʏ", show_alert=True)
+        return await query.answer(" ʙᴏᴛ ᴀᴅᴍɪɴꜱ ᴏɴʟʏ", show_alert=False)
 
     target_uid = int(query.matches[0].group(1))
     act = query.matches[0].group(2)

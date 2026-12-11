@@ -33,7 +33,6 @@ AF_SEP = "|"
 _FORWARDED_DEDUP_CACHE: Dict[Tuple[int, int, int], float] = {}
 _LINK_RE = re.compile(r"(?:https?://)?t\.me/(?:c/(\d+)/|([A-Za-z0-9_]+)/)(\d+)")
 
-
 def _parse_tg_link(link: str) -> Tuple[Optional[Union[int, str]], Optional[int]]:
     m = _LINK_RE.search(str(link or "").strip())
     if not m:
@@ -43,7 +42,6 @@ def _parse_tg_link(link: str) -> Tuple[Optional[Union[int, str]], Optional[int]]
     if priv_cid:
         return int(f"-100{priv_cid}"), msg_id
     return f"@{pub_uname}", msg_id
-
 
 async def _resolve_chat_and_check_admin(
     client: Client,
@@ -66,7 +64,6 @@ async def _resolve_chat_and_check_admin(
     if not authorized:
         return False, chat_obj, f"ʏᴏᴜ ᴍᴜꜱᴛ ʙᴇ ᴀᴅᴍɪɴ/ᴏᴡɴᴇʀ ᴏꜰ <code>{html.escape(str(chat_obj.title or chat_obj.id))}</code> (ᴏʀ ʙᴏᴛ ᴀᴅᴍɪɴ)"
     return True, chat_obj, ""
-
 
 def _format_forward_caption(
     rule: Dict[str, Any],
@@ -98,7 +95,6 @@ def _format_forward_caption(
     footer = str(rule.get("footer_text") or "").strip()
     parts = [p for p in (header, body, footer) if p]
     return "\n\n".join(parts) if parts else None
-
 
 async def build_autoforward_panel(user_id: int) -> Tuple[str, InlineKeyboardMarkup]:
     rules = await db.get_user_autoforward_rules(user_id)
@@ -164,14 +160,12 @@ async def build_autoforward_panel(user_id: int) -> Tuple[str, InlineKeyboardMark
     ])
     return text, InlineKeyboardMarkup(buttons)
 
-
 @Client.on_message(filters.command(["autoforward"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def autoforward_panel_cmd(client: Client, message: Message):
     """Open the interactive Auto-Forward & Batch Clone control center."""
     uid = message.from_user.id if message.from_user else 0
     text, markup = await build_autoforward_panel(uid)
     await message.reply_text(text, reply_markup=markup, parse_mode=enums.ParseMode.HTML, link_preview_options=make_link_preview_options(True))
-
 
 @Client.on_message(filters.command(["addforward"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def add_autoforward_cmd(client: Client, message: Message):
@@ -238,7 +232,6 @@ async def add_autoforward_cmd(client: Client, message: Message):
         parse_mode=enums.ParseMode.HTML,
     )
 
-
 @Client.on_message(filters.command(["rmforward"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def remove_autoforward_cmd(client: Client, message: Message):
     """Remove an existing auto-forward route by rule_id or source/target IDs."""
@@ -258,7 +251,6 @@ async def remove_autoforward_cmd(client: Client, message: Message):
     else:
         await message.reply_text(f" <b>{to_smallcaps('route not found')}:</b> <code>{html.escape(rid)}</code>", parse_mode=enums.ParseMode.HTML)
 
-
 @Client.on_message(filters.command("clearforwards", prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def clear_autoforwards_cmd(client: Client, message: Message):
     """Clear all auto-forward routes belonging to the user."""
@@ -268,7 +260,6 @@ async def clear_autoforwards_cmd(client: Client, message: Message):
         f" <b>{to_smallcaps(f'cleared {cnt} auto-forward routes!')}</b> ",
         parse_mode=enums.ParseMode.HTML,
     )
-
 
 @Client.on_message(filters.command(["fsetcaption", "fsetheader", "fsetfooter"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def customize_autoforward_template_cmd(client: Client, message: Message):
@@ -301,7 +292,6 @@ async def customize_autoforward_template_cmd(client: Client, message: Message):
         f" <b>{to_smallcaps(f'{field} updated for route')} <code>{html.escape(rid)}</code>!</b>",
         parse_mode=enums.ParseMode.HTML,
     )
-
 
 @Client.on_message(filters.command(["clonepost"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def clone_single_post_cmd(client: Client, message: Message):
@@ -348,7 +338,6 @@ async def clone_single_post_cmd(client: Client, message: Message):
         )
     except Exception as e:
         await message.reply_text(f" <b>{to_smallcaps('clone failed')}:</b> <code>{html.escape(str(e))}</code>", parse_mode=enums.ParseMode.HTML)
-
 
 @Client.on_message(filters.command(["fbatch"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def batch_clone_posts_cmd(client: Client, message: Message):
@@ -445,7 +434,6 @@ async def batch_clone_posts_cmd(client: Client, message: Message):
         f"• ⏭ <b>{to_smallcaps('skipped/empty')}:</b> <code>{skipped_cnt}</code>",
     )
 
-
 @Client.on_callback_query(filters.regex(r"^autofwd\|"))
 async def autoforward_callback_router(client: Client, query: CallbackQuery):
     uid = query.from_user.id if query.from_user else 0
@@ -486,7 +474,7 @@ async def autoforward_callback_router(client: Client, query: CallbackQuery):
 
     if action == "clear":
         cnt = await db.clear_user_autoforwards(uid)
-        await query.answer(f" ᴄʟᴇᴀʀᴇᴅ {cnt} ʀᴏᴜᴛᴇꜱ!", show_alert=True)
+        await query.answer(f" ᴄʟᴇᴀʀᴇᴅ {cnt} ʀᴏᴜᴛᴇꜱ!", show_alert=False)
         text, markup = await build_autoforward_panel(uid)
         await safe_edit_message(query.message, text, reply_markup=markup, parse_mode=enums.ParseMode.HTML)
         return
@@ -495,13 +483,13 @@ async def autoforward_callback_router(client: Client, query: CallbackQuery):
         rid = parts[2]
         rule = await db.get_autoforward_rule(rid)
         if not rule:
-            return await query.answer(" ʀᴏᴜᴛᴇ ɴᴏᴛ ꜰᴏᴜɴᴅ!", show_alert=True)
+            return await query.answer(" ʀᴏᴜᴛᴇ ɴᴏᴛ ꜰᴏᴜɴᴅ!", show_alert=False)
         if rule.get("user_id") != uid and not is_admin_sync(uid):
-            return await query.answer(" ᴀᴄᴄᴇꜱs ᴅᴇɴɪᴇᴅ!", show_alert=True)
+            return await query.answer(" ᴀᴄᴄᴇꜱs ᴅᴇɴɪᴇᴅ!", show_alert=False)
 
         if action == "del":
             await db.remove_autoforward_rule(rid)
-            await query.answer(" ʀᴏᴜᴛᴇ ᴅᴇʟᴇᴛᴇᴅ!", show_alert=True)
+            await query.answer(" ʀᴏᴜᴛᴇ ᴅᴇʟᴇᴛᴇᴅ!", show_alert=False)
             text, markup = await build_autoforward_panel(uid)
             await safe_edit_message(query.message, text, reply_markup=markup, parse_mode=enums.ParseMode.HTML)
             return
@@ -556,7 +544,6 @@ async def autoforward_callback_router(client: Client, query: CallbackQuery):
             ],
         ])
         await safe_edit_message(query.message, detail_txt, reply_markup=kb, parse_mode=enums.ParseMode.HTML)
-
 
 @Client.on_message((filters.channel | filters.group) & filters.incoming & ~filters.service, group=7)
 async def live_autoforward_dispatcher(client: Client, message: Message):

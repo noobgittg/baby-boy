@@ -66,7 +66,7 @@ async def file_pro_menu_callback(client: Client, query: CallbackQuery):
     msg_id = int(query.matches[0].group(1))
     original_msg = await client.get_messages(query.message.chat.id, msg_id)
     if not original_msg or not original_msg.media:
-        return await query.answer(to_smallcaps("media no longer exists!"), show_alert=True)
+        return await query.answer(to_smallcaps("media no longer exists!"), show_alert=False)
     await query.answer()
     await show_file_pro_menu(original_msg, query.message, is_callback=True)
 
@@ -126,7 +126,7 @@ async def pro_mediainfo_callback(client: Client, query: CallbackQuery):
     msg_id = int(query.matches[0].group(1))
     original = await client.get_messages(query.message.chat.id, msg_id)
     if not original or not original.media:
-        return await query.answer(to_smallcaps("media not found!"), show_alert=True)
+        return await query.answer(to_smallcaps("media not found!"), show_alert=False)
     await query.answer(" ᴇxᴛʀᴀᴄᴛɪɴɢ ᴍᴇᴅɪᴀɪɴꜰᴏ...")
     status = await safe_edit_text(query.message, f" <b>{to_smallcaps('generating detailed mediainfo...')}</b>")
 
@@ -243,7 +243,6 @@ async def pro_mediainfo_callback(client: Client, query: CallbackQuery):
         clean_temp_files(doc_path)
         await status.delete()
 
-
 @Client.on_message(filters.private & filters.command(["extractaudio"], prefixes=COMMAND_PREFIXES))
 async def extract_audio_cmd(client: Client, message: Message):
     from plugins.rename import resolve_target_media_message
@@ -261,7 +260,7 @@ async def pro_extaudio_callback(client: Client, query: CallbackQuery):
     msg_id = int(query.matches[0].group(1))
     original = await client.get_messages(query.message.chat.id, msg_id)
     if not original or not original.media:
-        return await query.answer(to_smallcaps("media not found!"), show_alert=True)
+        return await query.answer(to_smallcaps("media not found!"), show_alert=False)
     await query.answer(" ᴇxᴛʀᴀᴄᴛɪɴɢ ᴀᴜᴅɪᴏ ᴛʀᴀᴄᴋꜱ...")
     await run_extract_all_audio(client, original, query.message, is_callback=True)
 
@@ -340,7 +339,6 @@ async def run_extract_all_audio(client: Client, media_msg: Message, target_msg: 
         reply_markup=InlineKeyboardMarkup(btn)
     )
 
-
 @Client.on_message(filters.private & filters.command(["extractsub"], prefixes=COMMAND_PREFIXES))
 async def extract_sub_cmd(client: Client, message: Message):
     from plugins.rename import resolve_target_media_message
@@ -358,7 +356,7 @@ async def pro_extsub_callback(client: Client, query: CallbackQuery):
     msg_id = int(query.matches[0].group(1))
     original = await client.get_messages(query.message.chat.id, msg_id)
     if not original or not original.media:
-        return await query.answer(to_smallcaps("media not found!"), show_alert=True)
+        return await query.answer(to_smallcaps("media not found!"), show_alert=False)
     await run_extract_all_sub(client, original, query.message, is_callback=True)
 
 async def run_extract_all_sub(client: Client, media_msg: Message, target_msg: Message, is_callback: bool = False):
@@ -432,7 +430,6 @@ async def run_extract_all_sub(client: Client, media_msg: Message, target_msg: Me
         f"{format_watermark()}",
         reply_markup=InlineKeyboardMarkup(btn)
     )
-
 
 @Client.on_message(filters.private & filters.command("addaudio", prefixes=COMMAND_PREFIXES))
 async def add_audio_cmd(client: Client, message: Message):
@@ -567,7 +564,6 @@ async def execute_add_audio(client: Client, query: CallbackQuery):
     except Exception:
         pass
 
-
 @Client.on_message(filters.private & filters.command("addsub", prefixes=COMMAND_PREFIXES))
 async def add_sub_cmd(client: Client, message: Message):
     from plugins.rename import resolve_target_media_message
@@ -692,7 +688,6 @@ async def execute_add_subtitle(client: Client, reply_msg: Message, video_id: int
         await status.delete()
     except Exception:
         pass
-
 
 @Client.on_message(filters.private & filters.command("trim", prefixes=COMMAND_PREFIXES))
 async def trim_video_cmd(client: Client, message: Message):
@@ -824,7 +819,6 @@ async def execute_trim_video(client: Client, reply_msg: Message, video_id: int, 
     except Exception:
         pass
 
-
 @Client.on_message(filters.private & (filters.audio | filters.voice | filters.document), group=-1)
 async def file_pro_force_reply_media_listener(client: Client, message: Message):
     user_id = message.from_user.id
@@ -869,7 +863,6 @@ async def file_pro_force_reply_media_listener(client: Client, message: Message):
 
     message.continue_propagation()
 
-
 @Client.on_message(filters.private & filters.command(["screenshots"], prefixes=COMMAND_PREFIXES))
 async def screenshots_cmd_handler(client: Client, message: Message):
     from plugins.rename import resolve_target_media_message
@@ -881,16 +874,14 @@ async def screenshots_cmd_handler(client: Client, message: Message):
         )
     await _run_screenshots_job(client, target, message, is_callback=False)
 
-
 @Client.on_callback_query(filters.regex(r"^pro_ss_(\d+)$"))
 async def pro_ss_callback(client: Client, query: CallbackQuery):
     msg_id = int(query.matches[0].group(1))
     original = await client.get_messages(query.message.chat.id, msg_id)
     if not original or not original.media:
-        return await query.answer(to_smallcaps("media not found!"), show_alert=True)
+        return await query.answer(to_smallcaps("media not found!"), show_alert=False)
     await query.answer(" ɢᴇɴᴇʀᴀᴛɪɴɢ ꜱᴄʀᴇᴇɴꜱʜᴏᴛꜱ...")
     await _run_screenshots_job(client, original, query.message, is_callback=True)
-
 
 async def _run_screenshots_job(client: Client, media_msg: Message, target_msg: Message, is_callback: bool = False):
     status = await (safe_edit_text if is_callback else safe_reply_text)(
@@ -929,7 +920,6 @@ async def _run_screenshots_job(client: Client, media_msg: Message, target_msg: M
         clean_temp_files(work_dir)
         await safe_edit_text(status, f" <b>{to_smallcaps('screenshot error')}</b> : <code>{e}</code>")
 
-
 @Client.on_message(filters.private & filters.command(["sample"], prefixes=COMMAND_PREFIXES))
 async def sample_clip_cmd_handler(client: Client, message: Message):
     from plugins.rename import resolve_target_media_message
@@ -940,7 +930,6 @@ async def sample_clip_cmd_handler(client: Client, message: Message):
             f" <b>{to_smallcaps('please reply to a video with')}</b> <code>/sample</code>{format_watermark()}",
         )
     await _run_sample_or_mute_or_remux(client, target, message, mode="sample", is_callback=False)
-
 
 @Client.on_message(filters.private & filters.command(["mutevideo"], prefixes=COMMAND_PREFIXES))
 async def mute_video_cmd_handler(client: Client, message: Message):
@@ -953,7 +942,6 @@ async def mute_video_cmd_handler(client: Client, message: Message):
         )
     await _run_sample_or_mute_or_remux(client, target, message, mode="mute", is_callback=False)
 
-
 @Client.on_message(filters.private & filters.command(["remux"], prefixes=COMMAND_PREFIXES))
 async def remux_video_cmd_handler(client: Client, message: Message):
     from plugins.rename import resolve_target_media_message
@@ -965,17 +953,15 @@ async def remux_video_cmd_handler(client: Client, message: Message):
         )
     await _run_sample_or_mute_or_remux(client, target, message, mode="remux", is_callback=False)
 
-
 @Client.on_callback_query(filters.regex(r"^pro_(sample|mute|remux)_(\d+)$"))
 async def pro_extra_ops_callback(client: Client, query: CallbackQuery):
     mode = query.matches[0].group(1)
     msg_id = int(query.matches[0].group(2))
     original = await client.get_messages(query.message.chat.id, msg_id)
     if not original or not original.media:
-        return await query.answer(to_smallcaps("media not found!"), show_alert=True)
+        return await query.answer(to_smallcaps("media not found!"), show_alert=False)
     await query.answer(f" ꜱᴛᴀʀᴛɪɴɢ {mode.upper()}...")
     await _run_sample_or_mute_or_remux(client, original, query.message, mode=mode, is_callback=True)
-
 
 async def _run_sample_or_mute_or_remux(client: Client, media_msg: Message, target_msg: Message, mode: str, is_callback: bool = False):
     status = await (safe_edit_text if is_callback else safe_reply_text)(
@@ -1046,7 +1032,6 @@ async def _run_sample_or_mute_or_remux(client: Client, media_msg: Message, targe
         clean_temp_files(work_dir)
         await safe_edit_text(status, f" <b>{to_smallcaps('processing failed')}</b> : <code>{e}</code>")
 
-
 @Client.on_message(filters.private & filters.command(["codepro", "minify", "checkcode"], prefixes=COMMAND_PREFIXES))
 async def code_pro_command_entry(client: Client, message: Message):
     from plugins.rename import resolve_target_media_message
@@ -1065,20 +1050,18 @@ async def code_pro_command_entry(client: Client, message: Message):
         return await _execute_code_pro_action(client, target, message, action="check", is_callback=False)
     await show_code_pro_menu(target, message, is_callback=False)
 
-
 @Client.on_callback_query(filters.regex(r"^codepro_(menu|opt|zip|check)_(\d+)$"))
 async def code_pro_callback_router(client: Client, query: CallbackQuery):
     action = query.matches[0].group(1)
     msg_id = int(query.matches[0].group(2))
     original = await client.get_messages(query.message.chat.id, msg_id)
     if not original or not original.document:
-        return await query.answer(to_smallcaps("code file not found!"), show_alert=True)
+        return await query.answer(to_smallcaps("code file not found!"), show_alert=False)
     if action == "menu":
         await query.answer(" ᴄᴏᴅᴇ ᴘʀᴏ ꜱᴛᴜᴅɪᴏ")
         return await show_code_pro_menu(original, query.message, is_callback=True)
     await query.answer(f" ʀᴜɴɴɪɴɢ ᴄᴏᴅᴇ {action.upper()}...")
     await _execute_code_pro_action(client, original, query.message, action=action, is_callback=True)
-
 
 async def show_code_pro_menu(media_msg: Message, target_msg: Message, is_callback: bool = False):
     msg_id = media_msg.id
@@ -1118,7 +1101,6 @@ async def show_code_pro_menu(media_msg: Message, target_msg: Message, is_callbac
         await safe_edit_text(target_msg, text, reply_markup=InlineKeyboardMarkup(buttons))
     else:
         await safe_reply_text(target_msg, text, reply_markup=InlineKeyboardMarkup(buttons), quote=True)
-
 
 async def _execute_code_pro_action(client: Client, media_msg: Message, target_msg: Message, action: str, is_callback: bool = True):
     msg_id = media_msg.id

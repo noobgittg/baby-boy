@@ -187,7 +187,6 @@ async def get_ffmpeg_status() -> Dict[str, Any]:
 
 _AUTH_RECOVERY_LOCK = asyncio.Lock()
 
-
 async def _wait_interval_nonblocking(seconds: float) -> None:
     try:
         await asyncio.wait_for(asyncio.Event().wait(), timeout=max(0.1, float(seconds or 1.0)))
@@ -211,6 +210,35 @@ async def _clear_stale_media_sessions(client: Any, dc_id: Any = None) -> None:
     except Exception:
         pass
 
+def _extract_any_media(message: Any) -> Any:
+    for attr in ("video", "document", "audio", "animation", "voice", "video_note", "photo", "sticker"):
+        obj = getattr(message, attr, None)
+        if obj is not None:
+            return obj
+    return None
+
+def _preserve_target_path(file_name: str) -> str:
+    abs_p = os.path.abspath(str(file_name))
+    parent = os.path.dirname(abs_p)
+    base = os.path.basename(abs_p) or "file.bin"
+    os.makedirs(parent, exist_ok=True)
+    if len(base.encode("utf-8")) > 235:
+        from plugins.core_utils import safe_temp_filepath
+        return safe_temp_filepath(parent, base, max_bytes=210)
+    return os.path.join(parent, base)
+
+async def _refresh_media_message(client: Any, message: Any) -> Any:
+    try:
+        chat_id = getattr(getattr(message, "chat", None), "id", None)
+        msg_id = getattr(message, "id", None)
+        if client is not None and chat_id is not None and msg_id:
+            refreshed = await client.get_messages(chat_id, msg_id)
+            if refreshed is not None and not getattr(refreshed, "empty", False):
+                return refreshed
+    except Exception:
+        pass
+    return message
+
 async def _stream_download_fallback(
     client: Any,
     message: Any,
@@ -220,10 +248,9 @@ async def _stream_download_fallback(
 ) -> Optional[str]:
     if client is None or not hasattr(client, "stream_media"):
         return None
-    media = getattr(message, "video", None) or getattr(message, "document", None) or getattr(message, "audio", None)
+    media = _extract_any_media(message)
     total_size = int(getattr(media, "file_size", 0) or 0)
-    from plugins.core_utils import safe_temp_filepath
-    file_name = safe_temp_filepath(os.path.dirname(os.path.abspath(file_name)), os.path.basename(file_name))
+    file_name = _preserve_target_path(file_name)
     tmp_path = f"{file_name}.part"
     downloaded = 0
     try:
@@ -289,58 +316,74 @@ async def download_media_with_auth_recovery(
     **kwargs: Any
 ):
     from pyrogram.errors import FloodWait as _PgFloodWait
-    from plugins.core_utils import safe_temp_filepath
-    file_name = safe_temp_filepath(os.path.dirname(os.path.abspath(file_name)), os.path.basename(file_name))
+    requested_path = _preserve_target_path(file_name)
+    file_name = requested_path
     last_err = None
 
+    active_msg = message
     target_dc = None
-    media_obj = getattr(message, "video", None) or getattr(message, "document", None) or getattr(message, "audio", None)
+    media_obj = _extract_any_media(active_msg)
     if media_obj is not None and hasattr(client, "_resolve_target_dc"):
         try:
             target_dc = client._resolve_target_dc(getattr(media_obj, "file_id", None))
         except Exception:
             target_dc = None
 
-    for attempt in range(2):
+    for attempt in range(3):
         if getattr(client, "_stopping", False) or not getattr(client, "is_connected", True):
             raise ConnectionError("Client session is stopping or disconnected")
+        if attempt > 0:
+            active_msg = await _refresh_media_message(client, active_msg)
+            media_obj = _extract_any_media(active_msg)
         try:
             if attempt == 0 and media_obj is not None and int(getattr(media_obj, "file_size", 0) or 0) >= 5 * 1024 * 1024 and hasattr(client, "parallel_get_file"):
                 fast_dl = await _stream_download_fallback(
                     client,
-                    message,
+                    active_msg,
                     file_name,
                     progress=kwargs.get("progress"),
                     progress_args=kwargs.get("progress_args", ()),
                 )
                 if fast_dl and os.path.exists(fast_dl) and os.path.getsize(fast_dl) > 0:
+                    if os.path.abspath(fast_dl) != os.path.abspath(requested_path):
+                        try:
+                            os.replace(fast_dl, requested_path)
+                            fast_dl = requested_path
+                        except OSError:
+                            pass
                     return fast_dl
-            res = await message.download(file_name=file_name, **kwargs)
+            res = await active_msg.download(file_name=file_name, **kwargs)
             if res and os.path.exists(res) and os.path.getsize(res) > 0:
-                if os.path.abspath(res) != os.path.abspath(file_name):
+                if os.path.abspath(res) != os.path.abspath(requested_path):
                     try:
-                        os.replace(res, file_name)
+                        os.replace(res, requested_path)
                     except OSError:
                         pass
                 rate_limit_manager.record_rpc_success()
-                return file_name if os.path.exists(file_name) else res
-            if os.path.exists(file_name) and os.path.getsize(file_name) > 0:
+                return requested_path if os.path.exists(requested_path) else res
+            if os.path.exists(requested_path) and os.path.getsize(requested_path) > 0:
                 rate_limit_manager.record_rpc_success()
-                return file_name
+                return requested_path
 
             fb = await _stream_download_fallback(
                 client,
-                message,
-                file_name,
+                active_msg,
+                requested_path,
                 progress=kwargs.get("progress"),
                 progress_args=kwargs.get("progress_args", ()),
             )
             if fb and os.path.exists(fb) and os.path.getsize(fb) > 0:
+                if os.path.abspath(fb) != os.path.abspath(requested_path):
+                    try:
+                        os.replace(fb, requested_path)
+                        fb = requested_path
+                    except OSError:
+                        pass
                 return fb
         except _PgFloodWait as fw:
             wait_s = _flood_wait_seconds(fw)
             last_err = fw
-            if wait_s > 300 or attempt >= 1:
+            if wait_s > 300 or attempt >= 2:
                 raise
             await pro_floodwait_sleep(wait_s, f"download_media#{attempt + 1}/2")
         except AuthBytesInvalid as first_error:
@@ -360,7 +403,7 @@ async def download_media_with_auth_recovery(
             )
             if fb and os.path.exists(fb) and os.path.getsize(fb) > 0:
                 return fb
-            if attempt >= 1:
+            if attempt >= 2:
                 raise first_error
         except asyncio.CancelledError:
             raise
@@ -382,7 +425,7 @@ async def download_media_with_auth_recovery(
             )
             if fb and os.path.exists(fb) and os.path.getsize(fb) > 0:
                 return fb
-            if attempt >= 1:
+            if attempt >= 2:
                 raise
 
     if os.path.exists(file_name) and os.path.getsize(file_name) > 0:
@@ -806,7 +849,6 @@ async def validate_source_media(file_path: str) -> Dict[str, Any]:
     except Exception as exc:
         return {"ok": False, "error_type": "corrupt_source", "error_detail": str(exc)[:240]}
 
-
 async def get_media_attributes(file_path: str) -> MediaAttributes:
     try:
         info = await check_media_streams(file_path)
@@ -1044,7 +1086,6 @@ def _inject_ffmpeg_progress_flags(cmd: List[str]) -> List[str]:
     out[insert_at:insert_at] = ["-progress", "pipe:1", "-nostats"]
     return out
 
-
 def _parse_ffmpeg_time_str(val: str) -> float:
     s = str(val or "").strip()
     if not s or s.upper() == "N/A":
@@ -1056,7 +1097,6 @@ def _parse_ffmpeg_time_str(val: str) -> float:
         except ValueError:
             return -1.0
     return -1.0
-
 
 async def _run_monitored_ffmpeg(
     cmd: List[str],
@@ -1263,7 +1303,6 @@ async def _run_monitored_ffmpeg(
             process.kill()
             await process.wait()
     return False
-
 
 async def compress_media(
     input_path: str,
@@ -2482,10 +2521,8 @@ async def schedule_24h_restart(bot, interval: int = 86400, reason: str = ""):
         except Exception:
             await _wait_interval_nonblocking(3)
 
-
 KEEPALIVE_URL = os.environ.get("KEEPALIVE_URL") or "https://estimated-bellanca-mmwbotz-524cb510.koyeb.app/"
 KEEP_ALIVE_URL = KEEPALIVE_URL
-
 
 async def safe_http_get(session: Any, url: str, label: str = "keep-alive", retries: int = 2) -> bool:
     if not url or session is None:
@@ -2504,10 +2541,8 @@ async def safe_http_get(session: Any, url: str, label: str = "keep-alive", retri
                 continue
     return False
 
-
 _KEEP_LIVE_RUNNING = False
 _WEEKLY_RESTART_RUNNING = False
-
 
 async def keep_live(interval: Optional[float] = None):
     global _KEEP_LIVE_RUNNING
@@ -2558,7 +2593,6 @@ async def keep_live(interval: Optional[float] = None):
                 await _wait_interval_nonblocking(eff_interval)
     finally:
         _KEEP_LIVE_RUNNING = False
-
 
 async def schedule_weekly_restart(bot, interval: int = 604800):
     global _WEEKLY_RESTART_RUNNING
@@ -2661,13 +2695,11 @@ def analyze_code_file_sync(file_path: str, file_name: str = "") -> Dict[str, Any
         "imports": imports_cnt,
     }
 
-
 async def analyze_code_file(file_path: str, file_name: str = "") -> Dict[str, Any]:
     try:
         return await asyncio.to_thread(analyze_code_file_sync, file_path, file_name)
     finally:
         cache.auto_clear_after_response_sync(preserve_workflows=True)
-
 
 def optimize_code_file_sync(input_path: str, output_path: str, file_name: str = "") -> bool:
     if not os.path.exists(input_path):
@@ -2748,13 +2780,11 @@ def optimize_code_file_sync(input_path: str, output_path: str, file_name: str = 
         f.write(optimized)
     return os.path.exists(output_path) and os.path.getsize(output_path) > 0
 
-
 async def optimize_code_file(input_path: str, output_path: str, file_name: str = "") -> bool:
     try:
         return await asyncio.to_thread(optimize_code_file_sync, input_path, output_path, file_name)
     finally:
         cache.auto_clear_after_response_sync(preserve_workflows=True)
-
 
 def compress_file_to_zip_sync(input_path: str, output_zip_path: str, arcname: str = "") -> bool:
     if not os.path.exists(input_path):
@@ -2771,21 +2801,17 @@ def compress_file_to_zip_sync(input_path: str, output_zip_path: str, arcname: st
     except Exception:
         return False
 
-
 async def compress_file_to_zip(input_path: str, output_zip_path: str, arcname: str = "") -> bool:
     try:
         return await asyncio.to_thread(compress_file_to_zip_sync, input_path, output_zip_path, arcname)
     finally:
         cache.auto_clear_after_response_sync(preserve_workflows=True)
 
-
 def has_ffmpeg() -> bool:
     return bool(shutil.which(FFMPEG_BIN) or os.path.exists(FFMPEG_BIN))
 
-
 def has_ffprobe() -> bool:
     return bool(shutil.which(FFPROBE_BIN) or os.path.exists(FFPROBE_BIN))
-
 
 async def probe_stream_url_mediainfo(stream_url: str, timeout: float = 14.0) -> Dict[str, Any]:
     if not stream_url or not has_ffprobe():
@@ -2915,7 +2941,6 @@ async def probe_stream_url_mediainfo(stream_url: str, timeout: float = 14.0) -> 
         "audio_track": audio_track_str,
     }
 
-
 async def extract_webvtt_subtitle(source: str, sub_index: int = 0, timeout: float = 20.0) -> str:
     if not source or not has_ffmpeg():
         return ""
@@ -2957,7 +2982,6 @@ async def extract_webvtt_subtitle(source: str, sub_index: int = 0, timeout: floa
             except Exception:
                 pass
     return ""
-
 
 async def run_bug_digest_worker(bot, interval: int = 120):
     from plugins.core_utils import flush_bug_reports_to_log_channel, logger

@@ -17,61 +17,71 @@ from plugins.core_utils import (
     make_link_preview_options,
     safe_get_chat_members_count,
     spawn_mega_task,
+    styled_button,
 )
+
+_HOME_KB_CACHE = {}
 
 def build_home_buttons(user_id: int = 0, hide_admin: bool = False) -> InlineKeyboardMarkup:
     is_adm = bool(user_id and not hide_admin and is_admin_sync(user_id))
+    cached_kb = _HOME_KB_CACHE.get(is_adm)
+    if cached_kb is not None:
+        return cached_kb
 
     rows = [
         [
-            InlineKeyboardButton(f"📋 {to_smallcaps('task recovery')}", callback_data="task_rec#report"),
-            InlineKeyboardButton(f"⚙️ {to_smallcaps('auto-set wizard')}", callback_data="autoset|home"),
+            styled_button(f"📋 {to_smallcaps('task recovery')}", callback_data="task_rec#report", style="primary"),
+            styled_button(f"⚙️ {to_smallcaps('auto-set wizard')}", callback_data="autoset|home", style="success"),
         ],
         [
-            InlineKeyboardButton(f"🆘 {to_smallcaps('group helpdesk')}", callback_data="hdesk|home"),
-            InlineKeyboardButton(f"📢 {to_smallcaps('channel helper')}", callback_data="chdesk|home"),
+            styled_button(f"🆘 {to_smallcaps('group helpdesk')}", callback_data="hdesk|home", style="primary"),
+            styled_button(f"📢 {to_smallcaps('channel helper')}", callback_data="chdesk|home", style="primary"),
         ],
         [
-            InlineKeyboardButton(f"🔁 {to_smallcaps('auto-forward')}", callback_data="autofwd|home"),
-            InlineKeyboardButton(f"🗂️ {to_smallcaps('my files vault')}", callback_data="pvt_vault#page_0"),
+            styled_button(f"🔁 {to_smallcaps('auto-forward')}", callback_data="autofwd|home", style="success"),
+            styled_button(f"🗂️ {to_smallcaps('my files vault')}", callback_data="pvt_vault#page_0", style="primary"),
         ],
         [
-            InlineKeyboardButton(f"🎛️ {to_smallcaps('presets & tasks')}", callback_data="pvt_dash#home"),
-            InlineKeyboardButton(f"🎨 {to_smallcaps('post & feature studio')}", callback_data="postedit|home"),
+            styled_button(f"🎛️ {to_smallcaps('presets & tasks')}", callback_data="pvt_dash#home", style="primary"),
+            styled_button(f"🎨 {to_smallcaps('post & feature studio')}", callback_data="postedit|home", style="success"),
         ],
         [
-            InlineKeyboardButton(f"❓ {to_smallcaps('help & media tools')}", callback_data="nav_help"),
-            InlineKeyboardButton(f"⚙️ {to_smallcaps('settings & auto')}", callback_data="nav_settings"),
+            styled_button(f"❓ {to_smallcaps('help & media tools')}", callback_data="nav_help", style="primary"),
+            styled_button(f"⚙️ {to_smallcaps('settings & auto')}", callback_data="nav_settings", style="primary"),
         ],
         [
-            InlineKeyboardButton(f"👥 {to_smallcaps('group editor')}", callback_data="gfeat|open"),
-            InlineKeyboardButton(f"📡 {to_smallcaps('channel editor')}", callback_data="cfeat|open"),
+            styled_button(f"👥 {to_smallcaps('group editor')}", callback_data="gfeat|open", style="primary"),
+            styled_button(f"📡 {to_smallcaps('channel editor')}", callback_data="cfeat|open", style="primary"),
         ],
         [
-            InlineKeyboardButton(f"📝 {to_smallcaps('notes & filters')}", callback_data="hdesk|notes_help"),
-            InlineKeyboardButton(f"⏱️ {to_smallcaps('24/7 uptime')}", callback_data="up_list#0"),
+            styled_button(f"📝 {to_smallcaps('notes & filters')}", callback_data="hdesk|notes_help", style="primary"),
+            styled_button(f"⏱️ {to_smallcaps('24/7 uptime')}", callback_data="up_list#0", style="success"),
         ],
         [
-            InlineKeyboardButton(f"📊 {to_smallcaps('system status')}", callback_data="nav_status"),
-            InlineKeyboardButton(f"ℹ️ {to_smallcaps('about bot')}", callback_data="nav_about"),
+            styled_button(f"📊 {to_smallcaps('system status')}", callback_data="nav_status", style="primary"),
+            styled_button(f"ℹ️ {to_smallcaps('about bot')}", callback_data="nav_about", style="primary"),
+        ],
+        [
+            styled_button(f"🚀 {to_smallcaps('forward panel')}", callback_data="fwdp|home", style="primary"),
         ],
     ]
 
     if is_adm:
         rows.append([
-            InlineKeyboardButton(f"👑 {to_smallcaps('master admin panel')}", callback_data="adm_panel#home"),
-            InlineKeyboardButton(f"🛡️ {to_smallcaps('uptime admin')}", callback_data="upad_home"),
+            styled_button(f"👑 {to_smallcaps('master admin panel')}", callback_data="adm_panel#home", style="danger"),
+            styled_button(f"🛡️ {to_smallcaps('uptime admin')}", callback_data="upad_home", style="danger"),
         ])
 
     rows.extend([
-        [InlineKeyboardButton(f"❌ {to_smallcaps('close')}", callback_data="close_data")],
+        [styled_button(f"❌ {to_smallcaps('close')}", callback_data="close_data", style="danger")],
         [
-            InlineKeyboardButton(f"💬 {to_smallcaps('support group')}", url=GRP_LNK),
-            InlineKeyboardButton(f"📣 {to_smallcaps('updates channel')}", url=Config.WATERMARK_URL),
+            styled_button(f"💬 {to_smallcaps('support group')}", url=GRP_LNK, style="primary"),
+            styled_button(f"📣 {to_smallcaps('updates channel')}", url=Config.WATERMARK_URL, style="success"),
         ],
     ])
-    return InlineKeyboardMarkup(rows)
-
+    kb = InlineKeyboardMarkup(rows)
+    _HOME_KB_CACHE[is_adm] = kb
+    return kb
 
 def build_home_text(user_or_mention=None, bot_username: str = "", bot_name: str = "") -> str:
     if isinstance(user_or_mention, str):
@@ -84,7 +94,6 @@ def build_home_text(user_or_mention=None, bot_username: str = "", bot_name: str 
     name = html.escape(bot_name or temp.B_NAME or "MULTI TASK BOT – MMW BOTZ ™", quote=True)
     return script.START_TXT.format(mention, username, name)
 
-
 def build_start_text(user, bot_username: str, bot_name: str) -> str:
     """The only welcome-message source is Script.py -> script.START_TXT."""
     mention = user.mention if user else "ꜰʀɪᴇɴᴅ"
@@ -92,13 +101,11 @@ def build_start_text(user, bot_username: str, bot_name: str) -> str:
     name = html.escape(bot_name or "MULTI TASK BOT – MMW BOTZ ™", quote=True)
     return script.START_TXT.format(mention, username, name)
 
-
 async def _show_help(message: Message, user, uid: int):
     from plugins.callbacks import render_help_menu
     return await render_help_menu(
         message, user, is_admin_sync(uid), is_edit=False
     )
-
 
 @Client.on_message(
     filters.command(
@@ -111,7 +118,6 @@ async def command_start_family(client: Client, message: Message):
     user = message.from_user
     uid = user.id if user else 0
     cmd = message.command[0].lower() if message.command else "start"
-
 
     if uid and await user_repo.is_banned(uid):
         return await safe_reply_text(
@@ -158,18 +164,18 @@ async def command_start_family(client: Client, message: Message):
 
         buttons = [
             [
-                InlineKeyboardButton(f"📋 {to_smallcaps('task recovery')}", callback_data="task_rec#report"),
-                InlineKeyboardButton(f"⚙️ {to_smallcaps('auto-set wizard')}", callback_data="autoset|home"),
+                styled_button(f"📋 {to_smallcaps('task recovery')}", callback_data="task_rec#report", style="primary"),
+                styled_button(f"⚙️ {to_smallcaps('auto-set wizard')}", callback_data="autoset|home", style="success"),
             ],
             [
-                InlineKeyboardButton(f"🆘 {to_smallcaps('group helpdesk')}", callback_data="hdesk|home"),
-                InlineKeyboardButton(f"📢 {to_smallcaps('channel helper')}", callback_data="chdesk|home"),
+                styled_button(f"🆘 {to_smallcaps('group helpdesk')}", callback_data="hdesk|home", style="primary"),
+                styled_button(f"📢 {to_smallcaps('channel helper')}", callback_data="chdesk|home", style="primary"),
             ],
             [
                 InlineKeyboardButton(f"⚙️ {to_smallcaps('group settings')}", callback_data="hdesk|settings"),
                 InlineKeyboardButton(f"❓ {to_smallcaps('help & guide')}", callback_data="nav_help"),
             ],
-            [InlineKeyboardButton(f"❌ {to_smallcaps('close')}", callback_data="close_data")],
+            [styled_button(f"❌ {to_smallcaps('close')}", callback_data="close_data", style="danger")],
         ]
 
         if is_admin_sync(uid):
@@ -187,7 +193,6 @@ async def command_start_family(client: Client, message: Message):
             parse_mode=enums.ParseMode.HTML,
             link_preview_options=make_link_preview_options(True),
         )
-
 
     if user:
         is_new = not await db.is_user_exist(uid)
@@ -245,7 +250,6 @@ async def command_start_family(client: Client, message: Message):
                 parse_mode=enums.ParseMode.HTML,
                 link_preview_options=make_link_preview_options(True),
             )
-
 
     if cmd == "start" and len(message.command) > 1:
         payload = message.command[1].strip()
@@ -383,14 +387,14 @@ async def command_start_family(client: Client, message: Message):
         )
         buttons = [
             [
-                InlineKeyboardButton(f"📋 {to_smallcaps('task recovery')}", callback_data="task_rec#report"),
-                InlineKeyboardButton(f"⚙️ {to_smallcaps('auto-set wizard')}", callback_data="autoset|home"),
+                styled_button(f"📋 {to_smallcaps('task recovery')}", callback_data="task_rec#report", style="primary"),
+                styled_button(f"⚙️ {to_smallcaps('auto-set wizard')}", callback_data="autoset|home", style="success"),
             ],
             [
                 InlineKeyboardButton(f"🔄 {to_smallcaps('refresh')}", callback_data="nav_status"),
                 InlineKeyboardButton(f"🏠 {to_smallcaps('back to home')}", callback_data="nav_home"),
             ],
-            [InlineKeyboardButton(f"❌ {to_smallcaps('close')}", callback_data="close_data")],
+            [styled_button(f"❌ {to_smallcaps('close')}", callback_data="close_data", style="danger")],
         ]
         return await safe_reply_text(
             message,
@@ -399,7 +403,6 @@ async def command_start_family(client: Client, message: Message):
             parse_mode=enums.ParseMode.HTML,
             link_preview_options=make_link_preview_options(True),
         )
-
 
 @Client.on_message(
     filters.command("send", prefixes=COMMAND_PREFIXES)

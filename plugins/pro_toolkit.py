@@ -43,10 +43,8 @@ except Exception:
 
 _BOOT_MONO = time.monotonic()
 
-
 def _is_bot_admin(user_id: int) -> bool:
     return bool(user_id and (int(user_id) in Config.ADMINS or int(user_id) == int(Config.OWNER_ID)))
-
 
 async def _is_chat_admin_or_owner(client: Client, chat_id: int, user_id: int) -> Tuple[bool, str]:
     if _is_bot_admin(user_id):
@@ -62,10 +60,8 @@ async def _is_chat_admin_or_owner(client: Client, chat_id: int, user_id: int) ->
         pass
     return False, "member"
 
-
 def _fmt_bool(val: Any) -> str:
     return "✅" if bool(val) else "❌"
-
 
 def _build_external_player_buttons(fid: str, file_name: str = "media") -> List[List[InlineKeyboardButton]]:
     base = Config.BASE_URL.rstrip("/")
@@ -84,7 +80,6 @@ def _build_external_player_buttons(fid: str, file_name: str = "media") -> List[L
             InlineKeyboardButton(f"⚡ {to_smallcaps('Stream URL')}", url=stream_url),
         ],
     ]
-
 
 @Client.on_message(filters.command(["minfo"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def media_quick_info_cmd(client: Client, message: Message):
@@ -133,7 +128,6 @@ async def media_quick_info_cmd(client: Client, message: Message):
     log_action("minfo", user_id=uid, chat_id=message.chat.id, status="ok", detail=f"msg={target.id} type={mtype}")
     await safe_reply_text(message, "\n".join(lines) + format_watermark(), reply_markup=kb)
 
-
 @Client.on_message(filters.command(["quicklink"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def quicklink_cmd(client: Client, message: Message):
     uid = message.from_user.id if message.from_user else message.chat.id
@@ -168,7 +162,6 @@ async def quicklink_cmd(client: Client, message: Message):
     )
     log_action("quicklink", user_id=uid, chat_id=message.chat.id, status="ok", detail=f"fid={fid}")
     await safe_reply_text(message, text, reply_markup=InlineKeyboardMarkup(_build_external_player_buttons(fid, fname)))
-
 
 async def _render_user_queue(uid: int) -> Tuple[str, InlineKeyboardMarkup]:
     tasks: List[Dict[str, Any]] = []
@@ -210,7 +203,6 @@ async def _render_user_queue(uid: int) -> Tuple[str, InlineKeyboardMarkup]:
     ])
     return "\n".join(lines) + format_watermark(), kb
 
-
 @Client.on_message(filters.command(["myqueue"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def myqueue_cmd(client: Client, message: Message):
     if not message.from_user:
@@ -219,7 +211,6 @@ async def myqueue_cmd(client: Client, message: Message):
     text, kb = await _render_user_queue(uid)
     log_action("myqueue", user_id=uid, chat_id=message.chat.id, status="ok")
     await safe_reply_text(message, text, reply_markup=kb)
-
 
 async def _render_syshealth() -> Tuple[str, InlineKeyboardMarkup]:
     uptime_s = int(time.monotonic() - _BOOT_MONO)
@@ -274,7 +265,6 @@ async def _render_syshealth() -> Tuple[str, InlineKeyboardMarkup]:
     ])
     return text, kb
 
-
 @Client.on_message(filters.command(["syshealth"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def syshealth_cmd(client: Client, message: Message):
     uid = message.from_user.id if message.from_user else 0
@@ -284,7 +274,6 @@ async def syshealth_cmd(client: Client, message: Message):
     text, kb = await _render_syshealth()
     log_action("syshealth", user_id=uid, chat_id=message.chat.id, status="ok")
     await safe_reply_text(message, text, reply_markup=kb)
-
 
 async def _render_global_taskqueue() -> Tuple[str, InlineKeyboardMarkup]:
     tasks: List[Dict[str, Any]] = []
@@ -327,7 +316,6 @@ async def _render_global_taskqueue() -> Tuple[str, InlineKeyboardMarkup]:
     ])
     return "\n".join(lines) + format_watermark(), kb
 
-
 @Client.on_message(filters.command(["taskqueue"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def admin_taskqueue_cmd(client: Client, message: Message):
     uid = message.from_user.id if message.from_user else 0
@@ -337,7 +325,6 @@ async def admin_taskqueue_cmd(client: Client, message: Message):
     text, kb = await _render_global_taskqueue()
     log_action("taskqueue", user_id=uid, chat_id=message.chat.id, status="ok")
     await safe_reply_text(message, text, reply_markup=kb)
-
 
 @Client.on_message(filters.command(["userlookup"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def userlookup_cmd(client: Client, message: Message):
@@ -395,7 +382,6 @@ async def userlookup_cmd(client: Client, message: Message):
     log_action("userlookup", user_id=uid, chat_id=message.chat.id, status="ok", detail=f"target={target_uid}")
     await safe_reply_text(message, text, reply_markup=kb)
 
-
 async def _render_chataudit(client: Client, chat_id: int) -> Tuple[str, InlineKeyboardMarkup]:
     chat = await execute_with_floodwait(client.get_chat, chat_id)
     me = await execute_with_floodwait(client.get_chat_member, chat_id, "me")
@@ -435,7 +421,6 @@ async def _render_chataudit(client: Client, chat_id: int) -> Tuple[str, InlineKe
     ])
     return "\n".join(lines) + format_watermark(), kb
 
-
 @Client.on_message(filters.command(["chataudit"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def chataudit_cmd(client: Client, message: Message):
     if message.chat.type == ChatType.PRIVATE:
@@ -452,7 +437,6 @@ async def chataudit_cmd(client: Client, message: Message):
         await safe_reply_text(message, text, reply_markup=kb)
     except Exception as e:
         await safe_reply_text(message, f"⚠️ <b>{to_smallcaps('Audit failed')}</b> : <code>{e}</code>")
-
 
 def _extract_perms_dict(perms: Any) -> Dict[str, bool]:
     media_val = getattr(perms, "can_send_media_messages", None)
@@ -471,7 +455,6 @@ def _extract_perms_dict(perms: Any) -> Dict[str, bool]:
         "invite": bool(getattr(perms, "can_invite_users", True)),
         "pin": bool(getattr(perms, "can_pin_messages", False)),
     }
-
 
 def _build_safe_chat_permissions(p: Dict[str, bool]) -> ChatPermissions:
     candidate = {
@@ -501,7 +484,6 @@ def _build_safe_chat_permissions(p: Dict[str, bool]) -> ChatPermissions:
             can_invite_users=p["invite"],
             can_pin_messages=p["pin"],
         )
-
 
 async def _render_chatlock_panel(client: Client, chat_id: int) -> Tuple[str, InlineKeyboardMarkup]:
     chat = await execute_with_floodwait(client.get_chat, chat_id)
@@ -537,7 +519,6 @@ async def _render_chatlock_panel(client: Client, chat_id: int) -> Tuple[str, Inl
     ])
     return text, kb
 
-
 @Client.on_message(filters.command(["chatlock"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def chatlock_cmd(client: Client, message: Message):
     if message.chat.type not in (ChatType.GROUP, ChatType.SUPERGROUP):
@@ -554,7 +535,6 @@ async def chatlock_cmd(client: Client, message: Message):
         await safe_reply_text(message, text, reply_markup=kb)
     except Exception as e:
         await safe_reply_text(message, f"⚠️ <b>{to_smallcaps('Could not load chat permissions')}</b> : <code>{e}</code>")
-
 
 @Client.on_message(filters.command(["adminslist"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def adminslist_cmd(client: Client, message: Message):
@@ -593,7 +573,6 @@ async def adminslist_cmd(client: Client, message: Message):
         lines.extend(bots[:10])
     await safe_reply_text(message, "\n".join(lines) + format_watermark())
 
-
 @Client.on_message(filters.command(["newinvite"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def newinvite_cmd(client: Client, message: Message):
     if message.chat.type == ChatType.PRIVATE:
@@ -618,7 +597,6 @@ async def newinvite_cmd(client: Client, message: Message):
         f"🔗 <b>{to_smallcaps('Invite Link Generator')}</b>\n\n{to_smallcaps('Select an invite preset below:')}{format_watermark()}",
         reply_markup=kb,
     )
-
 
 @Client.on_message(filters.command(["announce"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def announce_cmd(client: Client, message: Message):
@@ -650,7 +628,6 @@ async def announce_cmd(client: Client, message: Message):
     )
     log_action("announce", user_id=uid, chat_id=message.chat.id, status="ok", detail=f"msg={getattr(sent, 'id', 0)}")
 
-
 @Client.on_callback_query(filters.regex(r"^ptk\|"))
 async def pro_toolkit_callbacks(client: Client, query: CallbackQuery):
     uid = query.from_user.id if query.from_user else 0
@@ -660,7 +637,7 @@ async def pro_toolkit_callbacks(client: Client, query: CallbackQuery):
     if action == "myq":
         target_uid = int(parts[2]) if len(parts) > 2 and parts[2].isdigit() else uid
         if target_uid != uid and not _is_bot_admin(uid):
-            await query.answer(to_smallcaps("Not your queue."), show_alert=True)
+            await query.answer(to_smallcaps("Not your queue."), show_alert=False)
             return
         text, kb = await _render_user_queue(target_uid)
         await safe_edit_text(query.message, text, reply_markup=kb)
@@ -670,13 +647,13 @@ async def pro_toolkit_callbacks(client: Client, query: CallbackQuery):
     if action == "qlink":
         msg_id = int(parts[2]) if len(parts) > 2 and parts[2].isdigit() else 0
         if not msg_id:
-            await query.answer(to_smallcaps("Invalid media reference"), show_alert=True)
+            await query.answer(to_smallcaps("Invalid media reference"), show_alert=False)
             return
         try:
             target = await execute_with_floodwait(client.get_messages, query.message.chat.id, msg_id)
             media, fname, fsize, mime, _ = extract_message_media(target)
             if not media:
-                await query.answer(to_smallcaps("Media no longer accessible"), show_alert=True)
+                await query.answer(to_smallcaps("Media no longer accessible"), show_alert=False)
                 return
             fid = secrets.token_urlsafe(10)
             await file_repo.save_file(
@@ -698,12 +675,12 @@ async def pro_toolkit_callbacks(client: Client, query: CallbackQuery):
             )
             await query.answer(to_smallcaps("Links generated"))
         except Exception as e:
-            await query.answer(f"Error: {str(e)[:120]}", show_alert=True)
+            await query.answer(f"Error: {str(e)[:120]}", show_alert=False)
         return
 
     if action == "syshealth":
         if not _is_bot_admin(uid):
-            await query.answer(to_smallcaps("Admin only"), show_alert=True)
+            await query.answer(to_smallcaps("Admin only"), show_alert=False)
             return
         sub = parts[2] if len(parts) > 2 else "refresh"
         if sub == "clearcache":
@@ -729,7 +706,7 @@ async def pro_toolkit_callbacks(client: Client, query: CallbackQuery):
 
     if action == "taskq":
         if not _is_bot_admin(uid):
-            await query.answer(to_smallcaps("Admin only"), show_alert=True)
+            await query.answer(to_smallcaps("Admin only"), show_alert=False)
             return
         text, kb = await _render_global_taskqueue()
         await safe_edit_text(query.message, text, reply_markup=kb)
@@ -738,24 +715,24 @@ async def pro_toolkit_callbacks(client: Client, query: CallbackQuery):
 
     if action == "toggleban":
         if not _is_bot_admin(uid):
-            await query.answer(to_smallcaps("Admin only"), show_alert=True)
+            await query.answer(to_smallcaps("Admin only"), show_alert=False)
             return
         target_uid = int(parts[2]) if len(parts) > 2 and parts[2].lstrip("-").isdigit() else 0
         if not target_uid or _is_bot_admin(target_uid):
-            await query.answer(to_smallcaps("Cannot ban an admin"), show_alert=True)
+            await query.answer(to_smallcaps("Cannot ban an admin"), show_alert=False)
             return
         udoc = await user_repo.get_user(target_uid) if hasattr(user_repo, "get_user") else {}
         new_ban = not bool((udoc or {}).get("is_banned", False))
         await user_repo.update_user(target_uid, {"is_banned": new_ban})
         log_action("admin_toggle_ban", user_id=uid, status="ok", detail=f"target={target_uid} banned={new_ban}")
-        await query.answer(to_smallcaps("User banned" if new_ban else "User unbanned"), show_alert=True)
+        await query.answer(to_smallcaps("User banned" if new_ban else "User unbanned"), show_alert=False)
         return
 
     if action in ("audit", "lockview", "lock", "inv", "annpin", "anndel"):
         chat_id = int(parts[2]) if len(parts) > 2 and parts[2].lstrip("-").isdigit() else query.message.chat.id
         ok, _ = await _is_chat_admin_or_owner(client, chat_id, uid)
         if not ok:
-            await query.answer(to_smallcaps("Chat admin or owner required"), show_alert=True)
+            await query.answer(to_smallcaps("Chat admin or owner required"), show_alert=False)
             return
 
         if action == "audit":
@@ -790,7 +767,7 @@ async def pro_toolkit_callbacks(client: Client, query: CallbackQuery):
                 log_action("chatlock_update", user_id=uid, chat_id=chat_id, status="ok", detail=f"toggle={key}")
                 await query.answer(to_smallcaps("Permissions updated"))
             except Exception as e:
-                await query.answer(f"Failed: {str(e)[:120]}", show_alert=True)
+                await query.answer(f"Failed: {str(e)[:120]}", show_alert=False)
             return
 
         if action == "inv":
@@ -817,7 +794,7 @@ async def pro_toolkit_callbacks(client: Client, query: CallbackQuery):
                 log_action("newinvite_created", user_id=uid, chat_id=chat_id, status="ok", detail=f"preset={preset}")
                 await query.answer(to_smallcaps("Invite link created"))
             except Exception as e:
-                await query.answer(f"Failed: {str(e)[:120]}", show_alert=True)
+                await query.answer(f"Failed: {str(e)[:120]}", show_alert=False)
             return
 
         if action == "annpin":
@@ -825,7 +802,7 @@ async def pro_toolkit_callbacks(client: Client, query: CallbackQuery):
                 await execute_with_floodwait(client.pin_chat_message, chat_id=chat_id, message_id=query.message.id, disable_notification=False)
                 await query.answer(to_smallcaps("Announcement pinned"))
             except Exception as e:
-                await query.answer(f"Pin failed: {str(e)[:120]}", show_alert=True)
+                await query.answer(f"Pin failed: {str(e)[:120]}", show_alert=False)
             return
 
         if action == "anndel":
@@ -833,5 +810,5 @@ async def pro_toolkit_callbacks(client: Client, query: CallbackQuery):
                 await query.message.delete()
                 await query.answer(to_smallcaps("Deleted"))
             except Exception as e:
-                await query.answer(f"Delete failed: {str(e)[:120]}", show_alert=True)
+                await query.answer(f"Delete failed: {str(e)[:120]}", show_alert=False)
             return

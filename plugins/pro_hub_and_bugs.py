@@ -47,10 +47,8 @@ from utils import (
     safe_edit_message,
 )
 
-
 def _sc(text: str) -> str:
     return to_smallcaps(text)
-
 
 def _build_quickhub_markup(is_adm: bool = False) -> InlineKeyboardMarkup:
     rows = [
@@ -74,7 +72,6 @@ def _build_quickhub_markup(is_adm: bool = False) -> InlineKeyboardMarkup:
         ])
     rows.append([InlineKeyboardButton(f"❌ {_sc('close')}", callback_data="hub_pro#close")])
     return InlineKeyboardMarkup(rows)
-
 
 def _build_guide_markup(section: str = "user") -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup([
@@ -103,7 +100,6 @@ def _build_guide_markup(section: str = "user") -> InlineKeyboardMarkup:
             InlineKeyboardButton(f"❌ {_sc('close')}", callback_data="hub_pro#close"),
         ],
     ])
-
 
 def _render_guide_text(section: str) -> str:
     sec = (section or "user").lower().strip()
@@ -147,7 +143,6 @@ def _render_guide_text(section: str) -> str:
         f"{format_watermark_html()}"
     )
 
-
 async def _render_usercard_text(user: Any, chat: Any) -> str:
     if not user:
         return f"⚠️ <b>{_sc('user details unavailable for anonymous sender.')}</b>"
@@ -173,7 +168,6 @@ async def _render_usercard_text(user: Any, chat: Any) -> str:
         f"• 📌 <b>{_sc('chat id')}:</b> <code>{chat_id}</code> │ 🏷️ <code>{_sc(chat_type)}</code>"
         f"{format_watermark_html()}"
     )
-
 
 async def _build_modsummary_text(client: Client, chat_id: int, chat_title: str) -> str:
     settings = await db.get_settings(chat_id) if hasattr(db, "get_settings") else {}
@@ -225,7 +219,6 @@ async def _build_modsummary_text(client: Client, chat_id: int, chat_title: str) 
         f"{format_watermark_html()}"
     )
 
-
 def _render_buglog_text(limit: int = 12) -> str:
     rep = get_bug_report_summary(limit=limit)
     st = rep.get("stats", {})
@@ -255,7 +248,6 @@ def _render_buglog_text(limit: int = 12) -> str:
         )
     return (header + "\n".join(rows))[:3950] + format_watermark_html()
 
-
 def _build_buglog_markup() -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup([
         [
@@ -271,7 +263,6 @@ def _build_buglog_markup() -> InlineKeyboardMarkup:
             InlineKeyboardButton(f"❌ {_sc('close')}", callback_data="bug_act#close"),
         ],
     ])
-
 
 async def _render_sysperf_text() -> str:
     uptime_s = int(time.time() - BOT_START_TIME)
@@ -304,7 +295,6 @@ async def _render_sysperf_text() -> str:
         f"{format_watermark_html()}"
     )
 
-
 def _build_sysperf_markup() -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup([
         [
@@ -316,7 +306,6 @@ def _build_sysperf_markup() -> InlineKeyboardMarkup:
             InlineKeyboardButton(f"❌ {_sc('close')}", callback_data="bug_act#close"),
         ],
     ])
-
 
 @Client.on_message(filters.command(["quickhub"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def quickhub_command(client: Client, message: Message):
@@ -335,7 +324,6 @@ async def quickhub_command(client: Client, message: Message):
         quote=True,
     )
 
-
 @Client.on_message(filters.command(["usercard"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def usercard_command(client: Client, message: Message):
     target_user = message.reply_to_message.from_user if (message.reply_to_message and message.reply_to_message.from_user) else message.from_user
@@ -349,7 +337,6 @@ async def usercard_command(client: Client, message: Message):
     ])
     await safe_reply_text(message, txt, reply_markup=markup, parse_mode=enums.ParseMode.HTML, quote=True)
 
-
 @Client.on_message(filters.command(["botguide"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def botguide_command(client: Client, message: Message):
     txt = _render_guide_text("user")
@@ -360,7 +347,6 @@ async def botguide_command(client: Client, message: Message):
         parse_mode=enums.ParseMode.HTML,
         quote=True,
     )
-
 
 @Client.on_message(filters.command(["modsummary"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def modsummary_command(client: Client, message: Message):
@@ -389,7 +375,6 @@ async def modsummary_command(client: Client, message: Message):
         [InlineKeyboardButton(f"❌ {_sc('close')}", callback_data="hub_pro#close")],
     ])
     await safe_reply_text(message, txt, reply_markup=markup, parse_mode=enums.ParseMode.HTML, quote=True)
-
 
 @Client.on_message(filters.command(["channelstats"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def channelstats_command(client: Client, message: Message):
@@ -434,7 +419,6 @@ async def channelstats_command(client: Client, message: Message):
     ])
     await safe_reply_text(message, txt, reply_markup=markup, parse_mode=enums.ParseMode.HTML, quote=True)
 
-
 @Client.on_message(filters.command(["pininfo"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def pininfo_command(client: Client, message: Message):
     if message.chat.type == enums.ChatType.PRIVATE:
@@ -473,7 +457,6 @@ async def pininfo_command(client: Client, message: Message):
     ])
     await safe_reply_text(message, txt, reply_markup=markup, parse_mode=enums.ParseMode.HTML, quote=True)
 
-
 @Client.on_message(filters.command(["buglog"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def buglog_command(client: Client, message: Message):
     uid = message.from_user.id if message.from_user else 0
@@ -491,7 +474,6 @@ async def buglog_command(client: Client, message: Message):
         parse_mode=enums.ParseMode.HTML,
         quote=True,
     )
-
 
 @Client.on_message(filters.command(["logdigest"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def logdigest_command(client: Client, message: Message):
@@ -512,7 +494,6 @@ async def logdigest_command(client: Client, message: Message):
         quote=True,
     )
 
-
 @Client.on_message(filters.command(["clearerrors"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def clearerrors_command(client: Client, message: Message):
     uid = message.from_user.id if message.from_user else 0
@@ -531,7 +512,6 @@ async def clearerrors_command(client: Client, message: Message):
         quote=True,
     )
 
-
 @Client.on_message(filters.command(["sysperf"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def sysperf_command(client: Client, message: Message):
     uid = message.from_user.id if message.from_user else 0
@@ -549,7 +529,6 @@ async def sysperf_command(client: Client, message: Message):
         parse_mode=enums.ParseMode.HTML,
         quote=True,
     )
-
 
 @Client.on_callback_query(filters.regex(r"^hub_pro#"))
 async def hub_pro_callback(client: Client, query: CallbackQuery):
@@ -601,14 +580,14 @@ async def hub_pro_callback(client: Client, query: CallbackQuery):
 
     if act == "uptime":
         up = await get_bot_uptime()
-        await query.answer(f"⏱️ {_sc('uptime')}: {up}", show_alert=True)
+        await query.answer(f"⏱️ {_sc('uptime')}: {up}", show_alert=False)
         return
 
     if act == "modsummary":
         if query.message.chat.type == enums.ChatType.PRIVATE:
-            return await query.answer(f"ℹ️ {_sc('group/channel only')}", show_alert=True)
+            return await query.answer(f"ℹ️ {_sc('group/channel only')}", show_alert=False)
         if not await is_chat_or_global_admin(client, query.message.chat.id, uid):
-            return await query.answer(f"🚫 {_sc('admins only!')}", show_alert=True)
+            return await query.answer(f"🚫 {_sc('admins only!')}", show_alert=False)
         await query.answer()
         txt = await _build_modsummary_text(client, query.message.chat.id, query.message.chat.title or "Chat")
         markup = InlineKeyboardMarkup([
@@ -623,7 +602,7 @@ async def hub_pro_callback(client: Client, query: CallbackQuery):
 
     if act == "pininfo":
         if query.message.chat.type == enums.ChatType.PRIVATE:
-            return await query.answer(f"ℹ️ {_sc('group/channel only')}", show_alert=True)
+            return await query.answer(f"ℹ️ {_sc('group/channel only')}", show_alert=False)
         await query.answer()
         chat_obj = await client.get_chat(query.message.chat.id)
         pinned = getattr(chat_obj, "pinned_message", None)
@@ -654,27 +633,26 @@ async def hub_pro_callback(client: Client, query: CallbackQuery):
 
     if act == "unpin":
         if query.message.chat.type == enums.ChatType.PRIVATE:
-            return await query.answer(f"ℹ️ {_sc('group/channel only')}", show_alert=True)
+            return await query.answer(f"ℹ️ {_sc('group/channel only')}", show_alert=False)
         if not await is_chat_or_global_admin(client, query.message.chat.id, uid):
-            return await query.answer(f"🚫 {_sc('admins only!')}", show_alert=True)
+            return await query.answer(f"🚫 {_sc('admins only!')}", show_alert=False)
         try:
             chat_obj = await client.get_chat(query.message.chat.id)
             pinned = getattr(chat_obj, "pinned_message", None)
             if pinned:
                 await execute_with_floodwait(pinned.unpin)
-                await query.answer(f"🔓 {_sc('unpinned!')}", show_alert=True)
+                await query.answer(f"🔓 {_sc('unpinned!')}", show_alert=False)
             else:
-                await query.answer(f"ℹ️ {_sc('nothing pinned')}", show_alert=True)
+                await query.answer(f"ℹ️ {_sc('nothing pinned')}", show_alert=False)
         except Exception as e:
-            await query.answer(f"⚠️ {e}", show_alert=True)
+            await query.answer(f"⚠️ {e}", show_alert=False)
         return
-
 
 @Client.on_callback_query(filters.regex(r"^bug_act#"))
 async def bug_act_callback(client: Client, query: CallbackQuery):
     uid = query.from_user.id if query.from_user else 0
     if not is_admin_sync(uid):
-        return await query.answer(f"🚫 {_sc('bot admins only!')}", show_alert=True)
+        return await query.answer(f"🚫 {_sc('bot admins only!')}", show_alert=False)
 
     act = query.data.split("#", 1)[1]
     if act == "close":
@@ -697,18 +675,18 @@ async def bug_act_callback(client: Client, query: CallbackQuery):
 
     if act == "gc":
         collected = gc.collect()
-        await query.answer(f"🗑️ {_sc('gc freed')}: {collected} {_sc('objects')}", show_alert=True)
+        await query.answer(f"🗑️ {_sc('gc freed')}: {collected} {_sc('objects')}", show_alert=False)
         await safe_edit_message(query.message, await _render_sysperf_text(), reply_markup=_build_sysperf_markup(), parse_mode=enums.ParseMode.HTML)
         return
 
     if act == "digest":
         ok = await flush_bug_reports_to_log_channel(client, force=True)
-        await query.answer(f"📤 {_sc('digest sent') if ok else _sc('nothing pending / no log channel')}", show_alert=True)
+        await query.answer(f"📤 {_sc('digest sent') if ok else _sc('nothing pending / no log channel')}", show_alert=False)
         return
 
     if act == "clear":
         cleared = clear_bug_reports()
-        await query.answer(f"🧹 {_sc('cleared')} {cleared} {_sc('errors')}", show_alert=True)
+        await query.answer(f"🧹 {_sc('cleared')} {cleared} {_sc('errors')}", show_alert=False)
         await safe_edit_message(query.message, _render_buglog_text(), reply_markup=_build_buglog_markup(), parse_mode=enums.ParseMode.HTML)
         return
 
@@ -724,7 +702,7 @@ async def bug_act_callback(client: Client, query: CallbackQuery):
                 for it in rep.get("items", [])
             )
         if not content.strip():
-            return await query.answer(f"✅ {_sc('no errors logged yet!')}", show_alert=True)
+            return await query.answer(f"✅ {_sc('no errors logged yet!')}", show_alert=False)
         await query.answer(f"📥 {_sc('sending error log...')}")
         bio = io.BytesIO(content.encode("utf-8"))
         bio.name = "errors_bugs_redacted.txt"

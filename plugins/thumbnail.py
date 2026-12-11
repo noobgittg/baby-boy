@@ -6,7 +6,6 @@ from plugins.core_db import user_repo
 from plugins.core_utils import to_smallcaps, format_watermark, is_valid_url, make_link_preview_options
 from utils import format_watermark_html, safe_edit_message
 
-
 @Client.on_message(filters.private & filters.photo)
 async def auto_save_photo_as_thumb(client: Client, message: Message):
     """Automatically saves any photo sent in private chat as the user's custom thumbnail."""
@@ -36,7 +35,6 @@ async def auto_save_photo_as_thumb(client: Client, message: Message):
         reply_markup=InlineKeyboardMarkup(buttons),
         quote=True
     )
-
 
 @Client.on_message(filters.private & filters.command(["setthumb"], prefixes=COMMAND_PREFIXES))
 async def set_thumb_handler(client: Client, message: Message):
@@ -77,7 +75,6 @@ async def set_thumb_handler(client: Client, message: Message):
         f"•  <b>{to_smallcaps('delete custom thumbnail')}</b> : <code>/delthumb</code>"
         f"{format_watermark()}"
     )
-
 
 @Client.on_message(filters.private & filters.command(["thumb"], prefixes=COMMAND_PREFIXES))
 async def view_thumb_handler(client: Client, message: Message):
@@ -123,7 +120,6 @@ async def view_thumb_handler(client: Client, message: Message):
             link_preview_options=make_link_preview_options(True)
         )
 
-
 @Client.on_message(filters.private & filters.command(["delthumb"], prefixes=COMMAND_PREFIXES))
 async def del_thumb_handler(client: Client, message: Message):
     user_id = message.from_user.id
@@ -138,11 +134,10 @@ async def del_thumb_handler(client: Client, message: Message):
         ]])
     )
 
-
 @Client.on_callback_query(filters.regex(r"^thumb_del_cb$"))
 async def thumb_del_callback(client: Client, query: CallbackQuery):
     await user_repo.update_user(query.from_user.id, {"thumb_id": None})
-    await query.answer(to_smallcaps("thumbnail deleted!"), show_alert=True)
+    await query.answer(to_smallcaps("thumbnail deleted!"), show_alert=False)
     buttons = InlineKeyboardMarkup([
         [
             InlineKeyboardButton(f"🔙 {to_smallcaps('back to settings')}", callback_data="nav_settings"),

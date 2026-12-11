@@ -15,7 +15,6 @@ from plugins.core_utils import make_link_preview_options
 
 logger = logging.getLogger("ExCommands")
 
-
 class CommandExtractorEngine:
     """
     Dynamically scans plugins and repository source code in real time.
@@ -153,7 +152,6 @@ class CommandExtractorEngine:
 
         return admin_cmds, user_cmds
 
-
 def generate_record_file(
     admin_cmds: List[Dict[str, Any]],
     user_cmds: List[Dict[str, Any]],
@@ -214,7 +212,6 @@ are always automatically updated on every extraction.
     buffer.seek(0)
     buffer.name = f"Commands_Full_Report_{int(time.time())}.txt"
     return buffer
-
 
 @Client.on_message(filters.command(["excommands"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def extract_all_commands_handler(client: Client, message: Message):
@@ -304,7 +301,6 @@ async def extract_all_commands_handler(client: Client, message: Message):
                 parse_mode=enums.ParseMode.HTML,
                 link_preview_options=make_link_preview_options(True),
             )
-
 
         if LOG_CHANNEL:
             try:

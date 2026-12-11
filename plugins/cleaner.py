@@ -6,7 +6,6 @@ from info import COMMAND_PREFIXES
 from utils import is_chat_or_global_admin, temp
 from plugins.core_utils import to_smallcaps, format_watermark, logger, spawn_mega_task
 
-
 @Client.on_message(filters.group & filters.service, group=8)
 async def service_message_cleaner(client: Client, message: Message):
     """Clean group service messages when enabled in group Helpdesk config or global BOT_CONFIG."""
@@ -21,7 +20,6 @@ async def service_message_cleaner(client: Client, message: Message):
         await message.delete()
     except Exception:
         pass
-
 
 @Client.on_message(filters.group & filters.command(["clean"], prefixes=COMMAND_PREFIXES))
 async def manual_group_clean(client: Client, message: Message):

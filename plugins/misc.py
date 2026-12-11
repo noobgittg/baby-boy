@@ -31,7 +31,6 @@ _SAFE_OPERATORS = {
     ast.UAdd: operator.pos,
 }
 
-
 def _safe_eval_math(node):
     if isinstance(node, ast.Expression):
         return _safe_eval_math(node.body)
@@ -47,12 +46,10 @@ def _safe_eval_math(node):
         return _SAFE_OPERATORS[type(node.op)](_safe_eval_math(node.operand))
     raise ValueError("Unsupported math expression")
 
-
 @Client.on_message(filters.command(["whois"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def who_is_handler(client: Client, message: Message):
     """Unified user profile lookup delegating to Helpdesk hd_info_cmd without code duplication."""
     await hd_info_cmd(client, message)
-
 
 @Client.on_message(filters.command(["stickerid"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def sticker_file_id_cmd(client: Client, message: Message):
@@ -86,7 +83,6 @@ async def sticker_file_id_cmd(client: Client, message: Message):
 
     await message.reply_text(out, quote=True, parse_mode=enums.ParseMode.HTML)
 
-
 @Client.on_message(filters.command(["json"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def message_json_cmd(client: Client, message: Message):
     """Dump raw Pyrogram Message object as formatted JSON."""
@@ -108,7 +104,6 @@ async def message_json_cmd(client: Client, message: Message):
             quote=True,
             parse_mode=enums.ParseMode.HTML,
         )
-
 
 @Client.on_message(filters.command("paste", prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def paste_text_cmd(client: Client, message: Message):
@@ -150,7 +145,6 @@ async def paste_text_cmd(client: Client, message: Message):
         bio.name = "paste.txt"
         await wait.delete()
         await message.reply_document(bio, caption=" <b>ᴘᴀꜱᴛᴇ ꜰɪʟᴇ</b>", parse_mode=enums.ParseMode.HTML)
-
 
 @Client.on_message(filters.command(["tr"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def translate_text_cmd(client: Client, message: Message):
@@ -204,7 +198,6 @@ async def translate_text_cmd(client: Client, message: Message):
     except Exception as e:
         await wait.edit_text(f" <b>ᴛʀᴀɴꜱʟᴀᴛɪᴏɴ ꜰᴀɪʟᴇᴅ:</b> <code>{html.escape(str(e))}</code>", parse_mode=enums.ParseMode.HTML)
 
-
 @Client.on_message(filters.command(["calc"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def safe_calculator_cmd(client: Client, message: Message):
     """Evaluate safe arithmetic expressions."""
@@ -231,7 +224,6 @@ async def safe_calculator_cmd(client: Client, message: Message):
             quote=True,
             parse_mode=enums.ParseMode.HTML,
         )
-
 
 @Client.on_message(filters.command("qr", prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def qr_generator_cmd(client: Client, message: Message):

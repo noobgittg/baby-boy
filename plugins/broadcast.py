@@ -12,24 +12,21 @@ logger = logging.getLogger("MMWBroadcast")
 
 _ACTIVE_BROADCASTS: Dict[int, bool] = {}
 
-
 def _cancel_kb(bcast_id: int) -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup([[
         InlineKeyboardButton(" ᴄᴀɴᴄᴇʟ ʙʀᴏᴀᴅᴄᴀꜱᴛ", callback_data=f"bcast_cancel#{bcast_id}")
     ]])
 
-
 @Client.on_callback_query(filters.regex(r"^bcast_cancel#(\d+)$"))
 async def cancel_broadcast_cb(client: Client, query: CallbackQuery):
     if not query.from_user or not is_admin_sync(query.from_user.id):
-        return await query.answer(" ᴀᴅᴍɪɴꜱ ᴏɴʟʏ!", show_alert=True)
+        return await query.answer(" ᴀᴅᴍɪɴꜱ ᴏɴʟʏ!", show_alert=False)
     bid = int(query.matches[0].group(1))
     if bid in _ACTIVE_BROADCASTS:
         _ACTIVE_BROADCASTS[bid] = False
-        await query.answer(" ᴄᴀɴᴄᴇʟʟɪɴɢ ʙʀᴏᴀᴅᴄᴀꜱᴛ...", show_alert=True)
+        await query.answer(" ᴄᴀɴᴄᴇʟʟɪɴɢ ʙʀᴏᴀᴅᴄᴀꜱᴛ...", show_alert=False)
     else:
-        await query.answer("ℹ ʙʀᴏᴀᴅᴄᴀꜱᴛ ᴀʟʀᴇᴀᴅʏ ꜰɪɴɪꜱʜᴇᴅ.", show_alert=True)
-
+        await query.answer("ℹ ʙʀᴏᴀᴅᴄᴀꜱᴛ ᴀʟʀᴇᴀᴅʏ ꜰɪɴɪꜱʜᴇᴅ.", show_alert=False)
 
 @Client.on_message(filters.command("cancel_broadcast", prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def cancel_broadcast_cmd(bot: Client, message: Message):
@@ -44,7 +41,6 @@ async def cancel_broadcast_cmd(bot: Client, message: Message):
         f" <b>ꜱᴛᴏᴘᴘᴇᴅ <code>{active}</code> ᴀᴄᴛɪᴠᴇ ʙʀᴏᴀᴅᴄᴀꜱᴛ(s)!</b>",
         parse_mode=enums.ParseMode.HTML,
     )
-
 
 @Client.on_message(filters.command(["broadcast", "pin_broadcast"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def verupikkals(bot: Client, message: Message):
@@ -66,7 +62,6 @@ async def verupikkals(bot: Client, message: Message):
     total_users = len(users)
     if total_users == 0:
         return await message.reply_text("ℹ <b>ɴᴏ ʀᴇɢɪꜱᴛᴇʀᴇᴅ ᴜꜱᴇʀꜱ ꜰᴏᴜɴᴅ ɪɴ ᴅᴀᴛᴀʙᴀꜱᴇ.</b>", parse_mode=enums.ParseMode.HTML)
-
 
     sts = await message.reply_text(
         f" <b>{' ᴘɪɴ ' if pin_mode else ''}ʙʀᴏᴀᴅᴄᴀꜱᴛ ɪɴɪᴛɪᴀᴛᴇᴅ...</b>\n"
@@ -134,7 +129,6 @@ async def verupikkals(bot: Client, message: Message):
         f" <b>ꜰᴀɪʟᴇᴅ:</b> <code>{failed}</code>",
         parse_mode=enums.ParseMode.HTML,
     )
-
 
 @Client.on_message(filters.command(["grp_broadcast"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def grp_brodcst(bot: Client, message: Message):
@@ -210,7 +204,6 @@ async def grp_brodcst(bot: Client, message: Message):
         f" <b>ꜰᴀɪʟᴇᴅ:</b> <code>{failed}</code>",
         parse_mode=enums.ParseMode.HTML,
     )
-
 
 @Client.on_message(filters.command(["chnl_broadcast"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def chnl_brodcst(bot: Client, message: Message):

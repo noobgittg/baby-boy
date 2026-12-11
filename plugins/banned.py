@@ -7,7 +7,6 @@ from utils import temp, is_admin_sync
 
 logger = logging.getLogger("GokuBanned")
 
-
 async def banned_users(_, client, message: Message):
     return bool(
         message.from_user is not None
@@ -15,9 +14,7 @@ async def banned_users(_, client, message: Message):
         and not is_admin_sync(message.from_user.id)
     )
 
-
 banned_user = filters.create(banned_users)
-
 
 async def disabled_chat(_, client, message: Message):
     return bool(
@@ -25,9 +22,7 @@ async def disabled_chat(_, client, message: Message):
         and message.chat.id in temp.BANNED_CHATS
     )
 
-
 disabled_group = filters.create(disabled_chat)
-
 
 async def maintenance_mode_filter(_, client, message: Message):
     if not temp.MAINTENANCE_MODE:
@@ -35,9 +30,7 @@ async def maintenance_mode_filter(_, client, message: Message):
     uid = message.from_user.id if message.from_user else 0
     return not is_admin_sync(uid)
 
-
 maintenance_guard = filters.create(maintenance_mode_filter)
-
 
 @Client.on_message(filters.private & banned_user & filters.incoming, group=-2)
 async def ban_reply(bot: Client, message: Message):
@@ -53,7 +46,6 @@ async def ban_reply(bot: Client, message: Message):
     )
     message.stop_propagation()
 
-
 @Client.on_message(filters.private & maintenance_guard & filters.incoming, group=-2)
 async def maintenance_reply(bot: Client, message: Message):
     if not message.from_user:
@@ -67,7 +59,6 @@ async def maintenance_reply(bot: Client, message: Message):
         parse_mode=enums.ParseMode.HTML,
     )
     message.stop_propagation()
-
 
 @Client.on_message(filters.group & disabled_group & filters.incoming, group=-2)
 async def grp_bd(bot: Client, message: Message):

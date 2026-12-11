@@ -9,7 +9,6 @@ from plugins.core_db import user_repo, file_repo
 from plugins.core_utils import to_smallcaps, task_manager, safe_reply_text, make_link_preview_options
 from plugins.start import build_home_buttons, build_home_text
 
-
 async def render_help_menu(target_msg: Message, user, is_admin: bool, is_edit: bool = True):
     mention = user.mention if user else "ꜰʀɪᴇɴᴅ"
     help_text = (
@@ -89,7 +88,6 @@ async def render_help_menu(target_msg: Message, user, is_admin: bool, is_edit: b
             parse_mode=enums.ParseMode.HTML,
             link_preview_options=make_link_preview_options(True),
         )
-
 
 async def render_settings_menu(target_msg: Message, user, is_edit: bool = True):
     uid = user.id if user else 0
@@ -174,7 +172,6 @@ async def render_settings_menu(target_msg: Message, user, is_edit: bool = True):
             parse_mode=enums.ParseMode.HTML,
             link_preview_options=make_link_preview_options(True),
         )
-
 
 @Client.on_callback_query(filters.regex(r"^(nav_(home|help|about|status|settings)|close_data|start|rules|about|noop)$"))
 async def navigation_callbacks(client: Client, query: CallbackQuery):
@@ -281,7 +278,6 @@ async def navigation_callbacks(client: Client, query: CallbackQuery):
         await query.answer(" ꜱᴇᴛᴛɪɴɢꜱ")
         await render_settings_menu(query.message, user, is_edit=True)
 
-
 @Client.on_callback_query(
     filters.regex(r"^help_(renamer|compressor|streamer|thumbnail|caption|autodelete|session|cleaner|admin|tools|filepro|accept)")
 )
@@ -386,7 +382,6 @@ async def help_subpages(client: Client, query: CallbackQuery):
         )
 
     await safe_edit_message(query.message, text, reply_markup=InlineKeyboardMarkup(buttons), parse_mode=enums.ParseMode.HTML)
-
 
 @Client.on_callback_query(
     filters.regex(
@@ -518,5 +513,5 @@ async def settings_actions(client: Client, query: CallbackQuery):
                 "auto_delete_time": 0,
             },
         )
-        await query.answer(to_smallcaps("all settings reset!"), show_alert=True)
+        await query.answer(to_smallcaps("all settings reset!"), show_alert=False)
         await render_settings_menu(query.message, user, is_edit=True)

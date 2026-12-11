@@ -30,7 +30,6 @@ logger = logging.getLogger("MMWChannelMgr")
 CH_SEP = "|"
 _MSG_LINK_RE = re.compile(r"t\.me/(?:c/(\d+)/|([A-Za-z0-9_]+)/)(\d+)")
 
-
 def _parse_delay_seconds(raw: str) -> int:
     s = str(raw or "").strip().lower()
     if s.isdigit():
@@ -41,7 +40,6 @@ def _parse_delay_seconds(raw: str) -> int:
     val, unit = int(m.group(1)), m.group(2)
     mult = {"s": 1, "m": 60, "h": 3600, "d": 86400}[unit]
     return val * mult
-
 
 async def resolve_target_channel_and_verify(
     client: Client,
@@ -115,7 +113,6 @@ async def resolve_target_channel_and_verify(
     cfg = await db.get_channel_config(chat_obj.id, title=chat_obj.title or "Channel")
     return True, chat_obj, cfg
 
-
 def _extract_msg_id(arg: str) -> Optional[int]:
     if not arg:
         return None
@@ -126,7 +123,6 @@ def _extract_msg_id(arg: str) -> Optional[int]:
     if m:
         return int(m.group(3))
     return None
-
 
 def _apply_channel_template(
     raw_text: str,
@@ -159,7 +155,6 @@ def _apply_channel_template(
         rows.append([InlineKeyboardButton(btn_label, url=btn_url)])
 
     return final_text, (InlineKeyboardMarkup(rows) if rows else None)
-
 
 async def build_channel_help_view(
     client: Client,
@@ -335,7 +330,6 @@ async def build_channel_help_view(
     ])
     return text, nav_buttons
 
-
 @Client.on_message(filters.command(["channelhelp"], prefixes=COMMAND_PREFIXES))
 async def channel_help_cmd(client: Client, message: Message):
     """Open the interactive Pro Channel Manager & Helper panel."""
@@ -348,7 +342,6 @@ async def channel_help_cmd(client: Client, message: Message):
         quote=True,
         parse_mode=enums.ParseMode.HTML,
     )
-
 
 @Client.on_message(filters.command("connect", prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def connect_channel_cmd(client: Client, message: Message):
@@ -409,7 +402,6 @@ async def connect_channel_cmd(client: Client, message: Message):
         parse_mode=enums.ParseMode.HTML,
     )
 
-
 @Client.on_message(filters.command("disconnect", prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def disconnect_channel_cmd(client: Client, message: Message):
     """Disconnect the currently connected channel."""
@@ -423,7 +415,6 @@ async def disconnect_channel_cmd(client: Client, message: Message):
         quote=True,
         parse_mode=enums.ParseMode.HTML,
     )
-
 
 @Client.on_message(filters.command(["connections"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def list_connections_cmd(client: Client, message: Message):
@@ -448,7 +439,6 @@ async def list_connections_cmd(client: Client, message: Message):
         lines.append(f"• {mark} <b>{title}</b> — <code>{cid}</code>")
 
     await message.reply_text("\n".join(lines), quote=True, parse_mode=enums.ParseMode.HTML)
-
 
 @Client.on_message(filters.command("cpost", prefixes=COMMAND_PREFIXES))
 async def channel_post_cmd(client: Client, message: Message):
@@ -509,7 +499,6 @@ async def channel_post_cmd(client: Client, message: Message):
                 pass
     except Exception as e:
         await message.reply_text(f" <b>ᴘᴏꜱᴛ ꜰᴀɪʟᴇᴅ:</b> <code>{html.escape(str(e))}</code>", quote=True, parse_mode=enums.ParseMode.HTML)
-
 
 @Client.on_message(filters.command("cschedule", prefixes=COMMAND_PREFIXES))
 async def channel_schedule_post_cmd(client: Client, message: Message):
@@ -585,7 +574,6 @@ async def channel_schedule_post_cmd(client: Client, message: Message):
 
     spawn_mega_task(_delayed_publish(), name="mmw-ch-schedpost")
 
-
 @Client.on_message(filters.command("cedit", prefixes=COMMAND_PREFIXES))
 async def channel_edit_cmd(client: Client, message: Message):
     """Edit an existing message or caption in the channel."""
@@ -622,7 +610,6 @@ async def channel_edit_cmd(client: Client, message: Message):
     except Exception as e:
         await message.reply_text(f" <b>ᴇᴅɪᴛ ꜰᴀɪʟᴇᴅ:</b> <code>{html.escape(str(e))}</code>", quote=True, parse_mode=enums.ParseMode.HTML)
 
-
 @Client.on_message(filters.command("cdel", prefixes=COMMAND_PREFIXES))
 async def channel_del_cmd(client: Client, message: Message):
     """Delete a post in the channel."""
@@ -643,7 +630,6 @@ async def channel_del_cmd(client: Client, message: Message):
         await message.reply_text(f" <b>ᴅᴇʟᴇᴛᴇᴅ ᴄʜᴀɴɴᴇʟ ᴘᴏꜱᴛ <code>{msg_id}</code>!</b>", quote=True, parse_mode=enums.ParseMode.HTML)
     except Exception as e:
         await message.reply_text(f" <b>ᴅᴇʟᴇᴛᴇ ꜰᴀɪʟᴇᴅ:</b> <code>{html.escape(str(e))}</code>", quote=True, parse_mode=enums.ParseMode.HTML)
-
 
 @Client.on_message(filters.command(["cpin", "cunpin", "cunpinall"], prefixes=COMMAND_PREFIXES))
 async def channel_pin_cmds(client: Client, message: Message):
@@ -683,7 +669,6 @@ async def channel_pin_cmds(client: Client, message: Message):
     except Exception as e:
         await message.reply_text(f" <b>ᴇʀʀᴏʀ:</b> <code>{html.escape(str(e))}</code>", quote=True, parse_mode=enums.ParseMode.HTML)
 
-
 @Client.on_message(filters.command(["ctitle", "cdesc", "cpic", "cdelpic"], prefixes=COMMAND_PREFIXES))
 async def channel_branding_cmds(client: Client, message: Message):
     """Update channel title, description/bio, or photo."""
@@ -721,7 +706,6 @@ async def channel_branding_cmds(client: Client, message: Message):
     except Exception as e:
         await message.reply_text(f" <b>ᴇʀʀᴏʀ:</b> <code>{html.escape(str(e))}</code>", quote=True, parse_mode=enums.ParseMode.HTML)
 
-
 @Client.on_message(filters.command(["cinvite", "crevoke"], prefixes=COMMAND_PREFIXES))
 async def channel_invite_cmds(client: Client, message: Message):
     """Export or revoke channel invite links."""
@@ -748,7 +732,6 @@ async def channel_invite_cmds(client: Client, message: Message):
             )
     except Exception as e:
         await message.reply_text(f" <b>ᴇʀʀᴏʀ:</b> <code>{html.escape(str(e))}</code>", quote=True, parse_mode=enums.ParseMode.HTML)
-
 
 @Client.on_message(filters.command(["cadmins", "cstats", "cbackup", "cexport"], prefixes=COMMAND_PREFIXES))
 async def channel_info_cmds(client: Client, message: Message):
@@ -801,7 +784,6 @@ async def channel_info_cmds(client: Client, message: Message):
         quote=True,
         parse_mode=enums.ParseMode.HTML,
     )
-
 
 @Client.on_message(
     filters.command(
@@ -924,14 +906,12 @@ async def channel_template_cmds(client: Client, message: Message):
             parse_mode=enums.ParseMode.HTML,
         )
 
-
 @Client.on_callback_query(filters.regex(r"^chdesk\|"))
 async def channel_help_callback_router(client: Client, query: CallbackQuery):
     uid = query.from_user.id if query.from_user else 0
     parts = query.data.split(CH_SEP)
     action = parts[1] if len(parts) > 1 else "home"
     chat_id = query.message.chat.id if (query.message and query.message.chat.type == enums.ChatType.CHANNEL) else None
-
 
     if action in ("home", "posting", "templates", "branding", "settings"):
         await query.answer()
@@ -943,9 +923,9 @@ async def channel_help_callback_router(client: Client, query: CallbackQuery):
         field = parts[2]
         conn_id = chat_id or await db.get_user_connected_channel(uid)
         if not conn_id:
-            return await query.answer(" ᴄᴏɴɴᴇᴄᴛ ᴀ ᴄʜᴀɴɴᴇʟ ꜰɪʀꜱᴛ ᴡɪᴛʜ /connect!", show_alert=True)
+            return await query.answer(" ᴄᴏɴɴᴇᴄᴛ ᴀ ᴄʜᴀɴɴᴇʟ ꜰɪʀꜱᴛ ᴡɪᴛʜ /connect!", show_alert=False)
         if not await is_chat_or_global_admin(client, conn_id, user_id=uid):
-            return await query.answer(" ᴄʜᴀɴɴᴇʟ ᴀᴅᴍɪɴꜱ/ᴏᴡɴᴇʀ ᴏʀ ʙᴏᴛ ᴀᴅᴍɪɴꜱ ᴏɴʟʏ!", show_alert=True)
+            return await query.answer(" ᴄʜᴀɴɴᴇʟ ᴀᴅᴍɪɴꜱ/ᴏᴡɴᴇʀ ᴏʀ ʙᴏᴛ ᴀᴅᴍɪɴꜱ ᴏɴʟʏ!", show_alert=False)
         cfg = await db.get_channel_config(conn_id)
         if field == "auto_react_emoji":
             curr = str(cfg.get("auto_react_emoji") or "").strip()
@@ -964,7 +944,6 @@ async def channel_help_callback_router(client: Client, query: CallbackQuery):
         text, markup = await build_channel_help_view(client, uid, "settings", channel_id=conn_id)
         await safe_edit_message(query.message, text, reply_markup=markup, parse_mode=enums.ParseMode.HTML)
         return
-
 
 @Client.on_message(filters.channel & ~filters.service, group=4)
 async def channel_auto_template_watchdog(client: Client, message: Message):

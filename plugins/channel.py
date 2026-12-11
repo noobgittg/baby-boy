@@ -16,7 +16,6 @@ from plugins.core_utils import (
 )
 from plugins.core_services import format_caption, schedule_deletion, telegram_media_metadata
 
-
 @Client.on_message(filters.channel & (filters.document | filters.video | filters.audio), group=2)
 async def channel_media_listener(client: Client, message: Message):
     """

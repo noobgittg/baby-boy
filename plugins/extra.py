@@ -23,7 +23,6 @@ from plugins.core_utils import (
 from plugins.core_db import user_repo, file_repo
 from plugins.core_services import get_detailed_mediainfo, download_media_with_auth_recovery
 
-
 @Client.on_message(filters.command("myid", prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def myid_command_handler(client: Client, message: Message):
     user = message.from_user
@@ -58,7 +57,6 @@ async def myid_command_handler(client: Client, message: Message):
         f"{format_watermark()}"
     )
     await safe_reply_text(message, text)
-
 
 @Client.on_message(filters.command(["speedtest"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def speedtest_command_handler(client: Client, message: Message):
@@ -95,7 +93,6 @@ async def speedtest_command_handler(client: Client, message: Message):
     )
     await safe_edit_text(status, text)
 
-
 @Client.on_message(filters.command(["mediainfo"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def mediainfo_command_handler(client: Client, message: Message):
     target = message.reply_to_message
@@ -107,16 +104,14 @@ async def mediainfo_command_handler(client: Client, message: Message):
         )
     await generate_mediainfo_response(client, target, message)
 
-
 @Client.on_callback_query(filters.regex(r"^mediainfo_(\d+)"))
 async def mediainfo_callback_entry(client: Client, query: CallbackQuery):
     msg_id = int(query.matches[0].group(1))
     original = await client.get_messages(query.message.chat.id, msg_id)
     if not original or not original.media:
-        return await query.answer(to_smallcaps("media not found!"), show_alert=True)
+        return await query.answer(to_smallcaps("media not found!"), show_alert=False)
     await query.answer()
     await generate_mediainfo_response(client, original, query.message)
-
 
 async def generate_mediainfo_response(client: Client, media_msg: Message, target_reply: Message):
     media = media_msg.video or media_msg.document or media_msg.audio
@@ -219,7 +214,6 @@ async def generate_mediainfo_response(client: Client, media_msg: Message, target
     btn = [[InlineKeyboardButton(f"🔙 {to_smallcaps('back')}", callback_data=f"back_to_media_{media_msg.id}"), InlineKeyboardButton(f"🏠 {to_smallcaps('home')}", callback_data="nav_home"), InlineKeyboardButton(f"❌ {to_smallcaps('close')}", callback_data="close_data")]]
     await safe_edit_text(status, text, reply_markup=InlineKeyboardMarkup(btn))
 
-
 @Client.on_message(filters.command("search", prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def search_command_handler(client: Client, message: Message):
     if len(message.command) < 2:
@@ -254,7 +248,6 @@ async def search_command_handler(client: Client, message: Message):
 
     text += format_watermark()
     await safe_reply_text(message, text, reply_markup=InlineKeyboardMarkup(buttons), link_preview_options=make_link_preview_options(True))
-
 
 async def render_user_vault_view(client: Client, target_msg: Message, user_id: int, page: int = 0, is_edit: bool = True):
     per_page = 5
@@ -321,7 +314,6 @@ async def render_user_vault_view(client: Client, target_msg: Message, user_id: i
     else:
         await safe_reply_text(target_msg, text, reply_markup=InlineKeyboardMarkup(buttons), link_preview_options=make_link_preview_options(True))
 
-
 @Client.on_message(filters.command(["myfiles", "clearfiles"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def user_vault_cmd_handler(client: Client, message: Message):
     uid = message.from_user.id if message.from_user else 0
@@ -333,7 +325,6 @@ async def user_vault_cmd_handler(client: Client, message: Message):
             f" <b>{to_smallcaps('cleared')} <code>{removed}</code> {to_smallcaps('files from your private vault!')}</b>{format_watermark()}",
         )
     await render_user_vault_view(client, message, uid, page=0, is_edit=False)
-
 
 @Client.on_callback_query(filters.regex(r"^pvt_vault#(.+)$"))
 async def user_vault_callback_handler(client: Client, query: CallbackQuery):
@@ -349,7 +340,7 @@ async def user_vault_callback_handler(client: Client, query: CallbackQuery):
         fid = act.split("_", 1)[1]
         fdoc = await file_repo.get_file(fid)
         if not fdoc:
-            return await query.answer(" ꜰɪʟᴇ ɴᴏᴛ ꜰᴏᴜɴᴅ ᴏʀ ʀᴇᴠᴏᴋᴇᴅ!", show_alert=True)
+            return await query.answer(" ꜰɪʟᴇ ɴᴏᴛ ꜰᴏᴜɴᴅ ᴏʀ ʀᴇᴠᴏᴋᴇᴅ!", show_alert=False)
         await query.answer(" ꜱᴇɴᴅɪɴɢ ꜰɪʟᴇ ᴛᴏ ʏᴏᴜʀ ᴄʜᴀᴛ...")
         try:
             src_msg = await client.get_messages(int(fdoc["chat_id"]), int(fdoc["message_id"]))
@@ -358,7 +349,7 @@ async def user_vault_callback_handler(client: Client, query: CallbackQuery):
                 return
         except Exception as exc:
             pass
-        return await query.answer(" ᴏʀɪɢɪɴᴀʟ ᴍᴇᴅɪᴀ ᴜɴᴀᴠᴀɪʟᴀʙʟᴇ ɪɴ ꜱᴛᴏʀᴀɢᴇ.", show_alert=True)
+        return await query.answer(" ᴏʀɪɢɪɴᴀʟ ᴍᴇᴅɪᴀ ᴜɴᴀᴠᴀɪʟᴀʙʟᴇ ɪɴ ꜱᴛᴏʀᴀɢᴇ.", show_alert=False)
 
     if act.startswith("del_"):
         rem = act[4:]
@@ -374,7 +365,7 @@ async def user_vault_callback_handler(client: Client, query: CallbackQuery):
     if act == "export":
         files = await file_repo.get_user_files(uid, skip=0, limit=250)
         if not files:
-            return await query.answer("ℹ ɴᴏ ꜰɪʟᴇꜱ ᴛᴏ ᴇxᴘᴏʀᴛ!", show_alert=True)
+            return await query.answer("ℹ ɴᴏ ꜰɪʟᴇꜱ ᴛᴏ ᴇxᴘᴏʀᴛ!", show_alert=False)
         await query.answer(" ᴇxᴘᴏʀᴛɪɴɢ ʟɪɴᴋꜱ...")
         lines = [f"# MMW BOTZ — Private Cloud Vault Export (User {uid})", ""]
         for i, f in enumerate(files, 1):
@@ -411,9 +402,8 @@ async def user_vault_callback_handler(client: Client, query: CallbackQuery):
 
     if act == "clear_do":
         removed = await file_repo.clear_user_files(uid)
-        await query.answer(f" ᴄʟᴇᴀʀᴇᴅ {removed} ꜰɪʟᴇꜱ!", show_alert=True)
+        await query.answer(f" ᴄʟᴇᴀʀᴇᴅ {removed} ꜰɪʟᴇꜱ!", show_alert=False)
         return await render_user_vault_view(client, query.message, uid, page=0, is_edit=True)
-
 
 async def render_user_dashboard_view(target_msg: Message, user_id: int, first_name: str = "User", is_edit: bool = True):
     u, total_files = await asyncio.gather(
@@ -470,7 +460,6 @@ async def render_user_dashboard_view(target_msg: Message, user_id: int, first_na
     else:
         await safe_reply_text(target_msg, text, reply_markup=InlineKeyboardMarkup(buttons))
 
-
 @Client.on_message(filters.command(["myprofile", "preset"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def user_dashboard_cmd_handler(client: Client, message: Message):
     user = message.from_user
@@ -484,7 +473,6 @@ async def user_dashboard_cmd_handler(client: Client, message: Message):
         elif arg in ("360p", "480p", "720p", "1080p"):
             await user_repo.update_user(uid, {"resolution": arg})
     await render_user_dashboard_view(message, uid, fname, is_edit=False)
-
 
 @Client.on_callback_query(filters.regex(r"^pvt_(dash|preset|res)#(.+)$"))
 async def user_dashboard_cb_handler(client: Client, query: CallbackQuery):
@@ -502,7 +490,7 @@ async def user_dashboard_cb_handler(client: Client, query: CallbackQuery):
         await query.answer(f" ʀᴇꜱᴏʟᴜᴛɪᴏɴ ꜱᴇᴛ ᴛᴏ {val.upper()}!")
     elif kind == "dash" and val == "cancel_all":
         cancelled = await task_manager.cancel_user_tasks(uid)
-        await query.answer(f" ᴄᴀɴᴄᴇʟʟᴇᴅ {cancelled} ᴀᴄᴛɪᴠᴇ ᴛᴀꜱᴋ(s)!", show_alert=True)
+        await query.answer(f" ᴄᴀɴᴄᴇʟʟᴇᴅ {cancelled} ᴀᴄᴛɪᴠᴇ ᴛᴀꜱᴋ(s)!", show_alert=False)
     else:
         await query.answer(" ᴘʀᴇꜱᴇᴛ & ᴛᴀꜱᴋ ꜱᴛᴜᴅɪᴏ")
 
