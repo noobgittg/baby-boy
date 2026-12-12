@@ -1291,6 +1291,13 @@ class Database:
                 pass
         return dict(self._mem_config)
 
+    async def get_bot_setting(self, key: str, default: Any = None) -> Any:
+        cfg = await self.get_bot_config()
+        return cfg.get(key, default)
+
+    async def set_bot_setting(self, key: str, value: Any) -> Dict[str, Any]:
+        return await self.update_bot_config({key: value})
+
     async def update_bot_config(self, updates: Dict[str, Any]) -> Dict[str, Any]:
         payload = dict(updates)
         self._mem_config.update(payload)
