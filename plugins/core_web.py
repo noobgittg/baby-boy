@@ -1419,9 +1419,11 @@ async def _warmup_stream_edges(bot: Any, file_doc: Dict[str, Any]) -> None:
     if total_size <= 0:
         return
     last_idx = max(0, (total_size - 1) // CHUNK_SIZE)
-    targets = list(range(min(2, last_idx + 1)))
-    if last_idx >= 2:
+    targets = list(range(min(4, last_idx + 1)))
+    if last_idx >= 4:
         targets.append(last_idx)
+        if last_idx >= 5:
+            targets.append(last_idx - 1)
     try:
         await asyncio.gather(
             *(_get_or_fetch_edge_chunk(bot, file_doc, idx) for idx in targets),
@@ -1479,6 +1481,19 @@ async def watch_page(request: Request, file_id: str):
     response.headers["Cache-Control"] = "public, max-age=60, stale-while-revalidate=300"
     response.headers["Vary"] = "Accept-Encoding"
     return response
+
+@pages_router.options("/dl/{file_id}")
+async def download_page_options(file_id: str):
+    return Response(
+        status_code=204,
+        headers={
+            "Access-Control-Allow-Origin": "*",
+            "Access-Control-Allow-Methods": "GET, HEAD, OPTIONS",
+            "Access-Control-Allow-Headers": "Range, Content-Type, Accept, Origin",
+            "Access-Control-Expose-Headers": "Content-Length, Content-Range, Accept-Ranges, ETag",
+            "Access-Control-Max-Age": "86400",
+        },
+    )
 
 @pages_router.get("/dl/{file_id}")
 @pages_router.head("/dl/{file_id}")
@@ -1545,6 +1560,8 @@ async def download_page(
     return response
 
 @stream_router.options("/stream/{file_id}")
+@stream_router.options("/download/{file_id}")
+@stream_router.options("/file/{file_id}")
 async def stream_media_options(file_id: str):
     return Response(
         status_code=204,

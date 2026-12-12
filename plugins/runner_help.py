@@ -16,11 +16,11 @@ from pyrogram.types import CallbackQuery, InlineKeyboardButton, InlineKeyboardMa
 
 from config import Config
 from info import ADMINS, COMMAND_PREFIXES
+from utils import safe_edit_message
 from plugins.core_utils import (
     log_action,
     make_link_preview_options,
     safe_answer_callback,
-    safe_edit_message,
     safe_reply_text,
     styled_button,
     to_smallcaps,

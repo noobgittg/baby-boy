@@ -123,7 +123,7 @@ async def get_note_cmd(client: Client, message: Message):
     name = message.command[1].strip().lstrip("#").lower()
     doc = await db.get_note(message.chat.id, name)
     if not doc:
-        return await message.reply_text(f" <b>ɴᴏᴛᴇ <code>#{html.escape(name)}</code> ɴᴏᴛ ꜰᴏᴜɴᴅ.</b>", quote=True, parse_mode=enums.ParseMode.HTML)
+        return await message.reply_text(f" <b>ɴᴏᴛᴇ <code>#{html.escape(name)}</code> ɴᴏᴛ ꜰᴏᴜɴᴅ.</b>", parse_mode=enums.ParseMode.HTML)
     await _send_saved_payload(client, message, doc)
 
 @Client.on_message(filters.command(["notes"], prefixes=COMMAND_PREFIXES))
@@ -154,9 +154,9 @@ async def clear_note_cmd(client: Client, message: Message):
     name = message.command[1].strip().lstrip("#").lower()
     removed = await db.delete_note(message.chat.id, name)
     if removed:
-        await message.reply_text(f" <b>ɴᴏᴛᴇ <code>#{html.escape(name)}</code> ᴅᴇʟᴇᴛᴇᴅ!</b>", quote=True, parse_mode=enums.ParseMode.HTML)
+        await message.reply_text(f" <b>ɴᴏᴛᴇ <code>#{html.escape(name)}</code> ᴅᴇʟᴇᴛᴇᴅ!</b>", parse_mode=enums.ParseMode.HTML)
     else:
-        await message.reply_text(f"ℹ <b>ɴᴏᴛᴇ <code>#{html.escape(name)}</code> ɴᴏᴛ ꜰᴏᴜɴᴅ.</b>", quote=True, parse_mode=enums.ParseMode.HTML)
+        await message.reply_text(f"ℹ <b>ɴᴏᴛᴇ <code>#{html.escape(name)}</code> ɴᴏᴛ ꜰᴏᴜɴᴅ.</b>", parse_mode=enums.ParseMode.HTML)
 
 @Client.on_message(filters.command("clearall", prefixes=COMMAND_PREFIXES))
 async def clear_all_notes_cmd(client: Client, message: Message):
@@ -273,9 +273,9 @@ async def stop_filter_cmd(client: Client, message: Message):
     trig = message.command[1].strip().lower()
     removed = await db.delete_filter(message.chat.id, trig)
     if removed:
-        await message.reply_text(f" <b>ꜱᴛᴏᴘᴘᴇᴅ ᴀᴜᴛᴏ-ꜰɪʟᴛᴇʀ:</b> <code>{html.escape(trig)}</code>", quote=True, parse_mode=enums.ParseMode.HTML)
+        await message.reply_text(f" <b>ꜱᴛᴏᴘᴘᴇᴅ ᴀᴜᴛᴏ-ꜰɪʟᴛᴇʀ:</b> <code>{html.escape(trig)}</code>", parse_mode=enums.ParseMode.HTML)
     else:
-        await message.reply_text(f"ℹ <b>ꜰɪʟᴛᴇʀ <code>{html.escape(trig)}</code> ɴᴏᴛ ꜰᴏᴜɴᴅ.</b>", quote=True, parse_mode=enums.ParseMode.HTML)
+        await message.reply_text(f"ℹ <b>ꜰɪʟᴛᴇʀ <code>{html.escape(trig)}</code> ɴᴏᴛ ꜰᴏᴜɴᴅ.</b>", parse_mode=enums.ParseMode.HTML)
 
 @Client.on_message(filters.command("stopall", prefixes=COMMAND_PREFIXES))
 async def stop_all_filters_cmd(client: Client, message: Message):

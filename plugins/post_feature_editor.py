@@ -500,7 +500,7 @@ async def editmedia_cmd(client: Client, message: Message):
             parse_mode=enums.ParseMode.HTML,
         )
     except Exception as e:
-        await message.reply_text(f" <b>{to_smallcaps('media swap failed')}:</b> <code>{html.escape(str(e))}</code>", quote=True, parse_mode=enums.ParseMode.HTML)
+        await message.reply_text(f" <b>{to_smallcaps('media swap failed')}:</b> <code>{html.escape(str(e))}</code>", parse_mode=enums.ParseMode.HTML)
 
 @Client.on_callback_query(filters.regex(r"^postedit\|"))
 async def postedit_callback_router(client: Client, query: CallbackQuery):
@@ -899,7 +899,7 @@ async def extra_group_admin_skills_cmd(client: Client, message: Message):
                 parse_mode=enums.ParseMode.HTML,
             )
         except Exception as e:
-            return await message.reply_text(f" <b>{html.escape(str(e))}</b>", quote=True, parse_mode=enums.ParseMode.HTML)
+            return await message.reply_text(f" <b>{html.escape(str(e))}</b>", parse_mode=enums.ParseMode.HTML)
 
     if cmd in ("stafftitle", "admintitle"):
         target_u = message.reply_to_message.from_user if message.reply_to_message else None
@@ -922,7 +922,7 @@ async def extra_group_admin_skills_cmd(client: Client, message: Message):
                 parse_mode=enums.ParseMode.HTML,
             )
         except Exception as e:
-            return await message.reply_text(f" <b>{html.escape(str(e))}</b>", quote=True, parse_mode=enums.ParseMode.HTML)
+            return await message.reply_text(f" <b>{html.escape(str(e))}</b>", parse_mode=enums.ParseMode.HTML)
 
     if cmd in ("setwelcomebutton", "welcomebutton", "setrulesbutton", "rulesbutton"):
         field = "welcome_button" if "welcome" in cmd else "rules_button"
@@ -987,7 +987,7 @@ async def extra_group_admin_skills_cmd(client: Client, message: Message):
                 parse_mode=enums.ParseMode.HTML,
             )
         except Exception as e:
-            return await message.reply_text(f" <b>{to_smallcaps('restore failed')}:</b> <code>{html.escape(str(e))}</code>", quote=True, parse_mode=enums.ParseMode.HTML)
+            return await message.reply_text(f" <b>{to_smallcaps('restore failed')}:</b> <code>{html.escape(str(e))}</code>", parse_mode=enums.ParseMode.HTML)
 
 async def build_channel_feature_editor_view(channel_id: int, title: str = "") -> Tuple[str, InlineKeyboardMarkup]:
     cfg = await db.get_channel_config(channel_id, title=title or "Channel")
@@ -1237,7 +1237,7 @@ async def extra_channel_admin_skills_cmd(client: Client, message: Message):
                 parse_mode=enums.ParseMode.HTML,
             )
         except Exception as e:
-            return await message.reply_text(f" <b>{html.escape(str(e))}</b>", quote=True, parse_mode=enums.ParseMode.HTML)
+            return await message.reply_text(f" <b>{html.escape(str(e))}</b>", parse_mode=enums.ParseMode.HTML)
 
     if cmd == "crestore":
         if not message.reply_to_message or not message.reply_to_message.document:
@@ -1253,4 +1253,4 @@ async def extra_channel_admin_skills_cmd(client: Client, message: Message):
                 parse_mode=enums.ParseMode.HTML,
             )
         except Exception as e:
-            return await message.reply_text(f" <b>{html.escape(str(e))}</b>", quote=True, parse_mode=enums.ParseMode.HTML)
+            return await message.reply_text(f" <b>{html.escape(str(e))}</b>", parse_mode=enums.ParseMode.HTML)

@@ -503,7 +503,7 @@ async def channel_post_cmd(client: Client, message: Message):
             except Exception:
                 pass
     except Exception as e:
-        await message.reply_text(f" <b>ᴘᴏꜱᴛ ꜰᴀɪʟᴇᴅ:</b> <code>{html.escape(str(e))}</code>", quote=True, parse_mode=enums.ParseMode.HTML)
+        await message.reply_text(f" <b>ᴘᴏꜱᴛ ꜰᴀɪʟᴇᴅ:</b> <code>{html.escape(str(e))}</code>", parse_mode=enums.ParseMode.HTML)
 
 @Client.on_message(filters.command(["cschedule", "schedulepost"], prefixes=COMMAND_PREFIXES))
 async def channel_schedule_post_cmd(client: Client, message: Message):
@@ -826,7 +826,7 @@ async def channel_edit_cmd(client: Client, message: Message):
             parse_mode=enums.ParseMode.HTML,
         )
     except Exception as e:
-        await message.reply_text(f" <b>ᴇᴅɪᴛ ꜰᴀɪʟᴇᴅ:</b> <code>{html.escape(str(e))}</code>", quote=True, parse_mode=enums.ParseMode.HTML)
+        await message.reply_text(f" <b>ᴇᴅɪᴛ ꜰᴀɪʟᴇᴅ:</b> <code>{html.escape(str(e))}</code>", parse_mode=enums.ParseMode.HTML)
 
 @Client.on_message(filters.command("cdel", prefixes=COMMAND_PREFIXES))
 async def channel_del_cmd(client: Client, message: Message):
@@ -847,7 +847,7 @@ async def channel_del_cmd(client: Client, message: Message):
         await client.delete_messages(chat_obj.id, [msg_id])
         await message.reply_text(f" <b>ᴅᴇʟᴇᴛᴇᴅ ᴄʜᴀɴɴᴇʟ ᴘᴏꜱᴛ <code>{msg_id}</code>!</b>", parse_mode=enums.ParseMode.HTML)
     except Exception as e:
-        await message.reply_text(f" <b>ᴅᴇʟᴇᴛᴇ ꜰᴀɪʟᴇᴅ:</b> <code>{html.escape(str(e))}</code>", quote=True, parse_mode=enums.ParseMode.HTML)
+        await message.reply_text(f" <b>ᴅᴇʟᴇᴛᴇ ꜰᴀɪʟᴇᴅ:</b> <code>{html.escape(str(e))}</code>", parse_mode=enums.ParseMode.HTML)
 
 @Client.on_message(filters.command(["cpin", "cunpin", "cunpinall"], prefixes=COMMAND_PREFIXES))
 async def channel_pin_cmds(client: Client, message: Message):
@@ -865,7 +865,7 @@ async def channel_pin_cmds(client: Client, message: Message):
                 parse_mode=enums.ParseMode.HTML,
             )
         except Exception as e:
-            return await message.reply_text(f" <b>ᴇʀʀᴏʀ:</b> <code>{html.escape(str(e))}</code>", quote=True, parse_mode=enums.ParseMode.HTML)
+            return await message.reply_text(f" <b>ᴇʀʀᴏʀ:</b> <code>{html.escape(str(e))}</code>", parse_mode=enums.ParseMode.HTML)
 
     msg_id = (
         message.reply_to_message.id
@@ -879,12 +879,12 @@ async def channel_pin_cmds(client: Client, message: Message):
         if cmd == "cpin":
             loud = "loud" in message.text.lower()
             await client.pin_chat_message(chat_obj.id, msg_id, disable_notification=not loud)
-            await message.reply_text(f" <b>ᴘɪɴɴᴇᴅ ᴍᴇꜱꜱᴀɢᴇ <code>{msg_id}</code> ɪɴ {html.escape(chat_obj.title or 'Channel')}!</b>", quote=True, parse_mode=enums.ParseMode.HTML)
+            await message.reply_text(f" <b>ᴘɪɴɴᴇᴅ ᴍᴇꜱꜱᴀɢᴇ <code>{msg_id}</code> ɪɴ {html.escape(chat_obj.title or 'Channel')}!</b>", parse_mode=enums.ParseMode.HTML)
         else:
             await client.unpin_chat_message(chat_obj.id, msg_id)
             await message.reply_text(f" <b>ᴜɴᴘɪɴɴᴇᴅ ᴍᴇꜱꜱᴀɢᴇ <code>{msg_id}</code>!</b>", parse_mode=enums.ParseMode.HTML)
     except Exception as e:
-        await message.reply_text(f" <b>ᴇʀʀᴏʀ:</b> <code>{html.escape(str(e))}</code>", quote=True, parse_mode=enums.ParseMode.HTML)
+        await message.reply_text(f" <b>ᴇʀʀᴏʀ:</b> <code>{html.escape(str(e))}</code>", parse_mode=enums.ParseMode.HTML)
 
 @Client.on_message(filters.command(["ctitle", "cdesc", "cpic", "cdelpic"], prefixes=COMMAND_PREFIXES))
 async def channel_branding_cmds(client: Client, message: Message):
@@ -901,7 +901,7 @@ async def channel_branding_cmds(client: Client, message: Message):
             new_title = message.text.split(None, 1)[1].strip()[:128]
             await client.set_chat_title(chat_obj.id, new_title)
             await db.update_channel_config(chat_obj.id, {"title": new_title}, title=new_title)
-            await message.reply_text(f" <b>ᴄʜᴀɴɴᴇʟ ᴛɪᴛʟᴇ ᴜᴘᴅᴀᴛᴇᴅ ᴛᴏ:</b> <code>{html.escape(new_title)}</code>", quote=True, parse_mode=enums.ParseMode.HTML)
+            await message.reply_text(f" <b>ᴄʜᴀɴɴᴇʟ ᴛɪᴛʟᴇ ᴜᴘᴅᴀᴛᴇᴅ ᴛᴏ:</b> <code>{html.escape(new_title)}</code>", parse_mode=enums.ParseMode.HTML)
 
         elif cmd == "cdesc":
             if len(message.command) < 2:
@@ -921,7 +921,7 @@ async def channel_branding_cmds(client: Client, message: Message):
             await client.delete_chat_photo(chat_obj.id)
             await message.reply_text(" <b>ᴄʜᴀɴɴᴇʟ ᴘʜᴏᴛᴏ ʀᴇᴍᴏᴠᴇᴅ!</b>", parse_mode=enums.ParseMode.HTML)
     except Exception as e:
-        await message.reply_text(f" <b>ᴇʀʀᴏʀ:</b> <code>{html.escape(str(e))}</code>", quote=True, parse_mode=enums.ParseMode.HTML)
+        await message.reply_text(f" <b>ᴇʀʀᴏʀ:</b> <code>{html.escape(str(e))}</code>", parse_mode=enums.ParseMode.HTML)
 
 @Client.on_message(filters.command(["cinvite", "crevoke"], prefixes=COMMAND_PREFIXES))
 async def channel_invite_cmds(client: Client, message: Message):
@@ -946,7 +946,7 @@ async def channel_invite_cmds(client: Client, message: Message):
                 parse_mode=enums.ParseMode.HTML,
             )
     except Exception as e:
-        await message.reply_text(f" <b>ᴇʀʀᴏʀ:</b> <code>{html.escape(str(e))}</code>", quote=True, parse_mode=enums.ParseMode.HTML)
+        await message.reply_text(f" <b>ᴇʀʀᴏʀ:</b> <code>{html.escape(str(e))}</code>", parse_mode=enums.ParseMode.HTML)
 
 @Client.on_message(filters.command(["cadmins", "cstats", "cbackup", "cexport"], prefixes=COMMAND_PREFIXES))
 async def channel_info_cmds(client: Client, message: Message):
@@ -1095,7 +1095,7 @@ async def channel_template_cmds(client: Client, message: Message):
             return await message.reply_text(" <b>ᴄʜᴀɴɴᴇʟ ᴀᴜᴛᴏ-ʀᴇᴀᴄᴛ ᴅɪꜱᴀʙʟᴇᴅ!</b>", parse_mode=enums.ParseMode.HTML)
         emoji_val = arg.split()[0][:4]
         await db.update_channel_config(chat_obj.id, {"auto_react_emoji": emoji_val}, title=chat_obj.title or "")
-        return await message.reply_text(f" <b>ᴄʜᴀɴɴᴇʟ ᴀᴜᴛᴏ-ʀᴇᴀᴄᴛ ꜱᴇᴛ ᴛᴏ:</b> {html.escape(emoji_val)}", quote=True, parse_mode=enums.ParseMode.HTML)
+        return await message.reply_text(f" <b>ᴄʜᴀɴɴᴇʟ ᴀᴜᴛᴏ-ʀᴇᴀᴄᴛ ꜱᴇᴛ ᴛᴏ:</b> {html.escape(emoji_val)}", parse_mode=enums.ParseMode.HTML)
 
     if cmd == "cautodel":
         if not arg or arg.lower() in ("off", "0", "disable"):

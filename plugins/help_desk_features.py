@@ -483,7 +483,7 @@ async def hd_promote_cmd(client: Client, message: Message):
         )
         await dispatch_mod_log(client, message.chat, "PROMOTE", message.from_user, target, custom_title)
     except Exception as e:
-        await message.reply_text(f" <b>ᴘʀᴏᴍᴏᴛɪᴏɴ ꜰᴀɪʟᴇᴅ:</b> <code>{html.escape(str(e))}</code>", quote=True, parse_mode=enums.ParseMode.HTML)
+        await message.reply_text(f" <b>ᴘʀᴏᴍᴏᴛɪᴏɴ ꜰᴀɪʟᴇᴅ:</b> <code>{html.escape(str(e))}</code>", parse_mode=enums.ParseMode.HTML)
 
 @Client.on_message(filters.command("fullpromote", prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def hd_fullpromote_cmd(client: Client, message: Message):
@@ -524,7 +524,7 @@ async def hd_fullpromote_cmd(client: Client, message: Message):
         )
         await dispatch_mod_log(client, message.chat, "FULL_PROMOTE", message.from_user, target, custom_title)
     except Exception as e:
-        await message.reply_text(f" <b>ꜰᴜʟʟ ᴘʀᴏᴍᴏᴛɪᴏɴ ꜰᴀɪʟᴇᴅ:</b> <code>{html.escape(str(e))}</code>", quote=True, parse_mode=enums.ParseMode.HTML)
+        await message.reply_text(f" <b>ꜰᴜʟʟ ᴘʀᴏᴍᴏᴛɪᴏɴ ꜰᴀɪʟᴇᴅ:</b> <code>{html.escape(str(e))}</code>", parse_mode=enums.ParseMode.HTML)
 
 @Client.on_message(filters.command("demote", prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def hd_demote_cmd(client: Client, message: Message):
@@ -553,7 +553,7 @@ async def hd_demote_cmd(client: Client, message: Message):
         )
         await dispatch_mod_log(client, message.chat, "DEMOTE", message.from_user, target, reason)
     except Exception as e:
-        await message.reply_text(f" <b>ᴅᴇᴍᴏᴛɪᴏɴ ꜰᴀɪʟᴇᴅ:</b> <code>{html.escape(str(e))}</code>", quote=True, parse_mode=enums.ParseMode.HTML)
+        await message.reply_text(f" <b>ᴅᴇᴍᴏᴛɪᴏɴ ꜰᴀɪʟᴇᴅ:</b> <code>{html.escape(str(e))}</code>", parse_mode=enums.ParseMode.HTML)
 
 @Client.on_message(filters.command(["title"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def hd_set_title_cmd(client: Client, message: Message):
@@ -580,7 +580,7 @@ async def hd_set_title_cmd(client: Client, message: Message):
         )
         await dispatch_mod_log(client, message.chat, "SET_ADMIN_TITLE", message.from_user, target, custom_title[:16])
     except Exception as e:
-        await message.reply_text(f" <b>ꜰᴀɪʟᴇᴅ ᴛᴏ ꜱᴇᴛ ᴛɪᴛʟᴇ:</b> <code>{html.escape(str(e))}</code>", quote=True, parse_mode=enums.ParseMode.HTML)
+        await message.reply_text(f" <b>ꜰᴀɪʟᴇᴅ ᴛᴏ ꜱᴇᴛ ᴛɪᴛʟᴇ:</b> <code>{html.escape(str(e))}</code>", parse_mode=enums.ParseMode.HTML)
 
 @Client.on_message(filters.command("pin", prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def hd_pin_cmd(client: Client, message: Message):
@@ -609,7 +609,7 @@ async def hd_pin_cmd(client: Client, message: Message):
         )
         await dispatch_mod_log(client, message.chat, "PIN_MESSAGE", message.from_user, extra=f"Message ID: {message.reply_to_message.id}")
     except Exception as e:
-        await message.reply_text(f" <b>ᴘɪɴ ꜰᴀɪʟᴇᴅ:</b> <code>{html.escape(str(e))}</code>", quote=True, parse_mode=enums.ParseMode.HTML)
+        await message.reply_text(f" <b>ᴘɪɴ ꜰᴀɪʟᴇᴅ:</b> <code>{html.escape(str(e))}</code>", parse_mode=enums.ParseMode.HTML)
 
 @Client.on_message(filters.command("unpin", prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def hd_unpin_cmd(client: Client, message: Message):
@@ -631,7 +631,7 @@ async def hd_unpin_cmd(client: Client, message: Message):
         await message.reply_text(" <b>ᴍᴇꜱꜱᴀɢᴇ ᴜɴᴘɪɴɴᴇᴅ ꜱᴜᴄᴄᴇꜱꜱꜰᴜʟʟʏ!</b>", parse_mode=enums.ParseMode.HTML)
         await dispatch_mod_log(client, message.chat, "UNPIN_MESSAGE", message.from_user)
     except Exception as e:
-        await message.reply_text(f" <b>ᴜɴᴘɪɴ ꜰᴀɪʟᴇᴅ:</b> <code>{html.escape(str(e))}</code>", quote=True, parse_mode=enums.ParseMode.HTML)
+        await message.reply_text(f" <b>ᴜɴᴘɪɴ ꜰᴀɪʟᴇᴅ:</b> <code>{html.escape(str(e))}</code>", parse_mode=enums.ParseMode.HTML)
 
 @Client.on_message(filters.command("unpinall", prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def hd_unpinall_cmd(client: Client, message: Message):
@@ -704,10 +704,10 @@ async def hd_setgtitle_cmd(client: Client, message: Message):
     new_title = message.text.split(None, 1)[1].strip()[:128]
     try:
         await safe_tg_call(client.set_chat_title, message.chat.id, new_title)
-        await message.reply_text(f" <b>ɢʀᴏᴜᴘ ᴛɪᴛʟᴇ ᴄʜᴀɴɢᴇᴅ ᴛᴏ:</b> <code>{html.escape(new_title)}</code>", quote=True, parse_mode=enums.ParseMode.HTML)
+        await message.reply_text(f" <b>ɢʀᴏᴜᴘ ᴛɪᴛʟᴇ ᴄʜᴀɴɢᴇᴅ ᴛᴏ:</b> <code>{html.escape(new_title)}</code>", parse_mode=enums.ParseMode.HTML)
         await dispatch_mod_log(client, message.chat, "SET_GROUP_TITLE", message.from_user, extra=new_title)
     except Exception as e:
-        await message.reply_text(f" <b>ꜰᴀɪʟᴇᴅ:</b> <code>{html.escape(str(e))}</code>", quote=True, parse_mode=enums.ParseMode.HTML)
+        await message.reply_text(f" <b>ꜰᴀɪʟᴇᴅ:</b> <code>{html.escape(str(e))}</code>", parse_mode=enums.ParseMode.HTML)
 
 @Client.on_message(filters.command(["setgdesc"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def hd_setgdesc_cmd(client: Client, message: Message):
@@ -720,7 +720,7 @@ async def hd_setgdesc_cmd(client: Client, message: Message):
         await message.reply_text(" <b>ɢʀᴏᴜᴘ ᴅᴇꜱᴄʀɪᴘᴛɪᴏɴ ᴜᴘᴅᴀᴛᴇᴅ!</b>", parse_mode=enums.ParseMode.HTML)
         await dispatch_mod_log(client, message.chat, "SET_GROUP_DESCRIPTION", message.from_user)
     except Exception as e:
-        await message.reply_text(f" <b>ꜰᴀɪʟᴇᴅ:</b> <code>{html.escape(str(e))}</code>", quote=True, parse_mode=enums.ParseMode.HTML)
+        await message.reply_text(f" <b>ꜰᴀɪʟᴇᴅ:</b> <code>{html.escape(str(e))}</code>", parse_mode=enums.ParseMode.HTML)
 
 @Client.on_message(filters.command(["setgpic"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def hd_setgpic_cmd(client: Client, message: Message):
@@ -736,7 +736,7 @@ async def hd_setgpic_cmd(client: Client, message: Message):
         await message.reply_text(" <b>ɢʀᴏᴜᴘ ᴘʀᴏꜰɪʟᴇ ᴘʜᴏᴛᴏ ᴜᴘᴅᴀᴛᴇᴅ!</b>", parse_mode=enums.ParseMode.HTML)
         await dispatch_mod_log(client, message.chat, "SET_GROUP_PHOTO", message.from_user)
     except Exception as e:
-        await message.reply_text(f" <b>ꜰᴀɪʟᴇᴅ:</b> <code>{html.escape(str(e))}</code>", quote=True, parse_mode=enums.ParseMode.HTML)
+        await message.reply_text(f" <b>ꜰᴀɪʟᴇᴅ:</b> <code>{html.escape(str(e))}</code>", parse_mode=enums.ParseMode.HTML)
     finally:
         if photo_path and os.path.exists(photo_path):
             try:
@@ -754,7 +754,7 @@ async def hd_delgpic_cmd(client: Client, message: Message):
         await message.reply_text(" <b>ɢʀᴏᴜᴘ ᴘʀᴏꜰɪʟᴇ ᴘʜᴏᴛᴏ ʀᴇᴍᴏᴠᴇᴅ!</b>", parse_mode=enums.ParseMode.HTML)
         await dispatch_mod_log(client, message.chat, "DELETE_GROUP_PHOTO", message.from_user)
     except Exception as e:
-        await message.reply_text(f" <b>ꜰᴀɪʟᴇᴅ:</b> <code>{html.escape(str(e))}</code>", quote=True, parse_mode=enums.ParseMode.HTML)
+        await message.reply_text(f" <b>ꜰᴀɪʟᴇᴅ:</b> <code>{html.escape(str(e))}</code>", parse_mode=enums.ParseMode.HTML)
 
 @Client.on_message(filters.command("slowmode", prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def hd_slowmode_cmd(client: Client, message: Message):
@@ -787,7 +787,7 @@ async def hd_slowmode_cmd(client: Client, message: Message):
                 parse_mode=enums.ParseMode.HTML,
             )
     except Exception as e:
-        await message.reply_text(f" <b>ꜱʟᴏᴡ ᴍᴏᴅᴇ ᴇʀʀᴏʀ:</b> <code>{html.escape(str(e))}</code>", quote=True, parse_mode=enums.ParseMode.HTML)
+        await message.reply_text(f" <b>ꜱʟᴏᴡ ᴍᴏᴅᴇ ᴇʀʀᴏʀ:</b> <code>{html.escape(str(e))}</code>", parse_mode=enums.ParseMode.HTML)
 
 @Client.on_message(filters.command(["invitelink"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def hd_invitelink_cmd(client: Client, message: Message):
@@ -816,7 +816,7 @@ async def hd_invitelink_cmd(client: Client, message: Message):
         )
         await dispatch_mod_log(client, message.chat, "EXPORT_INVITE_LINK", message.from_user)
     except Exception as e:
-        await message.reply_text(f" <b>ꜰᴀɪʟᴇᴅ:</b> <code>{html.escape(str(e))}</code>", quote=True, parse_mode=enums.ParseMode.HTML)
+        await message.reply_text(f" <b>ꜰᴀɪʟᴇᴅ:</b> <code>{html.escape(str(e))}</code>", parse_mode=enums.ParseMode.HTML)
 
 @Client.on_message(filters.command("revokelink", prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def hd_revokelink_cmd(client: Client, message: Message):
@@ -833,7 +833,7 @@ async def hd_revokelink_cmd(client: Client, message: Message):
         )
         await dispatch_mod_log(client, message.chat, "REVOKE_INVITE_LINK", message.from_user)
     except Exception as e:
-        await message.reply_text(f" <b>ꜰᴀɪʟᴇᴅ:</b> <code>{html.escape(str(e))}</code>", quote=True, parse_mode=enums.ParseMode.HTML)
+        await message.reply_text(f" <b>ꜰᴀɪʟᴇᴅ:</b> <code>{html.escape(str(e))}</code>", parse_mode=enums.ParseMode.HTML)
 
 @Client.on_message(filters.command("ban", prefixes=COMMAND_PREFIXES) & (filters.group | filters.channel))
 async def hd_ban_cmd(client: Client, message: Message):
@@ -874,7 +874,7 @@ async def hd_ban_cmd(client: Client, message: Message):
         )
         await dispatch_mod_log(client, message.chat, f"BAN ({dur_label})" if dur_label else "BAN", message.from_user, target, reason)
     except Exception as e:
-        await message.reply_text(f" <b>ʙᴀɴ ꜰᴀɪʟᴇᴅ:</b> <code>{html.escape(str(e))}</code>", quote=True, parse_mode=enums.ParseMode.HTML)
+        await message.reply_text(f" <b>ʙᴀɴ ꜰᴀɪʟᴇᴅ:</b> <code>{html.escape(str(e))}</code>", parse_mode=enums.ParseMode.HTML)
 
 @Client.on_message(filters.command("tban", prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def hd_tban_cmd(client: Client, message: Message):
@@ -914,7 +914,7 @@ async def hd_tban_cmd(client: Client, message: Message):
         )
         await dispatch_mod_log(client, message.chat, f"TEMP_BAN ({dur_label})", message.from_user, target, reason)
     except Exception as e:
-        await message.reply_text(f" <b>ᴛʙᴀɴ ꜰᴀɪʟᴇᴅ:</b> <code>{html.escape(str(e))}</code>", quote=True, parse_mode=enums.ParseMode.HTML)
+        await message.reply_text(f" <b>ᴛʙᴀɴ ꜰᴀɪʟᴇᴅ:</b> <code>{html.escape(str(e))}</code>", parse_mode=enums.ParseMode.HTML)
 
 @Client.on_message(filters.command("unban", prefixes=COMMAND_PREFIXES) & (filters.group | filters.channel))
 async def hd_unban_cmd(client: Client, message: Message):
@@ -937,7 +937,7 @@ async def hd_unban_cmd(client: Client, message: Message):
         )
         await dispatch_mod_log(client, message.chat, "UNBAN", message.from_user, target, reason)
     except Exception as e:
-        await message.reply_text(f" <b>ᴜɴʙᴀɴ ꜰᴀɪʟᴇᴅ:</b> <code>{html.escape(str(e))}</code>", quote=True, parse_mode=enums.ParseMode.HTML)
+        await message.reply_text(f" <b>ᴜɴʙᴀɴ ꜰᴀɪʟᴇᴅ:</b> <code>{html.escape(str(e))}</code>", parse_mode=enums.ParseMode.HTML)
 
 @Client.on_message(filters.command(["kick"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def hd_kick_cmd(client: Client, message: Message):
@@ -962,7 +962,7 @@ async def hd_kick_cmd(client: Client, message: Message):
         )
         await dispatch_mod_log(client, message.chat, "KICK", message.from_user, target, reason)
     except Exception as e:
-        await message.reply_text(f" <b>ᴋɪᴄᴋ ꜰᴀɪʟᴇᴅ:</b> <code>{html.escape(str(e))}</code>", quote=True, parse_mode=enums.ParseMode.HTML)
+        await message.reply_text(f" <b>ᴋɪᴄᴋ ꜰᴀɪʟᴇᴅ:</b> <code>{html.escape(str(e))}</code>", parse_mode=enums.ParseMode.HTML)
 
 @Client.on_message(filters.command("mute", prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def hd_mute_cmd(client: Client, message: Message):
@@ -1008,7 +1008,7 @@ async def hd_mute_cmd(client: Client, message: Message):
         )
         await dispatch_mod_log(client, message.chat, f"MUTE ({dur_label})" if dur_label else "MUTE", message.from_user, target, reason)
     except Exception as e:
-        await message.reply_text(f" <b>ᴍᴜᴛᴇ ꜰᴀɪʟᴇᴅ:</b> <code>{html.escape(str(e))}</code>", quote=True, parse_mode=enums.ParseMode.HTML)
+        await message.reply_text(f" <b>ᴍᴜᴛᴇ ꜰᴀɪʟᴇᴅ:</b> <code>{html.escape(str(e))}</code>", parse_mode=enums.ParseMode.HTML)
 
 @Client.on_message(filters.command("tmute", prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def hd_tmute_cmd(client: Client, message: Message):
@@ -1054,7 +1054,7 @@ async def hd_tmute_cmd(client: Client, message: Message):
         )
         await dispatch_mod_log(client, message.chat, f"TEMP_MUTE ({dur_label})", message.from_user, target, reason)
     except Exception as e:
-        await message.reply_text(f" <b>ᴛᴍᴜᴛᴇ ꜰᴀɪʟᴇᴅ:</b> <code>{html.escape(str(e))}</code>", quote=True, parse_mode=enums.ParseMode.HTML)
+        await message.reply_text(f" <b>ᴛᴍᴜᴛᴇ ꜰᴀɪʟᴇᴅ:</b> <code>{html.escape(str(e))}</code>", parse_mode=enums.ParseMode.HTML)
 
 @Client.on_message(filters.command(["unmute"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def hd_unmute_cmd(client: Client, message: Message):
@@ -1077,7 +1077,7 @@ async def hd_unmute_cmd(client: Client, message: Message):
         )
         await dispatch_mod_log(client, message.chat, "UNMUTE_UNRESTRICT", message.from_user, target, reason)
     except Exception as e:
-        await message.reply_text(f" <b>ᴜɴᴍᴜᴛᴇ ꜰᴀɪʟᴇᴅ:</b> <code>{html.escape(str(e))}</code>", quote=True, parse_mode=enums.ParseMode.HTML)
+        await message.reply_text(f" <b>ᴜɴᴍᴜᴛᴇ ꜰᴀɪʟᴇᴅ:</b> <code>{html.escape(str(e))}</code>", parse_mode=enums.ParseMode.HTML)
 
 @Client.on_message(filters.command("restrict", prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def hd_restrict_cmd(client: Client, message: Message):
@@ -1122,7 +1122,7 @@ async def hd_restrict_cmd(client: Client, message: Message):
         )
         await dispatch_mod_log(client, message.chat, "RESTRICT_MEDIA", message.from_user, target, dur_label)
     except Exception as e:
-        await message.reply_text(f" <b>ʀᴇꜱᴛʀɪᴄᴛ ꜰᴀɪʟᴇᴅ:</b> <code>{html.escape(str(e))}</code>", quote=True, parse_mode=enums.ParseMode.HTML)
+        await message.reply_text(f" <b>ʀᴇꜱᴛʀɪᴄᴛ ꜰᴀɪʟᴇᴅ:</b> <code>{html.escape(str(e))}</code>", parse_mode=enums.ParseMode.HTML)
 
 @Client.on_message(filters.command(["approve"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def hd_approve_cmd(client: Client, message: Message):
@@ -1206,7 +1206,7 @@ async def hd_del_cmd(client: Client, message: Message):
     try:
         await client.delete_messages(message.chat.id, [message.reply_to_message.id, message.id])
     except Exception as e:
-        await message.reply_text(f" <b>ᴅᴇʟᴇᴛᴇ ꜰᴀɪʟᴇᴅ:</b> <code>{html.escape(str(e))}</code>", quote=True, parse_mode=enums.ParseMode.HTML)
+        await message.reply_text(f" <b>ᴅᴇʟᴇᴛᴇ ꜰᴀɪʟᴇᴅ:</b> <code>{html.escape(str(e))}</code>", parse_mode=enums.ParseMode.HTML)
 
 @Client.on_message(filters.command("purge", prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def hd_purge_cmd(client: Client, message: Message):
@@ -1261,7 +1261,7 @@ async def hd_purge_cmd(client: Client, message: Message):
         await dispatch_mod_log(client, message.chat, "PURGE", message.from_user, extra=f"{len(ids)} messages")
         await done.delete()
     except Exception as e:
-        await message.reply_text(f" <b>ᴘᴜʀɢᴇ ꜰᴀɪʟᴇᴅ:</b> <code>{html.escape(str(e))}</code>", quote=True, parse_mode=enums.ParseMode.HTML)
+        await message.reply_text(f" <b>ᴘᴜʀɢᴇ ꜰᴀɪʟᴇᴅ:</b> <code>{html.escape(str(e))}</code>", parse_mode=enums.ParseMode.HTML)
 
 @Client.on_message(filters.command("warn", prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def hd_warn_cmd(client: Client, message: Message):

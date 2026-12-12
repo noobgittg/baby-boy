@@ -10,12 +10,12 @@ from pyrogram.types import CallbackQuery, InlineKeyboardMarkup, Message
 from config import Config
 from database.users_chats_db import db
 from info import ADMINS, COMMAND_PREFIXES
+from utils import safe_edit_message
 from plugins.core_utils import (
     FLOODWAIT_STATS,
     log_action,
     rate_limit_manager,
     safe_answer_callback,
-    safe_edit_message,
     safe_reply_text,
     styled_button,
     to_smallcaps,

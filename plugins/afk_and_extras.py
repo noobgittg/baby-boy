@@ -10,6 +10,7 @@ from pyrogram.types import InlineKeyboardButton, InlineKeyboardMarkup, Message, 
 
 from database.users_chats_db import db
 from info import COMMAND_PREFIXES
+from plugins.core_utils import pro_floodwait_sleep
 from utils import get_readable_time, is_chat_or_global_admin, safe_edit_message
 from plugins.help_desk_features import verify_group_and_permissions
 
@@ -326,7 +327,7 @@ async def list_group_bots_cmd(client: Client, message: Message):
                 badge = " [ᴀᴅᴍɪɴ]" if m.status in (enums.ChatMemberStatus.ADMINISTRATOR, enums.ChatMemberStatus.OWNER) else ""
                 bots.append(f"• {badge} {m.user.mention} (<code>@{m.user.username or 'bot'}</code>)")
     except Exception as e:
-        return await message.reply_text(f" <b>ᴇʀʀᴏʀ:</b> <code>{html.escape(str(e))}</code>", quote=True, parse_mode=enums.ParseMode.HTML)
+        return await message.reply_text(f" <b>ᴇʀʀᴏʀ:</b> <code>{html.escape(str(e))}</code>", parse_mode=enums.ParseMode.HTML)
 
     await message.reply_text(
         f" <b>ʙᴏᴛꜱ ɪɴ {html.escape(message.chat.title or 'Chat')} ({len(bots)}):</b> \n"
@@ -374,4 +375,4 @@ async def create_poll_cmd(client: Client, message: Message):
             is_anonymous=False if message.chat.type != enums.ChatType.CHANNEL else True,
         )
     except Exception as e:
-        await message.reply_text(f" <b>ᴘᴏʟʟ ᴇʀʀᴏʀ:</b> <code>{html.escape(str(e))}</code>", quote=True, parse_mode=enums.ParseMode.HTML)
+        await message.reply_text(f" <b>ᴘᴏʟʟ ᴇʀʀᴏʀ:</b> <code>{html.escape(str(e))}</code>", parse_mode=enums.ParseMode.HTML)
