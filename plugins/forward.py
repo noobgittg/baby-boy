@@ -26,6 +26,7 @@ from pyrogram.types import (
 )
 
 from info import COMMAND_PREFIXES, LOG_CHANNEL
+from plugins.core_db import task_repo
 from plugins.core_utils import (
     _flood_wait_seconds,
     log_action,
@@ -568,11 +569,96 @@ async def _send_single_shift_message(bot: Client, job: ShiftJob, msg_id: int) ->
             return False, err_s
     return False, "max_retries_exceeded"
 
-async def _run_shift_worker(bot: Client, status_msg: Message, job: ShiftJob) -> None:
+def _shift_task_params(job: ShiftJob) -> Dict[str, Any]:
+    return {
+        "job_id": job.job_id,
+        "source_id": job.source_id,
+        "source_title": job.source_title,
+        "source_is_private": bool(job.source_is_private),
+        "target_id": job.target_id,
+        "target_title": job.target_title,
+        "engine_mode": job.engine_mode,
+        "session_label": job.session_label,
+        "copy_mode": bool(job.copy_mode),
+        "skip_count": int(job.skip_count),
+        "last_msg_id": int(job.last_msg_id),
+        "scanned": int(job.scanned),
+        "matched": int(job.matched),
+        "forwarded": int(job.forwarded),
+        "total_estimate": int(job.total_estimate),
+    }
+
+
+async def _run_shift_worker(
+    bot: Client,
+    status_msg: Message,
+    job: ShiftJob,
+    task_id: Optional[str] = None,
+    is_recovery: bool = False,
+) -> Optional[Dict[str, Any]]:
     job.started_at = time.monotonic()
     job.phase = "scanning"
     last_ui_ts = 0.0
+    last_db_ts = 0.0
     consecutive_errors = 0
+    rec_tid = str(task_id or f"fwd_{job.job_id}")
+    status_msg_id = int(getattr(status_msg, "id", 0) or 0)
+    label_name = f"{job.source_title} -> {job.target_title}"[:96]
+    try:
+        existing_rec = await task_repo.get_task(rec_tid)
+        if not existing_rec:
+            await task_repo.create_task(
+                task_id=rec_tid,
+                task_type="forward",
+                user_id=job.owner_id,
+                chat_id=job.status_chat_id,
+                original_message_id=status_msg_id,
+                status_chat_id=job.status_chat_id,
+                status_message_id=status_msg_id,
+                file_name=label_name,
+                file_size=0,
+                mime_type="forward/channel",
+                params=_shift_task_params(job),
+            )
+        else:
+            await task_repo.update_task(
+                rec_tid,
+                {
+                    "status": "running",
+                    "stage": "forwarding",
+                    "status_chat_id": job.status_chat_id,
+                    "status_message_id": status_msg_id,
+                    "recovered": bool(is_recovery or existing_rec.get("recovered", False)),
+                    "recovery_count": int(existing_rec.get("recovery_count", 0) or 0) + (1 if is_recovery else 0),
+                    "params": _shift_task_params(job),
+                },
+            )
+    except Exception:
+        pass
+
+    async def _checkpoint_task(status_val: str = "running", stage_val: str = "forwarding", force: bool = False):
+        nonlocal last_db_ts
+        now = time.monotonic()
+        if not force and (now - last_db_ts) < 6.0:
+            return
+        last_db_ts = now
+        est = max(1, int(job.total_estimate or 0))
+        done_n = int(job.forwarded + job.failed)
+        pct = min(99.0, round((done_n / est) * 100.0, 1)) if status_val == "running" else (100.0 if status_val == "completed" else 0.0)
+        upd: Dict[str, Any] = {
+            "status": status_val,
+            "stage": stage_val,
+            "progress_pct": pct,
+            "params": _shift_task_params(job),
+        }
+        if job.last_error:
+            upd["last_error"] = str(job.last_error)[:400]
+        if status_val == "completed":
+            upd["completed_at"] = float(time.time())
+        try:
+            await task_repo.update_task(rec_tid, upd)
+        except Exception:
+            pass
 
     async def _maybe_refresh_ui(force: bool = False):
         nonlocal last_ui_ts
@@ -581,6 +667,8 @@ async def _run_shift_worker(bot: Client, status_msg: Message, job: ShiftJob) -> 
             last_ui_ts = now
             txt, kb = _render_shift_card(job)
             await safe_edit_message(status_msg, txt, reply_markup=kb, parse_mode=enums.ParseMode.HTML)
+            if job.phase in ("running", "scanning"):
+                await _checkpoint_task("running", job.phase, force=False)
 
     await _maybe_refresh_ui(force=True)
     await _emit_shift_log(bot, "started", job)
@@ -740,19 +828,101 @@ async def _run_shift_worker(bot: Client, status_msg: Message, job: ShiftJob) -> 
 
         if job.phase not in ("failed", "stopped"):
             job.phase = "stopped" if job.stop_event.is_set() else "completed"
+        if job.phase == "completed":
+            await _checkpoint_task("completed", "completed", force=True)
+        elif job.phase == "stopped":
+            await _checkpoint_task("cancelled", "cancelled", force=True)
+        else:
+            await _checkpoint_task("failed", "forwarding", force=True)
         await _emit_shift_log(bot, job.phase, job, job.last_error)
     except asyncio.CancelledError:
         job.phase = "stopped"
-        await _emit_shift_log(bot, "stopped", job, "Task cancelled")
+        await _checkpoint_task("interrupted", "forwarding", force=True)
+        await _emit_shift_log(bot, "stopped", job, "Task interrupted for recovery")
         raise
     except Exception as fatal:
         job.phase = "failed"
         job.last_error = f"{type(fatal).__name__}: {fatal}"
+        await _checkpoint_task("failed", "forwarding", force=True)
         await _emit_shift_log(bot, "failed", job, job.last_error)
     finally:
         if USER_ACTIVE_SHIFT.get(job.owner_id) == job.job_id:
             USER_ACTIVE_SHIFT.pop(job.owner_id, None)
         await _maybe_refresh_ui(force=True)
+    try:
+        return await task_repo.get_task(rec_tid)
+    except Exception:
+        return None
+
+
+async def recover_shift_forward_task(bot: Client, doc: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    tid = str(doc.get("task_id") or "")
+    uid = int(doc.get("user_id") or 0)
+    params = dict(doc.get("params") or {})
+    source_id = params.get("source_id")
+    target_id = params.get("target_id")
+    if not source_id or not target_id or not uid:
+        await task_repo.update_task(tid, {"status": "failed", "last_error": "Missing source/target channel metadata"})
+        return await task_repo.get_task(tid)
+
+    engine_mode = str(params.get("engine_mode") or "bot")
+    active_client: Any = bot
+    session_label = str(params.get("session_label") or "MainBot")
+    if engine_mode == "user_session":
+        try:
+            ucli, ulabel = await get_connected_user_client(uid)
+            if ucli is not None:
+                active_client = ucli
+                session_label = ulabel or session_label
+            elif not params.get("source_is_private"):
+                engine_mode = "bot"
+                active_client = bot
+            else:
+                await task_repo.update_task(tid, {"status": "failed", "last_error": "User session unavailable for private source channel"})
+                return await task_repo.get_task(tid)
+        except Exception:
+            if params.get("source_is_private"):
+                await task_repo.update_task(tid, {"status": "failed", "last_error": "User session unavailable for recovery"})
+                return await task_repo.get_task(tid)
+            engine_mode = "bot"
+            active_client = bot
+
+    prev_matched = int(params.get("matched") or 0)
+    prev_skip = int(params.get("skip_count") or 0)
+    resume_skip = max(prev_skip, prev_matched)
+    job_id = str(params.get("job_id") or secrets.token_hex(4))
+    status_chat = int(doc.get("status_chat_id") or doc.get("chat_id") or uid)
+    job = ShiftJob(
+        job_id=job_id,
+        owner_id=uid,
+        status_chat_id=status_chat,
+        source_id=int(source_id),
+        source_title=str(params.get("source_title") or source_id),
+        source_is_private=bool(params.get("source_is_private", False)),
+        target_id=int(target_id),
+        target_title=str(params.get("target_title") or target_id),
+        engine_mode=engine_mode,
+        session_label=session_label,
+        active_client=active_client,
+        copy_mode=bool(params.get("copy_mode", True)),
+        skip_count=resume_skip,
+        forwarded=int(params.get("forwarded") or 0),
+        last_msg_id=int(params.get("last_msg_id") or 0),
+    )
+    SHIFT_JOBS[job_id] = job
+    USER_ACTIVE_SHIFT[uid] = job_id
+    txt, kb = _render_shift_card(job)
+    status_msg = None
+    try:
+        status_msg = await bot.send_message(
+            chat_id=status_chat,
+            text=f"♻️ <b>{to_smallcaps('recovering forward task')}...</b>\n\n{txt}",
+            reply_markup=kb,
+            parse_mode=enums.ParseMode.HTML,
+        )
+    except Exception:
+        status_msg = type("DummyStatus", (), {"id": int(doc.get("status_message_id") or 0), "chat": type("C", (), {"id": status_chat})()})()
+    return await _run_shift_worker(bot, status_msg, job, task_id=tid, is_recovery=True)
 
 @Client.on_message(filters.command(["forward"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def shift_forward_command(client: Client, message: Message):

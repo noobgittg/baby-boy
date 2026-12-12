@@ -30,6 +30,7 @@ from pyrogram.types import CallbackQuery, InlineKeyboardMarkup, Message
 from config import Config
 from database.users_chats_db import db
 from info import ADMINS, COMMAND_PREFIXES, GRP_LNK, LOG_CHANNEL
+from plugins.core_db import task_repo
 from plugins.core_utils import (
     cache,
     _flood_wait_seconds,
@@ -639,12 +640,92 @@ async def _update_stage_msg(bot: Client, job: ForwardJob, stage_lines: List[str]
     except Exception:
         pass
 
-async def _run_forward_job(bot: Client, job: ForwardJob):
+def _fwdp_task_params(job: ForwardJob, resume_skip: Optional[int] = None) -> Dict[str, Any]:
+    return {
+        "job_id": job.job_id,
+        "source_id": job.source_id,
+        "source_title": job.source_title,
+        "target_id": job.target_id,
+        "target_title": job.target_title,
+        "last_msg_id": int(job.last_msg_id or 0),
+        "skip_count": int(resume_skip if resume_skip is not None else job.skip_count),
+        "fetched": int(job.fetched),
+        "forwarded": int(job.forwarded),
+        "deleted": int(job.deleted),
+        "duplicate": int(job.duplicate),
+        "filtered": int(job.filtered),
+        "failed": int(job.failed),
+    }
+
+
+async def _run_forward_job(
+    bot: Client,
+    job: ForwardJob,
+    task_id: Optional[str] = None,
+    is_recovery: bool = False,
+) -> Optional[Dict[str, Any]]:
     user_id = job.user_id
     worker: Optional[Client] = None
     own_worker = False
     seen_uids: Set[str] = set()
     stages = [f"🚀 <b>{to_smallcaps('starting forward')}...</b>"]
+    rec_tid = str(task_id or f"fwdp_{job.job_id}")
+    last_db_ts = 0.0
+    last_checkpoint_id = int(job.skip_count or 0)
+    label_name = f"{job.source_title} -> {job.target_title}"[:96]
+    try:
+        existing_rec = await task_repo.get_task(rec_tid)
+        if not existing_rec:
+            await task_repo.create_task(
+                task_id=rec_tid,
+                task_type="forward_panel",
+                user_id=user_id,
+                chat_id=job.status_chat_id,
+                original_message_id=int(job.status_msg_id or 0),
+                status_chat_id=job.status_chat_id,
+                status_message_id=int(job.status_msg_id or 0),
+                file_name=label_name,
+                file_size=0,
+                mime_type="forward/panel",
+                params=_fwdp_task_params(job),
+            )
+        else:
+            await task_repo.update_task(
+                rec_tid,
+                {
+                    "status": "running",
+                    "stage": "forwarding",
+                    "status_chat_id": job.status_chat_id,
+                    "status_message_id": int(job.status_msg_id or 0),
+                    "recovered": bool(is_recovery or existing_rec.get("recovered", False)),
+                    "recovery_count": int(existing_rec.get("recovery_count", 0) or 0) + (1 if is_recovery else 0),
+                    "params": _fwdp_task_params(job),
+                },
+            )
+    except Exception:
+        pass
+
+    async def _checkpoint_fwdp(status_val: str = "running", stage_val: str = "forwarding", force: bool = False):
+        nonlocal last_db_ts
+        now = time.monotonic()
+        if not force and (now - last_db_ts) < 6.0:
+            return
+        last_db_ts = now
+        pct = min(99.0, round((job.fetched / max(1, job.total)) * 100.0, 1)) if status_val == "running" else (100.0 if status_val == "completed" else 0.0)
+        upd: Dict[str, Any] = {
+            "status": status_val,
+            "stage": stage_val,
+            "progress_pct": pct,
+            "params": _fwdp_task_params(job, resume_skip=last_checkpoint_id),
+        }
+        if job.last_error:
+            upd["last_error"] = str(job.last_error)[:400]
+        if status_val == "completed":
+            upd["completed_at"] = float(time.time())
+        try:
+            await task_repo.update_task(rec_tid, upd)
+        except Exception:
+            pass
     try:
         await _update_stage_msg(bot, job, stages)
         await get_fwd_settings(user_id)
@@ -712,6 +793,8 @@ async def _run_forward_job(bot: Client, job: ForwardJob):
             if job.cancel_event.is_set():
                 job.status = "cancelled"
                 break
+            last_checkpoint_id = max(last_checkpoint_id, batch_start - 1)
+            await _checkpoint_fwdp("running", "forwarding", force=False)
             batch_ids = list(range(batch_start, min(end_id + 1, batch_start + batch_size)))
             msgs = None
             for _attempt in range(5):
@@ -925,9 +1008,21 @@ async def _run_forward_job(bot: Client, job: ForwardJob):
 
         if job.status == "running":
             job.status = "completed"
+            last_checkpoint_id = end_id
+        if job.status == "completed":
+            await _checkpoint_fwdp("completed", "completed", force=True)
+        elif job.status == "cancelled":
+            await _checkpoint_fwdp("cancelled", "cancelled", force=True)
+        else:
+            await _checkpoint_fwdp("failed", "forwarding", force=True)
+    except asyncio.CancelledError:
+        job.status = "interrupted"
+        await _checkpoint_fwdp("interrupted", "forwarding", force=True)
+        raise
     except Exception as e:
         job.status = "failed"
         job.last_error = str(e)
+        await _checkpoint_fwdp("failed", "forwarding", force=True)
     finally:
         if own_worker and worker is not None:
             try:
@@ -950,6 +1045,58 @@ async def _run_forward_job(bot: Client, job: ForwardJob):
             )
         except Exception:
             pass
+    try:
+        return await task_repo.get_task(rec_tid)
+    except Exception:
+        return None
+
+
+async def recover_forward_panel_task(bot: Client, doc: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    tid = str(doc.get("task_id") or "")
+    uid = int(doc.get("user_id") or 0)
+    params = dict(doc.get("params") or {})
+    source_id = params.get("source_id")
+    target_id = params.get("target_id")
+    last_msg_id = int(params.get("last_msg_id") or 0)
+    if not source_id or not target_id or not uid or last_msg_id <= 0:
+        await task_repo.update_task(tid, {"status": "failed", "last_error": "Incomplete forward panel task metadata"})
+        return await task_repo.get_task(tid)
+
+    job_id = str(params.get("job_id") or uuid.uuid4().hex[:8])
+    status_chat = int(doc.get("status_chat_id") or doc.get("chat_id") or uid)
+    status_msg_id = int(doc.get("status_message_id") or 0)
+    try:
+        sent_status = await bot.send_message(
+            chat_id=status_chat,
+            text=f"♻️ <b>{to_smallcaps('recovering forward panel task')}...</b>",
+            parse_mode=enums.ParseMode.HTML,
+        )
+        status_msg_id = int(getattr(sent_status, "id", status_msg_id) or status_msg_id)
+    except Exception:
+        pass
+
+    job = ForwardJob(
+        job_id=job_id,
+        user_id=uid,
+        status_chat_id=status_chat,
+        status_msg_id=status_msg_id,
+        source_id=source_id,
+        source_title=str(params.get("source_title") or source_id),
+        target_id=int(target_id),
+        target_title=str(params.get("target_title") or target_id),
+        last_msg_id=last_msg_id,
+        skip_count=int(params.get("skip_count") or 0),
+        fetched=int(params.get("fetched") or 0),
+        forwarded=int(params.get("forwarded") or 0),
+        deleted=int(params.get("deleted") or 0),
+        duplicate=int(params.get("duplicate") or 0),
+        filtered=int(params.get("filtered") or 0),
+        failed=int(params.get("failed") or 0),
+    )
+    _FWD_JOBS[job_id] = job
+    _ACTIVE_FWD_LOCKS[uid] = job_id
+    _TARGET_CHAT_LOCKS[int(target_id)] = job_id
+    return await _run_forward_job(bot, job, task_id=tid, is_recovery=True)
 
 async def _run_unequify_job(bot: Client, user_id: int, chat_id: Union[int, str], last_id: int, status_msg: Message):
     bot_doc = await get_user_bots(user_id)

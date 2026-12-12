@@ -1,4 +1,4 @@
-import os, re, time, secrets, asyncio
+import os, re, html, time, secrets, asyncio
 from typing import Tuple, Optional, Dict, Any
 from pyrogram import Client, filters
 from pyrogram.errors import FloodWait
@@ -29,34 +29,570 @@ async def ffmpeg_status_cmd(client, message):
     badge = " READY" if st.get("ok") else " NOT FOUND"
     await safe_reply_text(message, f" <b>{to_smallcaps('ffmpeg & media encoder status')}</b>\n\n• <b>{to_smallcaps('status')}</b> : <code>{badge}</code>\n• <b>{to_smallcaps('ffmpeg binary')}</b> : <code>{st.get('ffmpeg_bin','ffmpeg')}</code>\n• <b>{to_smallcaps('ffprobe binary')}</b> : <code>{st.get('ffprobe_bin','ffprobe')}</code>\n• <b>{to_smallcaps('version')}</b> : <code>{st.get('version','Unknown')}</code>\n• <b>{to_smallcaps('video codecs')}</b> : <code>libx264 • {'libx265 • ' if st.get('has_h265') else ''}yuv420p • +faststart</code>\n• <b>{to_smallcaps('audio codecs')}</b> : <code>AAC • libmp3lame</code>\n• <b>{to_smallcaps('task recovery')}</b> : <code>Active (Completed: {rep['completed_tasks']} • Recovered: {rep['recovered_tasks']})</code>\n\n {to_smallcaps('use /compress or /autocompress!')}{format_watermark()}", reply_markup=InlineKeyboardMarkup([[InlineKeyboardButton(f"♻️ {to_smallcaps('recovery report')}", callback_data="task_rec#report"), InlineKeyboardButton(f"🏠 {to_smallcaps('home')}", callback_data="nav_home"), InlineKeyboardButton(f"❌ {to_smallcaps('close')}", callback_data="close_data")]]))
 
-def _build_recovery_keyboard():
-    return InlineKeyboardMarkup([ [InlineKeyboardButton(f" {to_smallcaps('resume all (auto)')}", callback_data="task_rec#run"), InlineKeyboardButton(f"🔄 {to_smallcaps('refresh')}", callback_data="task_rec#report")], [InlineKeyboardButton(f"📥 {to_smallcaps('finish downloads')}", callback_data="task_rec#dl"), InlineKeyboardButton(f"✏️ {to_smallcaps('finish compress/rename')}", callback_data="task_rec#proc")], [InlineKeyboardButton(f"📋 {to_smallcaps('task queue')}", callback_data="pvt_dash#home"), InlineKeyboardButton(f"🏠 {to_smallcaps('home')}", callback_data="nav_home"), InlineKeyboardButton(f"❌ {to_smallcaps('close')}", callback_data="close_data")] ])
+_ADMIN_REC_SEARCH_STATE: Dict[int, float] = {}
+_TASK_TYPE_META: Dict[str, Tuple[str, str]] = {
+    "compress": ("🗜", "compress"),
+    "rename": ("✏️", "rename"),
+    "forward": ("⏩", "forward"),
+    "forward_panel": ("🚀", "fwd panel"),
+}
 
-@Client.on_message(filters.command(["recover","taskreport"], prefixes=COMMAND_PREFIXES) & filters.incoming)
+
+def _is_bot_admin(user_id: int) -> bool:
+    uid = int(user_id or 0)
+    if uid <= 0:
+        return False
+    owner_id = int(getattr(Config, "OWNER_ID", 0) or 0)
+    return uid in Config.ADMINS or (owner_id > 0 and uid == owner_id)
+
+
+async def _resolve_user_label(user_id: int) -> str:
+    uid = int(user_id or 0)
+    if uid <= 0:
+        return "Unknown"
+    try:
+        u = await user_repo.get_user(uid)
+        if u:
+            fname = str(u.get("first_name") or u.get("name") or "").strip()
+            uname = str(u.get("username") or "").strip()
+            if fname and uname:
+                return f"{fname} (@{uname})"
+            if fname:
+                return fname
+            if uname:
+                return f"@{uname}"
+    except Exception:
+        pass
+    return f"User {uid}"
+
+
+def _build_recovery_keyboard(user_id: int = 0, is_admin: bool = False, target_uid: Optional[int] = None):
+    if is_admin and target_uid is not None:
+        tuid = int(target_uid)
+        return InlineKeyboardMarkup([
+            [
+                InlineKeyboardButton(f"♻️ {to_smallcaps('recover all user tasks')}", callback_data=f"task_rec#urec#{tuid}#all"),
+                InlineKeyboardButton(f"🔄 {to_smallcaps('refresh')}", callback_data=f"task_rec#user#{tuid}"),
+            ],
+            [
+                InlineKeyboardButton(f"🗜 {to_smallcaps('compress')}", callback_data=f"task_rec#urec#{tuid}#compress"),
+                InlineKeyboardButton(f"✏️ {to_smallcaps('rename')}", callback_data=f"task_rec#urec#{tuid}#rename"),
+            ],
+            [
+                InlineKeyboardButton(f"⏩ {to_smallcaps('forward')}", callback_data=f"task_rec#urec#{tuid}#forward"),
+                InlineKeyboardButton(f"🚀 {to_smallcaps('fwd panel')}", callback_data=f"task_rec#urec#{tuid}#forward_panel"),
+            ],
+            [
+                InlineKeyboardButton(f"🎯 {to_smallcaps('select task')}", callback_data=f"task_rec#upick#{tuid}#0"),
+                InlineKeyboardButton(f"🧹 {to_smallcaps('clear finished')}", callback_data=f"task_rec#uclear#{tuid}"),
+            ],
+            [
+                InlineKeyboardButton(f"👥 {to_smallcaps('all users')}", callback_data="task_rec#users#0"),
+                InlineKeyboardButton(f"👑 {to_smallcaps('global hub')}", callback_data="task_rec#report"),
+                InlineKeyboardButton(f"❌ {to_smallcaps('close')}", callback_data="close_data"),
+            ],
+        ])
+
+    if is_admin:
+        return InlineKeyboardMarkup([
+            [
+                InlineKeyboardButton(f"👑 {to_smallcaps('recover all users')}", callback_data="task_rec#admin_all"),
+                InlineKeyboardButton(f"♻️ {to_smallcaps('my tasks only')}", callback_data="task_rec#run_mine"),
+            ],
+            [
+                InlineKeyboardButton(f"👥 {to_smallcaps('select user (id/name)')}", callback_data="task_rec#users#0"),
+                InlineKeyboardButton(f"🔎 {to_smallcaps('search user')}", callback_data="task_rec#search_user"),
+            ],
+            [
+                InlineKeyboardButton(f"🗜 {to_smallcaps('compress')}", callback_data="task_rec#type#compress"),
+                InlineKeyboardButton(f"✏️ {to_smallcaps('rename')}", callback_data="task_rec#type#rename"),
+            ],
+            [
+                InlineKeyboardButton(f"⏩ {to_smallcaps('forward')}", callback_data="task_rec#type#forward"),
+                InlineKeyboardButton(f"🚀 {to_smallcaps('fwd panel')}", callback_data="task_rec#type#forward_panel"),
+            ],
+            [
+                InlineKeyboardButton(f"🎯 {to_smallcaps('pick task')}", callback_data="task_rec#pick#0"),
+                InlineKeyboardButton(f"🔄 {to_smallcaps('refresh')}", callback_data="task_rec#report"),
+            ],
+            [
+                InlineKeyboardButton(f"🧹 {to_smallcaps('clear finished')}", callback_data="task_rec#clear#global"),
+                InlineKeyboardButton(f"🏠 {to_smallcaps('home')}", callback_data="nav_home"),
+                InlineKeyboardButton(f"❌ {to_smallcaps('close')}", callback_data="close_data"),
+            ],
+        ])
+
+    return InlineKeyboardMarkup([
+        [
+            InlineKeyboardButton(f"♻️ {to_smallcaps('resume my tasks')}", callback_data="task_rec#run"),
+            InlineKeyboardButton(f"🔄 {to_smallcaps('refresh')}", callback_data="task_rec#report"),
+        ],
+        [
+            InlineKeyboardButton(f"🗜 {to_smallcaps('compress')}", callback_data="task_rec#type#compress"),
+            InlineKeyboardButton(f"✏️ {to_smallcaps('rename')}", callback_data="task_rec#type#rename"),
+        ],
+        [
+            InlineKeyboardButton(f"⏩ {to_smallcaps('forward')}", callback_data="task_rec#type#forward"),
+            InlineKeyboardButton(f"🚀 {to_smallcaps('fwd panel')}", callback_data="task_rec#type#forward_panel"),
+        ],
+        [
+            InlineKeyboardButton(f"🎯 {to_smallcaps('select my task')}", callback_data="task_rec#pick#0"),
+            InlineKeyboardButton(f"🧹 {to_smallcaps('clear finished')}", callback_data="task_rec#clear#mine"),
+        ],
+        [
+            InlineKeyboardButton(f"📋 {to_smallcaps('my task list')}", callback_data="task_rec#list#mine"),
+            InlineKeyboardButton(f"🏠 {to_smallcaps('home')}", callback_data="nav_home"),
+            InlineKeyboardButton(f"❌ {to_smallcaps('close')}", callback_data="close_data"),
+        ],
+    ])
+
+
+async def _render_admin_users_selector(page: int = 0) -> Tuple[str, InlineKeyboardMarkup]:
+    summary = await task_repo.get_task_users_summary(limit=200)
+    per_page = 6
+    total_users = len(summary)
+    total_pages = max(1, (total_users + per_page - 1) // per_page)
+    page = max(0, min(page, total_pages - 1))
+    chunk = summary[page * per_page : (page + 1) * per_page]
+
+    lines = [
+        f"👥 <b>{to_smallcaps('admin selectable user task recovery')}</b>",
+        f"• <b>{to_smallcaps('users with tasks')}</b> : <code>{total_users}</code> │ <b>{to_smallcaps('page')}</b> : <code>{page + 1}/{total_pages}</code>\n",
+    ]
+    buttons = []
+    if not chunk:
+        lines.append(f"ℹ <i>{to_smallcaps('no user tasks recorded yet.')}</i>")
+    else:
+        for idx, item in enumerate(chunk, start=page * per_page + 1):
+            tuid = int(item["user_id"])
+            label = await _resolve_user_label(tuid)
+            pend = int(item.get("pending", 0))
+            tot = int(item.get("total", 0))
+            types_str = ", ".join(item.get("types") or ["compress"])
+            lines.append(
+                f"{idx}. <b>{html.escape(label[:28])}</b> (<code>{tuid}</code>)\n"
+                f"   └ ⏳ <code>{pend}</code> │ 📦 <code>{tot}</code> │ <code>{html.escape(types_str)}</code>"
+            )
+            short_name = label.split("(")[0].strip()[:16] or str(tuid)
+            buttons.append([
+                InlineKeyboardButton(
+                    f"👤 {short_name} ({tuid}) • {pend}⏳/{tot}",
+                    callback_data=f"task_rec#user#{tuid}",
+                ),
+                InlineKeyboardButton(
+                    f"♻️ {to_smallcaps('recover')}",
+                    callback_data=f"task_rec#urec#{tuid}#all",
+                ),
+            ])
+
+    nav = []
+    if page > 0:
+        nav.append(InlineKeyboardButton(f"⬅️ {to_smallcaps('prev')}", callback_data=f"task_rec#users#{page - 1}"))
+    if page + 1 < total_pages:
+        nav.append(InlineKeyboardButton(f"{to_smallcaps('next')} ➡️", callback_data=f"task_rec#users#{page + 1}"))
+    if nav:
+        buttons.append(nav)
+    buttons.append([
+        InlineKeyboardButton(f"🔎 {to_smallcaps('search by name / id')}", callback_data="task_rec#search_user"),
+        InlineKeyboardButton(f"👑 {to_smallcaps('global hub')}", callback_data="task_rec#report"),
+    ])
+    buttons.append([
+        InlineKeyboardButton(f"🏠 {to_smallcaps('home')}", callback_data="nav_home"),
+        InlineKeyboardButton(f"❌ {to_smallcaps('close')}", callback_data="close_data"),
+    ])
+    lines.append(f"\n💡 {to_smallcaps('tip')}: <code>/recover &lt;user_id or name&gt;</code>{format_watermark()}")
+    return "\n".join(lines), InlineKeyboardMarkup(buttons)
+
+
+async def _render_selectable_tasks_view(
+    viewer_uid: int,
+    is_admin: bool,
+    target_uid: Optional[int] = None,
+    page: int = 0,
+) -> Tuple[str, InlineKeyboardMarkup]:
+    effective_uid = target_uid if is_admin else viewer_uid
+    if effective_uid is not None:
+        all_tasks = await task_repo.get_user_tasks(int(effective_uid), limit=120)
+        owner_label = await _resolve_user_label(int(effective_uid)) if (is_admin and target_uid is not None) else "Your Tasks"
+        scope_txt = f"{owner_label} ({effective_uid})" if (is_admin and target_uid is not None) else "YOUR PERSONAL TASKS"
+    else:
+        all_tasks = await task_repo.get_all_tasks(limit=120)
+        scope_txt = "GLOBAL ADMIN TASKS"
+
+    recoverable_statuses = {
+        "queued", "running", "downloading", "downloaded", "encoding",
+        "encoded", "uploading", "forwarding", "scanning", "interrupted", "retrying", "failed",
+    }
+    sorted_tasks = sorted(
+        all_tasks,
+        key=lambda d: (0 if str(d.get("status", "")).lower() in recoverable_statuses else 1, -float(d.get("updated_at") or 0.0)),
+    )
+    per_page = 6
+    total_pages = max(1, (len(sorted_tasks) + per_page - 1) // per_page)
+    page = max(0, min(page, total_pages - 1))
+    chunk = sorted_tasks[page * per_page : (page + 1) * per_page]
+
+    lines = [
+        f"🎯 <b>{to_smallcaps('selectable task recovery')}</b> (<code>{html.escape(scope_txt)}</code>)",
+        f"• <b>{to_smallcaps('tasks')}</b> : <code>{len(sorted_tasks)}</code> │ <b>{to_smallcaps('page')}</b> : <code>{page + 1}/{total_pages}</code>\n",
+    ]
+    buttons = []
+    if not chunk:
+        lines.append(f"ℹ <i>{to_smallcaps('no tasks found in this scope.')}</i>")
+    else:
+        for idx, t in enumerate(chunk, start=page * per_page + 1):
+            tid = str(t.get("task_id") or "")
+            ttype = str(t.get("task_type") or "compress").lower()
+            icon, tlabel = _TASK_TYPE_META.get(ttype, ("📦", ttype))
+            st = str(t.get("status") or "unknown").upper()
+            fname = html.escape(str(t.get("file_name") or "Media")[:28])
+            t_uid = int(t.get("user_id") or 0)
+            uid_tag = f" │ 👤<code>{t_uid}</code>" if (is_admin and target_uid is None) else ""
+            lines.append(f"{idx}. {icon} <code>{tid[:14]}</code> │ <b>{st}</b>{uid_tag}\n   └ <code>{fname}</code>")
+            buttons.append([
+                InlineKeyboardButton(
+                    f"♻️ {icon} {to_smallcaps(tlabel)}: {str(t.get('file_name') or tid)[:16]}",
+                    callback_data=f"task_rec#one#{tid}",
+                ),
+                InlineKeyboardButton("🗑️", callback_data=f"task_del#{tid}"),
+            ])
+
+    nav = []
+    if target_uid is not None and is_admin:
+        if page > 0:
+            nav.append(InlineKeyboardButton(f"⬅️ {to_smallcaps('prev')}", callback_data=f"task_rec#upick#{target_uid}#{page - 1}"))
+        if page + 1 < total_pages:
+            nav.append(InlineKeyboardButton(f"{to_smallcaps('next')} ➡️", callback_data=f"task_rec#upick#{target_uid}#{page + 1}"))
+        if nav:
+            buttons.append(nav)
+        buttons.append([
+            InlineKeyboardButton(f"⬅️ {to_smallcaps('user summary')}", callback_data=f"task_rec#user#{target_uid}"),
+            InlineKeyboardButton(f"👥 {to_smallcaps('all users')}", callback_data="task_rec#users#0"),
+        ])
+    else:
+        if page > 0:
+            nav.append(InlineKeyboardButton(f"⬅️ {to_smallcaps('prev')}", callback_data=f"task_rec#pick#{page - 1}"))
+        if page + 1 < total_pages:
+            nav.append(InlineKeyboardButton(f"{to_smallcaps('next')} ➡️", callback_data=f"task_rec#pick#{page + 1}"))
+        if nav:
+            buttons.append(nav)
+        buttons.append([
+            InlineKeyboardButton(f"⬅️ {to_smallcaps('recovery hub')}", callback_data="task_rec#report"),
+            InlineKeyboardButton(f"🏠 {to_smallcaps('home')}", callback_data="nav_home"),
+            InlineKeyboardButton(f"❌ {to_smallcaps('close')}", callback_data="close_data"),
+        ])
+    lines.append(format_watermark())
+    return "\n".join(lines), InlineKeyboardMarkup(buttons)
+
+
+async def _render_admin_user_search_results(query_text: str) -> Tuple[str, InlineKeyboardMarkup]:
+    q = str(query_text or "").strip()
+    matched_uids: Dict[int, str] = {}
+    if q.lstrip("@").isdigit():
+        uid_num = int(q.lstrip("@"))
+        matched_uids[uid_num] = await _resolve_user_label(uid_num)
+    try:
+        found_users = await user_repo.search_users(q, limit=12)
+        for u in found_users:
+            uid_v = int(u.get("user_id") or u.get("id") or 0)
+            if uid_v > 0:
+                fn = str(u.get("first_name") or u.get("name") or f"User {uid_v}").strip()
+                un = str(u.get("username") or "").strip()
+                matched_uids[uid_v] = f"{fn} (@{un})" if un else fn
+    except Exception:
+        pass
+
+    summary = await task_repo.get_task_users_summary(limit=200)
+    summary_map = {int(s["user_id"]): s for s in summary}
+    q_low = q.lstrip("@").lower()
+    for uid_v in list(summary_map.keys()):
+        if uid_v not in matched_uids:
+            lbl = await _resolve_user_label(uid_v)
+            if q_low in str(uid_v) or q_low in lbl.lower():
+                matched_uids[uid_v] = lbl
+
+    lines = [
+        f"🔎 <b>{to_smallcaps('admin user recovery search')}</b>",
+        f"• <b>{to_smallcaps('query')}</b> : <code>{html.escape(q)}</code>\n",
+    ]
+    buttons = []
+    if not matched_uids:
+        lines.append(f"❌ <i>{to_smallcaps('no matching users found.')}</i>")
+    else:
+        for idx, (tuid, lbl) in enumerate(list(matched_uids.items())[:10], 1):
+            st = summary_map.get(tuid) or {"pending": 0, "total": 0}
+            pend = int(st.get("pending", 0))
+            tot = int(st.get("total", 0))
+            lines.append(f"{idx}. <b>{html.escape(lbl[:30])}</b> (<code>{tuid}</code>) — ⏳ <code>{pend}</code> / 📦 <code>{tot}</code>")
+            short_n = lbl.split("(")[0].strip()[:16] or str(tuid)
+            buttons.append([
+                InlineKeyboardButton(f"👤 {short_n} ({tuid}) • {pend}⏳/{tot}", callback_data=f"task_rec#user#{tuid}"),
+                InlineKeyboardButton(f"♻️ {to_smallcaps('recover')}", callback_data=f"task_rec#urec#{tuid}#all"),
+            ])
+    buttons.append([
+        InlineKeyboardButton(f"🔎 {to_smallcaps('search again')}", callback_data="task_rec#search_user"),
+        InlineKeyboardButton(f"👥 {to_smallcaps('all users')}", callback_data="task_rec#users#0"),
+        InlineKeyboardButton(f"👑 {to_smallcaps('global hub')}", callback_data="task_rec#report"),
+    ])
+    lines.append(format_watermark())
+    return "\n".join(lines), InlineKeyboardMarkup(buttons)
+
+
+@Client.on_message(filters.command(["recover", "taskreport"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def task_recovery_report_cmd(client, message):
-    if message.command[0].lower() == "recover":
-        status = await safe_reply_text(message, f" <b>{to_smallcaps('stage-aware recovery launched in background...')}</b>", reply_markup=_build_recovery_keyboard())
-        async def _bg():
-            report = await recover_and_complete_pending_tasks(client, trigger_source="manual_command")
-            await safe_edit_text(status, format_task_execution_report_text(report), reply_markup=_build_recovery_keyboard())
-        spawn_mega_task(_bg(), name=f"recover-cmd-{message.id}"); return
-    report = await generate_task_execution_report()
-    await safe_reply_text(message, format_task_execution_report_text(report), reply_markup=_build_recovery_keyboard())
+    if not message.from_user:
+        return
+    uid = int(message.from_user.id)
+    is_admin = _is_bot_admin(uid)
+    cmd = message.command[0].lower()
+    arg = " ".join(message.command[1:]).strip() if len(message.command) > 1 else ""
 
-@Client.on_callback_query(filters.regex(r"^task_rec#(run|dl|proc|report)$"))
-async def task_recovery_callback(client, query):
-    act = query.matches[0].group(1)
-    if act in ("run","dl","proc"):
-        stage = None if act=="run" else ("downloading" if act=="dl" else "processing")
-        label = "resuming all pending tasks..." if act=="run" else ("completing downloads..." if act=="dl" else "completing compress/rename...")
-        await query.answer(to_smallcaps(label))
-        await safe_edit_text(query.message, f" <b>{to_smallcaps(label)}</b>", reply_markup=_build_recovery_keyboard())
+    if arg and is_admin:
+        if arg.lower() == "all":
+            status = await safe_reply_text(
+                message,
+                f"👑 <b>{to_smallcaps('global admin recovery launched in background...')}</b>",
+                reply_markup=_build_recovery_keyboard(uid, is_admin=True),
+            )
+            async def _bg_all():
+                report = await recover_and_complete_pending_tasks(client, trigger_source="admin_manual_all", user_id=None)
+                await safe_edit_text(status, format_task_execution_report_text(report), reply_markup=_build_recovery_keyboard(uid, is_admin=True))
+            spawn_mega_task(_bg_all(), name=f"recover-admin-all-{message.id}")
+            return
+        if arg.lstrip("@").isdigit():
+            tuid = int(arg.lstrip("@"))
+            if cmd == "recover":
+                status = await safe_reply_text(
+                    message,
+                    f"♻️ <b>{to_smallcaps(f'recovering tasks for user {tuid}...')}</b>",
+                    reply_markup=_build_recovery_keyboard(uid, is_admin=True, target_uid=tuid),
+                )
+                async def _bg_u():
+                    report = await recover_and_complete_pending_tasks(client, trigger_source=f"admin_cmd_user_{tuid}", user_id=tuid)
+                    await safe_edit_text(status, format_task_execution_report_text(report), reply_markup=_build_recovery_keyboard(uid, is_admin=True, target_uid=tuid))
+                spawn_mega_task(_bg_u(), name=f"recover-admin-u-{tuid}-{message.id}")
+                return
+            report = await generate_task_execution_report(user_id=tuid)
+            await safe_reply_text(message, format_task_execution_report_text(report), reply_markup=_build_recovery_keyboard(uid, is_admin=True, target_uid=tuid))
+            return
+        txt, kb = await _render_admin_user_search_results(arg)
+        await safe_reply_text(message, txt, reply_markup=kb)
+        return
+
+    if cmd == "recover":
+        scope_uid = None if is_admin else uid
+        lbl = "admin global recovery launched..." if is_admin else "resuming your pending tasks..."
+        status = await safe_reply_text(
+            message,
+            f"♻️ <b>{to_smallcaps(lbl)}</b>",
+            reply_markup=_build_recovery_keyboard(uid, is_admin=is_admin),
+        )
         async def _bg():
-            report = await recover_and_complete_pending_tasks(client, trigger_source=f"callback_{act}", stage_filter=stage)
-            await safe_edit_text(query.message, format_task_execution_report_text(report), reply_markup=_build_recovery_keyboard())
-        spawn_mega_task(_bg(), name=f"recover-cb-{act}-{query.id}"); return
-    await query.answer(" TASK EXECUTION REPORT")
-    await safe_edit_text(query.message, format_task_execution_report_text(await generate_task_execution_report()), reply_markup=_build_recovery_keyboard())
+            report = await recover_and_complete_pending_tasks(client, trigger_source="manual_command", user_id=scope_uid)
+            await safe_edit_text(status, format_task_execution_report_text(report), reply_markup=_build_recovery_keyboard(uid, is_admin=is_admin))
+        spawn_mega_task(_bg(), name=f"recover-cmd-{uid}-{message.id}")
+        return
+
+    report = await generate_task_execution_report(user_id=(None if is_admin else uid))
+    await safe_reply_text(message, format_task_execution_report_text(report), reply_markup=_build_recovery_keyboard(uid, is_admin=is_admin))
+
+
+@Client.on_message(filters.private & filters.text & filters.incoming & ~filters.command(COMMAND_PREFIXES), group=-2)
+async def _admin_recovery_search_reply_handler(client, message):
+    if not message.from_user:
+        return
+    uid = int(message.from_user.id)
+    ts = _ADMIN_REC_SEARCH_STATE.get(uid)
+    if not ts:
+        return
+    if (time.monotonic() - ts) > 180.0:
+        _ADMIN_REC_SEARCH_STATE.pop(uid, None)
+        return
+    if not _is_bot_admin(uid):
+        _ADMIN_REC_SEARCH_STATE.pop(uid, None)
+        return
+    q = str(message.text or "").strip()
+    if not q or q.startswith("/"):
+        return
+    _ADMIN_REC_SEARCH_STATE.pop(uid, None)
+    txt, kb = await _render_admin_user_search_results(q)
+    await safe_reply_text(message, txt, reply_markup=kb)
+
+
+@Client.on_callback_query(filters.regex(r"^task_rec#(.+)$"))
+async def task_recovery_callback(client, query):
+    uid = int(query.from_user.id) if query.from_user else 0
+    is_admin = _is_bot_admin(uid)
+    raw = query.matches[0].group(1)
+    parts = raw.split("#")
+    act = parts[0]
+
+    if act == "report":
+        await query.answer(to_smallcaps("admin global recovery" if is_admin else "your personal task recovery"))
+        rep = await generate_task_execution_report(user_id=(None if is_admin else uid))
+        return await safe_edit_text(query.message, format_task_execution_report_text(rep), reply_markup=_build_recovery_keyboard(uid, is_admin=is_admin))
+
+    if act in ("run", "run_mine", "dl", "proc"):
+        target_scope = uid if (not is_admin or act == "run_mine") else None
+        stage = None if act in ("run", "run_mine") else ("downloading" if act == "dl" else "processing")
+        label = (
+            "resuming your personal tasks..."
+            if target_scope is not None
+            else ("resuming all pending tasks..." if act == "run" else ("completing downloads..." if act == "dl" else "completing compress/rename..."))
+        )
+        await query.answer(to_smallcaps(label), show_alert=True)
+        await safe_edit_text(query.message, f"♻️ <b>{to_smallcaps(label)}</b>", reply_markup=_build_recovery_keyboard(uid, is_admin=is_admin))
+        async def _bg():
+            rep = await recover_and_complete_pending_tasks(client, trigger_source=f"callback_{act}", stage_filter=stage, user_id=target_scope)
+            await safe_edit_text(query.message, format_task_execution_report_text(rep), reply_markup=_build_recovery_keyboard(uid, is_admin=is_admin))
+        spawn_mega_task(_bg(), name=f"recover-cb-{act}-{query.id}")
+        return
+
+    if act == "admin_all":
+        if not is_admin:
+            return await query.answer(to_smallcaps("bot admins only!"), show_alert=True)
+        await query.answer(to_smallcaps("recovering all users tasks..."), show_alert=True)
+        await safe_edit_text(query.message, f"👑 <b>{to_smallcaps('recovering all users tasks in background...')}</b>", reply_markup=_build_recovery_keyboard(uid, is_admin=True))
+        async def _bg_all():
+            rep = await recover_and_complete_pending_tasks(client, trigger_source="admin_cb_all", user_id=None)
+            await safe_edit_text(query.message, format_task_execution_report_text(rep), reply_markup=_build_recovery_keyboard(uid, is_admin=True))
+        spawn_mega_task(_bg_all(), name=f"recover-admin-all-{query.id}")
+        return
+
+    if act == "type" and len(parts) >= 2:
+        ttype = parts[1].lower()
+        if ttype not in _TASK_TYPE_META:
+            return await query.answer(to_smallcaps("unknown task category!"), show_alert=True)
+        target_scope = None if is_admin else uid
+        icon, tlabel = _TASK_TYPE_META[ttype]
+        await query.answer(to_smallcaps(f"recovering {tlabel} tasks..."), show_alert=True)
+        await safe_edit_text(query.message, f"{icon} <b>{to_smallcaps(f'recovering {tlabel} tasks...')}</b>", reply_markup=_build_recovery_keyboard(uid, is_admin=is_admin))
+        async def _bg_type():
+            rep = await recover_and_complete_pending_tasks(client, trigger_source=f"callback_type_{ttype}", user_id=target_scope, task_types=[ttype])
+            await safe_edit_text(query.message, format_task_execution_report_text(rep), reply_markup=_build_recovery_keyboard(uid, is_admin=is_admin))
+        spawn_mega_task(_bg_type(), name=f"recover-type-{ttype}-{query.id}")
+        return
+
+    if act == "users":
+        if not is_admin:
+            return await query.answer(to_smallcaps("bot admins only!"), show_alert=True)
+        page = int(parts[1]) if (len(parts) >= 2 and parts[1].isdigit()) else 0
+        await query.answer(to_smallcaps("loading users..."))
+        txt, kb = await _render_admin_users_selector(page=page)
+        return await safe_edit_text(query.message, txt, reply_markup=kb)
+
+    if act == "search_user":
+        if not is_admin:
+            return await query.answer(to_smallcaps("bot admins only!"), show_alert=True)
+        _ADMIN_REC_SEARCH_STATE[uid] = time.monotonic()
+        await query.answer(to_smallcaps("send user id or name"), show_alert=True)
+        await safe_send_message(
+            client,
+            chat_id=query.message.chat.id,
+            text=(
+                f"🔎 <b>{to_smallcaps('admin user task search')}</b>\n\n"
+                f"• {to_smallcaps('reply with a user id, username, or first name to select and recover their tasks.')}\n"
+                f"• {to_smallcaps('example')}: <code>1892771262</code> {to_smallcaps('or')} <code>Rahul</code>"
+                f"{format_watermark()}"
+            ),
+            reply_markup=ForceReply(selective=True, placeholder="Enter User ID or Name..."),
+        )
+        return
+
+    if act == "user" and len(parts) >= 2 and parts[1].isdigit():
+        if not is_admin:
+            return await query.answer(to_smallcaps("bot admins only!"), show_alert=True)
+        tuid = int(parts[1])
+        await query.answer(to_smallcaps(f"loading user {tuid}"))
+        rep = await generate_task_execution_report(user_id=tuid)
+        return await safe_edit_text(query.message, format_task_execution_report_text(rep), reply_markup=_build_recovery_keyboard(uid, is_admin=True, target_uid=tuid))
+
+    if act == "urec" and len(parts) >= 3 and parts[1].isdigit():
+        if not is_admin:
+            return await query.answer(to_smallcaps("bot admins only!"), show_alert=True)
+        tuid = int(parts[1])
+        mode = parts[2].lower()
+        ttypes = None if mode == "all" else [mode]
+        await query.answer(to_smallcaps(f"recovering user {tuid} ({mode})..."), show_alert=True)
+        await safe_edit_text(
+            query.message,
+            f"♻️ <b>{to_smallcaps(f'recovering {mode} tasks for user {tuid}...')}</b>",
+            reply_markup=_build_recovery_keyboard(uid, is_admin=True, target_uid=tuid),
+        )
+        async def _bg_urec():
+            rep = await recover_and_complete_pending_tasks(client, trigger_source=f"admin_user_{tuid}_{mode}", user_id=tuid, task_types=ttypes)
+            await safe_edit_text(query.message, format_task_execution_report_text(rep), reply_markup=_build_recovery_keyboard(uid, is_admin=True, target_uid=tuid))
+        spawn_mega_task(_bg_urec(), name=f"recover-urec-{tuid}-{query.id}")
+        return
+
+    if act == "uclear" and len(parts) >= 2 and parts[1].isdigit():
+        if not is_admin:
+            return await query.answer(to_smallcaps("bot admins only!"), show_alert=True)
+        tuid = int(parts[1])
+        deleted = await task_repo.clear_tasks(user_id=tuid, statuses=["completed", "failed", "cancelled", "skipped"])
+        for d in deleted:
+            _safe_cleanup_task_workdir(d.get("work_dir"))
+        await query.answer(to_smallcaps(f"cleared {len(deleted)} task(s) for {tuid}!"), show_alert=True)
+        rep = await generate_task_execution_report(user_id=tuid)
+        return await safe_edit_text(query.message, format_task_execution_report_text(rep), reply_markup=_build_recovery_keyboard(uid, is_admin=True, target_uid=tuid))
+
+    if act == "pick":
+        page = int(parts[1]) if (len(parts) >= 2 and parts[1].isdigit()) else 0
+        await query.answer(to_smallcaps("select a task to recover"))
+        txt, kb = await _render_selectable_tasks_view(uid, is_admin=is_admin, target_uid=None, page=page)
+        return await safe_edit_text(query.message, txt, reply_markup=kb)
+
+    if act == "upick" and len(parts) >= 3 and parts[1].isdigit():
+        if not is_admin:
+            return await query.answer(to_smallcaps("bot admins only!"), show_alert=True)
+        tuid = int(parts[1])
+        page = int(parts[2]) if parts[2].isdigit() else 0
+        await query.answer(to_smallcaps(f"tasks for {tuid}"))
+        txt, kb = await _render_selectable_tasks_view(uid, is_admin=True, target_uid=tuid, page=page)
+        return await safe_edit_text(query.message, txt, reply_markup=kb)
+
+    if act == "one" and len(parts) >= 2:
+        tid = parts[1].strip()
+        doc = await task_repo.get_task(tid)
+        if not doc:
+            return await query.answer(to_smallcaps("task not found!"), show_alert=True)
+        owner_uid = int(doc.get("user_id") or 0)
+        if owner_uid != uid and not is_admin:
+            return await query.answer(to_smallcaps("you can only recover your own tasks!"), show_alert=True)
+        await query.answer(to_smallcaps(f"recovering task {tid[:12]}..."), show_alert=True)
+        target_kb_uid = owner_uid if (is_admin and owner_uid != uid) else None
+        await safe_edit_text(
+            query.message,
+            f"♻️ <b>{to_smallcaps('recovering selected task')}</b> <code>{html.escape(tid)}</code>...",
+            reply_markup=_build_recovery_keyboard(uid, is_admin=is_admin, target_uid=target_kb_uid),
+        )
+        async def _bg_one():
+            rep = await recover_and_complete_pending_tasks(client, trigger_source=f"single_{tid}", user_id=owner_uid, task_id=tid)
+            await safe_edit_text(query.message, format_task_execution_report_text(rep), reply_markup=_build_recovery_keyboard(uid, is_admin=is_admin, target_uid=target_kb_uid))
+        spawn_mega_task(_bg_one(), name=f"recover-one-{tid}-{query.id}")
+        return
+
+    if act == "clear" and len(parts) >= 2:
+        scope_arg = parts[1].lower()
+        if scope_arg == "global":
+            if not is_admin:
+                return await query.answer(to_smallcaps("bot admins only!"), show_alert=True)
+            deleted = await task_repo.clear_tasks(user_id=None, statuses=["completed", "failed", "cancelled", "skipped"])
+        else:
+            deleted = await task_repo.clear_tasks(user_id=uid, statuses=["completed", "failed", "cancelled", "skipped"])
+        for d in deleted:
+            _safe_cleanup_task_workdir(d.get("work_dir"))
+        await query.answer(to_smallcaps(f"cleared {len(deleted)} finished task(s)!"), show_alert=True)
+        rep = await generate_task_execution_report(user_id=(None if is_admin else uid))
+        return await safe_edit_text(query.message, format_task_execution_report_text(rep), reply_markup=_build_recovery_keyboard(uid, is_admin=is_admin))
+
+    if act == "list":
+        await query.answer(to_smallcaps("loading task list..."))
+        txt, kb = await _render_tasks_list_view(uid)
+        return await safe_edit_text(query.message, txt, reply_markup=kb)
+
+    await query.answer(to_smallcaps("task recovery ready"))
+
 
 @Client.on_message(filters.private & filters.command(["autocompress"], prefixes=COMMAND_PREFIXES))
 async def toggle_autocompress_cmd(client, message):
@@ -514,67 +1050,274 @@ async def checkpoint_active_tasks_before_shutdown(reason="restart"):
     return n
 
 async def _recover_single_task(bot, doc):
-    tid=str(doc.get("task_id","")); ttype=str(doc.get("task_type","compress")); uid=int(doc.get("user_id",0) or 0); chat_id=int(doc.get("chat_id",0) or uid); orig_id=int(doc.get("original_message_id",0) or 0)
-    status_chat=int(doc.get("status_chat_id",0) or chat_id); status_id=int(doc.get("status_message_id",0) or 0); params=dict(doc.get("params") or {})
-    if task_manager.get_task(tid): return "skipped"
-    if doc.get("status")=="completed" and doc.get("output_message_id"): task_manager.record_metric(skipped=1); return "skipped"
-    orig=None
-    if bot and getattr(bot,"is_connected",False) and chat_id and orig_id:
-        try: orig=await bot.get_messages(chat_id,orig_id)
-        except Exception: pass
-    status_msg=None
-    if bot and getattr(bot,"is_connected",False) and status_chat and status_id:
-        try: status_msg=await bot.get_messages(status_chat,status_id)
-        except Exception: pass
-    inp=doc.get("input_path",""); out=doc.get("output_path",""); has_local=(inp and os.path.exists(inp)) or (out and os.path.exists(out))
-    if (not orig or not getattr(orig,"media",None)) and not has_local:
-        await task_repo.record_task_error(tid,"Original message and local media unavailable",stage="recovery"); await task_repo.update_task(tid,{"status":"failed","retry_count":int(doc.get("max_retries",Config.TASK_MAX_RETRIES))}); task_manager.record_metric(failed=1,error="source unavailable"); return "failed"
+    tid = str(doc.get("task_id", ""))
+    ttype = str(doc.get("task_type", "compress")).lower()
+    uid = int(doc.get("user_id", 0) or 0)
+    chat_id = int(doc.get("chat_id", 0) or uid)
+    orig_id = int(doc.get("original_message_id", 0) or 0)
+    status_chat = int(doc.get("status_chat_id", 0) or chat_id)
+    status_id = int(doc.get("status_message_id", 0) or 0)
+    params = dict(doc.get("params") or {})
+    if task_manager.get_task(tid):
+        return "skipped"
+    if doc.get("status") == "completed" and (doc.get("output_message_id") or ttype in ("forward", "forward_panel")):
+        task_manager.record_metric(skipped=1)
+        return "skipped"
+
+    if ttype == "forward":
+        from plugins.forward import recover_shift_forward_task
+        res = await recover_shift_forward_task(bot, doc)
+        final = res or await task_repo.get_task(tid) or {}
+        if final.get("status") == "completed":
+            task_manager.record_metric(completed=1, recovered=1)
+            return "completed"
+        return "failed"
+
+    if ttype == "forward_panel":
+        from plugins.forward_panel import recover_forward_panel_task
+        res = await recover_forward_panel_task(bot, doc)
+        final = res or await task_repo.get_task(tid) or {}
+        if final.get("status") == "completed":
+            task_manager.record_metric(completed=1, recovered=1)
+            return "completed"
+        return "failed"
+
+    orig = None
+    if bot and getattr(bot, "is_connected", False) and chat_id and orig_id:
+        try:
+            orig = await bot.get_messages(chat_id, orig_id)
+        except Exception:
+            pass
+    status_msg = None
+    if bot and getattr(bot, "is_connected", False) and status_chat and status_id:
+        try:
+            status_msg = await bot.get_messages(status_chat, status_id)
+        except Exception:
+            pass
+    inp = doc.get("input_path", "")
+    out = doc.get("output_path", "")
+    has_local = (inp and os.path.exists(inp)) or (out and os.path.exists(out))
+    if (not orig or not getattr(orig, "media", None)) and not has_local:
+        await task_repo.record_task_error(tid, "Original message and local media unavailable", stage="recovery")
+        await task_repo.update_task(tid, {"status": "failed", "retry_count": int(doc.get("max_retries", Config.TASK_MAX_RETRIES))})
+        task_manager.record_metric(failed=1, error="source unavailable")
+        return "failed"
     if orig is None and has_local:
         class _Local:
-            def __init__(self,d):
-                self.id=int(d.get("original_message_id",1) or 1); self.chat=type("Chat",(),{"id":int(d.get("chat_id",0) or uid)})(); self.caption=d.get("params",{}).get("caption",""); mv=str(d.get("mime_type","video/mp4") or "").lower()
-                m=type("M",(),{"file_name":d.get("file_name","file.mp4"),"file_size":int(d.get("file_size",0) or 0),"mime_type":d.get("mime_type","video/mp4"),"duration":int(d.get("params",{}).get("duration",0) or 0),"width":1280,"height":720,"file_id":d.get("tg_file_id"),"thumbs":None})()
-                self.video=m if mv.startswith("video/") else None; self.audio=m if mv.startswith("audio/") else None; self.document=m if (not self.video and not self.audio) else None; self.media=True
-        orig=_Local(doc)
-    if ttype=="rename":
+            def __init__(self, d):
+                self.id = int(d.get("original_message_id", 1) or 1)
+                self.chat = type("Chat", (), {"id": int(d.get("chat_id", 0) or uid)})()
+                self.caption = d.get("params", {}).get("caption", "")
+                mv = str(d.get("mime_type", "video/mp4") or "").lower()
+                m = type("M", (), {
+                    "file_name": d.get("file_name", "file.mp4"),
+                    "file_size": int(d.get("file_size", 0) or 0),
+                    "mime_type": d.get("mime_type", "video/mp4"),
+                    "duration": int(d.get("params", {}).get("duration", 0) or 0),
+                    "width": 1280,
+                    "height": 720,
+                    "file_id": d.get("tg_file_id"),
+                    "thumbs": None,
+                })()
+                self.video = m if mv.startswith("video/") else None
+                self.audio = m if mv.startswith("audio/") else None
+                self.document = m if (not self.video and not self.audio) else None
+                self.media = True
+        orig = _Local(doc)
+    if ttype == "rename":
         from plugins.rename import run_rename_workflow
-        res=await run_rename_workflow(client=bot,original_msg=orig,reply_msg=status_msg or orig,user_id=uid,target_id=orig_id,new_name=params.get("new_name") or doc.get("file_name","renamed.mp4"),upload_type=params.get("upload_type","vid"),is_edit=bool(status_msg),task_id=tid,is_recovery=True)
+        res = await run_rename_workflow(
+            client=bot,
+            original_msg=orig,
+            reply_msg=status_msg or orig,
+            user_id=uid,
+            target_id=orig_id,
+            new_name=params.get("new_name") or doc.get("file_name", "renamed.mp4"),
+            upload_type=params.get("upload_type", "vid"),
+            is_edit=bool(status_msg),
+            task_id=tid,
+            is_recovery=True,
+        )
     else:
-        res=await perform_compression_job(client=bot,original_msg=orig,status=status_msg,user_id=uid,scale_h=int(params.get("scale_h",720)),crf=int(params.get("crf",28)),preset=str(params.get("preset","turbo")),is_target_mode=bool(params.get("is_target_mode",False)),target_mb=params.get("target_mb"),task_id=tid,is_recovery=True,audio_bitrate=str(params.get("audio_bitrate","auto")),respect_custom_height=bool(params.get("respect_custom_height",False)))
-    final=res or await task_repo.get_task(tid) or {}
-    return "completed" if final.get("status")=="completed" else "failed"
+        res = await perform_compression_job(
+            client=bot,
+            original_msg=orig,
+            status=status_msg,
+            user_id=uid,
+            scale_h=int(params.get("scale_h", 720)),
+            crf=int(params.get("crf", 28)),
+            preset=str(params.get("preset", "turbo")),
+            is_target_mode=bool(params.get("is_target_mode", False)),
+            target_mb=params.get("target_mb"),
+            task_id=tid,
+            is_recovery=True,
+            audio_bitrate=str(params.get("audio_bitrate", "auto")),
+            respect_custom_height=bool(params.get("respect_custom_height", False)),
+        )
+    final = res or await task_repo.get_task(tid) or {}
+    return "completed" if final.get("status") == "completed" else "failed"
 
-async def recover_and_complete_pending_tasks(bot, trigger_source="startup", stage_filter=None):
-    if not getattr(Config,"TASK_RECOVERY_ENABLED",True): return await generate_task_execution_report()
+
+async def recover_and_complete_pending_tasks(
+    bot,
+    trigger_source="startup",
+    stage_filter=None,
+    user_id: Optional[int] = None,
+    task_types: Optional[list] = None,
+    task_id: Optional[str] = None,
+):
+    if not getattr(Config, "TASK_RECOVERY_ENABLED", True):
+        return await generate_task_execution_report(user_id=user_id, task_types=task_types)
     async with _get_recovery_lock():
-        task_manager._recovery_metrics["last_recovery_run_ts"]=float(time.time()); task_manager._recovery_metrics["status"]=f"recovering ({trigger_source})"
-        rec=await task_repo.get_recoverable_tasks()
-        if stage_filter=="downloading": rec=[t for t in rec if str(t.get("stage") or "initialized").lower() in ("initialized","queued","downloading","recovery")]
-        elif stage_filter=="processing": rec=[t for t in rec if str(t.get("stage") or "").lower() in ("downloaded","encoding","renaming","encoded","uploading")]
-        if not rec: task_manager._recovery_metrics["status"]="completed_all_healthy"; return await generate_task_execution_report()
-        outcomes=await asyncio.gather(*(_recover_single_task(bot,t) for t in rec),return_exceptions=True)
-        for t,out in zip(rec,outcomes):
-            if isinstance(out,Exception): await task_repo.record_task_error(t.get("task_id","unknown"),f"Recovery exception: {out}",stage="recovery"); task_manager.record_metric(failed=1,error=str(out))
-        report=await generate_task_execution_report()
-        if LOG_CHANNEL and bot and getattr(bot,"is_connected",False) and rec:
-            try: await safe_send_message(bot,chat_id=int(LOG_CHANNEL),text=format_task_execution_report_text(report))
-            except Exception: pass
+        task_manager._recovery_metrics["last_recovery_run_ts"] = float(time.time())
+        task_manager._recovery_metrics["status"] = f"recovering ({trigger_source})"
+        if task_id:
+            one = await task_repo.get_task(str(task_id))
+            rec = [one] if one else []
+            if user_id is not None:
+                rec = [t for t in rec if int(t.get("user_id") or 0) == int(user_id)]
+        else:
+            rec = await task_repo.get_recoverable_tasks(user_id=user_id, task_types=task_types)
+        if stage_filter == "downloading":
+            rec = [t for t in rec if str(t.get("stage") or "initialized").lower() in ("initialized", "queued", "downloading", "recovery")]
+        elif stage_filter == "processing":
+            rec = [t for t in rec if str(t.get("stage") or "").lower() in ("downloaded", "encoding", "renaming", "encoded", "uploading", "forwarding")]
+        if not rec:
+            task_manager._recovery_metrics["status"] = "completed_all_healthy"
+            return await generate_task_execution_report(user_id=user_id, task_types=task_types)
+        outcomes = await asyncio.gather(*(_recover_single_task(bot, t) for t in rec), return_exceptions=True)
+        for t, out in zip(rec, outcomes):
+            if isinstance(out, Exception):
+                await task_repo.record_task_error(t.get("task_id", "unknown"), f"Recovery exception: {out}", stage="recovery")
+                task_manager.record_metric(failed=1, error=str(out))
+        report = await generate_task_execution_report(user_id=user_id, task_types=task_types)
+        if LOG_CHANNEL and bot and getattr(bot, "is_connected", False) and rec and user_id is None:
+            try:
+                await safe_send_message(bot, chat_id=int(LOG_CHANNEL), text=format_task_execution_report_text(report))
+            except Exception:
+                pass
         return report
 
-async def generate_task_execution_report():
-    await task_repo.load_journal_into_db(); all_t=await task_repo.get_all_tasks(limit=500); mem=task_manager.get_recovery_report()
-    total=len(all_t); comp=sum(1 for t in all_t if t.get("status")=="completed"); recov=sum(1 for t in all_t if t.get("status")=="completed" and t.get("recovered"))
-    fail=sum(1 for t in all_t if t.get("status")=="failed" and int(t.get("retry_count",0))>=int(t.get("max_retries",Config.TASK_MAX_RETRIES)))
-    skip=sum(1 for t in all_t if t.get("status") in ("skipped","cancelled")); pend=sum(1 for t in all_t if t.get("status") in ("queued","running","downloading","downloaded","encoding","encoded","uploading","interrupted","retrying"))
-    retries=sum(int(t.get("retry_count",0)) for t in all_t)
-    errs=[f"{t.get('task_id')}: {t.get('last_error')}" for t in all_t if t.get("status")=="failed" and t.get("last_error")]
-    ok=(pend==0 and fail==0); status="ALL_TASKS_COMPLETED_SUCCESSFULLY" if ok else ("PROCESSING_ACTIVE_TASKS" if pend>0 else "COMPLETED_WITH_ERRORS"); task_manager._recovery_metrics["status"]=status
-    return {"total_tasks_detected":max(total,int(mem.get("total_detected",0))),"completed_tasks":max(comp,int(mem.get("completed_tasks",0))),"recovered_tasks":max(recov,int(mem.get("recovered_tasks",0))),"failed_tasks":fail,"skipped_tasks":max(skip,int(mem.get("skipped_tasks",0))),"in_progress_tasks":pend,"retry_counts":max(retries,int(mem.get("total_retries",0))),"processing_status":status,"remaining_errors":errs[:15],"all_tasks_completed":ok,"timestamp":float(time.time())}
+
+async def generate_task_execution_report(user_id: Optional[int] = None, task_types: Optional[list] = None):
+    await task_repo.load_journal_into_db()
+    if user_id is not None:
+        all_t = await task_repo.get_user_tasks(int(user_id), limit=250)
+    else:
+        all_t = await task_repo.get_all_tasks(limit=500)
+    if task_types:
+        allowed = {str(x).lower() for x in task_types}
+        all_t = [t for t in all_t if str(t.get("task_type") or "compress").lower() in allowed]
+
+    active_states = {
+        "queued", "running", "downloading", "downloaded", "encoding",
+        "encoded", "uploading", "forwarding", "scanning", "interrupted", "retrying",
+    }
+    total = len(all_t)
+    comp = sum(1 for t in all_t if t.get("status") == "completed")
+    recov = sum(1 for t in all_t if t.get("status") == "completed" and t.get("recovered"))
+    fail = sum(1 for t in all_t if t.get("status") == "failed" and int(t.get("retry_count", 0)) >= int(t.get("max_retries", Config.TASK_MAX_RETRIES)))
+    skip = sum(1 for t in all_t if t.get("status") in ("skipped", "cancelled"))
+    pend = sum(
+        1 for t in all_t
+        if t.get("status") in active_states
+        or (t.get("status") == "failed" and int(t.get("retry_count", 0)) < int(t.get("max_retries", Config.TASK_MAX_RETRIES)))
+    )
+    retries = sum(int(t.get("retry_count", 0)) for t in all_t)
+    errs = [f"{t.get('task_id')}: {t.get('last_error')}" for t in all_t if t.get("status") == "failed" and t.get("last_error")]
+
+    by_type = {k: {"total": 0, "pending": 0} for k in ("compress", "rename", "forward", "forward_panel")}
+    for t in all_t:
+        tt = str(t.get("task_type") or "compress").lower()
+        if tt not in by_type:
+            tt = "compress"
+        by_type[tt]["total"] += 1
+        if t.get("status") in active_states or (t.get("status") == "failed" and int(t.get("retry_count", 0)) < int(t.get("max_retries", Config.TASK_MAX_RETRIES))):
+            by_type[tt]["pending"] += 1
+
+    ok = (pend == 0 and fail == 0)
+    status = "ALL_TASKS_COMPLETED_SUCCESSFULLY" if ok else ("PROCESSING_ACTIVE_TASKS" if pend > 0 else "COMPLETED_WITH_ERRORS")
+
+    if user_id is None:
+        mem = task_manager.get_recovery_report()
+        task_manager._recovery_metrics["status"] = status
+        unique_users = len({int(t.get("user_id") or 0) for t in all_t if int(t.get("user_id") or 0) > 0})
+        return {
+            "scope": "global_admin",
+            "scope_label": "GLOBAL ADMIN HUB (ALL USERS)",
+            "target_user_id": None,
+            "target_user_name": "",
+            "unique_users": unique_users,
+            "by_type": by_type,
+            "total_tasks_detected": max(total, int(mem.get("total_detected", 0))),
+            "completed_tasks": max(comp, int(mem.get("completed_tasks", 0))),
+            "recovered_tasks": max(recov, int(mem.get("recovered_tasks", 0))),
+            "failed_tasks": fail,
+            "skipped_tasks": max(skip, int(mem.get("skipped_tasks", 0))),
+            "in_progress_tasks": pend,
+            "retry_counts": max(retries, int(mem.get("total_retries", 0))),
+            "processing_status": status,
+            "remaining_errors": errs[:15],
+            "all_tasks_completed": ok,
+            "timestamp": float(time.time()),
+        }
+
+    owner_name = await _resolve_user_label(int(user_id))
+    return {
+        "scope": "personal",
+        "scope_label": f"{owner_name} ({int(user_id)})",
+        "target_user_id": int(user_id),
+        "target_user_name": owner_name,
+        "unique_users": 1,
+        "by_type": by_type,
+        "total_tasks_detected": total,
+        "completed_tasks": comp,
+        "recovered_tasks": recov,
+        "failed_tasks": fail,
+        "skipped_tasks": skip,
+        "in_progress_tasks": pend,
+        "retry_counts": retries,
+        "processing_status": status,
+        "remaining_errors": errs[:10],
+        "all_tasks_completed": ok,
+        "timestamp": float(time.time()),
+    }
+
 
 def format_task_execution_report_text(report):
-    errs=report.get("remaining_errors") or []; err_str="\n".join(f"  • <code>{e}</code>" for e in errs[:5]) if errs else "  • <code>None (0 errors)</code>"
-    confirm=" <b>EVERY TASK WAS SUCCESSFULLY COMPLETED!</b>" if report.get("all_tasks_completed") else f"⏳ <b>ACTIVE / PENDING TASKS: <code>{report.get('in_progress_tasks',0)}</code></b>"
-    return f" <b>{to_smallcaps('persistent task recovery & execution report')}</b>\n\n• <b>{to_smallcaps('total tasks detected')}</b> : <code>{report.get('total_tasks_detected',0)}</code>\n• <b>{to_smallcaps('completed tasks')}</b> : <code>{report.get('completed_tasks',0)}</code>\n• <b>{to_smallcaps('recovered tasks')}</b> : <code>{report.get('recovered_tasks',0)}</code>\n• <b>{to_smallcaps('failed tasks')}</b> : <code>{report.get('failed_tasks',0)}</code>\n• ⏭ <b>{to_smallcaps('skipped tasks')}</b> : <code>{report.get('skipped_tasks',0)}</code>\n• <b>{to_smallcaps('retry counts')}</b> : <code>{report.get('retry_counts',0)}</code>\n• <b>{to_smallcaps('processing status')}</b> : <code>{report.get('processing_status','READY')}</code>\n\n <b>{to_smallcaps('remaining errors')}</b> :\n{err_str}\n\n{confirm}{format_watermark()}"
+    errs = report.get("remaining_errors") or []
+    err_str = "\n".join(f"  • <code>{html.escape(str(e)[:120])}</code>" for e in errs[:5]) if errs else "  • <code>None (0 errors)</code>"
+    confirm = (
+        f"✅ <b>{to_smallcaps('all tasks in this scope are healthy!')}</b>"
+        if report.get("all_tasks_completed")
+        else f"⏳ <b>{to_smallcaps('pending / recoverable tasks')}: <code>{report.get('in_progress_tasks', 0)}</code></b>"
+    )
+    scope_lbl = html.escape(str(report.get("scope_label") or "PERSONAL SCOPE"))
+    is_global = report.get("scope") == "global_admin"
+    header_icon = "👑" if is_global else "👤"
+    bt = report.get("by_type") or {}
+    c_b = bt.get("compress") or {"total": 0, "pending": 0}
+    r_b = bt.get("rename") or {"total": 0, "pending": 0}
+    f_b = bt.get("forward") or {"total": 0, "pending": 0}
+    fp_b = bt.get("forward_panel") or {"total": 0, "pending": 0}
+    users_line = f"• 👥 <b>{to_smallcaps('active task users')}</b> : <code>{report.get('unique_users', 0)}</code>\n" if is_global else ""
+    return (
+        f"{header_icon} <b>{to_smallcaps('persistent task recovery & execution hub')}</b>\n"
+        f"• 🎯 <b>{to_smallcaps('scope')}</b> : <code>{scope_lbl}</code>\n"
+        f"{users_line}\n"
+        f"📊 <b>{to_smallcaps('task breakdown')}</b>\n"
+        f"• 🗜 <b>{to_smallcaps('compress')}</b> : <code>{c_b['pending']}</code> ⏳ / <code>{c_b['total']}</code>\n"
+        f"• ✏️ <b>{to_smallcaps('rename')}</b> : <code>{r_b['pending']}</code> ⏳ / <code>{r_b['total']}</code>\n"
+        f"• ⏩ <b>{to_smallcaps('forward')}</b> : <code>{f_b['pending']}</code> ⏳ / <code>{f_b['total']}</code>\n"
+        f"• 🚀 <b>{to_smallcaps('forward panel')}</b> : <code>{fp_b['pending']}</code> ⏳ / <code>{fp_b['total']}</code>\n\n"
+        f"📈 <b>{to_smallcaps('summary')}</b>\n"
+        f"• 📦 <b>{to_smallcaps('total')}</b> : <code>{report.get('total_tasks_detected', 0)}</code> │ ✅ <b>{to_smallcaps('done')}</b> : <code>{report.get('completed_tasks', 0)}</code>\n"
+        f"• ♻️ <b>{to_smallcaps('recovered')}</b> : <code>{report.get('recovered_tasks', 0)}</code> │ ❌ <b>{to_smallcaps('failed')}</b> : <code>{report.get('failed_tasks', 0)}</code>\n"
+        f"• ⏭ <b>{to_smallcaps('skipped')}</b> : <code>{report.get('skipped_tasks', 0)}</code> │ 🔁 <b>{to_smallcaps('retries')}</b> : <code>{report.get('retry_counts', 0)}</code>\n\n"
+        f"⚠️ <b>{to_smallcaps('remaining errors')}</b> :\n{err_str}\n\n"
+        f"{confirm}{format_watermark()}"
+    )
+
 
 async def run_task_recovery_watchdog(bot, interval=None):
     eff=max(5,int(interval or getattr(Config,"TASK_WATCHDOG_INTERVAL",15))); _wd_ev=asyncio.Event()
@@ -606,58 +1349,118 @@ async def _delete_single_task_safely(task_id):
     await task_manager.cancel_task(task_id); await task_repo.delete_task(task_id); _safe_cleanup_task_workdir(doc.get("work_dir")); return True,f"Task {task_id} deleted and workspace cleaned."
 
 async def _render_tasks_list_view(user_id):
-    is_admin=user_id in Config.ADMINS; tasks=await (task_repo.get_all_tasks(limit=12) if is_admin else task_repo.get_user_tasks(user_id,limit=12)); scope="GLOBAL ADMIN VIEW" if is_admin else "YOUR PERSONAL TASKS"
+    is_admin = _is_bot_admin(user_id)
+    tasks = await (task_repo.get_all_tasks(limit=12) if is_admin else task_repo.get_user_tasks(user_id, limit=12))
+    scope = "GLOBAL ADMIN VIEW" if is_admin else "YOUR PERSONAL TASKS"
     if not tasks:
-        return f" <b>{to_smallcaps('persistent task manager')}</b> (<code>{scope}</code>)\n\nℹ <b>{to_smallcaps('no persistent tasks found.')}</b>{format_watermark()}", InlineKeyboardMarkup([[InlineKeyboardButton(f"♻️ {to_smallcaps('recovery report')}",callback_data="task_rec#report"),InlineKeyboardButton(f"🏠 {to_smallcaps('home')}",callback_data="nav_home")]])
-    lines=[f" <b>{to_smallcaps('persistent task manager')}</b> (<code>{scope}</code>)\n",f"• <b>{to_smallcaps('showing')}</b> : <code>{len(tasks)}</code> {to_smallcaps('recent task(s)')}\n"]; buttons=[]
+        btns = [[
+            InlineKeyboardButton(f"♻️ {to_smallcaps('recovery hub')}", callback_data="task_rec#report"),
+            InlineKeyboardButton(f"🏠 {to_smallcaps('home')}", callback_data="nav_home"),
+        ]]
+        if is_admin:
+            btns.insert(0, [InlineKeyboardButton(f"👥 {to_smallcaps('select user (id/name)')}", callback_data="task_rec#users#0")])
+        return f"📋 <b>{to_smallcaps('persistent task manager')}</b> (<code>{scope}</code>)\n\nℹ <b>{to_smallcaps('no persistent tasks found.')}</b>{format_watermark()}", InlineKeyboardMarkup(btns)
+
+    lines = [
+        f"📋 <b>{to_smallcaps('persistent task manager')}</b> (<code>{scope}</code>)\n",
+        f"• <b>{to_smallcaps('showing')}</b> : <code>{len(tasks)}</code> {to_smallcaps('recent task(s)')}\n",
+    ]
+    buttons = []
     for t in tasks[:8]:
-        tid=str(t.get("task_id","")); lines.append(f"• <code>{tid}</code> │ <code>{str(t.get('task_type','media')).upper()}</code> │ <code>{str(t.get('status','unknown')).upper()}</code> │ <code>{str(t.get('file_name','Media'))[:32]}</code>")
-        buttons.append([InlineKeyboardButton(f"🗑️ {to_smallcaps('delete')} {tid[:18]}",callback_data=f"task_del#{tid}")])
-    lines.append(f"\n {to_smallcaps('commands')}: <code>/delete_task &lt;id&gt;</code> • <code>/clear_tasks</code> • <code>/recover</code>{format_watermark()}")
-    clear=[InlineKeyboardButton(f"🧹 {to_smallcaps('clear finished')}",callback_data="task_clear#mine")]
-    if is_admin: clear.append(InlineKeyboardButton(f"🧹 {to_smallcaps('clear all global')}",callback_data="task_clear#global"))
-    buttons.append(clear); buttons.append([InlineKeyboardButton(f"♻️ {to_smallcaps('run recovery')}",callback_data="task_rec#run"),InlineKeyboardButton(f"🏠 {to_smallcaps('home')}",callback_data="nav_home"),InlineKeyboardButton(f"❌ {to_smallcaps('close')}",callback_data="close_data")])
-    return "\n".join(lines),InlineKeyboardMarkup(buttons)
+        tid = str(t.get("task_id", ""))
+        ttype = str(t.get("task_type", "compress")).lower()
+        icon, tlabel = _TASK_TYPE_META.get(ttype, ("📦", ttype))
+        st = str(t.get("status", "unknown")).upper()
+        fname = html.escape(str(t.get("file_name", "Media"))[:28])
+        owner_tag = f" │ 👤<code>{int(t.get('user_id') or 0)}</code>" if is_admin else ""
+        lines.append(f"• {icon} <code>{tid[:14]}</code> │ <b>{st}</b>{owner_tag} │ <code>{fname}</code>")
+        buttons.append([
+            InlineKeyboardButton(f"♻️ {icon} {to_smallcaps(tlabel)} {tid[:10]}", callback_data=f"task_rec#one#{tid}"),
+            InlineKeyboardButton(f"🗑️ {to_smallcaps('del')}", callback_data=f"task_del#{tid}"),
+        ])
+    lines.append(f"\n💡 {to_smallcaps('commands')}: <code>/delete_task &lt;id&gt;</code> • <code>/clear_tasks</code> • <code>/recover</code>{format_watermark()}")
+    clear = [InlineKeyboardButton(f"🧹 {to_smallcaps('clear finished')}", callback_data="task_clear#mine")]
+    if is_admin:
+        clear.append(InlineKeyboardButton(f"🧹 {to_smallcaps('clear all global')}", callback_data="task_clear#global"))
+    buttons.append(clear)
+    if is_admin:
+        buttons.append([
+            InlineKeyboardButton(f"👥 {to_smallcaps('select user')}", callback_data="task_rec#users#0"),
+            InlineKeyboardButton(f"🔎 {to_smallcaps('search user')}", callback_data="task_rec#search_user"),
+        ])
+    buttons.append([
+        InlineKeyboardButton(f"♻️ {to_smallcaps('recovery hub')}", callback_data="task_rec#report"),
+        InlineKeyboardButton(f"🏠 {to_smallcaps('home')}", callback_data="nav_home"),
+        InlineKeyboardButton(f"❌ {to_smallcaps('close')}", callback_data="close_data"),
+    ])
+    return "\n".join(lines), InlineKeyboardMarkup(buttons)
+
 
 @Client.on_message(filters.command(["tasks"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def list_tasks_command(client, message):
-    if not message.from_user: return
-    text,kb=await _render_tasks_list_view(message.from_user.id); await safe_reply_text(message,text,reply_markup=kb)
+    if not message.from_user:
+        return
+    text, kb = await _render_tasks_list_view(message.from_user.id)
+    await safe_reply_text(message, text, reply_markup=kb)
+
 
 @Client.on_message(filters.command(["delete_task"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def delete_task_command(client, message):
-    if not message.from_user: return
-    uid=message.from_user.id
-    if len(message.command)<2: return await safe_reply_text(message,f" <b>{to_smallcaps('usage')}</b> : <code>/delete_task &lt;task_id&gt;</code>{format_watermark()}")
-    tid=message.command[1].strip(); doc=await task_repo.get_task(tid)
-    if not doc: return await safe_reply_text(message,f" <b>{to_smallcaps('task not found')}</b> : <code>{tid}</code>{format_watermark()}")
-    if int(doc.get("user_id") or 0)!=uid and uid not in Config.ADMINS: return await safe_reply_text(message,f" <b>{to_smallcaps('you are not authorized to delete this task!')}</b>{format_watermark()}")
-    ok,msg=await _delete_single_task_safely(tid); await safe_reply_text(message,f"{'✅' if ok else '❌'} <b>{to_smallcaps(msg)}</b>{format_watermark()}")
+    if not message.from_user:
+        return
+    uid = message.from_user.id
+    if len(message.command) < 2:
+        return await safe_reply_text(message, f" <b>{to_smallcaps('usage')}</b> : <code>/delete_task &lt;task_id&gt;</code>{format_watermark()}")
+    tid = message.command[1].strip()
+    doc = await task_repo.get_task(tid)
+    if not doc:
+        return await safe_reply_text(message, f" <b>{to_smallcaps('task not found')}</b> : <code>{tid}</code>{format_watermark()}")
+    if int(doc.get("user_id") or 0) != uid and not _is_bot_admin(uid):
+        return await safe_reply_text(message, f" <b>{to_smallcaps('you are not authorized to delete this task!')}</b>{format_watermark()}")
+    ok, msg = await _delete_single_task_safely(tid)
+    await safe_reply_text(message, f"{'✅' if ok else '❌'} <b>{to_smallcaps(msg)}</b>{format_watermark()}")
+
 
 @Client.on_message(filters.command(["clear_tasks"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def clear_tasks_command(client, message):
-    if not message.from_user: return
-    uid=message.from_user.id; is_admin=uid in Config.ADMINS; arg=message.command[1].strip().lower() if len(message.command)>1 else "finished"
-    statuses=None if arg=="all" else (["failed","cancelled"] if arg=="failed" else (["completed"] if arg=="completed" else ["completed","failed","cancelled","skipped"]))
-    target=None if (is_admin and arg=="all") else uid; deleted=await task_repo.clear_tasks(user_id=target,statuses=statuses)
+    if not message.from_user:
+        return
+    uid = message.from_user.id
+    is_admin = _is_bot_admin(uid)
+    arg = message.command[1].strip().lower() if len(message.command) > 1 else "finished"
+    statuses = None if arg == "all" else (["failed", "cancelled"] if arg == "failed" else (["completed"] if arg == "completed" else ["completed", "failed", "cancelled", "skipped"]))
+    target = None if (is_admin and arg == "all") else uid
+    deleted = await task_repo.clear_tasks(user_id=target, statuses=statuses)
     for d in deleted:
-        if d.get("task_id"): await task_manager.cancel_task(str(d["task_id"]))
+        if d.get("task_id"):
+            await task_manager.cancel_task(str(d["task_id"]))
         _safe_cleanup_task_workdir(d.get("work_dir"))
-    await safe_reply_text(message,f" <b>{to_smallcaps('task cleanup completed')}</b>\n\n• <b>{to_smallcaps('removed records')}</b> : <code>{len(deleted)}</code>\n• <b>{to_smallcaps('scope')}</b> : <code>{'Global' if target is None else 'Personal'} ({arg})</code>{format_watermark()}")
+    await safe_reply_text(message, f"🧹 <b>{to_smallcaps('task cleanup completed')}</b>\n\n• <b>{to_smallcaps('removed records')}</b> : <code>{len(deleted)}</code>\n• <b>{to_smallcaps('scope')}</b> : <code>{'Global' if target is None else 'Personal'} ({arg})</code>{format_watermark()}")
+
 
 @Client.on_callback_query(filters.regex(r"^task_(del|clear)#(.+)$"))
 async def task_management_callback(client, query):
-    uid=query.from_user.id if query.from_user else 0; action=query.matches[0].group(1); payload=query.matches[0].group(2)
-    if action=="del":
-        doc=await task_repo.get_task(payload)
-        if not doc: return await query.answer(to_smallcaps("task already removed!"),show_alert=True)
-        if int(doc.get("user_id") or 0)!=uid and uid not in Config.ADMINS: return await query.answer(to_smallcaps("unauthorized!"),show_alert=True)
-        await _delete_single_task_safely(payload); await query.answer(to_smallcaps("task deleted!"))
+    uid = query.from_user.id if query.from_user else 0
+    is_admin = _is_bot_admin(uid)
+    action = query.matches[0].group(1)
+    payload = query.matches[0].group(2)
+    if action == "del":
+        doc = await task_repo.get_task(payload)
+        if not doc:
+            return await query.answer(to_smallcaps("task already removed!"), show_alert=True)
+        if int(doc.get("user_id") or 0) != uid and not is_admin:
+            return await query.answer(to_smallcaps("unauthorized!"), show_alert=True)
+        await _delete_single_task_safely(payload)
+        await query.answer(to_smallcaps("task deleted!"), show_alert=True)
     else:
-        if payload=="global":
-            if uid not in Config.ADMINS: return await query.answer(to_smallcaps("admins only!"),show_alert=True)
-            deleted=await task_repo.clear_tasks(user_id=None,statuses=["completed","failed","cancelled","skipped"])
-        else: deleted=await task_repo.clear_tasks(user_id=uid,statuses=["completed","failed","cancelled","skipped"])
-        for d in deleted: _safe_cleanup_task_workdir(d.get("work_dir"))
-        await query.answer(to_smallcaps(f"cleared {len(deleted)} task(s)!"))
-    text,kb=await _render_tasks_list_view(uid); await safe_edit_text(query.message,text,reply_markup=kb)
+        if payload == "global":
+            if not is_admin:
+                return await query.answer(to_smallcaps("admins only!"), show_alert=True)
+            deleted = await task_repo.clear_tasks(user_id=None, statuses=["completed", "failed", "cancelled", "skipped"])
+        else:
+            deleted = await task_repo.clear_tasks(user_id=uid, statuses=["completed", "failed", "cancelled", "skipped"])
+        for d in deleted:
+            _safe_cleanup_task_workdir(d.get("work_dir"))
+        await query.answer(to_smallcaps(f"cleared {len(deleted)} task(s)!"), show_alert=True)
+    text, kb = await _render_tasks_list_view(uid)
+    await safe_edit_text(query.message, text, reply_markup=kb)

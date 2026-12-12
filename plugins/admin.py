@@ -1723,10 +1723,16 @@ async def upannel_callback_handler(client: Client, query: CallbackQuery):
                 fn = html.escape(str(fdoc.get("file_name") or "file"))[:45]
                 fid = html.escape(str(fdoc.get("file_id") or ""))
                 lines.append(f"{idx}. <code>{fn}</code> (<code>{fid}</code>)")
-        markup = InlineKeyboardMarkup([[
-            InlineKeyboardButton(f"🏠 {to_smallcaps('user home')}", callback_data=f"upannel#{target_uid}#home"),
-            InlineKeyboardButton(f"❌ {to_smallcaps('close')}", callback_data=f"upannel#{target_uid}#close"),
-        ]])
+        markup = InlineKeyboardMarkup([
+            [
+                InlineKeyboardButton(f"♻️ {to_smallcaps('recover user tasks')}", callback_data=f"task_rec#user#{target_uid}"),
+                InlineKeyboardButton(f"🎯 {to_smallcaps('pick task')}", callback_data=f"task_rec#upick#{target_uid}#0"),
+            ],
+            [
+                InlineKeyboardButton(f"🏠 {to_smallcaps('user home')}", callback_data=f"upannel#{target_uid}#home"),
+                InlineKeyboardButton(f"❌ {to_smallcaps('close')}", callback_data=f"upannel#{target_uid}#close"),
+            ],
+        ])
         return await safe_edit_message(query.message, "\n".join(lines), reply_markup=markup, parse_mode=enums.ParseMode.HTML)
 
     if act == "tasks":

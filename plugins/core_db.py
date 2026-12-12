@@ -506,6 +506,48 @@ class UserRepository:
         cursor = self.col.find({}, {"_id": 0}).sort("created_at", -1).skip(skip).limit(limit)
         return await cursor.to_list(length=limit)
 
+    async def search_users(self, query: str, limit: int = 15) -> List[Dict[str, Any]]:
+        q = str(query or "").strip()
+        if not q:
+            return []
+        q_clean = q.lstrip("@").strip()
+        if q_clean.isdigit():
+            uid = int(q_clean)
+            exact = await self.get_user(uid)
+            if exact:
+                return [exact]
+        q_low = q_clean.lower()
+        try:
+            rx = {"$regex": re.escape(q_clean), "$options": "i"}
+            cursor = self.col.find(
+                {"$or": [{"first_name": rx}, {"name": rx}, {"username": rx}]},
+                {"_id": 0},
+            ).limit(limit)
+            docs = await cursor.to_list(length=limit)
+            if docs:
+                out = []
+                for d in docs:
+                    uid = int(d.get("user_id") or d.get("id") or 0)
+                    if uid:
+                        out.append(self._normalize_user_doc(d, uid))
+                return out
+        except Exception:
+            pass
+        cursor = self.col.find({}, {"_id": 0}).limit(2000)
+        all_docs = await cursor.to_list(length=2000)
+        matched = []
+        for d in all_docs:
+            uid = int(d.get("user_id") or d.get("id") or 0)
+            if not uid:
+                continue
+            fn = str(d.get("first_name") or d.get("name") or "").lower()
+            un = str(d.get("username") or "").lower()
+            if q_low in str(uid) or q_low in fn or q_low in un:
+                matched.append(self._normalize_user_doc(d, uid))
+                if len(matched) >= limit:
+                    break
+        return matched
+
     async def get_total_users(self) -> int:
         cached = await cache.get("stats_total_users")
         if cached is not None:
@@ -1035,20 +1077,37 @@ class TaskRepository:
             "error_history": hist,
         })
 
-    async def get_recoverable_tasks(self, sync_journal: bool = True) -> List[Dict[str, Any]]:
-        """
-        Return all incomplete, interrupted, queued, running, retrying, or retry-eligible failed tasks.
-        """
+    async def get_recoverable_tasks(
+        self,
+        sync_journal: bool = True,
+        user_id: Optional[int] = None,
+        task_types: Optional[List[str]] = None,
+    ) -> List[Dict[str, Any]]:
         if sync_journal:
             await self.load_journal_into_db()
-        cursor = self.col.find(
-            {
-                "status": {
-                    "$in": ["queued", "running", "downloading", "downloaded", "encoding", "encoded", "uploading", "interrupted", "retrying", "failed"]
-                }
-            },
-            {"_id": 0},
-        ).sort("created_at", 1)
+        query: Dict[str, Any] = {
+            "status": {
+                "$in": [
+                    "queued",
+                    "running",
+                    "downloading",
+                    "downloaded",
+                    "encoding",
+                    "encoded",
+                    "uploading",
+                    "forwarding",
+                    "scanning",
+                    "interrupted",
+                    "retrying",
+                    "failed",
+                ]
+            }
+        }
+        if user_id is not None:
+            query["user_id"] = int(user_id)
+        if task_types:
+            query["task_type"] = {"$in": [str(t).lower() for t in task_types]}
+        cursor = self.col.find(query, {"_id": 0}).sort("created_at", 1)
         docs = await cursor.to_list(length=500)
         recoverable = []
         for d in docs:
@@ -1060,6 +1119,49 @@ class TaskRepository:
                 continue
             recoverable.append(d)
         return recoverable
+
+    async def get_task_users_summary(self, limit: int = 200) -> List[Dict[str, Any]]:
+        docs = await self.get_all_tasks(limit=1000)
+        active_statuses = {
+            "queued", "running", "downloading", "downloaded", "encoding",
+            "encoded", "uploading", "forwarding", "scanning", "interrupted", "retrying",
+        }
+        by_user: Dict[int, Dict[str, Any]] = {}
+        for d in docs:
+            uid = int(d.get("user_id") or 0)
+            if uid <= 0:
+                continue
+            entry = by_user.get(uid)
+            if entry is None:
+                entry = {
+                    "user_id": uid,
+                    "total": 0,
+                    "pending": 0,
+                    "completed": 0,
+                    "failed": 0,
+                    "types": set(),
+                    "last_updated": 0.0,
+                }
+                by_user[uid] = entry
+            entry["total"] += 1
+            st = str(d.get("status") or "").lower()
+            retries = int(d.get("retry_count", 0) or 0)
+            max_r = int(d.get("max_retries", Config.TASK_MAX_RETRIES) or Config.TASK_MAX_RETRIES)
+            if st in active_statuses or (st == "failed" and retries < max_r):
+                entry["pending"] += 1
+            elif st == "completed":
+                entry["completed"] += 1
+            elif st == "failed":
+                entry["failed"] += 1
+            tt = str(d.get("task_type") or "compress").lower()
+            entry["types"].add(tt)
+            entry["last_updated"] = max(entry["last_updated"], float(d.get("updated_at") or 0.0))
+        summary = []
+        for entry in by_user.values():
+            entry["types"] = sorted(entry["types"])
+            summary.append(entry)
+        summary.sort(key=lambda x: (-int(x["pending"]), -float(x["last_updated"])))
+        return summary[:limit]
 
     async def get_all_tasks(self, limit: int = 200) -> List[Dict[str, Any]]:
         cursor = self.col.find({}, {"_id": 0}).sort("updated_at", -1).limit(limit)
