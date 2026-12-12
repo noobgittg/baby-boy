@@ -63,13 +63,18 @@ def build_home_buttons(user_id: int = 0, hide_admin: bool = False) -> InlineKeyb
         ],
         [
             styled_button(f"🚀 {to_smallcaps('forward panel')}", callback_data="fwdp|home", style="primary"),
+            styled_button(f"💻 {to_smallcaps('code runner')}", callback_data="runner|home", style="success"),
         ],
     ]
 
     if is_adm:
         rows.append([
             styled_button(f"👑 {to_smallcaps('master admin panel')}", callback_data="adm_panel#home", style="danger"),
+            styled_button(f"🛠️ {to_smallcaps('pro custom studio')}", callback_data="admpro|home", style="success"),
+        ])
+        rows.append([
             styled_button(f"🛡️ {to_smallcaps('uptime admin')}", callback_data="upad_home", style="danger"),
+            styled_button(f"📊 {to_smallcaps('live health & fw')}", callback_data="admpro|health", style="primary"),
         ])
 
     rows.extend([

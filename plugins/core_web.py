@@ -1883,6 +1883,20 @@ def create_app(bot_instance=None) -> FastAPI:
                     await self.app(scope, receive, _send_with_headers)
 
     fastapi_app.add_middleware(PureASGICacheHeadersMiddleware)
+    @pages_router.get("/preview/{token}")
+    async def runner_html_preview(token: str):
+        try:
+            from plugins.runner_help import get_html_preview
+            doc = get_html_preview(token)
+        except Exception:
+            doc = None
+        if not doc:
+            return HTMLResponse(
+                "<!DOCTYPE html><html><body style='font-family:sans-serif;padding:40px;background:#0f172a;color:#f8fafc'><h2>Preview Expired or Not Found</h2></body></html>",
+                status_code=404,
+            )
+        return HTMLResponse(doc, headers={"Cache-Control": "no-store"})
+
     fastapi_app.include_router(pages_router)
     fastapi_app.include_router(stream_router)
     fastapi_app.include_router(api_router)

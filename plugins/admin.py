@@ -64,6 +64,10 @@ def build_admin_dashboard_buttons() -> InlineKeyboardMarkup:
             InlineKeyboardButton(" ᴇɴɢɪɴᴇ & ᴠᴀʀꜱ ᴛᴜɴᴇʀ", callback_data="adm_panel#engine_hub"),
         ],
         [
+            InlineKeyboardButton("🛠️ ᴘʀᴏ ᴄᴜꜱᴛᴏᴍ ꜱᴛᴜᴅɪᴏ", callback_data="admpro|home"),
+            InlineKeyboardButton("📊 ʟɪᴠᴇ ʜᴇᴀʟᴛʜ & ꜰᴡ", callback_data="admpro|health"),
+        ],
+        [
             InlineKeyboardButton(" ᴜꜱᴇʀꜱ ʙʀᴏᴡꜱᴇʀ", callback_data="admin_users_page_1"),
             InlineKeyboardButton(" ɢʀᴏᴜᴘꜱ ɪɴꜱᴘᴇᴄᴛᴏʀ", callback_data="adm_panel#groups_page#1"),
         ],

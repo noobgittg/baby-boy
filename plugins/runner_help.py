@@ -1,0 +1,626 @@
+import asyncio
+import html
+import io
+import json
+import os
+import re
+import shutil
+import sqlite3
+import tempfile
+import time
+import uuid
+from typing import Any, Dict, Optional, Tuple
+
+from pyrogram import Client, enums, filters
+from pyrogram.types import CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup, Message
+
+from config import Config
+from info import ADMINS, COMMAND_PREFIXES
+from plugins.core_utils import (
+    log_action,
+    make_link_preview_options,
+    safe_answer_callback,
+    safe_edit_message,
+    safe_reply_text,
+    styled_button,
+    to_smallcaps,
+)
+
+_RUNNER_PREFS: Dict[int, Dict[str, Any]] = {}
+_HTML_PREVIEWS: Dict[str, Tuple[str, float]] = {}
+_MAX_PREVIEWS = 120
+_PREVIEW_TTL_S = 1800.0
+
+_FENCE_RE = re.compile(r"```([A-Za-z0-9_+-]*)\s*\n([\s\S]*?)```", re.MULTILINE)
+
+_EXT_TO_LANG = {
+    ".py": "py",
+    ".pyw": "py",
+    ".html": "html",
+    ".htm": "html",
+    ".css": "html",
+    ".js": "js",
+    ".mjs": "js",
+    ".cjs": "js",
+    ".sh": "sh",
+    ".bash": "sh",
+    ".json": "json",
+    ".sql": "sql",
+    ".c": "c",
+    ".cpp": "cpp",
+    ".cc": "cpp",
+    ".cxx": "cpp",
+}
+
+_LANG_ALIASES = {
+    "python": "py",
+    "python3": "py",
+    "py3": "py",
+    "py": "py",
+    "html": "html",
+    "htm": "html",
+    "web": "html",
+    "css": "html",
+    "javascript": "js",
+    "node": "js",
+    "nodejs": "js",
+    "js": "js",
+    "bash": "sh",
+    "shell": "sh",
+    "sh": "sh",
+    "json": "json",
+    "sql": "sql",
+    "sqlite": "sql",
+    "c": "c",
+    "cpp": "cpp",
+    "c++": "cpp",
+}
+
+
+def get_runner_prefs(user_id: int) -> Dict[str, Any]:
+    uid = int(user_id or 0)
+    prefs = _RUNNER_PREFS.get(uid)
+    if prefs is None:
+        prefs = {
+            "auto_run": False,
+            "timeout": 15,
+            "show_stderr": True,
+            "html_preview": True,
+        }
+        if len(_RUNNER_PREFS) > 2000:
+            oldest = next(iter(_RUNNER_PREFS))
+            _RUNNER_PREFS.pop(oldest, None)
+        _RUNNER_PREFS[uid] = prefs
+    return prefs
+
+
+def store_html_preview(html_code: str) -> str:
+    now = time.time()
+    expired = [k for k, (_, ts) in list(_HTML_PREVIEWS.items()) if (now - ts) > _PREVIEW_TTL_S]
+    for k in expired:
+        _HTML_PREVIEWS.pop(k, None)
+    while len(_HTML_PREVIEWS) >= _MAX_PREVIEWS:
+        oldest = next(iter(_HTML_PREVIEWS))
+        _HTML_PREVIEWS.pop(oldest, None)
+    token = uuid.uuid4().hex[:10]
+    _HTML_PREVIEWS[token] = (html_code, now)
+    return token
+
+
+def get_html_preview(token: str) -> Optional[str]:
+    item = _HTML_PREVIEWS.get(str(token or "").strip())
+    if not item:
+        return None
+    content, ts = item
+    if (time.time() - ts) > _PREVIEW_TTL_S:
+        _HTML_PREVIEWS.pop(token, None)
+        return None
+    return content
+
+
+def _is_runner_allowed(user_id: int) -> bool:
+    if int(user_id or 0) in ADMINS:
+        return True
+    return bool(getattr(Config, "CODE_RUNNER_PUBLIC", True))
+
+
+def _detect_language(code: str, hint: str = "") -> str:
+    h = _LANG_ALIASES.get(str(hint or "").strip().lower())
+    if h:
+        return h
+    low = (code or "").strip().lower()
+    if low.startswith(("<!doctype html", "<html", "<head", "<body", "<div", "<style", "<script", "<h1", "<p")):
+        return "html"
+    if (low.startswith("{") and low.endswith("}")) or (low.startswith("[") and low.endswith("]")):
+        try:
+            json.loads(code)
+            return "json"
+        except Exception:
+            pass
+    if any(k in low for k in ("console.log(", "function ", "const ", "let ", "=>")):
+        if "def " not in low and "import " not in low:
+            return "js"
+    if any(k in low for k in ("#include <iostream>", "std::cout")):
+        return "cpp"
+    if "#include <stdio.h>" in low:
+        return "c"
+    if any(low.startswith(k) for k in ("select ", "create table", "insert into", "with ")):
+        return "sql"
+    return "py"
+
+
+def _build_preview_url(token: str) -> str:
+    base = str(getattr(Config, "URL", "") or getattr(Config, "WEB_URL", "") or "").strip().rstrip("/")
+    if not base:
+        return ""
+    if not base.startswith(("http://", "https://")):
+        base = "https://" + base
+    return f"{base}/preview/{token}"
+
+
+async def _exec_subprocess(cmd: list, cwd: str, timeout_s: int) -> Tuple[int, str, str, float]:
+    t0 = time.monotonic()
+    proc = await asyncio.create_subprocess_exec(
+        *cmd,
+        cwd=cwd,
+        stdout=asyncio.subprocess.PIPE,
+        stderr=asyncio.subprocess.PIPE,
+        env={"PATH": os.environ.get("PATH", "/usr/bin:/bin"), "PYTHONUNBUFFERED": "1", "LANG": "C.UTF-8"},
+    )
+    try:
+        out_b, err_b = await asyncio.wait_for(proc.communicate(), timeout=max(2, int(timeout_s)))
+    except asyncio.TimeoutError:
+        try:
+            proc.kill()
+            await proc.wait()
+        except Exception:
+            pass
+        return 124, "", f"Execution timed out after {timeout_s}s.", round(time.monotonic() - t0, 3)
+    elapsed = round(time.monotonic() - t0, 3)
+    out = out_b.decode("utf-8", errors="replace") if out_b else ""
+    err = err_b.decode("utf-8", errors="replace") if err_b else ""
+    return int(proc.returncode or 0), out, err, elapsed
+
+
+async def execute_code_snippet(lang: str, code: str, user_id: int, timeout_s: int = 15, html_preview: bool = True) -> Dict[str, Any]:
+    lang = _detect_language(code, lang)
+    t0 = time.monotonic()
+
+    if lang == "sh" and int(user_id or 0) not in ADMINS:
+        return {
+            "lang": "sh",
+            "ok": False,
+            "code": 403,
+            "stdout": "",
+            "stderr": "Shell execution is restricted to bot ADMINS only.",
+            "elapsed": 0.0,
+            "preview_url": "",
+        }
+
+    if lang == "json":
+        try:
+            parsed = json.loads(code)
+            pretty = json.dumps(parsed, indent=2, ensure_ascii=False)
+            return {
+                "lang": "json",
+                "ok": True,
+                "code": 0,
+                "stdout": f"Valid JSON ({type(parsed).__name__})\n{pretty}",
+                "stderr": "",
+                "elapsed": round(time.monotonic() - t0, 3),
+                "preview_url": "",
+            }
+        except Exception as exc:
+            return {
+                "lang": "json",
+                "ok": False,
+                "code": 1,
+                "stdout": "",
+                "stderr": f"JSONDecodeError: {exc}",
+                "elapsed": round(time.monotonic() - t0, 3),
+                "preview_url": "",
+            }
+
+    if lang == "sql":
+        try:
+            conn = sqlite3.connect(":memory:")
+            cur = conn.cursor()
+            outputs = []
+            stmts = [s.strip() for s in code.split(";") if s.strip()]
+            for st in stmts:
+                cur.execute(st)
+                rows = cur.fetchall()
+                if rows:
+                    cols = [d[0] for d in (cur.description or [])]
+                    if cols:
+                        outputs.append(" | ".join(cols))
+                        outputs.append("-" * max(10, len(outputs[-1])))
+                    for r in rows[:50]:
+                        outputs.append(" | ".join(str(x) for x in r))
+            conn.commit()
+            conn.close()
+            return {
+                "lang": "sql",
+                "ok": True,
+                "code": 0,
+                "stdout": "\n".join(outputs) or "SQL executed successfully (0 rows returned).",
+                "stderr": "",
+                "elapsed": round(time.monotonic() - t0, 3),
+                "preview_url": "",
+            }
+        except Exception as exc:
+            return {
+                "lang": "sql",
+                "ok": False,
+                "code": 1,
+                "stdout": "",
+                "stderr": f"SQLiteError: {exc}",
+                "elapsed": round(time.monotonic() - t0, 3),
+                "preview_url": "",
+            }
+
+    if lang == "html":
+        doc = code.strip()
+        if "<html" not in doc.lower():
+            doc = f"<!DOCTYPE html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'></head><body>{doc}</body></html>"
+        preview_url = ""
+        if html_preview:
+            token = store_html_preview(doc)
+            preview_url = _build_preview_url(token)
+        tag_count = len(re.findall(r"<[a-zA-Z][^>]*>", doc))
+        script_count = len(re.findall(r"<script\b", doc, re.I))
+        style_count = len(re.findall(r"<style\b", doc, re.I))
+        summary = (
+            f"HTML Ready | Size: {len(doc)} bytes | Tags: {tag_count} | "
+            f"Styles: {style_count} | Scripts: {script_count}"
+        )
+        if preview_url:
+            summary += f"\nLive Preview URL: {preview_url}"
+        return {
+            "lang": "html",
+            "ok": True,
+            "code": 0,
+            "stdout": summary,
+            "stderr": "",
+            "elapsed": round(time.monotonic() - t0, 3),
+            "preview_url": preview_url,
+        }
+
+    tmpdir = tempfile.mkdtemp(prefix="mmw_run_")
+    try:
+        if lang == "py":
+            fpath = os.path.join(tmpdir, "main.py")
+            with open(fpath, "w", encoding="utf-8") as fh:
+                fh.write(code)
+            py_bin = shutil.which("python3") or "python3"
+            rc, out, err, elapsed = await _exec_subprocess([py_bin, "-I", fpath], tmpdir, timeout_s)
+        elif lang == "js":
+            node_bin = shutil.which("node")
+            if not node_bin:
+                return {"lang": "js", "ok": False, "code": 127, "stdout": "", "stderr": "Node.js runtime is not installed on this server.", "elapsed": 0.0, "preview_url": ""}
+            fpath = os.path.join(tmpdir, "main.js")
+            with open(fpath, "w", encoding="utf-8") as fh:
+                fh.write(code)
+            rc, out, err, elapsed = await _exec_subprocess([node_bin, fpath], tmpdir, timeout_s)
+        elif lang == "sh":
+            bash_bin = shutil.which("bash") or "/bin/sh"
+            fpath = os.path.join(tmpdir, "main.sh")
+            with open(fpath, "w", encoding="utf-8") as fh:
+                fh.write(code)
+            rc, out, err, elapsed = await _exec_subprocess([bash_bin, fpath], tmpdir, timeout_s)
+        elif lang in ("c", "cpp"):
+            comp = shutil.which("g++" if lang == "cpp" else "gcc")
+            if not comp:
+                return {"lang": lang, "ok": False, "code": 127, "stdout": "", "stderr": f"Compiler ({'g++' if lang == 'cpp' else 'gcc'}) is not installed on this server.", "elapsed": 0.0, "preview_url": ""}
+            src_f = os.path.join(tmpdir, f"main.{lang}")
+            bin_f = os.path.join(tmpdir, "main.out")
+            with open(src_f, "w", encoding="utf-8") as fh:
+                fh.write(code)
+            crc, _, cerr, c_el = await _exec_subprocess([comp, src_f, "-O2", "-o", bin_f], tmpdir, timeout_s)
+            if crc != 0:
+                return {"lang": lang, "ok": False, "code": crc, "stdout": "", "stderr": cerr or "Compilation failed.", "elapsed": c_el, "preview_url": ""}
+            rc, out, err, r_el = await _exec_subprocess([bin_f], tmpdir, timeout_s)
+            elapsed = round(c_el + r_el, 3)
+        else:
+            return {"lang": lang, "ok": False, "code": 2, "stdout": "", "stderr": f"Unsupported language: {lang}", "elapsed": 0.0, "preview_url": ""}
+
+        return {
+            "lang": lang,
+            "ok": rc == 0,
+            "code": rc,
+            "stdout": out,
+            "stderr": err,
+            "elapsed": elapsed,
+            "preview_url": "",
+        }
+    finally:
+        shutil.rmtree(tmpdir, ignore_errors=True)
+
+
+def build_runner_hub_view(user_id: int) -> Tuple[str, InlineKeyboardMarkup]:
+    prefs = get_runner_prefs(user_id)
+    auto_badge = "🟢 ᴏɴ" if prefs["auto_run"] else "🔴 ᴏꜰꜰ"
+    err_badge = "🟢 ᴏɴ" if prefs["show_stderr"] else "🔴 ᴏꜰꜰ"
+    html_badge = "🟢 ᴏɴ" if prefs["html_preview"] else "🔴 ᴏꜰꜰ"
+    tout = prefs["timeout"]
+
+    text = (
+        f"💻 <b>{to_smallcaps('pro code runner hub')}</b>\n"
+        f"━━━━━━━━━━━━━━━━━━━━━━\n"
+        f"⚡ <b>{to_smallcaps('run code & get instant output or errors')}</b>\n"
+        f"• 🐍 <code>/run py print('Hello MMW!')</code>\n"
+        f"• 🌐 <code>/run html &lt;h1&gt;Hello&lt;/h1&gt;</code>\n"
+        f"• 📜 <code>/run js console.log(2+2)</code>\n"
+        f"• 🗄️ <code>/run sql SELECT 1+1 AS res;</code>\n"
+        f"• 📁 {to_smallcaps('reply to any code file or text with')} <code>/run</code>\n\n"
+        f"🎛️ <b>{to_smallcaps('your runner settings')}:</b>\n"
+        f"• 🤖 <b>{to_smallcaps('auto-run mode')}:</b> {auto_badge}\n"
+        f"• ⏱️ <b>{to_smallcaps('timeout')}:</b> <code>{tout}s</code>\n"
+        f"• ⚠️ <b>{to_smallcaps('show stderr')}:</b> {err_badge}\n"
+        f"• 🌐 <b>{to_smallcaps('html live preview')}:</b> {html_badge}\n"
+        f"• 📦 <b>{to_smallcaps('active previews')}:</b> <code>{len(_HTML_PREVIEWS)}</code>"
+    )
+    kb = InlineKeyboardMarkup([
+        [
+            styled_button(f"🤖 {to_smallcaps('auto-run')}: {'ᴏɴ' if prefs['auto_run'] else 'ᴏꜰꜰ'}", callback_data="runner|toggle_auto", style="success" if prefs["auto_run"] else "danger"),
+            styled_button(f"⏱️ {to_smallcaps('timeout')}: {tout}s", callback_data="runner|cycle_timeout", style="primary"),
+        ],
+        [
+            styled_button(f"⚠️ {to_smallcaps('stderr')}: {'ᴏɴ' if prefs['show_stderr'] else 'ᴏꜰꜰ'}", callback_data="runner|toggle_stderr", style="success" if prefs["show_stderr"] else "danger"),
+            styled_button(f"🌐 {to_smallcaps('html preview')}: {'ᴏɴ' if prefs['html_preview'] else 'ᴏꜰꜰ'}", callback_data="runner|toggle_html", style="success" if prefs["html_preview"] else "danger"),
+        ],
+        [
+            styled_button(f"🐍 {to_smallcaps('test python')}", callback_data="runner|demo_py", style="success"),
+            styled_button(f"🌐 {to_smallcaps('test html')}", callback_data="runner|demo_html", style="primary"),
+            styled_button(f"📜 {to_smallcaps('test js')}", callback_data="runner|demo_js", style="primary"),
+        ],
+        [
+            styled_button(f"📚 {to_smallcaps('languages & guide')}", callback_data="runner|langs", style="primary"),
+            styled_button(f"🧹 {to_smallcaps('clear previews')}", callback_data="runner|clear_cache", style="danger"),
+        ],
+        [
+            styled_button(f"🏠 {to_smallcaps('home')}", callback_data="nav_home", style="primary"),
+            styled_button(f"❌ {to_smallcaps('close')}", callback_data="close_data", style="danger"),
+        ],
+    ])
+    return text, kb
+
+
+async def _send_execution_result(client: Client, target_msg: Message, res: Dict[str, Any], show_stderr: bool = True) -> None:
+    status_hdr = f"✅ <b>{to_smallcaps('execution success')}</b>" if res["ok"] else f"❌ <b>{to_smallcaps('execution error')}</b>"
+    stdout = (res.get("stdout") or "").strip()
+    stderr = (res.get("stderr") or "").strip() if show_stderr else ""
+    preview_url = res.get("preview_url") or ""
+
+    parts = [
+        f"{status_hdr} │ <code>{res['lang'].upper()}</code> │ <code>exit={res['code']}</code> │ ⏱️ <code>{res['elapsed']}s</code>",
+    ]
+    if stdout:
+        parts.append(f"\n📤 <b>{to_smallcaps('output')}:</b>\n<pre>{html.escape(stdout[:2800])}</pre>")
+    if stderr:
+        parts.append(f"\n⚠️ <b>{to_smallcaps('error / stderr')}:</b>\n<pre>{html.escape(stderr[:1000])}</pre>")
+    if not stdout and not stderr:
+        parts.append(f"\n<i>({to_smallcaps('no output produced')})</i>")
+
+    rows = []
+    if preview_url:
+        rows.append([styled_button(f"🌐 {to_smallcaps('open live html preview')}", url=preview_url, style="success")])
+    rows.append([
+        styled_button(f"💻 {to_smallcaps('runner hub')}", callback_data="runner|home", style="primary"),
+        styled_button(f"❌ {to_smallcaps('close')}", callback_data="close_data", style="danger"),
+    ])
+    kb = InlineKeyboardMarkup(rows)
+
+    final_text = "\n".join(parts)
+    if len(stdout) > 2800 or len(stderr) > 1000:
+        full_dump = f"LANG: {res['lang']}\nEXIT: {res['code']}\nTIME: {res['elapsed']}s\n\n=== STDOUT ===\n{stdout}\n\n=== STDERR ===\n{stderr}\n"
+        bio = io.BytesIO(full_dump.encode("utf-8", errors="replace"))
+        bio.name = f"runner_output_{res['lang']}.txt"
+        await client.send_document(
+            chat_id=target_msg.chat.id,
+            document=bio,
+            caption=final_text[:980],
+            reply_markup=kb,
+            parse_mode=enums.ParseMode.HTML,
+        )
+        return
+
+    await safe_reply_text(
+        target_msg,
+        final_text,
+        reply_markup=kb,
+        parse_mode=enums.ParseMode.HTML,
+        link_preview_options=make_link_preview_options(True),
+    )
+
+
+async def _extract_code_from_message(client: Client, message: Message) -> Tuple[str, str]:
+    raw_text = message.text or message.caption or ""
+    cmd_parts = raw_text.split(None, 1)
+    cmd_name = (message.command[0].lower() if getattr(message, "command", None) else "")
+    inline_hint = _LANG_ALIASES.get(cmd_name, "")
+    arg_body = cmd_parts[1].strip() if len(cmd_parts) > 1 else ""
+
+    if arg_body:
+        m = _FENCE_RE.search(arg_body)
+        if m:
+            return (m.group(1) or inline_hint), m.group(2)
+        first_tok = arg_body.split(None, 1)
+        if len(first_tok) == 2 and first_tok[0].lower() in _LANG_ALIASES:
+            return _LANG_ALIASES[first_tok[0].lower()], first_tok[1]
+        return inline_hint, arg_body
+
+    rep = message.reply_to_message
+    if rep:
+        if rep.document:
+            fname = rep.document.file_name or ""
+            ext = os.path.splitext(fname)[1].lower()
+            if (rep.document.file_size or 0) <= 512 * 1024:
+                data = await client.download_media(rep, in_memory=True)
+                if data is not None:
+                    raw_b = data.getvalue() if hasattr(data, "getvalue") else bytes(data)
+                    return (_EXT_TO_LANG.get(ext, inline_hint)), raw_b.decode("utf-8", errors="replace")
+        rep_txt = rep.text or rep.caption or ""
+        if rep_txt:
+            m = _FENCE_RE.search(rep_txt)
+            if m:
+                return (m.group(1) or inline_hint), m.group(2)
+            return inline_hint, rep_txt
+    return "", ""
+
+
+@Client.on_message(filters.command(["runner", "coderunner", "runnerhelp"], prefixes=COMMAND_PREFIXES))
+async def runner_hub_cmd(client: Client, message: Message):
+    uid = message.from_user.id if message.from_user else 0
+    if not _is_runner_allowed(uid):
+        return await safe_reply_text(message, f"🚫 <b>{to_smallcaps('code runner is currently admin-only.')}</b>", parse_mode=enums.ParseMode.HTML)
+    text, kb = build_runner_hub_view(uid)
+    await safe_reply_text(message, text, reply_markup=kb, parse_mode=enums.ParseMode.HTML)
+
+
+@Client.on_message(filters.command(["run", "exec", "py", "html", "js", "sql"], prefixes=COMMAND_PREFIXES))
+async def run_code_cmd(client: Client, message: Message):
+    uid = message.from_user.id if message.from_user else 0
+    if not _is_runner_allowed(uid):
+        return await safe_reply_text(message, f"🚫 <b>{to_smallcaps('code runner is currently admin-only.')}</b>", parse_mode=enums.ParseMode.HTML)
+
+    lang, code = await _extract_code_from_message(client, message)
+    if not code.strip():
+        text, kb = build_runner_hub_view(uid)
+        return await safe_reply_text(message, text, reply_markup=kb, parse_mode=enums.ParseMode.HTML)
+
+    prefs = get_runner_prefs(uid)
+    status_msg = await safe_reply_text(message, f"⚡ <b>{to_smallcaps('running code...')}</b>", parse_mode=enums.ParseMode.HTML)
+    res = await execute_code_snippet(lang, code, uid, timeout_s=prefs["timeout"], html_preview=prefs["html_preview"])
+    log_action("code_runner", user_id=uid, chat_id=message.chat.id if message.chat else 0, status="ok" if res["ok"] else "error", detail=f"lang={res['lang']} rc={res['code']} t={res['elapsed']}s")
+    if status_msg:
+        try:
+            await status_msg.delete()
+        except Exception:
+            pass
+    await _send_execution_result(client, message, res, show_stderr=prefs["show_stderr"])
+
+
+@Client.on_message(filters.private & (filters.text | filters.document) & ~filters.command(list(COMMAND_PREFIXES)), group=6)
+async def auto_runner_listener(client: Client, message: Message):
+    uid = message.from_user.id if message.from_user else 0
+    if not uid or not _is_runner_allowed(uid):
+        return
+    prefs = _RUNNER_PREFS.get(uid)
+    if not prefs or not prefs.get("auto_run"):
+        return
+
+    lang = ""
+    code = ""
+    if message.document:
+        fname = message.document.file_name or ""
+        ext = os.path.splitext(fname)[1].lower()
+        if ext not in _EXT_TO_LANG or (message.document.file_size or 0) > 512 * 1024:
+            return
+        data = await client.download_media(message, in_memory=True)
+        if data is None:
+            return
+        raw_b = data.getvalue() if hasattr(data, "getvalue") else bytes(data)
+        lang = _EXT_TO_LANG[ext]
+        code = raw_b.decode("utf-8", errors="replace")
+    elif message.text:
+        txt = message.text.strip()
+        if txt.startswith("/"):
+            return
+        m = _FENCE_RE.search(txt)
+        if m:
+            lang = m.group(1) or ""
+            code = m.group(2)
+        elif txt.lower().startswith(("<!doctype html", "<html", "def ", "import ", "print(", "console.log(")):
+            code = txt
+        else:
+            return
+
+    if not code.strip():
+        return
+    res = await execute_code_snippet(lang, code, uid, timeout_s=prefs["timeout"], html_preview=prefs["html_preview"])
+    await _send_execution_result(client, message, res, show_stderr=prefs["show_stderr"])
+
+
+@Client.on_callback_query(filters.regex(r"^runner\|"))
+async def runner_callback_router(client: Client, query: CallbackQuery):
+    uid = query.from_user.id if query.from_user else 0
+    if not _is_runner_allowed(uid):
+        return await safe_answer_callback(query, "🚫 Code Runner is currently admin-only!", show_alert=True)
+
+    action = query.data.split("|", 1)[1]
+    prefs = get_runner_prefs(uid)
+
+    if action == "home":
+        await safe_answer_callback(query, "💻 Code Runner Hub", show_alert=True)
+        text, kb = build_runner_hub_view(uid)
+        return await safe_edit_message(query.message, text, reply_markup=kb, parse_mode=enums.ParseMode.HTML)
+
+    if action == "toggle_auto":
+        prefs["auto_run"] = not prefs["auto_run"]
+        await safe_answer_callback(query, f"🤖 Auto-Run Mode: {'ON' if prefs['auto_run'] else 'OFF'}", show_alert=True)
+        text, kb = build_runner_hub_view(uid)
+        return await safe_edit_message(query.message, text, reply_markup=kb, parse_mode=enums.ParseMode.HTML)
+
+    if action == "cycle_timeout":
+        order = [5, 15, 30]
+        cur = prefs.get("timeout", 15)
+        prefs["timeout"] = order[(order.index(cur) + 1) % len(order)] if cur in order else 15
+        await safe_answer_callback(query, f"⏱️ Timeout set to {prefs['timeout']}s", show_alert=True)
+        text, kb = build_runner_hub_view(uid)
+        return await safe_edit_message(query.message, text, reply_markup=kb, parse_mode=enums.ParseMode.HTML)
+
+    if action == "toggle_stderr":
+        prefs["show_stderr"] = not prefs["show_stderr"]
+        await safe_answer_callback(query, f"⚠️ Show Stderr: {'ON' if prefs['show_stderr'] else 'OFF'}", show_alert=True)
+        text, kb = build_runner_hub_view(uid)
+        return await safe_edit_message(query.message, text, reply_markup=kb, parse_mode=enums.ParseMode.HTML)
+
+    if action == "toggle_html":
+        prefs["html_preview"] = not prefs["html_preview"]
+        await safe_answer_callback(query, f"🌐 HTML Live Preview: {'ON' if prefs['html_preview'] else 'OFF'}", show_alert=True)
+        text, kb = build_runner_hub_view(uid)
+        return await safe_edit_message(query.message, text, reply_markup=kb, parse_mode=enums.ParseMode.HTML)
+
+    if action == "clear_cache":
+        cnt = len(_HTML_PREVIEWS)
+        _HTML_PREVIEWS.clear()
+        await safe_answer_callback(query, f"🧹 Cleared {cnt} HTML preview(s)!", show_alert=True)
+        text, kb = build_runner_hub_view(uid)
+        return await safe_edit_message(query.message, text, reply_markup=kb, parse_mode=enums.ParseMode.HTML)
+
+    if action == "langs":
+        await safe_answer_callback(query, "📚 Supported Languages", show_alert=True)
+        txt = (
+            f"📚 <b>{to_smallcaps('supported languages & usage')}</b>\n"
+            f"━━━━━━━━━━━━━━━━━━━━━━\n"
+            f"• 🐍 <b>Python 3:</b> <code>/run py print('Hi')</code> or <code>.py</code> file\n"
+            f"• 🌐 <b>HTML/CSS/JS:</b> <code>/run html &lt;h1&gt;Hi&lt;/h1&gt;</code> or <code>.html</code> file (live URL preview!)\n"
+            f"• 📜 <b>JavaScript (Node):</b> <code>/run js console.log(1+1)</code> or <code>.js</code> file\n"
+            f"• 🗄️ <b>SQL (SQLite):</b> <code>/run sql SELECT 42;</code> or <code>.sql</code> file\n"
+            f"• 📋 <b>JSON Validator:</b> <code>/run json {{\"ok\": true}}</code> or <code>.json</code> file\n"
+            f"• ⚙️ <b>C / C++:</b> <code>.c</code> / <code>.cpp</code> file (when gcc/g++ available)\n"
+            f"• 🖥️ <b>Bash/Shell:</b> <code>/run sh ls -la</code> (ADMINS only)\n\n"
+            f"💡 {to_smallcaps('enable auto-run mode to send any code file or fenced code block directly!')}"
+        )
+        kb = InlineKeyboardMarkup([[
+            styled_button(f"🔙 {to_smallcaps('back to runner')}", callback_data="runner|home", style="primary"),
+            styled_button(f"🏠 {to_smallcaps('home')}", callback_data="nav_home", style="primary"),
+        ]])
+        return await safe_edit_message(query.message, txt, reply_markup=kb, parse_mode=enums.ParseMode.HTML)
+
+    if action == "demo_py":
+        await safe_answer_callback(query, "🐍 Running Python demo...", show_alert=True)
+        res = await execute_code_snippet("py", "import platform\nprint('MMW Pro Runner Active!')\nprint('Python:', platform.python_version())\nprint('Sum 1..10 =', sum(range(1, 11)))", uid, timeout_s=prefs["timeout"])
+        return await _send_execution_result(client, query.message, res, show_stderr=prefs["show_stderr"])
+
+    if action == "demo_js":
+        await safe_answer_callback(query, "📜 Running JS demo...", show_alert=True)
+        res = await execute_code_snippet("js", "console.log('MMW JS Runner Active!', [1,2,3].map(x => x * 10));", uid, timeout_s=prefs["timeout"])
+        return await _send_execution_result(client, query.message, res, show_stderr=prefs["show_stderr"])
+
+    if action == "demo_html":
+        await safe_answer_callback(query, "🌐 Generating HTML live preview...", show_alert=True)
+        demo_html = "<div style='font-family:sans-serif;padding:32px;background:#0f172a;color:#f8fafc;border-radius:16px'><h1>🚀 MMW BOTZ Live HTML Runner</h1><p>Instant live preview rendered directly from your bot server.</p></div>"
+        res = await execute_code_snippet("html", demo_html, uid, timeout_s=prefs["timeout"], html_preview=True)
+        return await _send_execution_result(client, query.message, res, show_stderr=prefs["show_stderr"])

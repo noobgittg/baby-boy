@@ -87,7 +87,6 @@ def _compile_emoji_regex(emoji_map: Dict[str, int]) -> Optional[re.Pattern]:
     cache_key = tuple(sorted(emoji_map.items()))
     pat = _EMOJI_PATTERN_CACHE.get(cache_key)
     if pat is None:
-        # Longest keys first so multi-codepoint / VS-16 sequences match before bare codepoints
         keys = sorted(emoji_map.keys(), key=len, reverse=True)
         pat = re.compile("|".join(re.escape(k) for k in keys))
         if len(_EMOJI_PATTERN_CACHE) > 16:
@@ -148,7 +147,6 @@ def build_custom_emoji_entities(
         return text, list(existing_entities or []), 0
 
     existing = list(existing_entities or [])
-    # Protected UTF-16 spans where custom emoji entities must NOT be placed
     blocked_spans: List[Tuple[int, int]] = []
     for ent in existing:
         etype = getattr(ent, "type", None)
@@ -166,7 +164,6 @@ def build_custom_emoji_entities(
         return False
 
     new_entities: List[Any] = []
-    # Incremental UTF-16 offset tracking in O(N)
     last_py_idx = 0
     cur_u16_off = 0
     budget = max(0, int(max_entities) - len(existing))
@@ -244,13 +241,11 @@ def prepare_message_custom_emojis(
         )
         if added > 0:
             kwargs[entities_key] = merged_ents
-            # Telegram ignores parse_mode when entities are supplied, so clear parse_mode cleanly
             if "parse_mode" in kwargs:
                 kwargs.pop("parse_mode", None)
             return value, True, rollback
         return value, False, rollback
 
-    # HTML mode: use safe <emoji id="..."> tag injection
     try:
         from plugins.core_utils import apply_animated_text_emojis
         max_l = 1024 if entities_key == "caption_entities" else 4096

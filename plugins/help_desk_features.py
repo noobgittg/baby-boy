@@ -1,3 +1,4 @@
+from plugins.core_utils import pro_floodwait_sleep
 from collections import defaultdict, deque
 from datetime import datetime, timedelta, timezone
 import asyncio
@@ -2262,10 +2263,16 @@ async def hd_callback_router(client: Client, query: CallbackQuery):
         if not pinfo:
             return await query.answer("ℹ ᴘᴜʀɢᴇ ꜱᴇꜱꜱɪᴏɴ ᴇxᴘɪʀᴇᴅ.", show_alert=True)
         ids = list(range(pinfo["start_id"], pinfo["end_id"] + 1))[:200]
-        await query.answer(" ᴘᴜʀɢɪɴɢ ᴍᴇꜱꜱᴀɢᴇꜱ...")
+        await query.answer(" ᴘᴜʀɢɪɴɢ ᴍᴇꜱꜱᴀɢᴇꜱ...", show_alert=True)
         try:
             for i in range(0, len(ids), 100):
-                await client.delete_messages(chat_id, ids[i : i + 100])
+                for _att in range(3):
+                    try:
+                        await client.delete_messages(chat_id, ids[i : i + 100])
+                        await asyncio.sleep(0.5)
+                        break
+                    except FloodWait as fw:
+                        await pro_floodwait_sleep(int(getattr(fw, "value", getattr(fw, "x", 5)) or 5) + 1, "confirm_purge", chat_id=chat_id)
             await query.message.edit_text(f" <b>ᴘᴜʀɢᴇᴅ <code>{len(ids)}</code> ᴍᴇꜱꜱᴀɢᴇꜱ!</b>", parse_mode=enums.ParseMode.HTML)
         except Exception as e:
             await query.message.edit_text(f" <b>ᴘᴜʀɢᴇ ᴇʀʀᴏʀ:</b> <code>{html.escape(str(e))}</code>", parse_mode=enums.ParseMode.HTML)
@@ -2423,11 +2430,16 @@ async def hd_welcome_and_raid_handler(client: Client, message: Message):
                 continue
 
         if cfg.get("raid_mode"):
-            try:
-                await client.ban_chat_member(chat_id, u.id, until_date=datetime.now() + timedelta(hours=1))
-                continue
-            except Exception:
-                pass
+            for _att in range(3):
+                try:
+                    await client.ban_chat_member(chat_id, u.id, until_date=datetime.now() + timedelta(hours=1))
+                    await asyncio.sleep(0.25)
+                    break
+                except FloodWait as fw:
+                    await pro_floodwait_sleep(int(getattr(fw, "value", getattr(fw, "x", 5)) or 5) + 1, "raid_mode_ban", chat_id=chat_id)
+                except Exception:
+                    break
+            continue
 
         if cfg.get("verify_new_members") and not u.is_bot:
             try:

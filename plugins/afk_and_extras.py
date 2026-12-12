@@ -227,13 +227,18 @@ async def zombies_cleaner_cmd(client: Client, message: Message):
 
     banned = 0
     for zid in zombie_ids:
-        try:
-            await client.ban_chat_member(message.chat.id, zid)
-            if cmd != "autobannow":
-                await client.unban_chat_member(message.chat.id, zid)
-            banned += 1
-        except Exception:
-            pass
+        for _att in range(3):
+            try:
+                await client.ban_chat_member(message.chat.id, zid)
+                if cmd != "autobannow":
+                    await client.unban_chat_member(message.chat.id, zid)
+                banned += 1
+                await asyncio.sleep(0.35)
+                break
+            except FloodWait as fw:
+                await pro_floodwait_sleep(int(getattr(fw, "value", getattr(fw, "x", 5)) or 5) + 1, "autoban_zombies", chat_id=message.chat.id)
+            except Exception:
+                break
     await db.update_helpdesk_config(
         message.chat.id,
         {
@@ -284,17 +289,22 @@ async def clean_zombies_cb(client: Client, query: CallbackQuery):
     if not await is_chat_or_global_admin(client, chat_id, user_id=uid):
         return await query.answer(" ᴀᴅᴍɪɴꜱ ᴏɴʟʏ!", show_alert=True)
 
-    await query.answer(" ᴄʟᴇᴀɴɪɴɢ ᴢᴏᴍʙɪᴇꜱ...")
+    await query.answer(" ᴄʟᴇᴀɴɪɴɢ ᴢᴏᴍʙɪᴇꜱ...", show_alert=True)
     kicked = 0
     try:
         async for m in client.get_chat_members(chat_id):
             if m.user and m.user.is_deleted:
-                try:
-                    await client.ban_chat_member(chat_id, m.user.id)
-                    await client.unban_chat_member(chat_id, m.user.id)
-                    kicked += 1
-                except Exception:
-                    pass
+                for _att in range(3):
+                    try:
+                        await client.ban_chat_member(chat_id, m.user.id)
+                        await client.unban_chat_member(chat_id, m.user.id)
+                        kicked += 1
+                        await asyncio.sleep(0.35)
+                        break
+                    except FloodWait as fw:
+                        await pro_floodwait_sleep(int(getattr(fw, "value", getattr(fw, "x", 5)) or 5) + 1, "clean_zombies", chat_id=chat_id)
+                    except Exception:
+                        break
     except Exception:
         pass
     await safe_edit_message(

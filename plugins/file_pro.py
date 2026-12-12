@@ -1,3 +1,5 @@
+from pyrogram.errors import FloodWait
+from plugins.core_utils import pro_floodwait_sleep
 from info import COMMAND_PREFIXES
 import os
 import time
@@ -316,17 +318,22 @@ async def run_extract_all_audio(client: Client, media_msg: Message, target_msg: 
             f"•  <b>{to_smallcaps('size')}</b> : <code>{humanbytes(os.path.getsize(track_path))}</code>"
             f"{format_watermark()}"
         )
-        try:
-            await client.send_audio(
-                chat_id=target_msg.chat.id,
-                audio=track_path,
-                caption=caption[:1020] + "..." if len(caption) > 1024 else caption,
-                duration=t["duration"],
-                title=f"{t['title']} ({t['language'].upper()})",
-                performer=Config.WATERMARK
-            )
-        except Exception as e:
-            pass
+        for _att in range(3):
+            try:
+                await client.send_audio(
+                    chat_id=target_msg.chat.id,
+                    audio=track_path,
+                    caption=caption[:1020] + "..." if len(caption) > 1024 else caption,
+                    duration=t["duration"],
+                    title=f"{t['title']} ({t['language'].upper()})",
+                    performer=Config.WATERMARK
+                )
+                await asyncio.sleep(0.8)
+                break
+            except FloodWait as fw:
+                await pro_floodwait_sleep(int(getattr(fw, "value", getattr(fw, "x", 5)) or 5) + 1, "file_pro_send_audio", chat_id=target_msg.chat.id)
+            except Exception:
+                break
 
     clean_temp_files(video_path, download_dir)
     btn = [[

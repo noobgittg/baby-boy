@@ -533,7 +533,6 @@ class MMWProBot(Client):
             if existing and len(existing) >= 1:
                 return existing
             sessions = []
-            # Bootstrap 1 authorized session first (fast <300ms), then expand remaining in parallel
             first = await self._create_single_media_session(dc_id)
             if first is not None:
                 sessions.append((first, asyncio.Semaphore(4)))
@@ -823,59 +822,113 @@ class MMWProBot(Client):
             pass
         return False
 
+    async def _rpc_with_floodwait_sleep(self, fn, label: str, chat_id: Any = 0, max_retries: int = 3):
+        from pyrogram.errors import FloodWait as _FW
+        from plugins.core_utils import pro_floodwait_sleep as _fw_sleep
+        cid = int(chat_id) if isinstance(chat_id, int) else 0
+        for attempt in range(max_retries):
+            try:
+                return await fn()
+            except _FW as fw:
+                wait_s = max(1, int(getattr(fw, "value", getattr(fw, "x", 5)) or 5))
+                if attempt < max_retries - 1 and wait_s <= 65:
+                    await _fw_sleep(wait_s + 1, label, chat_id=cid, attempt=attempt)
+                    continue
+                raise
+
     async def send_message(self, chat_id, text, *args, **kwargs):
         text, changed, rollback = self._prepare_animated_text_kwargs(text, kwargs, "entities")
         try:
-            return await super().send_message(chat_id, text, *args, **kwargs)
+            return await self._rpc_with_floodwait_sleep(
+                lambda: super(Bot, self).send_message(chat_id, text, *args, **kwargs),
+                "send_message",
+                chat_id=chat_id,
+            )
         except Exception as exc:
             if self._should_retry_custom_emoji_fallback(exc, changed, kwargs):
                 from plugins.custom_emoji_system import restore_message_fallback
                 orig_text = restore_message_fallback(kwargs, rollback)
-                return await super().send_message(chat_id, orig_text, *args, **kwargs)
+                return await self._rpc_with_floodwait_sleep(
+                    lambda: super(Bot, self).send_message(chat_id, orig_text, *args, **kwargs),
+                    "send_message",
+                    chat_id=chat_id,
+                )
             raise
 
     async def edit_message_text(self, chat_id, message_id, text, *args, **kwargs):
         text, changed, rollback = self._prepare_animated_text_kwargs(text, kwargs, "entities")
         try:
-            return await super().edit_message_text(chat_id, message_id, text, *args, **kwargs)
+            return await self._rpc_with_floodwait_sleep(
+                lambda: super(Bot, self).edit_message_text(chat_id, message_id, text, *args, **kwargs),
+                "edit_message_text",
+                chat_id=chat_id,
+            )
         except Exception as exc:
             if self._should_retry_custom_emoji_fallback(exc, changed, kwargs):
                 from plugins.custom_emoji_system import restore_message_fallback
                 orig_text = restore_message_fallback(kwargs, rollback)
-                return await super().edit_message_text(chat_id, message_id, orig_text, *args, **kwargs)
+                return await self._rpc_with_floodwait_sleep(
+                    lambda: super(Bot, self).edit_message_text(chat_id, message_id, orig_text, *args, **kwargs),
+                    "edit_message_text",
+                    chat_id=chat_id,
+                )
             raise
 
     async def edit_message_caption(self, chat_id, message_id, caption="", *args, **kwargs):
         caption, changed, rollback = self._prepare_animated_text_kwargs(caption, kwargs, "caption_entities")
         try:
-            return await super().edit_message_caption(chat_id, message_id, caption, *args, **kwargs)
+            return await self._rpc_with_floodwait_sleep(
+                lambda: super(Bot, self).edit_message_caption(chat_id, message_id, caption, *args, **kwargs),
+                "edit_message_caption",
+                chat_id=chat_id,
+            )
         except Exception as exc:
             if self._should_retry_custom_emoji_fallback(exc, changed, kwargs):
                 from plugins.custom_emoji_system import restore_message_fallback
                 orig_cap = restore_message_fallback(kwargs, rollback)
-                return await super().edit_message_caption(chat_id, message_id, orig_cap, *args, **kwargs)
+                return await self._rpc_with_floodwait_sleep(
+                    lambda: super(Bot, self).edit_message_caption(chat_id, message_id, orig_cap, *args, **kwargs),
+                    "edit_message_caption",
+                    chat_id=chat_id,
+                )
             raise
 
     async def send_photo(self, chat_id, photo, caption="", *args, **kwargs):
         caption, changed, rollback = self._prepare_animated_text_kwargs(caption, kwargs, "caption_entities")
         try:
-            return await super().send_photo(chat_id, photo, caption, *args, **kwargs)
+            return await self._rpc_with_floodwait_sleep(
+                lambda: super(Bot, self).send_photo(chat_id, photo, caption, *args, **kwargs),
+                "send_photo",
+                chat_id=chat_id,
+            )
         except Exception as exc:
             if self._should_retry_custom_emoji_fallback(exc, changed, kwargs):
                 from plugins.custom_emoji_system import restore_message_fallback
                 orig_cap = restore_message_fallback(kwargs, rollback)
-                return await super().send_photo(chat_id, photo, orig_cap, *args, **kwargs)
+                return await self._rpc_with_floodwait_sleep(
+                    lambda: super(Bot, self).send_photo(chat_id, photo, orig_cap, *args, **kwargs),
+                    "send_photo",
+                    chat_id=chat_id,
+                )
             raise
 
     async def send_video(self, chat_id, video, caption="", *args, **kwargs):
         caption, changed, rollback = self._prepare_animated_text_kwargs(caption, kwargs, "caption_entities")
         try:
-            return await super().send_video(chat_id, video, caption, *args, **kwargs)
+            return await self._rpc_with_floodwait_sleep(
+                lambda: super(Bot, self).send_video(chat_id, video, caption, *args, **kwargs),
+                "send_video",
+                chat_id=chat_id,
+            )
         except Exception as exc:
             if self._should_retry_custom_emoji_fallback(exc, changed, kwargs):
                 from plugins.custom_emoji_system import restore_message_fallback
                 orig_cap = restore_message_fallback(kwargs, rollback)
-                return await super().send_video(chat_id, video, orig_cap, *args, **kwargs)
+                return await self._rpc_with_floodwait_sleep(
+                    lambda: super(Bot, self).send_video(chat_id, video, orig_cap, *args, **kwargs),
+                    "send_video",
+                    chat_id=chat_id,
+                )
             raise
 
     async def send_document(self, chat_id, document, *args, **kwargs):
@@ -887,35 +940,87 @@ class MMWProBot(Client):
             if changed:
                 kwargs["caption"] = new_cap
         try:
-            return await super().send_document(chat_id, document, *args, **kwargs)
+            return await self._rpc_with_floodwait_sleep(
+                lambda: super(Bot, self).send_document(chat_id, document, *args, **kwargs),
+                "send_document",
+                chat_id=chat_id,
+            )
         except Exception as exc:
             if self._should_retry_custom_emoji_fallback(exc, changed, kwargs):
                 from plugins.custom_emoji_system import restore_message_fallback
                 kwargs["caption"] = restore_message_fallback(kwargs, rollback)
-                return await super().send_document(chat_id, document, *args, **kwargs)
+                return await self._rpc_with_floodwait_sleep(
+                    lambda: super(Bot, self).send_document(chat_id, document, *args, **kwargs),
+                    "send_document",
+                    chat_id=chat_id,
+                )
             raise
 
     async def send_audio(self, chat_id, audio, caption="", *args, **kwargs):
         caption, changed, rollback = self._prepare_animated_text_kwargs(caption, kwargs, "caption_entities")
         try:
-            return await super().send_audio(chat_id, audio, caption, *args, **kwargs)
+            return await self._rpc_with_floodwait_sleep(
+                lambda: super(Bot, self).send_audio(chat_id, audio, caption, *args, **kwargs),
+                "send_audio",
+                chat_id=chat_id,
+            )
         except Exception as exc:
             if self._should_retry_custom_emoji_fallback(exc, changed, kwargs):
                 from plugins.custom_emoji_system import restore_message_fallback
                 orig_cap = restore_message_fallback(kwargs, rollback)
-                return await super().send_audio(chat_id, audio, orig_cap, *args, **kwargs)
+                return await self._rpc_with_floodwait_sleep(
+                    lambda: super(Bot, self).send_audio(chat_id, audio, orig_cap, *args, **kwargs),
+                    "send_audio",
+                    chat_id=chat_id,
+                )
             raise
 
     async def send_animation(self, chat_id, animation, caption="", *args, **kwargs):
         caption, changed, rollback = self._prepare_animated_text_kwargs(caption, kwargs, "caption_entities")
         try:
-            return await super().send_animation(chat_id, animation, caption, *args, **kwargs)
+            return await self._rpc_with_floodwait_sleep(
+                lambda: super(Bot, self).send_animation(chat_id, animation, caption, *args, **kwargs),
+                "send_animation",
+                chat_id=chat_id,
+            )
         except Exception as exc:
             if self._should_retry_custom_emoji_fallback(exc, changed, kwargs):
                 from plugins.custom_emoji_system import restore_message_fallback
                 orig_cap = restore_message_fallback(kwargs, rollback)
-                return await super().send_animation(chat_id, animation, orig_cap, *args, **kwargs)
+                return await self._rpc_with_floodwait_sleep(
+                    lambda: super(Bot, self).send_animation(chat_id, animation, orig_cap, *args, **kwargs),
+                    "send_animation",
+                    chat_id=chat_id,
+                )
             raise
+
+    async def copy_message(self, chat_id, from_chat_id, message_id, *args, **kwargs):
+        return await self._rpc_with_floodwait_sleep(
+            lambda: super(Bot, self).copy_message(chat_id, from_chat_id, message_id, *args, **kwargs),
+            "copy_message",
+            chat_id=chat_id,
+        )
+
+    async def delete_messages(self, chat_id, message_ids, *args, **kwargs):
+        return await self._rpc_with_floodwait_sleep(
+            lambda: super(Bot, self).delete_messages(chat_id, message_ids, *args, **kwargs),
+            "delete_messages",
+            chat_id=chat_id,
+        )
+
+    async def ban_chat_member(self, chat_id, user_id, *args, **kwargs):
+        return await self._rpc_with_floodwait_sleep(
+            lambda: super(Bot, self).ban_chat_member(chat_id, user_id, *args, **kwargs),
+            "ban_chat_member",
+            chat_id=chat_id,
+        )
+
+    async def unban_chat_member(self, chat_id, user_id, *args, **kwargs):
+        return await self._rpc_with_floodwait_sleep(
+            lambda: super(Bot, self).unban_chat_member(chat_id, user_id, *args, **kwargs),
+            "unban_chat_member",
+            chat_id=chat_id,
+        )
 
     async def send_poll(self, chat_id: Union[int, str], question: str, options: list, *args, **kwargs):
         norm_opts = []
