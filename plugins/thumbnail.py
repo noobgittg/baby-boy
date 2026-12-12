@@ -33,7 +33,6 @@ async def auto_save_photo_as_thumb(client: Client, message: Message):
         f" {to_smallcaps('it will be applied to all your renamed and compressed videos.')}"
         f"{format_watermark()}",
         reply_markup=InlineKeyboardMarkup(buttons),
-        quote=True
     )
 
 @Client.on_message(filters.private & filters.command(["setthumb"], prefixes=COMMAND_PREFIXES))

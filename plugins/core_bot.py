@@ -806,103 +806,114 @@ class MMWProBot(Client):
                 continue
 
     def _prepare_animated_text_kwargs(self, value, kwargs: dict, entities_key: str = "entities"):
-        if not isinstance(value, str) or not value or kwargs.get(entities_key):
-            return value, False
         try:
-            from plugins.core_utils import apply_animated_text_emojis
-            max_l = 1024 if entities_key == "caption_entities" else 4096
-            new_val, changed = apply_animated_text_emojis(value, kwargs.get("parse_mode"), max_len=max_l)
-            if changed:
-                if kwargs.get("parse_mode") is None:
-                    from pyrogram import enums as _pm_enums
-                    kwargs["parse_mode"] = _pm_enums.ParseMode.HTML
-                return new_val, True
+            from plugins.custom_emoji_system import prepare_message_custom_emojis
+            return prepare_message_custom_emojis(value, kwargs, entities_key=entities_key)
+        except Exception:
+            return value, False, {"orig_text": value, "entities_key": entities_key}
+
+    @staticmethod
+    def _should_retry_custom_emoji_fallback(exc: BaseException, changed: bool, kwargs: dict) -> bool:
+        try:
+            from plugins.custom_emoji_system import is_custom_emoji_error, note_custom_emoji_rejection
+            if is_custom_emoji_error(exc):
+                note_custom_emoji_rejection(exc)
+                return changed or (kwargs.get("reply_markup") is not None)
         except Exception:
             pass
-        return value, False
+        return False
 
     async def send_message(self, chat_id, text, *args, **kwargs):
-        orig_text = text
-        text, changed = self._prepare_animated_text_kwargs(text, kwargs, "entities")
+        text, changed, rollback = self._prepare_animated_text_kwargs(text, kwargs, "entities")
         try:
             return await super().send_message(chat_id, text, *args, **kwargs)
         except Exception as exc:
-            if changed and any(k in str(exc).upper() for k in ("CUSTOM_EMOJI", "DOCUMENT_INVALID", "EMOJI", "PARSE", "ENTITY", "UNSUPPORTED START TAG")):
+            if self._should_retry_custom_emoji_fallback(exc, changed, kwargs):
+                from plugins.custom_emoji_system import restore_message_fallback
+                orig_text = restore_message_fallback(kwargs, rollback)
                 return await super().send_message(chat_id, orig_text, *args, **kwargs)
             raise
 
     async def edit_message_text(self, chat_id, message_id, text, *args, **kwargs):
-        orig_text = text
-        text, changed = self._prepare_animated_text_kwargs(text, kwargs, "entities")
+        text, changed, rollback = self._prepare_animated_text_kwargs(text, kwargs, "entities")
         try:
             return await super().edit_message_text(chat_id, message_id, text, *args, **kwargs)
         except Exception as exc:
-            if changed and any(k in str(exc).upper() for k in ("CUSTOM_EMOJI", "DOCUMENT_INVALID", "EMOJI", "PARSE", "ENTITY", "UNSUPPORTED START TAG")):
+            if self._should_retry_custom_emoji_fallback(exc, changed, kwargs):
+                from plugins.custom_emoji_system import restore_message_fallback
+                orig_text = restore_message_fallback(kwargs, rollback)
                 return await super().edit_message_text(chat_id, message_id, orig_text, *args, **kwargs)
             raise
 
     async def edit_message_caption(self, chat_id, message_id, caption="", *args, **kwargs):
-        orig_cap = caption
-        caption, changed = self._prepare_animated_text_kwargs(caption, kwargs, "caption_entities")
+        caption, changed, rollback = self._prepare_animated_text_kwargs(caption, kwargs, "caption_entities")
         try:
             return await super().edit_message_caption(chat_id, message_id, caption, *args, **kwargs)
         except Exception as exc:
-            if changed and any(k in str(exc).upper() for k in ("CUSTOM_EMOJI", "DOCUMENT_INVALID", "EMOJI", "PARSE", "ENTITY", "UNSUPPORTED START TAG")):
+            if self._should_retry_custom_emoji_fallback(exc, changed, kwargs):
+                from plugins.custom_emoji_system import restore_message_fallback
+                orig_cap = restore_message_fallback(kwargs, rollback)
                 return await super().edit_message_caption(chat_id, message_id, orig_cap, *args, **kwargs)
             raise
 
     async def send_photo(self, chat_id, photo, caption="", *args, **kwargs):
-        orig_cap = caption
-        caption, changed = self._prepare_animated_text_kwargs(caption, kwargs, "caption_entities")
+        caption, changed, rollback = self._prepare_animated_text_kwargs(caption, kwargs, "caption_entities")
         try:
             return await super().send_photo(chat_id, photo, caption, *args, **kwargs)
         except Exception as exc:
-            if changed and any(k in str(exc).upper() for k in ("CUSTOM_EMOJI", "DOCUMENT_INVALID", "EMOJI", "PARSE", "ENTITY", "UNSUPPORTED START TAG")):
+            if self._should_retry_custom_emoji_fallback(exc, changed, kwargs):
+                from plugins.custom_emoji_system import restore_message_fallback
+                orig_cap = restore_message_fallback(kwargs, rollback)
                 return await super().send_photo(chat_id, photo, orig_cap, *args, **kwargs)
             raise
 
     async def send_video(self, chat_id, video, caption="", *args, **kwargs):
-        orig_cap = caption
-        caption, changed = self._prepare_animated_text_kwargs(caption, kwargs, "caption_entities")
+        caption, changed, rollback = self._prepare_animated_text_kwargs(caption, kwargs, "caption_entities")
         try:
             return await super().send_video(chat_id, video, caption, *args, **kwargs)
         except Exception as exc:
-            if changed and any(k in str(exc).upper() for k in ("CUSTOM_EMOJI", "DOCUMENT_INVALID", "EMOJI", "PARSE", "ENTITY", "UNSUPPORTED START TAG")):
+            if self._should_retry_custom_emoji_fallback(exc, changed, kwargs):
+                from plugins.custom_emoji_system import restore_message_fallback
+                orig_cap = restore_message_fallback(kwargs, rollback)
                 return await super().send_video(chat_id, video, orig_cap, *args, **kwargs)
             raise
 
     async def send_document(self, chat_id, document, *args, **kwargs):
         orig_cap = kwargs.get("caption", "")
         changed = False
+        rollback = {"orig_text": orig_cap, "entities_key": "caption_entities"}
         if isinstance(orig_cap, str) and orig_cap:
-            new_cap, changed = self._prepare_animated_text_kwargs(orig_cap, kwargs, "caption_entities")
+            new_cap, changed, rollback = self._prepare_animated_text_kwargs(orig_cap, kwargs, "caption_entities")
             if changed:
                 kwargs["caption"] = new_cap
         try:
             return await super().send_document(chat_id, document, *args, **kwargs)
         except Exception as exc:
-            if changed and any(k in str(exc).upper() for k in ("CUSTOM_EMOJI", "DOCUMENT_INVALID", "EMOJI", "PARSE", "ENTITY", "UNSUPPORTED START TAG")):
-                kwargs["caption"] = orig_cap
+            if self._should_retry_custom_emoji_fallback(exc, changed, kwargs):
+                from plugins.custom_emoji_system import restore_message_fallback
+                kwargs["caption"] = restore_message_fallback(kwargs, rollback)
                 return await super().send_document(chat_id, document, *args, **kwargs)
             raise
 
     async def send_audio(self, chat_id, audio, caption="", *args, **kwargs):
-        orig_cap = caption
-        caption, changed = self._prepare_animated_text_kwargs(caption, kwargs, "caption_entities")
+        caption, changed, rollback = self._prepare_animated_text_kwargs(caption, kwargs, "caption_entities")
         try:
             return await super().send_audio(chat_id, audio, caption, *args, **kwargs)
         except Exception as exc:
-            if changed and any(k in str(exc).upper() for k in ("CUSTOM_EMOJI", "DOCUMENT_INVALID", "EMOJI", "PARSE", "ENTITY", "UNSUPPORTED START TAG")):
+            if self._should_retry_custom_emoji_fallback(exc, changed, kwargs):
+                from plugins.custom_emoji_system import restore_message_fallback
+                orig_cap = restore_message_fallback(kwargs, rollback)
                 return await super().send_audio(chat_id, audio, orig_cap, *args, **kwargs)
             raise
 
     async def send_animation(self, chat_id, animation, caption="", *args, **kwargs):
-        orig_cap = caption
-        caption, changed = self._prepare_animated_text_kwargs(caption, kwargs, "caption_entities")
+        caption, changed, rollback = self._prepare_animated_text_kwargs(caption, kwargs, "caption_entities")
         try:
             return await super().send_animation(chat_id, animation, caption, *args, **kwargs)
         except Exception as exc:
-            if changed and any(k in str(exc).upper() for k in ("CUSTOM_EMOJI", "DOCUMENT_INVALID", "EMOJI", "PARSE", "ENTITY", "UNSUPPORTED START TAG")):
+            if self._should_retry_custom_emoji_fallback(exc, changed, kwargs):
+                from plugins.custom_emoji_system import restore_message_fallback
+                orig_cap = restore_message_fallback(kwargs, rollback)
                 return await super().send_animation(chat_id, animation, orig_cap, *args, **kwargs)
             raise
 

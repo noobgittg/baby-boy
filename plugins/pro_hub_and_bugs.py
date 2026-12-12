@@ -321,7 +321,6 @@ async def quickhub_command(client: Client, message: Message):
         txt,
         reply_markup=_build_quickhub_markup(is_adm=is_adm),
         parse_mode=enums.ParseMode.HTML,
-        quote=True,
     )
 
 @Client.on_message(filters.command(["usercard"], prefixes=COMMAND_PREFIXES) & filters.incoming)
@@ -335,7 +334,7 @@ async def usercard_command(client: Client, message: Message):
         ],
         [InlineKeyboardButton(f"❌ {_sc('close')}", callback_data="hub_pro#close")],
     ])
-    await safe_reply_text(message, txt, reply_markup=markup, parse_mode=enums.ParseMode.HTML, quote=True)
+    await safe_reply_text(message, txt, reply_markup=markup, parse_mode=enums.ParseMode.HTML)
 
 @Client.on_message(filters.command(["botguide"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def botguide_command(client: Client, message: Message):
@@ -345,7 +344,6 @@ async def botguide_command(client: Client, message: Message):
         txt,
         reply_markup=_build_guide_markup("user"),
         parse_mode=enums.ParseMode.HTML,
-        quote=True,
     )
 
 @Client.on_message(filters.command(["modsummary"], prefixes=COMMAND_PREFIXES) & filters.incoming)
@@ -355,7 +353,6 @@ async def modsummary_command(client: Client, message: Message):
             message,
             f"ℹ️ <b>{_sc('use this command inside a group or channel!')}</b>",
             parse_mode=enums.ParseMode.HTML,
-            quote=True,
         )
     uid = message.from_user.id if message.from_user else 0
     sc_id = message.sender_chat.id if message.sender_chat else 0
@@ -364,7 +361,6 @@ async def modsummary_command(client: Client, message: Message):
             message,
             f"🚫 <b>{_sc('group/channel admins or owner only!')}</b>",
             parse_mode=enums.ParseMode.HTML,
-            quote=True,
         )
     txt = await _build_modsummary_text(client, message.chat.id, message.chat.title or "Chat")
     markup = InlineKeyboardMarkup([
@@ -374,7 +370,7 @@ async def modsummary_command(client: Client, message: Message):
         ],
         [InlineKeyboardButton(f"❌ {_sc('close')}", callback_data="hub_pro#close")],
     ])
-    await safe_reply_text(message, txt, reply_markup=markup, parse_mode=enums.ParseMode.HTML, quote=True)
+    await safe_reply_text(message, txt, reply_markup=markup, parse_mode=enums.ParseMode.HTML)
 
 @Client.on_message(filters.command(["channelstats"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def channelstats_command(client: Client, message: Message):
@@ -383,7 +379,6 @@ async def channelstats_command(client: Client, message: Message):
             message,
             f"📢 <b>{_sc('use this command inside a channel or supergroup!')}</b>",
             parse_mode=enums.ParseMode.HTML,
-            quote=True,
         )
     uid = message.from_user.id if message.from_user else 0
     sc_id = message.sender_chat.id if message.sender_chat else 0
@@ -392,7 +387,6 @@ async def channelstats_command(client: Client, message: Message):
             message,
             f"🚫 <b>{_sc('channel/group admins or owner only!')}</b>",
             parse_mode=enums.ParseMode.HTML,
-            quote=True,
         )
     chat_obj = await client.get_chat(message.chat.id)
     title = html.escape(str(getattr(chat_obj, "title", None) or "Channel"))
@@ -417,7 +411,7 @@ async def channelstats_command(client: Client, message: Message):
         ],
         [InlineKeyboardButton(f"❌ {_sc('close')}", callback_data="hub_pro#close")],
     ])
-    await safe_reply_text(message, txt, reply_markup=markup, parse_mode=enums.ParseMode.HTML, quote=True)
+    await safe_reply_text(message, txt, reply_markup=markup, parse_mode=enums.ParseMode.HTML)
 
 @Client.on_message(filters.command(["pininfo"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def pininfo_command(client: Client, message: Message):
@@ -426,7 +420,6 @@ async def pininfo_command(client: Client, message: Message):
             message,
             f"📌 <b>{_sc('use this command in a group or channel!')}</b>",
             parse_mode=enums.ParseMode.HTML,
-            quote=True,
         )
     chat_obj = await client.get_chat(message.chat.id)
     pinned = getattr(chat_obj, "pinned_message", None)
@@ -435,7 +428,6 @@ async def pininfo_command(client: Client, message: Message):
             message,
             f"📌 <b>{_sc('no pinned message found in this chat.')}</b>",
             parse_mode=enums.ParseMode.HTML,
-            quote=True,
         )
     preview = html.escape(str(getattr(pinned, "text", None) or getattr(pinned, "caption", None) or _sc("media message"))[:240])
     link = getattr(pinned, "link", "") or ""
@@ -455,7 +447,7 @@ async def pininfo_command(client: Client, message: Message):
         ],
         [InlineKeyboardButton(f"❌ {_sc('close')}", callback_data="hub_pro#close")],
     ])
-    await safe_reply_text(message, txt, reply_markup=markup, parse_mode=enums.ParseMode.HTML, quote=True)
+    await safe_reply_text(message, txt, reply_markup=markup, parse_mode=enums.ParseMode.HTML)
 
 @Client.on_message(filters.command(["buglog"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def buglog_command(client: Client, message: Message):
@@ -465,14 +457,12 @@ async def buglog_command(client: Client, message: Message):
             message,
             f"🚫 <b>{_sc('this command is restricted to bot admins only.')}</b>",
             parse_mode=enums.ParseMode.HTML,
-            quote=True,
         )
     await safe_reply_text(
         message,
         _render_buglog_text(),
         reply_markup=_build_buglog_markup(),
         parse_mode=enums.ParseMode.HTML,
-        quote=True,
     )
 
 @Client.on_message(filters.command(["logdigest"], prefixes=COMMAND_PREFIXES) & filters.incoming)
@@ -483,7 +473,6 @@ async def logdigest_command(client: Client, message: Message):
             message,
             f"🚫 <b>{_sc('bot admins only.')}</b>",
             parse_mode=enums.ParseMode.HTML,
-            quote=True,
         )
     sent = await flush_bug_reports_to_log_channel(client, force=True)
     status_txt = _sc("coalesced digest sent to log channel!") if sent else _sc("no pending errors/bugs or log channel not configured.")
@@ -491,7 +480,6 @@ async def logdigest_command(client: Client, message: Message):
         message,
         f"📤 <b>{status_txt}</b>",
         parse_mode=enums.ParseMode.HTML,
-        quote=True,
     )
 
 @Client.on_message(filters.command(["clearerrors"], prefixes=COMMAND_PREFIXES) & filters.incoming)
@@ -502,14 +490,12 @@ async def clearerrors_command(client: Client, message: Message):
             message,
             f"🚫 <b>{_sc('bot admins only.')}</b>",
             parse_mode=enums.ParseMode.HTML,
-            quote=True,
         )
     cleared = clear_bug_reports()
     await safe_reply_text(
         message,
         f"🧹 <b>{_sc('cleared')} <code>{cleared}</code> {_sc('error signatures & truncated errors_bugs.log!')}</b>",
         parse_mode=enums.ParseMode.HTML,
-        quote=True,
     )
 
 @Client.on_message(filters.command(["sysperf"], prefixes=COMMAND_PREFIXES) & filters.incoming)
@@ -520,14 +506,12 @@ async def sysperf_command(client: Client, message: Message):
             message,
             f"🚫 <b>{_sc('bot admins only.')}</b>",
             parse_mode=enums.ParseMode.HTML,
-            quote=True,
         )
     await safe_reply_text(
         message,
         await _render_sysperf_text(),
         reply_markup=_build_sysperf_markup(),
         parse_mode=enums.ParseMode.HTML,
-        quote=True,
     )
 
 @Client.on_callback_query(filters.regex(r"^hub_pro#"))

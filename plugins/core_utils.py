@@ -195,7 +195,7 @@ def log_action(
         )
     except Exception:
         pass
-    if entry["status"] in ("error", "failed", "fail", "floodwait", "warn", "warning"):
+    if entry["status"] in ("error", "failed", "fail", "floodwait", "warn", "warning") and entry["action"] != "floodwait":
         record_bug_event(
             f"action:{entry['action']}",
             entry["detail"] or entry["status"],
@@ -755,18 +755,19 @@ def _apply_auto_style_to_btn(btn: Any) -> Any:
 def _strip_markup_icons(reply_markup: Any) -> Any:
     if reply_markup is None:
         return None
-    try:
-        rows = getattr(reply_markup, "inline_keyboard", None)
-        if rows:
-            for r in rows:
-                for b in r:
-                    if hasattr(b, "icon_custom_emoji_id"):
-                        try:
-                            setattr(b, "icon_custom_emoji_id", None)
-                        except Exception:
-                            pass
-    except Exception:
-        pass
+    for _attr in ("inline_keyboard", "keyboard"):
+        try:
+            rows = getattr(reply_markup, _attr, None)
+            if rows:
+                for r in rows:
+                    for b in r:
+                        if hasattr(b, "icon_custom_emoji_id"):
+                            try:
+                                setattr(b, "icon_custom_emoji_id", None)
+                            except Exception:
+                                pass
+        except Exception:
+            pass
     return reply_markup
 
 def _normalize_reply_markup(reply_markup: Any) -> Any:
@@ -1471,6 +1472,7 @@ async def safe_edit_text(message: Any, text: Any = "", **kwargs: Any) -> Any:
     if not isinstance(text, str):
         text = get_msg_text(text)
     kwargs = _normalize_preview_kwargs(kwargs)
+    kwargs.pop("quote", None)
     if "parse_mode" not in kwargs and isinstance(text, str) and re.search(r"<(?:b|i|u|s|code|pre|blockquote|a\s)", text):
         from pyrogram import enums as _pm_enums
         kwargs["parse_mode"] = _pm_enums.ParseMode.HTML
@@ -1632,6 +1634,9 @@ async def safe_reply_text(target: Any, text: Any = "", **kwargs: Any) -> Any:
         except asyncio.CancelledError:
             raise
         except TypeError as type_err:
+            if "quote" in kwargs:
+                kwargs.pop("quote", None)
+                continue
             if "link_preview_options" in kwargs:
                 kwargs.pop("link_preview_options", None)
                 continue
@@ -2613,6 +2618,42 @@ def install_global_kurigram_button_styler() -> bool:
 
         _mmw_styled_init._mmw_styled_wrapped = True
         _IKB.__init__ = _mmw_styled_init
+        try:
+            from pyrogram.types import Message as _PyroMsg
+            for _mname in (
+                "reply",
+                "reply_text",
+                "reply_photo",
+                "reply_video",
+                "reply_document",
+                "reply_audio",
+                "reply_animation",
+                "reply_sticker",
+                "reply_voice",
+                "reply_video_note",
+                "reply_media_group",
+            ):
+                _orig_m = getattr(_PyroMsg, _mname, None)
+                if _orig_m is None or getattr(_orig_m, "_mmw_quote_compat", False):
+                    continue
+                try:
+                    _msig = inspect.signature(_orig_m)
+                    if "quote" in _msig.parameters:
+                        continue
+                except Exception:
+                    continue
+
+                def _make_quote_safe(_fn):
+                    @functools.wraps(_fn)
+                    def _wrapped(self, *a, **kw):
+                        kw.pop("quote", None)
+                        return _fn(self, *a, **kw)
+                    _wrapped._mmw_quote_compat = True
+                    return _wrapped
+
+                setattr(_PyroMsg, _mname, _make_quote_safe(_orig_m))
+        except Exception:
+            pass
         _GLOBAL_BTN_HOOK_INSTALLED = True
         try:
             logger.info(
@@ -2628,6 +2669,11 @@ def install_global_kurigram_button_styler() -> bool:
         return False
 
 install_global_kurigram_button_styler()
+try:
+    from plugins.custom_emoji_system import install_global_reply_keyboard_styler as _install_kb_styler
+    _install_kb_styler()
+except Exception:
+    pass
 
 _URL_STRIP_RE = re.compile(
     r"""(?:<a\s+[^>]*href=['"][^'"]+['"][^>]*>(.*?)</a>)"""

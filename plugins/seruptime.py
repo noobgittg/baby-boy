@@ -1690,7 +1690,6 @@ async def uptime_command_handler(client: Client, message: Message):
             ]),
             parse_mode=enums.ParseMode.HTML,
             link_preview_options=make_link_preview_options(True),
-            quote=True,
         )
         message.stop_propagation()
         return
@@ -1703,7 +1702,6 @@ async def uptime_command_handler(client: Client, message: Message):
                 "Use: <code>/uptime name https://your-app.koyeb.app [interval]</code>\n"
                 "Or: <code>name|https://your-app.koyeb.app</code>",
                 parse_mode=enums.ParseMode.HTML,
-                quote=True,
             )
             message.stop_propagation()
             return
@@ -1727,7 +1725,6 @@ async def uptime_command_handler(client: Client, message: Message):
                     "• <code>/uptime name https://your-app.onrender.com 5m</code>\n"
                     "• <code>/uptime name https://your-app.vercel.app 1h</code>",
                     parse_mode=enums.ParseMode.HTML,
-                    quote=True,
                 )
                 message.stop_propagation()
                 return
@@ -1747,7 +1744,6 @@ async def uptime_command_handler(client: Client, message: Message):
         await message.reply_text(
             f" <b>Interval Error:</b> {int_err}",
             parse_mode=enums.ParseMode.HTML,
-            quote=True,
         )
         message.stop_propagation()
         return
@@ -1755,7 +1751,6 @@ async def uptime_command_handler(client: Client, message: Message):
     wait_msg = await message.reply_text(
         " <b>ɪɴɪᴛɪᴀʟɪᴢɪɴɢ ᴜᴘᴛɪᴍᴇ ᴍᴏɴɪᴛᴏʀ & ᴘɪɴɢɪɴɢ ꜱᴇʀᴠɪᴄᴇ...</b> ⏳",
         parse_mode=enums.ParseMode.HTML,
-        quote=True,
     )
 
     doc, err = await create_and_start_monitor(user_id, name, url, interval_sec, user_name=user_name)
@@ -1804,7 +1799,6 @@ async def revoke_command_handler(client: Client, message: Message):
                 " <b>You have no active uptime monitors to revoke.</b>\n"
                 "Use <code>/uptime name url</code> to add one!",
                 parse_mode=enums.ParseMode.HTML,
-                quote=True,
             )
             message.stop_propagation()
             return
@@ -1828,7 +1822,6 @@ async def revoke_command_handler(client: Client, message: Message):
             " <i>Or tap a monitor below to revoke it immediately:</i>",
             reply_markup=InlineKeyboardMarkup(buttons),
             parse_mode=enums.ParseMode.HTML,
-            quote=True,
         )
         message.stop_propagation()
         return
@@ -1842,7 +1835,7 @@ async def revoke_command_handler(client: Client, message: Message):
     if target_lower == "all":
         own_monitors = get_user_monitors(user_id)
         if not own_monitors:
-            await message.reply_text("ℹ <b>No monitors found to revoke.</b>", parse_mode=enums.ParseMode.HTML, quote=True)
+            await message.reply_text("ℹ <b>No monitors found to revoke.</b>", parse_mode=enums.ParseMode.HTML)
             message.stop_propagation()
             return
         for doc in own_monitors:
@@ -1852,7 +1845,6 @@ async def revoke_command_handler(client: Client, message: Message):
         await message.reply_text(
             f" <b>Revoked all <code>{len(own_monitors)}</code> uptime monitor(s) successfully!</b> ",
             parse_mode=enums.ParseMode.HTML,
-            quote=True,
         )
         message.stop_propagation()
         return
@@ -1877,7 +1869,6 @@ async def revoke_command_handler(client: Client, message: Message):
             f" <b>No monitor found matching:</b> <code>{html.escape(target)}</code>\n\n"
             " Use <code>/listup</code> to view your active monitors.",
             parse_mode=enums.ParseMode.HTML,
-            quote=True,
         )
         message.stop_propagation()
         return
@@ -1900,7 +1891,6 @@ async def revoke_command_handler(client: Client, message: Message):
         ]),
         parse_mode=enums.ParseMode.HTML,
         link_preview_options=make_link_preview_options(True),
-        quote=True,
     )
     message.stop_propagation()
 
@@ -1920,7 +1910,6 @@ async def listup_command_handler(client: Client, message: Message):
         reply_markup=markup,
         parse_mode=enums.ParseMode.HTML,
         link_preview_options=make_link_preview_options(True),
-        quote=True,
     )
     message.stop_propagation()
 
@@ -1937,7 +1926,6 @@ async def upad_admin_command_handler(client: Client, message: Message):
         await message.reply_text(
             " <b>ᴀᴄᴄᴇꜱs ᴅᴇɴɪᴇᴅ:</b> <code>/upad</code> ɪꜱ ꜱᴛʀɪᴄᴛʟʏ ʀᴇꜱᴇʀᴠᴇᴅ ꜰᴏʀ ʙᴏᴛ <b>ᴀᴅᴍɪɴꜱ</b> ",
             parse_mode=enums.ParseMode.HTML,
-            quote=True,
         )
         message.stop_propagation()
         return
@@ -1950,7 +1938,6 @@ async def upad_admin_command_handler(client: Client, message: Message):
             reply_markup=markup,
             parse_mode=enums.ParseMode.HTML,
             link_preview_options=make_link_preview_options(True),
-            quote=True,
         )
         message.stop_propagation()
         return
@@ -1961,7 +1948,6 @@ async def upad_admin_command_handler(client: Client, message: Message):
         reply_markup=markup,
         parse_mode=enums.ParseMode.HTML,
         link_preview_options=make_link_preview_options(True),
-        quote=True,
     )
     message.stop_propagation()
 
@@ -1998,7 +1984,7 @@ async def handle_uptime_wizard_input(client: Client, message: Message):
     raw_input = (message.text or "").strip()
 
     if is_admin_flow and not is_authorized_admin(user_id):
-        await message.reply_text(" <b>Access Denied: Administrators only!</b>", parse_mode=enums.ParseMode.HTML, quote=True)
+        await message.reply_text(" <b>Access Denied: Administrators only!</b>", parse_mode=enums.ParseMode.HTML)
         message.stop_propagation()
         return
 
@@ -2009,7 +1995,6 @@ async def handle_uptime_wizard_input(client: Client, message: Message):
             reply_markup=markup,
             parse_mode=enums.ParseMode.HTML,
             link_preview_options=make_link_preview_options(True),
-            quote=True,
         )
         message.stop_propagation()
         return
@@ -2017,7 +2002,7 @@ async def handle_uptime_wizard_input(client: Client, message: Message):
     if mode == "admin_rename_user":
         new_uname = raw_input[:50].strip()
         if not new_uname:
-            await message.reply_text(" <b>User name cannot be empty.</b>", parse_mode=enums.ParseMode.HTML, quote=True)
+            await message.reply_text(" <b>User name cannot be empty.</b>", parse_mode=enums.ParseMode.HTML)
             message.stop_propagation()
             return
         await save_user_meta(target_uid, {"name": new_uname})
@@ -2037,7 +2022,6 @@ async def handle_uptime_wizard_input(client: Client, message: Message):
             reply_markup=markup,
             parse_mode=enums.ParseMode.HTML,
             link_preview_options=make_link_preview_options(True),
-            quote=True,
         )
         message.stop_propagation()
         return
@@ -2049,7 +2033,6 @@ async def handle_uptime_wizard_input(client: Client, message: Message):
                 await message.reply_text(
                     " <b>Invalid format!</b> Please use <code>name|https://your-service.com</code>",
                     parse_mode=enums.ParseMode.HTML,
-                    quote=True,
                 )
                 message.stop_propagation()
                 return
@@ -2068,7 +2051,7 @@ async def handle_uptime_wizard_input(client: Client, message: Message):
 
         interval_sec, int_err = parse_interval(int_tokens)
         if int_err or interval_sec is None:
-            await message.reply_text(f" <b>Interval Error:</b> {int_err}", parse_mode=enums.ParseMode.HTML, quote=True)
+            await message.reply_text(f" <b>Interval Error:</b> {int_err}", parse_mode=enums.ParseMode.HTML)
             message.stop_propagation()
             return
 
@@ -2086,7 +2069,7 @@ async def handle_uptime_wizard_input(client: Client, message: Message):
             bypass_quota=is_admin_flow,
         )
         if err or not doc:
-            await message.reply_text(f" <b>Error:</b> {err}", parse_mode=enums.ParseMode.HTML, quote=True)
+            await message.reply_text(f" <b>Error:</b> {err}", parse_mode=enums.ParseMode.HTML)
             message.stop_propagation()
             return
 
@@ -2096,14 +2079,13 @@ async def handle_uptime_wizard_input(client: Client, message: Message):
             reply_markup=build_monitor_detail_keyboard(doc, page=0, admin_origin=admin_origin),
             parse_mode=enums.ParseMode.HTML,
             link_preview_options=make_link_preview_options(True),
-            quote=True,
         )
         message.stop_propagation()
         return
 
     doc = MONITORS_STORE.get(mid or "")
     if not doc:
-        await message.reply_text(" <b>Monitor no longer exists.</b>", parse_mode=enums.ParseMode.HTML, quote=True)
+        await message.reply_text(" <b>Monitor no longer exists.</b>", parse_mode=enums.ParseMode.HTML)
         message.stop_propagation()
         return
 
@@ -2112,7 +2094,7 @@ async def handle_uptime_wizard_input(client: Client, message: Message):
     if mode == "rename":
         new_name = raw_input[:40].strip()
         if not new_name:
-            await message.reply_text(" <b>Name cannot be empty.</b>", parse_mode=enums.ParseMode.HTML, quote=True)
+            await message.reply_text(" <b>Name cannot be empty.</b>", parse_mode=enums.ParseMode.HTML)
             message.stop_propagation()
             return
         doc["name"] = new_name
@@ -2123,7 +2105,6 @@ async def handle_uptime_wizard_input(client: Client, message: Message):
             reply_markup=build_monitor_detail_keyboard(doc, page=page, admin_origin=admin_origin),
             parse_mode=enums.ParseMode.HTML,
             link_preview_options=make_link_preview_options(True),
-            quote=True,
         )
         message.stop_propagation()
         return
@@ -2131,7 +2112,7 @@ async def handle_uptime_wizard_input(client: Client, message: Message):
     if mode == "url":
         norm_url, url_err = normalize_and_validate_url(raw_input)
         if url_err or not norm_url:
-            await message.reply_text(f" <b>Invalid URL:</b> {url_err}", parse_mode=enums.ParseMode.HTML, quote=True)
+            await message.reply_text(f" <b>Invalid URL:</b> {url_err}", parse_mode=enums.ParseMode.HTML)
             message.stop_propagation()
             return
         doc["url"] = norm_url
@@ -2147,7 +2128,6 @@ async def handle_uptime_wizard_input(client: Client, message: Message):
             reply_markup=build_monitor_detail_keyboard(fresh, page=page, admin_origin=admin_origin),
             parse_mode=enums.ParseMode.HTML,
             link_preview_options=make_link_preview_options(True),
-            quote=True,
         )
         message.stop_propagation()
         return
@@ -2155,7 +2135,7 @@ async def handle_uptime_wizard_input(client: Client, message: Message):
     if mode == "interval":
         secs, int_err = parse_interval(raw_input.split())
         if int_err or secs is None:
-            await message.reply_text(f" <b>Interval Error:</b> {int_err}", parse_mode=enums.ParseMode.HTML, quote=True)
+            await message.reply_text(f" <b>Interval Error:</b> {int_err}", parse_mode=enums.ParseMode.HTML)
             message.stop_propagation()
             return
         doc["interval"] = secs
@@ -2167,7 +2147,6 @@ async def handle_uptime_wizard_input(client: Client, message: Message):
             reply_markup=build_monitor_detail_keyboard(doc, page=page, admin_origin=admin_origin),
             parse_mode=enums.ParseMode.HTML,
             link_preview_options=make_link_preview_options(True),
-            quote=True,
         )
         message.stop_propagation()
         return

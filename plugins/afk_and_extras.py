@@ -28,7 +28,6 @@ async def set_afk_cmd(client: Client, message: Message):
     await message.reply_text(
         f" <b>{message.from_user.mention} ɪꜱ ɴᴏᴡ ᴀꜰᴋ!</b>\n"
         f" <b>ʀᴇᴀꜱᴏɴ:</b> <code>{html.escape(reason[:180])}</code>",
-        quote=True,
         parse_mode=enums.ParseMode.HTML,
     )
 
@@ -45,7 +44,6 @@ async def afk_watchdog(client: Client, message: Message):
                     await message.reply_text(
                         f" <b>ᴡᴇʟᴄᴏᴍᴇ ʙᴀᴄᴋ {message.from_user.mention}!</b> \n"
                         f"⏱ <i>ʏᴏᴜ ᴡᴇʀᴇ ᴀꜰᴋ ꜰᴏʀ <code>{dur}</code>.</i>",
-                        quote=True,
                         parse_mode=enums.ParseMode.HTML,
                     )
                 except Exception:
@@ -64,7 +62,6 @@ async def afk_watchdog(client: Client, message: Message):
                         f" <b>{ru.mention} ɪꜱ ᴄᴜʀʀᴇɴᴛʟʏ ᴀꜰᴋ!</b>\n"
                         f"• <b>ꜱɪɴᴄᴇ:</b> <code>{dur} ᴀɢᴏ</code>\n"
                         f"• <b>ʀᴇᴀꜱᴏɴ:</b> <code>{html.escape(str(afk_doc.get('reason', 'ʙᴜꜱʏ')))}</code>",
-                        quote=True,
                         parse_mode=enums.ParseMode.HTML,
                     )
                 except Exception:
@@ -81,7 +78,6 @@ async def afk_watchdog(client: Client, message: Message):
                         f" <b>{ent.user.mention} ɪꜱ ᴄᴜʀʀᴇɴᴛʟʏ ᴀꜰᴋ!</b>\n"
                         f"• <b>ꜱɪɴᴄᴇ:</b> <code>{dur} ᴀɢᴏ</code>\n"
                         f"• <b>ʀᴇᴀꜱᴏɴ:</b> <code>{html.escape(str(afk_doc.get('reason', 'ʙᴜꜱʏ')))}</code>",
-                        quote=True,
                         parse_mode=enums.ParseMode.HTML,
                     )
                 except Exception:
@@ -101,7 +97,6 @@ async def tag_all_cmd(client: Client, message: Message):
         return await message.reply_text(
             " <b>ᴀ ᴛᴀɢ-ᴀʟʟ ꜱᴇꜱꜱɪᴏɴ ɪꜱ ᴀʟʀᴇᴀᴅʏ ʀᴜɴɴɪɴɢ ɪɴ ᴛʜɪꜱ ɢʀᴏᴜᴘ!</b>\n"
             "<i>ᴜꜱᴇ <code>/canceltag</code> ᴛᴏ ꜱᴛᴏᴘ ɪᴛ.</i>",
-            quote=True,
             parse_mode=enums.ParseMode.HTML,
         )
 
@@ -154,7 +149,6 @@ async def tag_all_cmd(client: Client, message: Message):
             )
         await message.reply_text(
             f" <b>ᴛᴀɢ-ᴀʟʟ ᴄᴏᴍᴘʟᴇᴛᴇᴅ!</b> ᴍᴇɴᴛɪᴏɴᴇᴅ <code>{total_tagged}</code> ᴍᴇᴍʙᴇʀꜱ.",
-            quote=True,
             parse_mode=enums.ParseMode.HTML,
         )
     except Exception as e:
@@ -172,9 +166,9 @@ async def cancel_tag_cmd(client: Client, message: Message):
         return
     if message.chat.id in _ACTIVE_TAGALL_CHATS:
         _ACTIVE_TAGALL_CHATS.discard(message.chat.id)
-        await message.reply_text(" <b>ᴛᴀɢ-ᴀʟʟ ꜱᴇꜱꜱɪᴏɴ ꜱᴛᴏᴘᴘᴇᴅ!</b>", quote=True, parse_mode=enums.ParseMode.HTML)
+        await message.reply_text(" <b>ᴛᴀɢ-ᴀʟʟ ꜱᴇꜱꜱɪᴏɴ ꜱᴛᴏᴘᴘᴇᴅ!</b>", parse_mode=enums.ParseMode.HTML)
     else:
-        await message.reply_text("ℹ <b>ɴᴏ ᴀᴄᴛɪᴠᴇ ᴛᴀɢ-ᴀʟʟ ꜱᴇꜱꜱɪᴏɴ ɪɴ ᴛʜɪꜱ ɢʀᴏᴜᴘ.</b>", quote=True, parse_mode=enums.ParseMode.HTML)
+        await message.reply_text("ℹ <b>ɴᴏ ᴀᴄᴛɪᴠᴇ ᴛᴀɢ-ᴀʟʟ ꜱᴇꜱꜱɪᴏɴ ɪɴ ᴛʜɪꜱ ɢʀᴏᴜᴘ.</b>", parse_mode=enums.ParseMode.HTML)
 
 @Client.on_message(filters.command(["zombies", "autobannow"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def zombies_cleaner_cmd(client: Client, message: Message):
@@ -187,7 +181,7 @@ async def zombies_cleaner_cmd(client: Client, message: Message):
 
     cmd = message.command[0].lower()
     clean_now = (cmd == "autobannow") or (len(message.command) > 1 and message.command[1].lower() in ("clean", "kick", "purge", "yes", "ban"))
-    wait = await message.reply_text(" <b>ꜱᴄᴀɴɴɪɴɢ ɢʀᴏᴜᴘ ꜰᴏʀ ᴅᴇʟᴇᴛᴇᴅ / ᴅᴇᴀᴄᴛɪᴠᴀᴛᴇᴅ ᴀᴄᴄᴏᴜɴᴛꜱ...</b>", quote=True, parse_mode=enums.ParseMode.HTML)
+    wait = await message.reply_text(" <b>ꜱᴄᴀɴɴɪɴɢ ɢʀᴏᴜᴘ ꜰᴏʀ ᴅᴇʟᴇᴛᴇᴅ / ᴅᴇᴀᴄᴛɪᴠᴀᴛᴇᴅ ᴀᴄᴄᴏᴜɴᴛꜱ...</b>", parse_mode=enums.ParseMode.HTML)
 
     zombie_ids = []
     total_scanned = 0
@@ -263,14 +257,13 @@ async def zombies_cleaner_cmd(client: Client, message: Message):
 async def autoban_stats_cmd(client: Client, message: Message):
     """Show the latest auto-ban scan result for the group."""
     if message.chat.type not in (enums.ChatType.GROUP, enums.ChatType.SUPERGROUP):
-        return await message.reply_text(" <b>ᴜꜱᴇ <code>/autobanstats</code> ɪɴꜱɪᴅᴇ ᴀ ɢʀᴏᴜᴘ!</b>", quote=True, parse_mode=enums.ParseMode.HTML)
+        return await message.reply_text(" <b>ᴜꜱᴇ <code>/autobanstats</code> ɪɴꜱɪᴅᴇ ᴀ ɢʀᴏᴜᴘ!</b>", parse_mode=enums.ParseMode.HTML)
     cfg = await db.get_helpdesk_config(message.chat.id)
     st = cfg.get("autoban_stats") or {}
     if not st or not st.get("timestamp"):
         return await message.reply_text(
             "ℹ <b>ɴᴏ ᴀᴜᴛᴏ-ʙᴀɴ ꜱᴄᴀɴ ʜᴀꜱ ʙᴇᴇɴ ʀᴜɴ ɪɴ ᴛʜɪꜱ ɢʀᴏᴜᴘ ʏᴇᴛ.</b>\n"
             " <i>ʀᴜɴ <code>/autobannow</code> ᴛᴏ ꜱᴄᴀɴ ᴀɴᴅ ʙᴀɴ ᴅᴇʟᴇᴛᴇᴅ/ᴅᴇᴀᴄᴛɪᴠᴀᴛᴇᴅ ᴀᴄᴄᴏᴜɴᴛꜱ!</i>",
-            quote=True,
             parse_mode=enums.ParseMode.HTML,
         )
     ago = get_readable_time(max(0, time.time() - float(st.get("timestamp", time.time()))))
@@ -281,7 +274,6 @@ async def autoban_stats_cmd(client: Client, message: Message):
         f"•  <b>ᴅᴇʟᴇᴛᴇᴅ ꜰᴏᴜɴᴅ:</b> <code>{st.get('found', 0)}</code>\n"
         f"•  <b>ᴀᴄᴄᴏᴜɴᴛꜱ ʙᴀɴɴᴇᴅ:</b> <code>{st.get('banned', 0)}</code>\n"
         f"• ⏱ <b>ʟᴀꜱᴛ ꜱᴄᴀɴ:</b> <code>{ago} ᴀɢᴏ</code>",
-        quote=True,
         parse_mode=enums.ParseMode.HTML,
     )
 
@@ -315,7 +307,7 @@ async def clean_zombies_cb(client: Client, query: CallbackQuery):
 async def list_group_bots_cmd(client: Client, message: Message):
     """List all bots present in the group or channel."""
     if message.chat.type not in (enums.ChatType.GROUP, enums.ChatType.SUPERGROUP, enums.ChatType.CHANNEL):
-        return await message.reply_text(" <b>ᴜꜱᴇ <code>/bots</code> ɪɴꜱɪᴅᴇ ᴀ ɢʀᴏᴜᴘ ᴏʀ ᴄʜᴀɴɴᴇʟ!</b>", quote=True, parse_mode=enums.ParseMode.HTML)
+        return await message.reply_text(" <b>ᴜꜱᴇ <code>/bots</code> ɪɴꜱɪᴅᴇ ᴀ ɢʀᴏᴜᴘ ᴏʀ ᴄʜᴀɴɴᴇʟ!</b>", parse_mode=enums.ParseMode.HTML)
 
     bots = []
     try:
@@ -330,7 +322,6 @@ async def list_group_bots_cmd(client: Client, message: Message):
         f" <b>ʙᴏᴛꜱ ɪɴ {html.escape(message.chat.title or 'Chat')} ({len(bots)}):</b> \n"
         f"━━━━━━━━━━━━━━━━━━━━━━\n"
         + ("\n".join(bots[:60]) if bots else "ɴᴏ ʙᴏᴛꜱ ꜰᴏᴜɴᴅ."),
-        quote=True,
         parse_mode=enums.ParseMode.HTML,
     )
 
@@ -349,7 +340,6 @@ async def create_poll_cmd(client: Client, message: Message):
         return await message.reply_text(
             " <b>ᴜꜱᴀɢᴇ:</b> <code>/poll Question | Option 1 | Option 2 | Option 3</code>\n"
             "<i>(ᴘʀᴏᴠɪᴅᴇ ᴀ ǫᴜᴇꜱᴛɪᴏɴ ᴀɴᴅ 2–10 ᴏᴘᴛɪᴏɴꜱ ꜱᴇᴘᴀʀᴀᴛᴇᴅ ʙʏ <code>|</code>)</i>",
-            quote=True,
             parse_mode=enums.ParseMode.HTML,
         )
 

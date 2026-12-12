@@ -53,13 +53,11 @@ async def _tier_promote_helper(
         cmd = message.command[0] if message.command else "ftitle"
         return await message.reply_text(
             f" <b>ᴜꜱᴀɢᴇ:</b> <code>/{cmd} @user &lt;title&gt;</code> (ᴏʀ ʀᴇᴘʟʏ <code>/{cmd} &lt;title&gt;</code>)",
-            quote=True,
             parse_mode=enums.ParseMode.HTML,
         )
 
     status_msg = await message.reply_text(
         f"⏳ <b>ᴘʀᴏᴍᴏᴛɪɴɢ {target.mention} ({tier_label})...</b>",
-        quote=True,
         parse_mode=enums.ParseMode.HTML,
     )
 

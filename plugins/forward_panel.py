@@ -695,6 +695,18 @@ async def _run_forward_job(bot: Client, job: ForwardJob):
         start_id = max(1, job.skip_count + 1)
         end_id = max(start_id, job.last_msg_id)
         batch_size = 100
+        send_delay = 0.85
+        batch_send_delay = 2.2
+        clean_send_streak = 0
+
+        async def _pace_wait(delay_sec: float) -> bool:
+            if delay_sec <= 0.02:
+                return not job.cancel_event.is_set()
+            try:
+                await asyncio.wait_for(job.cancel_event.wait(), timeout=delay_sec)
+                return False
+            except asyncio.TimeoutError:
+                return not job.cancel_event.is_set()
 
         for batch_start in range(start_id, end_id + 1, batch_size):
             if job.cancel_event.is_set():
@@ -765,9 +777,16 @@ async def _run_forward_job(bot: Client, job: ForwardJob):
                             )
                             sent_chunk = True
                             job.forwarded += len(sub_ids)
+                            clean_send_streak += 1
+                            if clean_send_streak >= 12 and batch_send_delay > 1.8:
+                                batch_send_delay = max(1.8, round(batch_send_delay * 0.9, 2))
+                                clean_send_streak = 0
                             break
                         except FloodWait as fw:
-                            await pro_floodwait_sleep(int(_flood_wait_seconds(fw)) + 1, "fwd_batch_send")
+                            fw_s = int(_flood_wait_seconds(fw)) + 1
+                            clean_send_streak = 0
+                            batch_send_delay = min(6.0, max(round(batch_send_delay * 1.5, 2), 3.2))
+                            await pro_floodwait_sleep(fw_s, "fwd_batch_send", chat_id=job.target_id)
                         except asyncio.TimeoutError:
                             await asyncio.sleep(1.0)
                         except (ChatForwardsRestricted, ChatWriteForbidden, ChannelPrivate, ChannelInvalid, PeerIdInvalid) as fatal_err:
@@ -780,8 +799,11 @@ async def _run_forward_job(bot: Client, job: ForwardJob):
                             await asyncio.sleep(0.5)
                     if not sent_chunk and job.status == "running":
                         job.failed += len(sub_ids)
+                    elif sent_chunk and not await _pace_wait(batch_send_delay):
+                        job.status = "cancelled"
+                        break
                     now = time.monotonic()
-                    if now - job.last_update >= 4.0:
+                    if now - job.last_update >= 6.0:
                         job.last_update = now
                         try:
                             await bot.edit_message_text(
@@ -858,9 +880,16 @@ async def _run_forward_job(bot: Client, job: ForwardJob):
                                 )
                         sent = True
                         job.forwarded += 1
+                        clean_send_streak += 1
+                        if clean_send_streak >= 25 and send_delay > 0.85:
+                            send_delay = max(0.85, round(send_delay * 0.9, 2))
+                            clean_send_streak = 0
                         break
                     except FloodWait as fw:
-                        await pro_floodwait_sleep(int(_flood_wait_seconds(fw)) + 1, "fwd_send")
+                        fw_s = int(_flood_wait_seconds(fw)) + 1
+                        clean_send_streak = 0
+                        send_delay = min(3.5, max(round(send_delay * 1.45, 2), 2.4))
+                        await pro_floodwait_sleep(fw_s, "fwd_send", chat_id=job.target_id)
                     except asyncio.TimeoutError:
                         await asyncio.sleep(1.0)
                     except (ChatForwardsRestricted, ChatWriteForbidden, ChannelPrivate, ChannelInvalid, PeerIdInvalid) as fatal_err:
@@ -873,9 +902,12 @@ async def _run_forward_job(bot: Client, job: ForwardJob):
                         await asyncio.sleep(0.5)
                 if not sent and job.status == "running":
                     job.failed += 1
+                elif sent and not await _pace_wait(send_delay):
+                    job.status = "cancelled"
+                    break
 
                 now = time.monotonic()
-                if now - job.last_update >= 4.0:
+                if now - job.last_update >= 6.0:
                     job.last_update = now
                     try:
                         await bot.edit_message_text(

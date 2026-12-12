@@ -4,9 +4,12 @@ import io
 import json
 import logging
 import re
+import time
+import uuid
 from typing import Any, Dict, List, Optional, Tuple, Union
 
 from pyrogram import Client, enums, filters, types
+from pyrogram.errors import FloodWait
 from pyrogram.types import (
     CallbackQuery,
     InlineKeyboardButton,
@@ -23,12 +26,22 @@ from utils import (
     parse_Inline_buttons_from_text,
     safe_edit_message,
 )
-from plugins.core_utils import make_link_preview_options, safe_get_chat_members_count, safe_set_reaction, spawn_mega_task
+from plugins.core_utils import (
+    log_action,
+    make_link_preview_options,
+    pro_floodwait_sleep,
+    record_bug_event,
+    safe_get_chat_members_count,
+    safe_reply_text,
+    safe_set_reaction,
+    spawn_mega_task,
+)
 
 logger = logging.getLogger("MMWChannelMgr")
 
 CH_SEP = "|"
 _MSG_LINK_RE = re.compile(r"t\.me/(?:c/(\d+)/|([A-Za-z0-9_]+)/)(\d+)")
+_SCHEDULED_POSTS: Dict[str, Dict[str, Any]] = {}
 
 def _parse_delay_seconds(raw: str) -> int:
     s = str(raw or "").strip().lower()
@@ -71,7 +84,6 @@ async def resolve_target_channel_and_verify(
             " <b>ɴᴏ ᴄʜᴀɴɴᴇʟ ᴄᴏɴɴᴇᴄᴛᴇᴅ!</b>\n\n"
             "• ᴜꜱᴇ <code>/connect -100xxxxxxxxxx</code> ᴏʀ <code>/connect @channel_username</code> ꜰɪʀꜱᴛ,\n"
             "• ᴏʀ ʀᴜɴ ᴛʜᴇ ᴄᴏᴍᴍᴀɴᴅ ᴅɪʀᴇᴄᴛʟʏ ɪɴꜱɪᴅᴇ ʏᴏᴜʀ ᴄʜᴀɴɴᴇʟ!",
-            quote=True,
             parse_mode=enums.ParseMode.HTML,
         )
         return False, None, None
@@ -82,7 +94,6 @@ async def resolve_target_channel_and_verify(
         await message.reply_text(
             f" <b>ᴄᴀɴɴᴏᴛ ᴀᴄᴄᴇꜱs ᴄʜᴀɴɴᴇʟ <code>{html.escape(str(target_chat_id))}</code>:</b>\n"
             f"<i>ᴍᴀᴋᴇ ꜱᴜʀᴇ ɪ ᴀᴍ ᴀᴅᴅᴇᴅ ᴀꜱ ᴀɴ ᴀᴅᴍɪɴ ɪɴ ᴛʜᴇ ᴄʜᴀɴɴᴇʟ! ({html.escape(str(e))})</i>",
-            quote=True,
             parse_mode=enums.ParseMode.HTML,
         )
         return False, None, None
@@ -90,7 +101,6 @@ async def resolve_target_channel_and_verify(
     if chat_obj.type != enums.ChatType.CHANNEL:
         await message.reply_text(
             " <b>ᴛᴀʀɢᴇᴛ ᴄʜᴀᴛ ɪꜱ ɴᴏᴛ ᴀ ᴄʜᴀɴɴᴇʟ!</b> ᴜꜱᴇ <code>/helpdesk</code> ꜰᴏʀ ɢʀᴏᴜᴘꜱ.",
-            quote=True,
             parse_mode=enums.ParseMode.HTML,
         )
         return False, None, None
@@ -105,7 +115,6 @@ async def resolve_target_channel_and_verify(
         await message.reply_text(
             " <b>ᴀᴄᴄᴇꜱs ᴅᴇɴɪᴇᴅ!</b>\n"
             "<i>ᴏɴʟʏ ᴛʜᴇ ᴄʜᴀɴɴᴇʟ ᴏᴡɴᴇʀ, ᴄʜᴀɴɴᴇʟ ᴀᴅᴍɪɴꜱ, ᴏʀ ʙᴏᴛ ᴀᴅᴍɪɴꜱ ᴄᴀɴ ᴍᴀɴᴀɢᴇ ᴛʜɪꜱ ᴄʜᴀɴɴᴇʟ.</i>",
-            quote=True,
             parse_mode=enums.ParseMode.HTML,
         )
         return False, None, None
@@ -339,7 +348,6 @@ async def channel_help_cmd(client: Client, message: Message):
     await message.reply_text(
         text,
         reply_markup=markup,
-        quote=True,
         parse_mode=enums.ParseMode.HTML,
     )
 
@@ -365,7 +373,6 @@ async def connect_channel_cmd(client: Client, message: Message):
             "1⃣ ᴀᴅᴅ ᴍᴇ ᴀꜱ ᴀɴ <b>ᴀᴅᴍɪɴ</b> ɪɴ ʏᴏᴜʀ ᴄʜᴀɴɴᴇʟ.\n"
             "2⃣ ꜱᴇɴᴅ <code>/connect -100xxxxxxxxxx</code> ᴏʀ <code>/connect @channel_username</code>\n"
             "<i>(ᴏʀ ꜰᴏʀᴡᴀʀᴅ ᴀ ᴍᴇꜱꜱᴀɢᴇ ꜰʀᴏᴍ ʏᴏᴜʀ ᴄʜᴀɴɴᴇʟ ᴀɴᴅ ʀᴇᴘʟʏ ᴡɪᴛʜ <code>/connect</code>)</i>",
-            quote=True,
             parse_mode=enums.ParseMode.HTML,
         )
 
@@ -401,7 +408,6 @@ async def connect_channel_cmd(client: Client, message: Message):
         f"• <b>ɪᴅ:</b> <code>{chat_obj.id}</code> │ <b>ꜱᴜʙꜱᴄʀɪʙᴇʀꜱ:</b> <code>{members_cnt:,}</code>\n\n"
         + text,
         reply_markup=markup,
-        quote=True,
         parse_mode=enums.ParseMode.HTML,
     )
 
@@ -411,11 +417,10 @@ async def disconnect_channel_cmd(client: Client, message: Message):
     uid = message.from_user.id if message.from_user else 0
     conn = await db.get_user_connected_channel(uid)
     if not conn:
-        return await message.reply_text("ℹ <b>ʏᴏᴜ ᴅᴏ ɴᴏᴛ ʜᴀᴠᴇ ᴀɴ ᴀᴄᴛɪᴠᴇ ᴄᴏɴɴᴇᴄᴛᴇᴅ ᴄʜᴀɴɴᴇʟ.</b>", quote=True, parse_mode=enums.ParseMode.HTML)
+        return await message.reply_text("ℹ <b>ʏᴏᴜ ᴅᴏ ɴᴏᴛ ʜᴀᴠᴇ ᴀɴ ᴀᴄᴛɪᴠᴇ ᴄᴏɴɴᴇᴄᴛᴇᴅ ᴄʜᴀɴɴᴇʟ.</b>", parse_mode=enums.ParseMode.HTML)
     await db.disconnect_user_channel(uid)
     await message.reply_text(
         f" <b>ᴅɪꜱᴄᴏɴɴᴇᴄᴛᴇᴅ ꜰʀᴏᴍ ᴄʜᴀɴɴᴇʟ <code>{conn}</code>!</b>",
-        quote=True,
         parse_mode=enums.ParseMode.HTML,
     )
 
@@ -430,7 +435,6 @@ async def list_connections_cmd(client: Client, message: Message):
         return await message.reply_text(
             "ℹ <b>ɴᴏ ᴄᴏɴɴᴇᴄᴛᴇᴅ ᴄʜᴀɴɴᴇʟꜱ ꜰᴏᴜɴᴅ.</b>\n"
             "ᴜꜱᴇ <code>/connect -100xxxxxxxxxx</code> ᴛᴏ ᴄᴏɴɴᴇᴄᴛ ʏᴏᴜʀ ᴄʜᴀɴɴᴇʟ!",
-            quote=True,
             parse_mode=enums.ParseMode.HTML,
         )
 
@@ -441,7 +445,7 @@ async def list_connections_cmd(client: Client, message: Message):
         mark = " <b>[ᴀᴄᴛɪᴠᴇ]</b>" if cid == active_cid else ""
         lines.append(f"• {mark} <b>{title}</b> — <code>{cid}</code>")
 
-    await message.reply_text("\n".join(lines), quote=True, parse_mode=enums.ParseMode.HTML)
+    await message.reply_text("\n".join(lines), parse_mode=enums.ParseMode.HTML)
 
 @Client.on_message(filters.command("cpost", prefixes=COMMAND_PREFIXES))
 async def channel_post_cmd(client: Client, message: Message):
@@ -458,7 +462,6 @@ async def channel_post_cmd(client: Client, message: Message):
             " <b>ᴜꜱᴀɢᴇ:</b>\n"
             "• <code>/cpost Hello subscribers! [ Join](buttonurl:https://t.me/...)</code>\n"
             "• ᴏʀ ʀᴇᴘʟʏ ᴛᴏ ᴀɴʏ ᴘʜᴏᴛᴏ/ᴠɪᴅᴇᴏ/ᴍᴇꜱꜱᴀɢᴇ ᴡɪᴛʜ <code>/cpost [custom caption]</code>",
-            quote=True,
             parse_mode=enums.ParseMode.HTML,
         )
 
@@ -492,7 +495,6 @@ async def channel_post_cmd(client: Client, message: Message):
             await message.reply_text(
                 f" <b>ᴘᴏꜱᴛ ᴘᴜʙʟɪꜱʜᴇᴅ ᴛᴏ {html.escape(chat_obj.title or 'Channel')}!</b> \n"
                 f"• <b>ᴍᴇꜱꜱᴀɢᴇ ɪᴅ:</b> <code>{sent.id}</code>",
-                quote=True,
                 parse_mode=enums.ParseMode.HTML,
             )
         else:
@@ -503,9 +505,9 @@ async def channel_post_cmd(client: Client, message: Message):
     except Exception as e:
         await message.reply_text(f" <b>ᴘᴏꜱᴛ ꜰᴀɪʟᴇᴅ:</b> <code>{html.escape(str(e))}</code>", quote=True, parse_mode=enums.ParseMode.HTML)
 
-@Client.on_message(filters.command("cschedule", prefixes=COMMAND_PREFIXES))
+@Client.on_message(filters.command(["cschedule", "schedulepost"], prefixes=COMMAND_PREFIXES))
 async def channel_schedule_post_cmd(client: Client, message: Message):
-    """Schedule a delayed post or media message to the connected/current channel."""
+    """Schedule a delayed post or media message to the connected/current channel with tracked ID & FloodWait retry."""
     ok, chat_obj, cfg = await resolve_target_channel_and_verify(client, message)
     if not ok or not chat_obj or not cfg:
         return
@@ -513,25 +515,33 @@ async def channel_schedule_post_cmd(client: Client, message: Message):
     parts = message.text.split(None, 2) if message.text else []
     reply = message.reply_to_message
     if len(parts) < 2:
-        return await message.reply_text(
+        return await safe_reply_text(
+            message,
             "⏱ <b>ꜱᴄʜᴇᴅᴜʟᴇ ᴄʜᴀɴɴᴇʟ ᴘᴏꜱᴛ:</b>\n"
+            "• <code>/schedulepost 30m 🔥 New episode dropping soon!</code>\n"
             "• <code>/cschedule 10m Hello Channel!</code>\n"
-            "• ᴏʀ ʀᴇᴘʟʏ ᴛᴏ ᴀɴʏ ᴍᴇᴅɪᴀ ᴡɪᴛʜ <code>/cschedule 30m [custom caption]</code>",
-            quote=True,
+            "• ᴏʀ ʀᴇᴘʟʏ ᴛᴏ ᴀɴʏ ᴍᴇᴅɪᴀ ᴡɪᴛʜ <code>/schedulepost 30m [custom caption]</code>\n\n"
+            "📋 <b>ᴍᴀɴᴀɢᴇ ꜱᴄʜᴇᴅᴜʟᴇᴅ ᴘᴏꜱᴛꜱ:</b>\n"
+            "• <code>/listscheduled</code> — ᴠɪᴇᴡ ᴀᴄᴛɪᴠᴇ ꜱᴄʜᴇᴅᴜʟᴇᴅ ᴘᴏꜱᴛꜱ\n"
+            "• <code>/delscheduled sp_a1b2c3</code> — ᴄᴀɴᴄᴇʟ ᴀ ꜱᴄʜᴇᴅᴜʟᴇᴅ ᴘᴏꜱᴛ",
             parse_mode=enums.ParseMode.HTML,
         )
 
     delay_s = _parse_delay_seconds(parts[1])
     if delay_s <= 0 or delay_s > 7 * 86400:
-        return await message.reply_text(
-            " <b>ɪɴᴠᴀʟɪᴅ ᴅᴇʟᴀʏ!</b> ᴜꜱᴇ <code>30s</code>, <code>10m</code>, <code>2h</code>, ᴏʀ <code>1d</code> (ᴍᴀx 7 ᴅᴀʏꜱ).",
-            quote=True,
+        return await safe_reply_text(
+            message,
+            "⚠️ <b>ɪɴᴠᴀʟɪᴅ ᴅᴇʟᴀʏ!</b> ᴜꜱᴇ <code>30s</code>, <code>10m</code>, <code>2h</code>, ᴏʀ <code>1d</code> (ᴍᴀx 7 ᴅᴀʏꜱ).",
             parse_mode=enums.ParseMode.HTML,
         )
 
     raw_text = parts[2].strip() if len(parts) > 2 else ""
     if not raw_text and not reply:
-        return await message.reply_text(" <b>ᴘʀᴏᴠɪᴅᴇ ᴘᴏꜱᴛ ᴛᴇxᴛ ᴏʀ ʀᴇᴘʟʏ ᴛᴏ ᴀ ᴍᴇꜱꜱᴀɢᴇ!</b>", quote=True, parse_mode=enums.ParseMode.HTML)
+        return await safe_reply_text(
+            message,
+            "⚠️ <b>ᴘʀᴏᴠɪᴅᴇ ᴘᴏꜱᴛ ᴛᴇxᴛ ᴏʀ ʀᴇᴘʟʏ ᴛᴏ ᴀ ᴍᴇꜱꜱᴀɢᴇ!</b>",
+            parse_mode=enums.ParseMode.HTML,
+        )
 
     base_text = raw_text or (reply.text or reply.caption or "" if reply else "")
     final_text, markup = _apply_channel_template(base_text, cfg)
@@ -539,43 +549,250 @@ async def channel_schedule_post_cmd(client: Client, message: Message):
     silent = bool(cfg.get("silent_posts", False))
     no_preview = bool(cfg.get("disable_preview", True))
 
-    await message.reply_text(
-        f"⏱ <b>ᴄʜᴀɴɴᴇʟ ᴘᴏꜱᴛ ꜱᴄʜᴇᴅᴜʟᴇᴅ!</b> \n"
-        f"•  <b>ᴄʜᴀɴɴᴇʟ:</b> {html.escape(chat_obj.title or 'Channel')} (<code>{chat_obj.id}</code>)\n"
-        f"• ⏳ <b>ᴘᴜʙʟɪꜱʜɪɴɢ ɪɴ:</b> <code>{get_readable_time(delay_s)}</code>",
-        quote=True,
-        parse_mode=enums.ParseMode.HTML,
-    )
+    job_id = f"sp_{uuid.uuid4().hex[:6]}"
+    while job_id in _SCHEDULED_POSTS:
+        job_id = f"sp_{uuid.uuid4().hex[:6]}"
+
+    now_ts = time.time()
+    publish_at = now_ts + float(delay_s)
+    caller_id = message.from_user.id if message.from_user else 0
+    origin_chat_id = message.chat.id if message.chat else 0
+    is_media = bool(reply and reply.media)
+    preview_raw = (base_text or ("Media Post" if is_media else "Post")).replace("\n", " ").strip()
+    preview_txt = (preview_raw[:64] + "…") if len(preview_raw) > 64 else preview_raw
 
     async def _delayed_publish():
         try:
-            await asyncio.wait_for(asyncio.Event().wait(), timeout=max(0.1, float(delay_s)))
-        except asyncio.TimeoutError:
-            pass
-        try:
-            if reply and reply.media:
-                await reply.copy(
-                    chat_id=chat_obj.id,
-                    caption=final_text[:1024] if final_text else None,
-                    reply_markup=markup,
-                    parse_mode=enums.ParseMode.HTML,
-                    protect_content=protect,
-                    disable_notification=silent,
-                )
-            else:
-                await client.send_message(
-                    chat_id=chat_obj.id,
-                    text=final_text or "",
-                    reply_markup=markup,
-                    parse_mode=enums.ParseMode.HTML,
-                    link_preview_options=make_link_preview_options(no_preview),
-                    protect_content=protect,
-                    disable_notification=silent,
-                )
-        except Exception as e:
-            pass
+            await asyncio.sleep(max(0.1, float(delay_s)))
+            sent_msg = None
+            last_err: Optional[Exception] = None
+            for attempt in range(5):
+                try:
+                    if is_media and reply is not None:
+                        sent_msg = await reply.copy(
+                            chat_id=chat_obj.id,
+                            caption=final_text[:1024] if final_text else None,
+                            reply_markup=markup,
+                            parse_mode=enums.ParseMode.HTML,
+                            protect_content=protect,
+                            disable_notification=silent,
+                        )
+                    else:
+                        sent_msg = await client.send_message(
+                            chat_id=chat_obj.id,
+                            text=final_text or "",
+                            reply_markup=markup,
+                            parse_mode=enums.ParseMode.HTML,
+                            link_preview_options=make_link_preview_options(no_preview),
+                            protect_content=protect,
+                            disable_notification=silent,
+                        )
+                    last_err = None
+                    break
+                except FloodWait as fw:
+                    fw_wait = max(1, int(getattr(fw, "value", getattr(fw, "x", 5)) or 5))
+                    await pro_floodwait_sleep(fw_wait + 1, "channel_schedule_publish", chat_id=chat_obj.id, attempt=attempt)
+                except asyncio.CancelledError:
+                    raise
+                except Exception as pub_err:
+                    last_err = pub_err
+                    if attempt < 2:
+                        await asyncio.sleep(2.0)
+                    else:
+                        break
 
-    spawn_mega_task(_delayed_publish(), name="mmw-ch-schedpost")
+            if sent_msg is not None:
+                log_action(
+                    "channel_schedule_publish",
+                    user_id=caller_id,
+                    chat_id=chat_obj.id,
+                    status="ok",
+                    detail=f"id={job_id} msg_id={sent_msg.id}",
+                )
+                if origin_chat_id and origin_chat_id != chat_obj.id:
+                    try:
+                        await client.send_message(
+                            chat_id=origin_chat_id,
+                            text=(
+                                f"✅ <b>ꜱᴄʜᴇᴅᴜʟᴇᴅ ᴘᴏꜱᴛ ᴘᴜʙʟɪꜱʜᴇᴅ!</b>\n"
+                                f"• 🆔 <b>ɪᴅ:</b> <code>{job_id}</code>\n"
+                                f"• 📢 <b>ᴄʜᴀɴɴᴇʟ:</b> {html.escape(chat_obj.title or 'Channel')}\n"
+                                f"• 🔢 <b>ᴍᴇꜱꜱᴀɢᴇ ɪᴅ:</b> <code>{sent_msg.id}</code>"
+                            ),
+                            parse_mode=enums.ParseMode.HTML,
+                        )
+                    except Exception:
+                        pass
+            elif last_err is not None:
+                err_s = str(last_err)
+                record_bug_event(
+                    "channel_schedule_publish",
+                    f"{job_id}: {err_s}",
+                    context=f"user={caller_id} chat={chat_obj.id}",
+                    level="ERROR",
+                )
+                if origin_chat_id and origin_chat_id != chat_obj.id:
+                    try:
+                        await client.send_message(
+                            chat_id=origin_chat_id,
+                            text=(
+                                f"❌ <b>ꜱᴄʜᴇᴅᴜʟᴇᴅ ᴘᴏꜱᴛ ꜰᴀɪʟᴇᴅ!</b>\n"
+                                f"• 🆔 <b>ɪᴅ:</b> <code>{job_id}</code>\n"
+                                f"• 📢 <b>ᴄʜᴀɴɴᴇʟ:</b> {html.escape(chat_obj.title or 'Channel')}\n"
+                                f"• ⚠️ <b>ᴇʀʀᴏʀ:</b> <code>{html.escape(err_s[:220])}</code>"
+                            ),
+                            parse_mode=enums.ParseMode.HTML,
+                        )
+                    except Exception:
+                        pass
+        except asyncio.CancelledError:
+            log_action("channel_schedule_cancel", user_id=caller_id, chat_id=chat_obj.id, status="ok", detail=f"id={job_id}")
+            raise
+        finally:
+            _SCHEDULED_POSTS.pop(job_id, None)
+
+    task = spawn_mega_task(_delayed_publish(), name=f"mmw-ch-schedpost-{job_id}")
+    _SCHEDULED_POSTS[job_id] = {
+        "id": job_id,
+        "user_id": caller_id,
+        "chat_id": chat_obj.id,
+        "chat_title": chat_obj.title or "Channel",
+        "origin_chat_id": origin_chat_id,
+        "publish_at": publish_at,
+        "delay_s": delay_s,
+        "preview": preview_txt,
+        "is_media": is_media,
+        "task": task,
+        "created_at": now_ts,
+    }
+    log_action(
+        "channel_schedule_create",
+        user_id=caller_id,
+        chat_id=chat_obj.id,
+        status="ok",
+        detail=f"id={job_id} delay={delay_s}s",
+    )
+
+    await safe_reply_text(
+        message,
+        f"⏱ <b>ᴄʜᴀɴɴᴇʟ ᴘᴏꜱᴛ ꜱᴄʜᴇᴅᴜʟᴇᴅ!</b>\n"
+        f"• 🆔 <b>ᴊᴏʙ ɪᴅ:</b> <code>{job_id}</code>\n"
+        f"• 📢 <b>ᴄʜᴀɴɴᴇʟ:</b> {html.escape(chat_obj.title or 'Channel')} (<code>{chat_obj.id}</code>)\n"
+        f"• ⏳ <b>ᴘᴜʙʟɪꜱʜɪɴɢ ɪɴ:</b> <code>{get_readable_time(delay_s)}</code>\n"
+        f"• 📝 <b>ᴘʀᴇᴠɪᴇᴡ:</b> <code>{html.escape(preview_txt)}</code>\n\n"
+        f"💡 ᴜꜱᴇ <code>/listscheduled</code> ᴏʀ <code>/delscheduled {job_id}</code> ᴛᴏ ᴍᴀɴᴀɢᴇ.",
+        parse_mode=enums.ParseMode.HTML,
+    )
+
+
+@Client.on_message(filters.command(["listscheduled", "cscheduled", "scheduledposts"], prefixes=COMMAND_PREFIXES))
+async def list_scheduled_posts_cmd(client: Client, message: Message):
+    """List all active scheduled channel posts for the user or current channel."""
+    caller_id = message.from_user.id if message.from_user else 0
+    cur_chat_id = message.chat.id if message.chat else 0
+    is_global_adm = await is_chat_or_global_admin(client, cur_chat_id, caller_id) if caller_id else False
+
+    now_ts = time.time()
+    active_items: List[Dict[str, Any]] = []
+    for jid, item in list(_SCHEDULED_POSTS.items()):
+        t = item.get("task")
+        if t is not None and t.done():
+            _SCHEDULED_POSTS.pop(jid, None)
+            continue
+        if (
+            item.get("user_id") == caller_id
+            or item.get("chat_id") == cur_chat_id
+            or is_global_adm
+        ):
+            active_items.append(item)
+
+    if not active_items:
+        return await safe_reply_text(
+            message,
+            "📋 <b>ɴᴏ ᴀᴄᴛɪᴠᴇ ꜱᴄʜᴇᴅᴜʟᴇᴅ ᴘᴏꜱᴛꜱ ꜰᴏᴜɴᴅ.</b>\n"
+            "• ᴜꜱᴇ <code>/schedulepost 30m Your post text</code> ᴛᴏ ꜱᴄʜᴇᴅᴜʟᴇ ᴏɴᴇ.",
+            parse_mode=enums.ParseMode.HTML,
+        )
+
+    active_items.sort(key=lambda x: float(x.get("publish_at", 0.0)))
+    lines = [f"📋 <b>ᴀᴄᴛɪᴠᴇ ꜱᴄʜᴇᴅᴜʟᴇᴅ ᴘᴏꜱᴛꜱ ({len(active_items)})</b>\n"]
+    for idx, item in enumerate(active_items[:25], 1):
+        rem_s = max(1, int(float(item.get("publish_at", now_ts)) - now_ts))
+        kind = "🎬 ᴍᴇᴅɪᴀ" if item.get("is_media") else "📝 ᴛᴇxᴛ"
+        lines.append(
+            f"<b>{idx}.</b> <code>{item['id']}</code> • {kind} • ⏳ <code>{get_readable_time(rem_s)}</code>\n"
+            f"   📢 {html.escape(str(item.get('chat_title') or 'Channel'))}\n"
+            f"   💬 <i>{html.escape(str(item.get('preview') or ''))}</i>"
+        )
+    lines.append("\n🗑 ᴄᴀɴᴄᴇʟ ᴡɪᴛʜ: <code>/delscheduled sp_xxxxxx</code> (ᴏʀ <code>/delscheduled all</code>)")
+    await safe_reply_text(message, "\n".join(lines), parse_mode=enums.ParseMode.HTML)
+
+
+@Client.on_message(filters.command(["delscheduled", "cancelscheduled", "cdelschedule"], prefixes=COMMAND_PREFIXES))
+async def del_scheduled_post_cmd(client: Client, message: Message):
+    """Cancel and remove a scheduled channel post by its ID (e.g. /delscheduled sp_a1b2c3) or 'all'."""
+    caller_id = message.from_user.id if message.from_user else 0
+    cur_chat_id = message.chat.id if message.chat else 0
+    if len(message.command) < 2:
+        return await safe_reply_text(
+            message,
+            "⚠️ <b>ᴜꜱᴀɢᴇ:</b> <code>/delscheduled sp_a1b2c3</code> ᴏʀ <code>/delscheduled all</code>\n"
+            "💡 ᴜꜱᴇ <code>/listscheduled</code> ᴛᴏ ꜱᴇᴇ ᴀᴄᴛɪᴠᴇ ᴊᴏʙ ɪᴅꜱ.",
+            parse_mode=enums.ParseMode.HTML,
+        )
+
+    target_id = message.command[1].strip().lower()
+    is_global_adm = await is_chat_or_global_admin(client, cur_chat_id, caller_id) if caller_id else False
+
+    if target_id == "all":
+        cancelled = 0
+        for jid, item in list(_SCHEDULED_POSTS.items()):
+            if item.get("user_id") == caller_id or item.get("chat_id") == cur_chat_id or is_global_adm:
+                t = item.get("task")
+                if t is not None and not t.done():
+                    t.cancel()
+                _SCHEDULED_POSTS.pop(jid, None)
+                cancelled += 1
+        if not cancelled:
+            return await safe_reply_text(
+                message,
+                "ℹ️ <b>ɴᴏ ᴀᴄᴛɪᴠᴇ ꜱᴄʜᴇᴅᴜʟᴇᴅ ᴘᴏꜱᴛꜱ ᴛᴏ ᴄᴀɴᴄᴇʟ.</b>",
+                parse_mode=enums.ParseMode.HTML,
+            )
+        return await safe_reply_text(
+            message,
+            f"✅ <b>ᴄᴀɴᴄᴇʟʟᴇᴅ <code>{cancelled}</code> ꜱᴄʜᴇᴅᴜʟᴇᴅ ᴘᴏꜱᴛ(ꜱ)!</b>",
+            parse_mode=enums.ParseMode.HTML,
+        )
+
+    item = _SCHEDULED_POSTS.get(target_id)
+    if not item:
+        return await safe_reply_text(
+            message,
+            f"❌ <b>ꜱᴄʜᴇᴅᴜʟᴇᴅ ᴘᴏꜱᴛ <code>{html.escape(target_id)}</code> ɴᴏᴛ ꜰᴏᴜɴᴅ.</b>\n"
+            "• ɪᴛ ᴍᴀʏ ʜᴀᴠᴇ ᴀʟʀᴇᴀᴅʏ ᴘᴜʙʟɪꜱʜᴇᴅ ᴏʀ ʙᴇᴇɴ ᴄᴀɴᴄᴇʟʟᴇᴅ.",
+            parse_mode=enums.ParseMode.HTML,
+        )
+
+    if item.get("user_id") != caller_id and item.get("chat_id") != cur_chat_id and not is_global_adm:
+        return await safe_reply_text(
+            message,
+            "🚫 <b>ʏᴏᴜ ᴅᴏ ɴᴏᴛ ʜᴀᴠᴇ ᴘᴇʀᴍɪꜱꜱɪᴏɴ ᴛᴏ ᴄᴀɴᴄᴇʟ ᴛʜɪꜱ ꜱᴄʜᴇᴅᴜʟᴇᴅ ᴘᴏꜱᴛ.</b>",
+            parse_mode=enums.ParseMode.HTML,
+        )
+
+    t = item.get("task")
+    if t is not None and not t.done():
+        t.cancel()
+    _SCHEDULED_POSTS.pop(target_id, None)
+
+    await safe_reply_text(
+        message,
+        f"✅ <b>ꜱᴄʜᴇᴅᴜʟᴇᴅ ᴘᴏꜱᴛ ᴄᴀɴᴄᴇʟʟᴇᴅ!</b>\n"
+        f"• 🆔 <b>ɪᴅ:</b> <code>{html.escape(target_id)}</code>\n"
+        f"• 📢 <b>ᴄʜᴀɴɴᴇʟ:</b> {html.escape(str(item.get('chat_title') or 'Channel'))}",
+        parse_mode=enums.ParseMode.HTML,
+    )
 
 @Client.on_message(filters.command("cedit", prefixes=COMMAND_PREFIXES))
 async def channel_edit_cmd(client: Client, message: Message):
@@ -597,7 +814,6 @@ async def channel_edit_cmd(client: Client, message: Message):
     if not msg_id or not new_text:
         return await message.reply_text(
             " <b>ᴜꜱᴀɢᴇ:</b> <code>/cedit &lt;msg_id_or_link&gt; &lt;new_text&gt;</code>",
-            quote=True,
             parse_mode=enums.ParseMode.HTML,
         )
 
@@ -607,7 +823,6 @@ async def channel_edit_cmd(client: Client, message: Message):
         await safe_edit_message(target_msg, final_text, reply_markup=markup, parse_mode=enums.ParseMode.HTML)
         await message.reply_text(
             f" <b>ᴄʜᴀɴɴᴇʟ ᴘᴏꜱᴛ <code>{msg_id}</code> ᴜᴘᴅᴀᴛᴇᴅ!</b> ",
-            quote=True,
             parse_mode=enums.ParseMode.HTML,
         )
     except Exception as e:
@@ -626,11 +841,11 @@ async def channel_del_cmd(client: Client, message: Message):
         else (_extract_msg_id(message.command[1]) if len(message.command) > 1 else None)
     )
     if not msg_id:
-        return await message.reply_text(" <b>ᴜꜱᴀɢᴇ:</b> <code>/cdel &lt;msg_id_or_link&gt;</code>", quote=True, parse_mode=enums.ParseMode.HTML)
+        return await message.reply_text(" <b>ᴜꜱᴀɢᴇ:</b> <code>/cdel &lt;msg_id_or_link&gt;</code>", parse_mode=enums.ParseMode.HTML)
 
     try:
         await client.delete_messages(chat_obj.id, [msg_id])
-        await message.reply_text(f" <b>ᴅᴇʟᴇᴛᴇᴅ ᴄʜᴀɴɴᴇʟ ᴘᴏꜱᴛ <code>{msg_id}</code>!</b>", quote=True, parse_mode=enums.ParseMode.HTML)
+        await message.reply_text(f" <b>ᴅᴇʟᴇᴛᴇᴅ ᴄʜᴀɴɴᴇʟ ᴘᴏꜱᴛ <code>{msg_id}</code>!</b>", parse_mode=enums.ParseMode.HTML)
     except Exception as e:
         await message.reply_text(f" <b>ᴅᴇʟᴇᴛᴇ ꜰᴀɪʟᴇᴅ:</b> <code>{html.escape(str(e))}</code>", quote=True, parse_mode=enums.ParseMode.HTML)
 
@@ -647,7 +862,6 @@ async def channel_pin_cmds(client: Client, message: Message):
             await client.unpin_all_chat_messages(chat_obj.id)
             return await message.reply_text(
                 f" <b>ᴜɴᴘɪɴɴᴇᴅ ᴀʟʟ ᴍᴇꜱꜱᴀɢᴇꜱ ɪɴ {html.escape(chat_obj.title or 'Channel')}!</b>",
-                quote=True,
                 parse_mode=enums.ParseMode.HTML,
             )
         except Exception as e:
@@ -659,7 +873,7 @@ async def channel_pin_cmds(client: Client, message: Message):
         else (_extract_msg_id(message.command[1]) if len(message.command) > 1 else None)
     )
     if not msg_id:
-        return await message.reply_text(f" <b>ᴜꜱᴀɢᴇ:</b> <code>/{cmd} &lt;msg_id_or_link&gt;</code>", quote=True, parse_mode=enums.ParseMode.HTML)
+        return await message.reply_text(f" <b>ᴜꜱᴀɢᴇ:</b> <code>/{cmd} &lt;msg_id_or_link&gt;</code>", parse_mode=enums.ParseMode.HTML)
 
     try:
         if cmd == "cpin":
@@ -668,7 +882,7 @@ async def channel_pin_cmds(client: Client, message: Message):
             await message.reply_text(f" <b>ᴘɪɴɴᴇᴅ ᴍᴇꜱꜱᴀɢᴇ <code>{msg_id}</code> ɪɴ {html.escape(chat_obj.title or 'Channel')}!</b>", quote=True, parse_mode=enums.ParseMode.HTML)
         else:
             await client.unpin_chat_message(chat_obj.id, msg_id)
-            await message.reply_text(f" <b>ᴜɴᴘɪɴɴᴇᴅ ᴍᴇꜱꜱᴀɢᴇ <code>{msg_id}</code>!</b>", quote=True, parse_mode=enums.ParseMode.HTML)
+            await message.reply_text(f" <b>ᴜɴᴘɪɴɴᴇᴅ ᴍᴇꜱꜱᴀɢᴇ <code>{msg_id}</code>!</b>", parse_mode=enums.ParseMode.HTML)
     except Exception as e:
         await message.reply_text(f" <b>ᴇʀʀᴏʀ:</b> <code>{html.escape(str(e))}</code>", quote=True, parse_mode=enums.ParseMode.HTML)
 
@@ -683,7 +897,7 @@ async def channel_branding_cmds(client: Client, message: Message):
     try:
         if cmd == "ctitle":
             if len(message.command) < 2:
-                return await message.reply_text(" <b>ᴜꜱᴀɢᴇ:</b> <code>/ctitle &lt;new_title&gt;</code>", quote=True, parse_mode=enums.ParseMode.HTML)
+                return await message.reply_text(" <b>ᴜꜱᴀɢᴇ:</b> <code>/ctitle &lt;new_title&gt;</code>", parse_mode=enums.ParseMode.HTML)
             new_title = message.text.split(None, 1)[1].strip()[:128]
             await client.set_chat_title(chat_obj.id, new_title)
             await db.update_channel_config(chat_obj.id, {"title": new_title}, title=new_title)
@@ -691,21 +905,21 @@ async def channel_branding_cmds(client: Client, message: Message):
 
         elif cmd == "cdesc":
             if len(message.command) < 2:
-                return await message.reply_text(" <b>ᴜꜱᴀɢᴇ:</b> <code>/cdesc &lt;new_description&gt;</code>", quote=True, parse_mode=enums.ParseMode.HTML)
+                return await message.reply_text(" <b>ᴜꜱᴀɢᴇ:</b> <code>/cdesc &lt;new_description&gt;</code>", parse_mode=enums.ParseMode.HTML)
             new_desc = message.text.split(None, 1)[1].strip()[:255]
             await client.set_chat_description(chat_obj.id, new_desc)
-            await message.reply_text(" <b>ᴄʜᴀɴɴᴇʟ ᴅᴇꜱᴄʀɪᴘᴛɪᴏɴ ᴜᴘᴅᴀᴛᴇᴅ!</b>", quote=True, parse_mode=enums.ParseMode.HTML)
+            await message.reply_text(" <b>ᴄʜᴀɴɴᴇʟ ᴅᴇꜱᴄʀɪᴘᴛɪᴏɴ ᴜᴘᴅᴀᴛᴇᴅ!</b>", parse_mode=enums.ParseMode.HTML)
 
         elif cmd == "cpic":
             if not message.reply_to_message or not message.reply_to_message.photo:
-                return await message.reply_text(" <b>ʀᴇᴘʟʏ ᴛᴏ ᴀ ᴘʜᴏᴛᴏ ᴡɪᴛʜ <code>/cpic</code>!</b>", quote=True, parse_mode=enums.ParseMode.HTML)
+                return await message.reply_text(" <b>ʀᴇᴘʟʏ ᴛᴏ ᴀ ᴘʜᴏᴛᴏ ᴡɪᴛʜ <code>/cpic</code>!</b>", parse_mode=enums.ParseMode.HTML)
             photo_path = await client.download_media(message.reply_to_message.photo.file_id)
             await client.set_chat_photo(chat_obj.id, photo=photo_path)
-            await message.reply_text(" <b>ᴄʜᴀɴɴᴇʟ ᴘʜᴏᴛᴏ ᴜᴘᴅᴀᴛᴇᴅ ꜱᴜᴄᴄᴇꜱꜱꜰᴜʟʟʏ!</b>", quote=True, parse_mode=enums.ParseMode.HTML)
+            await message.reply_text(" <b>ᴄʜᴀɴɴᴇʟ ᴘʜᴏᴛᴏ ᴜᴘᴅᴀᴛᴇᴅ ꜱᴜᴄᴄᴇꜱꜱꜰᴜʟʟʏ!</b>", parse_mode=enums.ParseMode.HTML)
 
         elif cmd == "cdelpic":
             await client.delete_chat_photo(chat_obj.id)
-            await message.reply_text(" <b>ᴄʜᴀɴɴᴇʟ ᴘʜᴏᴛᴏ ʀᴇᴍᴏᴠᴇᴅ!</b>", quote=True, parse_mode=enums.ParseMode.HTML)
+            await message.reply_text(" <b>ᴄʜᴀɴɴᴇʟ ᴘʜᴏᴛᴏ ʀᴇᴍᴏᴠᴇᴅ!</b>", parse_mode=enums.ParseMode.HTML)
     except Exception as e:
         await message.reply_text(f" <b>ᴇʀʀᴏʀ:</b> <code>{html.escape(str(e))}</code>", quote=True, parse_mode=enums.ParseMode.HTML)
 
@@ -723,14 +937,12 @@ async def channel_invite_cmds(client: Client, message: Message):
             await message.reply_text(
                 f" <b>ᴄʜᴀɴɴᴇʟ ɪɴᴠɪᴛᴇ ʟɪɴᴋ ({html.escape(chat_obj.title or 'Channel')}):</b>\n"
                 f"<code>{link.invite_link}</code>",
-                quote=True,
                 parse_mode=enums.ParseMode.HTML,
             )
         else:
             curr = await client.export_chat_invite_link(chat_obj.id)
             await message.reply_text(
                 f" <b>ᴘʀɪᴍᴀʀʏ ᴄʜᴀɴɴᴇʟ ɪɴᴠɪᴛᴇ ʟɪɴᴋ ʀᴇɢᴇɴᴇʀᴀᴛᴇᴅ:</b>\n<code>{curr}</code>",
-                quote=True,
                 parse_mode=enums.ParseMode.HTML,
             )
     except Exception as e:
@@ -754,7 +966,7 @@ async def channel_info_cmds(client: Client, message: Message):
                     lines.append(f"• {role}: {m.user.mention}{bot_tag} (<code>{m.user.id}</code>)")
         except Exception as e:
             lines.append(f" <code>{html.escape(str(e))}</code>")
-        return await message.reply_text("\n".join(lines), quote=True, parse_mode=enums.ParseMode.HTML)
+        return await message.reply_text("\n".join(lines), parse_mode=enums.ParseMode.HTML)
 
     if cmd in ("cbackup", "cexport"):
         payload = json.dumps(cfg, indent=2, default=str)
@@ -763,7 +975,6 @@ async def channel_info_cmds(client: Client, message: Message):
         return await message.reply_document(
             document=bio,
             caption=f" <b>ᴄʜᴀɴɴᴇʟ ᴄᴏɴꜰɪɢ ʙᴀᴄᴋᴜᴘ — {html.escape(chat_obj.title or 'Channel')} (<code>{chat_obj.id}</code>)</b>",
-            quote=True,
             parse_mode=enums.ParseMode.HTML,
         )
 
@@ -784,7 +995,6 @@ async def channel_info_cmds(client: Client, message: Message):
         f"• <b>ᴀᴜᴛᴏ-ᴄᴀᴘᴛɪᴏɴ:</b> <code>{' ᴏɴ' if cfg.get('auto_caption_enabled', True) else ' ᴏꜰꜰ'}</code>\n"
         f"• <b>ᴀᴜᴛᴏ-ꜱᴛʀᴇᴀᴍ (4 ᴘʟᴀʏᴇʀꜱ):</b> <code>{' ᴏɴ' if cfg.get('auto_stream_enabled') else ' ᴏꜰꜰ'}</code>\n"
         f"• <b>ᴘʀᴏᴛᴇᴄᴛ ᴘᴏꜱᴛꜱ:</b> <code>{' ᴏɴ' if cfg.get('protect_posts') else ' ᴏꜰꜰ'}</code>",
-        quote=True,
         parse_mode=enums.ParseMode.HTML,
     )
 
@@ -805,23 +1015,21 @@ async def channel_template_cmds(client: Client, message: Message):
 
     if cmd == "csetheader":
         if not arg:
-            return await message.reply_text(" <b>ᴜꜱᴀɢᴇ:</b> <code>/csetheader &lt;text|off&gt;</code>", quote=True, parse_mode=enums.ParseMode.HTML)
+            return await message.reply_text(" <b>ᴜꜱᴀɢᴇ:</b> <code>/csetheader &lt;text|off&gt;</code>", parse_mode=enums.ParseMode.HTML)
         val = "" if arg.lower() in ("off", "none", "clear", "reset") else arg
         await db.update_channel_config(chat_obj.id, {"header_text": val}, title=chat_obj.title or "")
         return await message.reply_text(
             f" <b>ᴄʜᴀɴɴᴇʟ ʜᴇᴀᴅᴇʀ {'ᴄʟᴇᴀʀᴇᴅ' if not val else 'ᴜᴘᴅᴀᴛᴇᴅ'}!</b>",
-            quote=True,
             parse_mode=enums.ParseMode.HTML,
         )
 
     if cmd == "csetfooter":
         if not arg:
-            return await message.reply_text(" <b>ᴜꜱᴀɢᴇ:</b> <code>/csetfooter &lt;text|off&gt;</code>", quote=True, parse_mode=enums.ParseMode.HTML)
+            return await message.reply_text(" <b>ᴜꜱᴀɢᴇ:</b> <code>/csetfooter &lt;text|off&gt;</code>", parse_mode=enums.ParseMode.HTML)
         val = "" if arg.lower() in ("off", "none", "clear", "reset") else arg
         await db.update_channel_config(chat_obj.id, {"footer_text": val}, title=chat_obj.title or "")
         return await message.reply_text(
             f" <b>ᴄʜᴀɴɴᴇʟ ꜰᴏᴏᴛᴇʀ {'ᴄʟᴇᴀʀᴇᴅ' if not val else 'ᴜᴘᴅᴀᴛᴇᴅ'}!</b>",
-            quote=True,
             parse_mode=enums.ParseMode.HTML,
         )
 
@@ -830,19 +1038,17 @@ async def channel_template_cmds(client: Client, message: Message):
             return await message.reply_text(
                 " <b>ᴜꜱᴀɢᴇ:</b> <code>/csetbutton  Join Channel | https://t.me/mallumovieworldmain1</code>\n"
                 "<i>(ᴏʀ <code>/csetbutton off</code> ᴛᴏ ʀᴇᴍᴏᴠᴇ)</i>",
-                quote=True,
                 parse_mode=enums.ParseMode.HTML,
             )
         if arg.lower() in ("off", "none", "clear", "reset"):
             await db.update_channel_config(chat_obj.id, {"button_text": "", "button_url": ""}, title=chat_obj.title or "")
-            return await message.reply_text(" <b>ᴄʜᴀɴɴᴇʟ ᴅᴇꜰᴀᴜʟᴛ ʙᴜᴛᴛᴏɴ ʀᴇᴍᴏᴠᴇᴅ!</b>", quote=True, parse_mode=enums.ParseMode.HTML)
+            return await message.reply_text(" <b>ᴄʜᴀɴɴᴇʟ ᴅᴇꜰᴀᴜʟᴛ ʙᴜᴛᴛᴏɴ ʀᴇᴍᴏᴠᴇᴅ!</b>", parse_mode=enums.ParseMode.HTML)
         if "|" not in arg:
-            return await message.reply_text(" <b>ꜱᴇᴘᴀʀᴀᴛᴇ ʟᴀʙᴇʟ ᴀɴᴅ ᴜʀʟ ᴡɪᴛʜ <code>|</code>:</b>\n<code>/csetbutton Label | https://...</code>", quote=True, parse_mode=enums.ParseMode.HTML)
+            return await message.reply_text(" <b>ꜱᴇᴘᴀʀᴀᴛᴇ ʟᴀʙᴇʟ ᴀɴᴅ ᴜʀʟ ᴡɪᴛʜ <code>|</code>:</b>\n<code>/csetbutton Label | https://...</code>", parse_mode=enums.ParseMode.HTML)
         lbl, url = [x.strip() for x in arg.split("|", 1)]
         await db.update_channel_config(chat_obj.id, {"button_text": lbl, "button_url": url}, title=chat_obj.title or "")
         return await message.reply_text(
             f" <b>ᴄʜᴀɴɴᴇʟ ʙᴜᴛᴛᴏɴ ꜱᴀᴠᴇᴅ:</b> <code>{html.escape(lbl)}</code>  <code>{html.escape(url)}</code>",
-            quote=True,
             parse_mode=enums.ParseMode.HTML,
         )
 
@@ -851,7 +1057,6 @@ async def channel_template_cmds(client: Client, message: Message):
         await db.update_channel_config(chat_obj.id, {"auto_tag_enabled": new_state}, title=chat_obj.title or "")
         return await message.reply_text(
             f" <b>ᴄʜᴀɴɴᴇʟ ᴀᴜᴛᴏ-ᴛᴀɢ:</b> <code>{' ᴇɴᴀʙʟᴇᴅ' if new_state else ' ᴅɪꜱᴀʙʟᴇᴅ'}</code>",
-            quote=True,
             parse_mode=enums.ParseMode.HTML,
         )
 
@@ -862,19 +1067,17 @@ async def channel_template_cmds(client: Client, message: Message):
             return await message.reply_text(
                 f" <b>ᴄʜᴀɴɴᴇʟ ᴀᴜᴛᴏ-ᴄᴀᴘᴛɪᴏɴ:</b> <code>{' ᴇɴᴀʙʟᴇᴅ' if new_state else ' ᴅɪꜱᴀʙʟᴇᴅ'}</code>\n"
                 f" <i>ᴜꜱᴇ <code>/cautocaption &lt;template&gt;</code> ᴛᴏ ꜱᴇᴛ ᴀ ᴄᴜꜱᴛᴏᴍ ᴄʜᴀɴɴᴇʟ ᴄᴀᴘᴛɪᴏɴ!</i>",
-                quote=True,
                 parse_mode=enums.ParseMode.HTML,
             )
         if arg.lower() in ("off", "disable", "0", "false"):
             await db.update_channel_config(chat_obj.id, {"auto_caption_enabled": False, "custom_caption": ""}, title=chat_obj.title or "")
-            return await message.reply_text(" <b>ᴄʜᴀɴɴᴇʟ ᴀᴜᴛᴏ-ᴄᴀᴘᴛɪᴏɴ ᴅɪꜱᴀʙʟᴇᴅ!</b>", quote=True, parse_mode=enums.ParseMode.HTML)
+            return await message.reply_text(" <b>ᴄʜᴀɴɴᴇʟ ᴀᴜᴛᴏ-ᴄᴀᴘᴛɪᴏɴ ᴅɪꜱᴀʙʟᴇᴅ!</b>", parse_mode=enums.ParseMode.HTML)
         if arg.lower() in ("on", "enable", "1", "true"):
             await db.update_channel_config(chat_obj.id, {"auto_caption_enabled": True}, title=chat_obj.title or "")
-            return await message.reply_text(" <b>ᴄʜᴀɴɴᴇʟ ᴀᴜᴛᴏ-ᴄᴀᴘᴛɪᴏɴ ᴇɴᴀʙʟᴇᴅ!</b>", quote=True, parse_mode=enums.ParseMode.HTML)
+            return await message.reply_text(" <b>ᴄʜᴀɴɴᴇʟ ᴀᴜᴛᴏ-ᴄᴀᴘᴛɪᴏɴ ᴇɴᴀʙʟᴇᴅ!</b>", parse_mode=enums.ParseMode.HTML)
         await db.update_channel_config(chat_obj.id, {"auto_caption_enabled": True, "custom_caption": arg}, title=chat_obj.title or "")
         return await message.reply_text(
             f" <b>ᴄʜᴀɴɴᴇʟ ᴄᴜꜱᴛᴏᴍ ᴄᴀᴘᴛɪᴏɴ ꜱᴀᴠᴇᴅ!</b>\n<code>{html.escape(arg)}</code>",
-            quote=True,
             parse_mode=enums.ParseMode.HTML,
         )
 
@@ -883,14 +1086,13 @@ async def channel_template_cmds(client: Client, message: Message):
         await db.update_channel_config(chat_obj.id, {"auto_stream_enabled": new_state}, title=chat_obj.title or "")
         return await message.reply_text(
             f" <b>ᴄʜᴀɴɴᴇʟ ᴀᴜᴛᴏ-ꜱᴛʀᴇᴀᴍ (4 ᴘʟᴀʏᴇʀꜱ):</b> <code>{' ᴇɴᴀʙʟᴇᴅ' if new_state else ' ᴅɪꜱᴀʙʟᴇᴅ'}</code>",
-            quote=True,
             parse_mode=enums.ParseMode.HTML,
         )
 
     if cmd == "cautoreact":
         if not arg or arg.lower() in ("off", "none", "disable"):
             await db.update_channel_config(chat_obj.id, {"auto_react_emoji": ""}, title=chat_obj.title or "")
-            return await message.reply_text(" <b>ᴄʜᴀɴɴᴇʟ ᴀᴜᴛᴏ-ʀᴇᴀᴄᴛ ᴅɪꜱᴀʙʟᴇᴅ!</b>", quote=True, parse_mode=enums.ParseMode.HTML)
+            return await message.reply_text(" <b>ᴄʜᴀɴɴᴇʟ ᴀᴜᴛᴏ-ʀᴇᴀᴄᴛ ᴅɪꜱᴀʙʟᴇᴅ!</b>", parse_mode=enums.ParseMode.HTML)
         emoji_val = arg.split()[0][:4]
         await db.update_channel_config(chat_obj.id, {"auto_react_emoji": emoji_val}, title=chat_obj.title or "")
         return await message.reply_text(f" <b>ᴄʜᴀɴɴᴇʟ ᴀᴜᴛᴏ-ʀᴇᴀᴄᴛ ꜱᴇᴛ ᴛᴏ:</b> {html.escape(emoji_val)}", quote=True, parse_mode=enums.ParseMode.HTML)
@@ -898,14 +1100,13 @@ async def channel_template_cmds(client: Client, message: Message):
     if cmd == "cautodel":
         if not arg or arg.lower() in ("off", "0", "disable"):
             await db.update_channel_config(chat_obj.id, {"auto_delete_seconds": 0}, title=chat_obj.title or "")
-            return await message.reply_text("⏱ <b>ᴄʜᴀɴɴᴇʟ ᴀᴜᴛᴏ-ᴅᴇʟᴇᴛᴇ ᴅɪꜱᴀʙʟᴇᴅ!</b>", quote=True, parse_mode=enums.ParseMode.HTML)
+            return await message.reply_text("⏱ <b>ᴄʜᴀɴɴᴇʟ ᴀᴜᴛᴏ-ᴅᴇʟᴇᴛᴇ ᴅɪꜱᴀʙʟᴇᴅ!</b>", parse_mode=enums.ParseMode.HTML)
         sec = _parse_delay_seconds(arg)
         if sec <= 0:
-            return await message.reply_text(" <b>ᴜꜱᴀɢᴇ:</b> <code>/cautodel 10m</code> ᴏʀ <code>/cautodel off</code>", quote=True, parse_mode=enums.ParseMode.HTML)
+            return await message.reply_text(" <b>ᴜꜱᴀɢᴇ:</b> <code>/cautodel 10m</code> ᴏʀ <code>/cautodel off</code>", parse_mode=enums.ParseMode.HTML)
         await db.update_channel_config(chat_obj.id, {"auto_delete_seconds": sec}, title=chat_obj.title or "")
         return await message.reply_text(
             f"⏱ <b>ᴄʜᴀɴɴᴇʟ ᴀᴜᴛᴏ-ᴅᴇʟᴇᴛᴇ ꜱᴇᴛ ᴛᴏ:</b> <code>{get_readable_time(sec)}</code>",
-            quote=True,
             parse_mode=enums.ParseMode.HTML,
         )
 

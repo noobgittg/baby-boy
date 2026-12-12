@@ -57,7 +57,6 @@ async def sticker_file_id_cmd(client: Client, message: Message):
     if not message.reply_to_message:
         return await message.reply_text(
             " <b>ʀᴇᴘʟʏ ᴛᴏ ᴀ ꜱᴛɪᴄᴋᴇʀ ᴏʀ ᴍᴇᴅɪᴀ ꜰɪʟᴇ ᴡɪᴛʜ <code>/stickerid</code>!</b>",
-            quote=True,
             parse_mode=enums.ParseMode.HTML,
         )
 
@@ -65,7 +64,6 @@ async def sticker_file_id_cmd(client: Client, message: Message):
     if not finfo:
         return await message.reply_text(
             " <b>ɴᴏ ꜱᴛɪᴄᴋᴇʀ ᴏʀ ᴍᴇᴅɪᴀ ꜰᴏᴜɴᴅ ɪɴ ᴛʜᴇ ʀᴇᴘʟɪᴇᴅ ᴍᴇꜱꜱᴀɢᴇ.</b>",
-            quote=True,
             parse_mode=enums.ParseMode.HTML,
         )
 
@@ -81,7 +79,7 @@ async def sticker_file_id_cmd(client: Client, message: Message):
     if getattr(finfo, "emoji", None):
         out += f"\n• <b>ᴇᴍᴏᴊɪ:</b> {finfo.emoji}"
 
-    await message.reply_text(out, quote=True, parse_mode=enums.ParseMode.HTML)
+    await message.reply_text(out, parse_mode=enums.ParseMode.HTML)
 
 @Client.on_message(filters.command(["json"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def message_json_cmd(client: Client, message: Message):
@@ -92,7 +90,6 @@ async def message_json_cmd(client: Client, message: Message):
     if len(raw_str) <= 3800:
         await message.reply_text(
             f" <b>ʀᴀᴡ ᴍᴇꜱꜱᴀɢᴇ ᴊꜱᴏɴ</b> \n━━━━━━━━━━━━━━━━━━━━━━\n<pre>{html.escape(raw_str)}</pre>",
-            quote=True,
             parse_mode=enums.ParseMode.HTML,
         )
     else:
@@ -101,7 +98,6 @@ async def message_json_cmd(client: Client, message: Message):
         await message.reply_document(
             document=bio,
             caption=f" <b>ʀᴀᴡ ᴍᴇꜱꜱᴀɢᴇ ᴊꜱᴏɴ (ɪᴅ: <code>{target_msg.id}</code>)</b>",
-            quote=True,
             parse_mode=enums.ParseMode.HTML,
         )
 
@@ -117,11 +113,10 @@ async def paste_text_cmd(client: Client, message: Message):
     if not content:
         return await message.reply_text(
             " <b>ᴜꜱᴀɢᴇ:</b> <code>/paste &lt;text&gt;</code> ᴏʀ ʀᴇᴘʟʏ ᴛᴏ ᴀ ᴛᴇxᴛ ᴍᴇꜱꜱᴀɢᴇ ᴡɪᴛʜ <code>/paste</code>",
-            quote=True,
             parse_mode=enums.ParseMode.HTML,
         )
 
-    wait = await message.reply_text("⏳ <b>ᴜᴘʟᴏᴀᴅɪɴɢ ᴛᴏ ᴄʟᴏᴜᴅ ᴘᴀꜱᴛᴇ...</b>", quote=True, parse_mode=enums.ParseMode.HTML)
+    wait = await message.reply_text("⏳ <b>ᴜᴘʟᴏᴀᴅɪɴɢ ᴛᴏ ᴄʟᴏᴜᴅ ᴘᴀꜱᴛᴇ...</b>", parse_mode=enums.ParseMode.HTML)
     ok, paste_url, raw_url = await paste_to_pasty(content, "txt")
 
     if ok and paste_url:
@@ -168,11 +163,10 @@ async def translate_text_cmd(client: Client, message: Message):
             " <b>ᴜꜱᴀɢᴇ:</b>\n"
             "• ʀᴇᴘʟʏ ᴛᴏ ᴀ ᴍᴇꜱꜱᴀɢᴇ: <code>/tr ml</code> ᴏʀ <code>/tr en</code>\n"
             "• ᴅɪʀᴇᴄᴛ: <code>/tr hi Hello world</code>",
-            quote=True,
             parse_mode=enums.ParseMode.HTML,
         )
 
-    wait = await message.reply_text(" <b>ᴛʀᴀɴꜱʟᴀᴛɪɴɢ...</b>", quote=True, parse_mode=enums.ParseMode.HTML)
+    wait = await message.reply_text(" <b>ᴛʀᴀɴꜱʟᴀᴛɪɴɢ...</b>", parse_mode=enums.ParseMode.HTML)
     url = (
         f"https://translate.googleapis.com/translate_a/single"
         f"?client=gtx&sl=auto&tl={quote_plus(target_lang)}&dt=t&q={quote_plus(text_to_tr[:1500])}"
@@ -204,7 +198,6 @@ async def safe_calculator_cmd(client: Client, message: Message):
     if len(message.command) < 2:
         return await message.reply_text(
             " <b>ᴜꜱᴀɢᴇ:</b> <code>/calc (25 * 4) + 150 / 3</code>",
-            quote=True,
             parse_mode=enums.ParseMode.HTML,
         )
     expr = message.text.split(None, 1)[1].strip()
@@ -215,13 +208,11 @@ async def safe_calculator_cmd(client: Client, message: Message):
             f" <b>ᴄᴀʟᴄᴜʟᴀᴛᴏʀ</b> \n"
             f"• <b>ᴇxᴘʀᴇꜱꜱɪᴏɴ:</b> <code>{html.escape(expr)}</code>\n"
             f"• <b>ʀᴇꜱᴜʟᴛ:</b> <code>{res}</code>",
-            quote=True,
             parse_mode=enums.ParseMode.HTML,
         )
     except Exception as e:
         await message.reply_text(
             f" <b>ɪɴᴠᴀʟɪᴅ ᴇxᴘʀᴇꜱꜱɪᴏɴ:</b> <code>{html.escape(str(e))}</code>",
-            quote=True,
             parse_mode=enums.ParseMode.HTML,
         )
 
@@ -237,7 +228,6 @@ async def qr_generator_cmd(client: Client, message: Message):
     if not payload:
         return await message.reply_text(
             " <b>ᴜꜱᴀɢᴇ:</b> <code>/qr &lt;text or url&gt;</code>",
-            quote=True,
             parse_mode=enums.ParseMode.HTML,
         )
 
@@ -255,7 +245,6 @@ async def qr_generator_cmd(client: Client, message: Message):
         await message.reply_photo(
             photo=bio,
             caption=f" <b>ǫʀ ᴄᴏᴅᴇ ɢᴇɴᴇʀᴀᴛᴇᴅ</b> \n• <b>ᴅᴀᴛᴀ:</b> <code>{html.escape(payload[:200])}</code>",
-            quote=True,
             parse_mode=enums.ParseMode.HTML,
         )
     except Exception as e:

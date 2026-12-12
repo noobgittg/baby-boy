@@ -293,7 +293,6 @@ async def render_media_studio_card(
             text,
             parse_mode=ParseMode.HTML,
             reply_markup=InlineKeyboardMarkup(buttons),
-            quote=True,
             link_preview_options=make_link_preview_options(True),
         )
 
@@ -371,7 +370,6 @@ async def render_media_studio_card(
         text,
         parse_mode=ParseMode.HTML,
         reply_markup=InlineKeyboardMarkup(buttons),
-        quote=True,
         link_preview_options=make_link_preview_options(True),
     )
 

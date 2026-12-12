@@ -211,7 +211,6 @@ async def verify_group_and_permissions(
         await message.reply_text(
             " <b>ɢʀᴏᴜᴘ / ᴄʜᴀɴɴᴇʟ ᴄᴏᴍᴍᴀɴᴅ!</b>\n"
             "<i>ᴛʜɪꜱ ᴄᴏᴍᴍᴀɴᴅ ᴍᴜꜱᴛ ʙᴇ ᴜꜱᴇᴅ ɪɴꜱɪᴅᴇ ᴀ ᴛᴇʟᴇɢʀᴀᴍ ɢʀᴏᴜᴘ ᴏʀ ᴄʜᴀɴɴᴇʟ ᴡʜᴇʀᴇ ɪ ᴀᴍ ᴀɴ ᴀᴅᴍɪɴɪꜱᴛʀᴀᴛᴏʀ (ᴏʀ ᴜꜱᴇ <code>/connect</code> ꜰᴏʀ ᴄʜᴀɴɴᴇʟꜱ).</i>",
-            quote=True,
             parse_mode=enums.ParseMode.HTML,
         )
         return False, "not_group", None, None
@@ -232,7 +231,6 @@ async def verify_group_and_permissions(
         if require_bot_admin:
             await message.reply_text(
                 f" <b>ᴄᴀɴɴᴏᴛ ᴠᴇʀɪꜰʏ ʙᴏᴛ ᴀᴅᴍɪɴ ꜱᴛᴀᴛᴜꜱ:</b> <code>{html.escape(str(e))}</code>",
-                quote=True,
                 parse_mode=enums.ParseMode.HTML,
             )
             return False, "bot_check_failed", None, None
@@ -245,7 +243,6 @@ async def verify_group_and_permissions(
             await message.reply_text(
                 " <b>ʙᴏᴛ ɪꜱ ɴᴏᴛ ᴀɴ ᴀᴅᴍɪɴɪꜱᴛʀᴀᴛᴏʀ!</b>\n\n"
                 " <i>ᴘʟᴇᴀꜱᴇ ᴘʀᴏᴍᴏᴛᴇ ᴍᴇ ᴀꜱ ᴀɴ ᴀᴅᴍɪɴ ɪɴ ᴛʜɪꜱ ɢʀᴏᴜᴘ ᴡɪᴛʜ ᴍᴏᴅᴇʀᴀᴛɪᴏɴ ᴘᴇʀᴍɪꜱꜱɪᴏɴꜱ ꜰɪʀꜱᴛ.</i>",
-                quote=True,
                 parse_mode=enums.ParseMode.HTML,
             )
             return False, "bot_not_admin", bot_member, None
@@ -256,7 +253,6 @@ async def verify_group_and_permissions(
                 await message.reply_text(
                     f" <b>ᴍɪꜱꜱɪɴɢ ʙᴏᴛ ᴘᴇʀᴍɪꜱꜱɪᴏɴ:</b> <code>{perm_label}</code>\n"
                     "<i>ᴘʟᴇᴀꜱᴇ ᴇɴᴀʙʟᴇ ᴛʜɪꜱ ᴘᴇʀᴍɪꜱꜱɪᴏɴ ꜰᴏʀ ᴛʜᴇ ʙᴏᴛ ɪɴ ɢʀᴏᴜᴘ ᴀᴅᴍɪɴ ꜱᴇᴛᴛɪɴɢꜱ.</i>",
-                    quote=True,
                     parse_mode=enums.ParseMode.HTML,
                 )
                 return False, "bot_missing_perm", bot_member, None
@@ -267,7 +263,6 @@ async def verify_group_and_permissions(
     if not user:
         await message.reply_text(
             " <b>ᴀɴᴏɴʏᴍᴏᴜꜱ ꜱᴇɴᴅᴇʀ ɴᴏᴛ ᴀᴜᴛʜᴏʀɪᴢᴇᴅ!</b>",
-            quote=True,
             parse_mode=enums.ParseMode.HTML,
         )
         return False, "anon_denied", bot_member, None
@@ -284,7 +279,6 @@ async def verify_group_and_permissions(
         await message.reply_text(
             " <b>ᴀᴄᴄᴇꜱs ᴅᴇɴɪᴇᴅ!</b>\n"
             "<i>ᴏɴʟʏ ᴛʜᴇ ɢʀᴏᴜᴘ ᴏᴡɴᴇʀ, ɢʀᴏᴜᴘ ᴀᴅᴍɪɴꜱ, ᴏʀ ᴍᴍᴡ ʙᴏᴛᴢ ᴀᴅᴍɪɴꜱ ᴄᴀɴ ᴜꜱᴇ ᴛʜɪꜱ ᴄᴏᴍᴍᴀɴᴅ.</i>",
-            quote=True,
             parse_mode=enums.ParseMode.HTML,
         )
         return False, "user_not_admin", bot_member, user_member
@@ -298,7 +292,6 @@ async def verify_group_and_permissions(
             await message.reply_text(
                 f" <b>ɪɴꜱᴜꜰꜰɪᴄɪᴇɴᴛ ᴀᴅᴍɪɴ ʀɪɢʜᴛꜱ!</b>\n"
                 f"<i>ʏᴏᴜ ɴᴇᴇᴅ <code>{perm_label}</code> ᴘᴇʀᴍɪꜱꜱɪᴏɴ ᴛᴏ ʀᴜɴ ᴛʜɪꜱ ᴄᴏᴍᴍᴀɴᴅ.</i>",
-                quote=True,
                 parse_mode=enums.ParseMode.HTML,
             )
             return False, "user_missing_perm", bot_member, user_member
@@ -362,7 +355,6 @@ async def validate_moderation_target(
         await message.reply_text(
             " <b>ᴛᴀʀɢᴇᴛ ᴜꜱᴇʀ ᴍɪꜱꜱɪɴɢ!</b>\n"
             "<i>ʀᴇᴘʟʏ ᴛᴏ ᴀ ᴜꜱᴇʀ's ᴍᴇꜱꜱᴀɢᴇ ᴏʀ ᴘʀᴏᴠɪᴅᴇ <code>@username</code> / <code>user_id</code>.</i>",
-            quote=True,
             parse_mode=enums.ParseMode.HTML,
         )
         return False
@@ -370,7 +362,6 @@ async def validate_moderation_target(
     if target_user.id == temp.ME:
         await message.reply_text(
             " <b>ɪ ᴄᴀɴɴᴏᴛ ᴘᴇʀꜰᴏʀᴍ ᴛʜɪꜱ ᴍᴏᴅᴇʀᴀᴛɪᴏɴ ᴀᴄᴛɪᴏɴ ᴏɴ ᴍʏꜱᴇʟꜰ!</b>",
-            quote=True,
             parse_mode=enums.ParseMode.HTML,
         )
         return False
@@ -378,7 +369,6 @@ async def validate_moderation_target(
     if not allow_admin_target and is_admin_sync(target_user.id):
         await message.reply_text(
             " <b>ᴛᴀʀɢᴇᴛ ɪꜱ ᴀ ɢʟᴏʙᴀʟ ᴍᴍᴡ ʙᴏᴛᴢ ᴀᴅᴍɪɴ ᴀɴᴅ ᴄᴀɴɴᴏᴛ ʙᴇ ʀᴇꜱᴛʀɪᴄᴛᴇᴅ!</b>",
-            quote=True,
             parse_mode=enums.ParseMode.HTML,
         )
         return False
@@ -388,7 +378,6 @@ async def validate_moderation_target(
         if t_mem.status == enums.ChatMemberStatus.OWNER:
             await message.reply_text(
                 " <b>ᴛʜᴇ ɢʀᴏᴜᴘ ᴏᴡɴᴇʀ ᴄᴀɴɴᴏᴛ ʙᴇ ᴍᴏᴅᴇʀᴀᴛᴇᴅ ᴏʀ ᴅᴇᴍᴏᴛᴇᴅ!</b>",
-                quote=True,
                 parse_mode=enums.ParseMode.HTML,
             )
             return False
@@ -396,7 +385,6 @@ async def validate_moderation_target(
             await message.reply_text(
                 " <b>ᴛᴀʀɢᴇᴛ ɪꜱ ᴀ ɢʀᴏᴜᴘ ᴀᴅᴍɪɴɪꜱᴛʀᴀᴛᴏʀ!</b>\n"
                 "<i>ᴅᴇᴍᴏᴛᴇ ᴛʜᴇᴍ ꜰɪʀꜱᴛ ᴡɪᴛʜ <code>/demote</code> ɪꜰ ʏᴏᴜ ᴡɪꜱʜ ᴛᴏ ʀᴇꜱᴛʀɪᴄᴛ ᴛʜᴇᴍ.</i>",
-                quote=True,
                 parse_mode=enums.ParseMode.HTML,
             )
             return False
@@ -490,7 +478,6 @@ async def hd_promote_cmd(client: Client, message: Message):
             f"• <b>ᴜꜱᴇʀ:</b> {target.mention} (<code>{target.id}</code>)\n"
             f"• <b>ʀᴏʟᴇ:</b> <code>ꜱᴛᴀɴᴅᴀʀᴅ ᴀᴅᴍɪɴɪꜱᴛʀᴀᴛᴏʀ</code>\n"
             f"• <b>ᴛɪᴛʟᴇ:</b> <code>{html.escape(custom_title[:16] if custom_title else 'ᴀᴅᴍɪɴ')}</code>",
-            quote=True,
             parse_mode=enums.ParseMode.HTML,
         )
         await dispatch_mod_log(client, message.chat, "PROMOTE", message.from_user, target, custom_title)
@@ -532,7 +519,6 @@ async def hd_fullpromote_cmd(client: Client, message: Message):
             f"• <b>ᴜꜱᴇʀ:</b> {target.mention} (<code>{target.id}</code>)\n"
             f"• <b>ʀᴏʟᴇ:</b> <code>ꜰᴜʟʟ ᴀᴅᴍɪɴɪꜱᴛʀᴀᴛᴏʀ (ᴀʟʟ ʀɪɢʜᴛꜱ)</code>\n"
             f"• <b>ᴛɪᴛʟᴇ:</b> <code>{html.escape(custom_title[:16] if custom_title else 'ꜱᴇɴɪᴏʀ ᴀᴅᴍɪɴ')}</code>",
-            quote=True,
             parse_mode=enums.ParseMode.HTML,
         )
         await dispatch_mod_log(client, message.chat, "FULL_PROMOTE", message.from_user, target, custom_title)
@@ -562,7 +548,6 @@ async def hd_demote_cmd(client: Client, message: Message):
             f" <b>ᴀᴅᴍɪɴ ᴅᴇᴍᴏᴛᴇᴅ ꜱᴜᴄᴄᴇꜱꜱꜰᴜʟʟʏ!</b>\n"
             f"• <b>ᴜꜱᴇʀ:</b> {target.mention} (<code>{target.id}</code>)\n"
             f"• <b>ꜱᴛᴀᴛᴜꜱ:</b> <code>ᴀʟʟ ᴀᴅᴍɪɴ ᴘʀɪᴠɪʟᴇɢᴇꜱ ʀᴇᴍᴏᴠᴇᴅ</code>",
-            quote=True,
             parse_mode=enums.ParseMode.HTML,
         )
         await dispatch_mod_log(client, message.chat, "DEMOTE", message.from_user, target, reason)
@@ -581,7 +566,6 @@ async def hd_set_title_cmd(client: Client, message: Message):
     if not target or not custom_title:
         return await message.reply_text(
             " <b>ᴜꜱᴀɢᴇ:</b> ʀᴇᴘʟʏ ᴛᴏ ᴀɴ ᴀᴅᴍɪɴ ᴡɪᴛʜ <code>/title &lt;custom title&gt;</code> ᴏʀ <code>/title @admin &lt;title&gt;</code>",
-            quote=True,
             parse_mode=enums.ParseMode.HTML,
         )
 
@@ -591,7 +575,6 @@ async def hd_set_title_cmd(client: Client, message: Message):
             f" <b>ᴀᴅᴍɪɴ ᴛɪᴛʟᴇ ᴜᴘᴅᴀᴛᴇᴅ!</b>\n"
             f"• <b>ᴀᴅᴍɪɴ:</b> {target.mention}\n"
             f"• <b>ɴᴇᴡ ᴛɪᴛʟᴇ:</b> <code>{html.escape(custom_title[:16])}</code>",
-            quote=True,
             parse_mode=enums.ParseMode.HTML,
         )
         await dispatch_mod_log(client, message.chat, "SET_ADMIN_TITLE", message.from_user, target, custom_title[:16])
@@ -609,7 +592,6 @@ async def hd_pin_cmd(client: Client, message: Message):
     if not message.reply_to_message:
         return await message.reply_text(
             " <b>ᴜꜱᴀɢᴇ:</b> ʀᴇᴘʟʏ ᴛᴏ ᴀ ᴍᴇꜱꜱᴀɢᴇ ᴡɪᴛʜ <code>/pin</code> (ᴏʀ <code>/pin loud</code> ᴛᴏ ɴᴏᴛɪꜰʏ ᴍᴇᴍʙᴇʀꜱ).",
-            quote=True,
             parse_mode=enums.ParseMode.HTML,
         )
 
@@ -622,7 +604,6 @@ async def hd_pin_cmd(client: Client, message: Message):
         )
         await message.reply_text(
             f" <b>ᴍᴇꜱꜱᴀɢᴇ ᴘɪɴɴᴇᴅ ꜱᴜᴄᴄᴇꜱꜱꜰᴜʟʟʏ!</b> ({' ɴᴏᴛɪꜰɪᴇᴅ' if loud else ' ꜱɪʟᴇɴᴛ'})",
-            quote=True,
             parse_mode=enums.ParseMode.HTML,
         )
         await dispatch_mod_log(client, message.chat, "PIN_MESSAGE", message.from_user, extra=f"Message ID: {message.reply_to_message.id}")
@@ -645,8 +626,8 @@ async def hd_unpin_cmd(client: Client, message: Message):
             if chat_info.pinned_message:
                 await safe_tg_call(client.unpin_chat_message, message.chat.id, chat_info.pinned_message.id)
             else:
-                return await message.reply_text("ℹ <b>ɴᴏ ᴘɪɴɴᴇᴅ ᴍᴇꜱꜱᴀɢᴇ ꜰᴏᴜɴᴅ.</b>", quote=True, parse_mode=enums.ParseMode.HTML)
-        await message.reply_text(" <b>ᴍᴇꜱꜱᴀɢᴇ ᴜɴᴘɪɴɴᴇᴅ ꜱᴜᴄᴄᴇꜱꜱꜰᴜʟʟʏ!</b>", quote=True, parse_mode=enums.ParseMode.HTML)
+                return await message.reply_text("ℹ <b>ɴᴏ ᴘɪɴɴᴇᴅ ᴍᴇꜱꜱᴀɢᴇ ꜰᴏᴜɴᴅ.</b>", parse_mode=enums.ParseMode.HTML)
+        await message.reply_text(" <b>ᴍᴇꜱꜱᴀɢᴇ ᴜɴᴘɪɴɴᴇᴅ ꜱᴜᴄᴄᴇꜱꜱꜰᴜʟʟʏ!</b>", parse_mode=enums.ParseMode.HTML)
         await dispatch_mod_log(client, message.chat, "UNPIN_MESSAGE", message.from_user)
     except Exception as e:
         await message.reply_text(f" <b>ᴜɴᴘɪɴ ꜰᴀɪʟᴇᴅ:</b> <code>{html.escape(str(e))}</code>", quote=True, parse_mode=enums.ParseMode.HTML)
@@ -669,16 +650,15 @@ async def hd_unpinall_cmd(client: Client, message: Message):
         " <b>ᴄᴏɴꜰɪʀᴍ ᴜɴᴘɪɴ ᴀʟʟ ᴍᴇꜱꜱᴀɢᴇꜱ?</b>\n"
         "<i>ᴛʜɪꜱ ᴡɪʟʟ ᴜɴᴘɪɴ ᴇᴠᴇʀʏ ᴘɪɴɴᴇᴅ ᴍᴇꜱꜱᴀɢᴇ ɪɴ ᴛʜɪꜱ ɢʀᴏᴜᴘ.</i>",
         reply_markup=btn,
-        quote=True,
         parse_mode=enums.ParseMode.HTML,
     )
 
 @Client.on_message(filters.command(["adminlist"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def hd_adminlist_cmd(client: Client, message: Message):
     if message.chat.type not in (enums.ChatType.GROUP, enums.ChatType.SUPERGROUP):
-        return await message.reply_text(" <b>ᴜꜱᴇ ᴛʜɪꜱ ᴄᴏᴍᴍᴀɴᴅ ɪɴꜱɪᴅᴇ ᴀ ɢʀᴏᴜᴘ!</b>", quote=True, parse_mode=enums.ParseMode.HTML)
+        return await message.reply_text(" <b>ᴜꜱᴇ ᴛʜɪꜱ ᴄᴏᴍᴍᴀɴᴅ ɪɴꜱɪᴅᴇ ᴀ ɢʀᴏᴜᴘ!</b>", parse_mode=enums.ParseMode.HTML)
 
-    wait = await message.reply_text(" <i>ꜰᴇᴛᴄʜɪɴɢ ɢʀᴏᴜᴘ ᴀᴅᴍɪɴɪꜱᴛʀᴀᴛᴏʀꜱ...</i>", quote=True, parse_mode=enums.ParseMode.HTML)
+    wait = await message.reply_text(" <i>ꜰᴇᴛᴄʜɪɴɢ ɢʀᴏᴜᴘ ᴀᴅᴍɪɴɪꜱᴛʀᴀᴛᴏʀꜱ...</i>", parse_mode=enums.ParseMode.HTML)
     owners: List[str] = []
     admins: List[str] = []
     bots: List[str] = []
@@ -719,7 +699,7 @@ async def hd_setgtitle_cmd(client: Client, message: Message):
     if not ok:
         return
     if len(message.command) < 2:
-        return await message.reply_text(" <b>ᴜꜱᴀɢᴇ:</b> <code>/setgtitle New Group Name</code>", quote=True, parse_mode=enums.ParseMode.HTML)
+        return await message.reply_text(" <b>ᴜꜱᴀɢᴇ:</b> <code>/setgtitle New Group Name</code>", parse_mode=enums.ParseMode.HTML)
     new_title = message.text.split(None, 1)[1].strip()[:128]
     try:
         await safe_tg_call(client.set_chat_title, message.chat.id, new_title)
@@ -736,7 +716,7 @@ async def hd_setgdesc_cmd(client: Client, message: Message):
     new_desc = message.text.split(None, 1)[1].strip()[:255] if len(message.command) >= 2 else ""
     try:
         await safe_tg_call(client.set_chat_description, message.chat.id, new_desc)
-        await message.reply_text(" <b>ɢʀᴏᴜᴘ ᴅᴇꜱᴄʀɪᴘᴛɪᴏɴ ᴜᴘᴅᴀᴛᴇᴅ!</b>", quote=True, parse_mode=enums.ParseMode.HTML)
+        await message.reply_text(" <b>ɢʀᴏᴜᴘ ᴅᴇꜱᴄʀɪᴘᴛɪᴏɴ ᴜᴘᴅᴀᴛᴇᴅ!</b>", parse_mode=enums.ParseMode.HTML)
         await dispatch_mod_log(client, message.chat, "SET_GROUP_DESCRIPTION", message.from_user)
     except Exception as e:
         await message.reply_text(f" <b>ꜰᴀɪʟᴇᴅ:</b> <code>{html.escape(str(e))}</code>", quote=True, parse_mode=enums.ParseMode.HTML)
@@ -747,12 +727,12 @@ async def hd_setgpic_cmd(client: Client, message: Message):
     if not ok:
         return
     if not message.reply_to_message or not (message.reply_to_message.photo or message.reply_to_message.document):
-        return await message.reply_text(" <b>ᴜꜱᴀɢᴇ:</b> ʀᴇᴘʟʏ ᴛᴏ ᴀ ᴘʜᴏᴛᴏ ᴡɪᴛʜ <code>/setgpic</code>.", quote=True, parse_mode=enums.ParseMode.HTML)
+        return await message.reply_text(" <b>ᴜꜱᴀɢᴇ:</b> ʀᴇᴘʟʏ ᴛᴏ ᴀ ᴘʜᴏᴛᴏ ᴡɪᴛʜ <code>/setgpic</code>.", parse_mode=enums.ParseMode.HTML)
     photo_path = None
     try:
         photo_path = await client.download_media(message.reply_to_message)
         await safe_tg_call(client.set_chat_photo, message.chat.id, photo=photo_path)
-        await message.reply_text(" <b>ɢʀᴏᴜᴘ ᴘʀᴏꜰɪʟᴇ ᴘʜᴏᴛᴏ ᴜᴘᴅᴀᴛᴇᴅ!</b>", quote=True, parse_mode=enums.ParseMode.HTML)
+        await message.reply_text(" <b>ɢʀᴏᴜᴘ ᴘʀᴏꜰɪʟᴇ ᴘʜᴏᴛᴏ ᴜᴘᴅᴀᴛᴇᴅ!</b>", parse_mode=enums.ParseMode.HTML)
         await dispatch_mod_log(client, message.chat, "SET_GROUP_PHOTO", message.from_user)
     except Exception as e:
         await message.reply_text(f" <b>ꜰᴀɪʟᴇᴅ:</b> <code>{html.escape(str(e))}</code>", quote=True, parse_mode=enums.ParseMode.HTML)
@@ -770,7 +750,7 @@ async def hd_delgpic_cmd(client: Client, message: Message):
         return
     try:
         await safe_tg_call(client.delete_chat_photo, message.chat.id)
-        await message.reply_text(" <b>ɢʀᴏᴜᴘ ᴘʀᴏꜰɪʟᴇ ᴘʜᴏᴛᴏ ʀᴇᴍᴏᴠᴇᴅ!</b>", quote=True, parse_mode=enums.ParseMode.HTML)
+        await message.reply_text(" <b>ɢʀᴏᴜᴘ ᴘʀᴏꜰɪʟᴇ ᴘʜᴏᴛᴏ ʀᴇᴍᴏᴠᴇᴅ!</b>", parse_mode=enums.ParseMode.HTML)
         await dispatch_mod_log(client, message.chat, "DELETE_GROUP_PHOTO", message.from_user)
     except Exception as e:
         await message.reply_text(f" <b>ꜰᴀɪʟᴇᴅ:</b> <code>{html.escape(str(e))}</code>", quote=True, parse_mode=enums.ParseMode.HTML)
@@ -783,7 +763,6 @@ async def hd_slowmode_cmd(client: Client, message: Message):
     if len(message.command) < 2:
         return await message.reply_text(
             "⏱ <b>ᴜꜱᴀɢᴇ:</b> <code>/slowmode &lt;0|10|30|60|300|900|3600&gt;</code> (ꜱᴇᴄᴏɴᴅꜱ, <code>off</code> ᴛᴏ ᴅɪꜱᴀʙʟᴇ)",
-            quote=True,
             parse_mode=enums.ParseMode.HTML,
         )
     arg = message.command[1].lower().strip()
@@ -791,7 +770,6 @@ async def hd_slowmode_cmd(client: Client, message: Message):
     if secs not in (0, 10, 30, 60, 300, 900, 3600):
         return await message.reply_text(
             " <b>ᴛᴇʟᴇɢʀᴀᴍ ꜱᴜᴘᴘᴏʀᴛꜱ ꜱʟᴏᴡᴍᴏᴅᴇ ᴠᴀʟᴜᴇꜱ:</b> <code>0, 10, 30, 60, 300, 900, 3600</code> ꜱᴇᴄᴏɴᴅꜱ.",
-            quote=True,
             parse_mode=enums.ParseMode.HTML,
         )
     try:
@@ -799,14 +777,12 @@ async def hd_slowmode_cmd(client: Client, message: Message):
             await safe_tg_call(client.set_slow_mode, message.chat.id, secs)
             await message.reply_text(
                 f"⏱ <b>ꜱʟᴏᴡ ᴍᴏᴅᴇ ꜱᴇᴛ ᴛᴏ:</b> <code>{secs}s</code>" if secs else "⏱ <b>ꜱʟᴏᴡ ᴍᴏᴅᴇ ᴅɪꜱᴀʙʟᴇᴅ!</b>",
-                quote=True,
                 parse_mode=enums.ParseMode.HTML,
             )
             await dispatch_mod_log(client, message.chat, "SLOWMODE", message.from_user, extra=f"{secs}s")
         else:
             await message.reply_text(
                 "ℹ <b>ꜱʟᴏᴡ ᴍᴏᴅᴇ ɴᴏᴛɪᴄᴇ:</b> ᴜꜱᴇ <code>/setflood 5 5 mute</code> ꜰᴏʀ ɪɴꜱᴛᴀɴᴛ ᴀɴᴛɪ-ꜰʟᴏᴏᴅ ᴘʀᴏᴛᴇᴄᴛɪᴏɴ.",
-                quote=True,
                 parse_mode=enums.ParseMode.HTML,
             )
     except Exception as e:
@@ -834,7 +810,6 @@ async def hd_invitelink_cmd(client: Client, message: Message):
         await message.reply_text(
             f"{lbl}:\n<code>{html.escape(link_url)}</code>\n\n"
             " <i>ᴛɪᴘ: ᴜꜱᴇ <code>/invitelink request</code> ᴛᴏ ᴄʀᴇᴀᴛᴇ ᴀ ᴊᴏɪɴ-ʀᴇǫᴜᴇꜱᴛ ʟɪɴᴋ ᴏʀ <code>/revokelink</code> ᴛᴏ ʀᴇᴠᴏᴋᴇ.</i>",
-            quote=True,
             parse_mode=enums.ParseMode.HTML,
             link_preview_options=make_link_preview_options(True),
         )
@@ -852,7 +827,6 @@ async def hd_revokelink_cmd(client: Client, message: Message):
         await message.reply_text(
             f" <b>ᴘʀᴇᴠɪᴏᴜꜱ ɪɴᴠɪᴛᴇ ʟɪɴᴋ ʀᴇᴠᴏᴋᴇᴅ!</b>\n"
             f" <b>ɴᴇᴡ ʟɪɴᴋ:</b> <code>{html.escape(new_link)}</code>",
-            quote=True,
             parse_mode=enums.ParseMode.HTML,
             link_preview_options=make_link_preview_options(True),
         )
@@ -895,7 +869,6 @@ async def hd_ban_cmd(client: Client, message: Message):
             f"{dur_line}"
             f"• <b>ʀᴇᴀꜱᴏɴ:</b> <code>{html.escape(reason or 'ᴠɪᴏʟᴀᴛɪᴏɴ ᴏꜰ ɢʀᴏᴜᴘ ʀᴜʟᴇꜱ')}</code>",
             reply_markup=btn,
-            quote=True,
             parse_mode=enums.ParseMode.HTML,
         )
         await dispatch_mod_log(client, message.chat, f"BAN ({dur_label})" if dur_label else "BAN", message.from_user, target, reason)
@@ -921,7 +894,6 @@ async def hd_tban_cmd(client: Client, message: Message):
     if not secs:
         return await message.reply_text(
             "⏳ <b>ᴜꜱᴀɢᴇ:</b> <code>/tban @user 1h reason</code> (ꜱᴜᴘᴘᴏʀᴛꜱ <code>10m</code>, <code>2h</code>, <code>7d</code>)",
-            quote=True,
             parse_mode=enums.ParseMode.HTML,
         )
 
@@ -937,7 +909,6 @@ async def hd_tban_cmd(client: Client, message: Message):
             f"• <b>ᴅᴜʀᴀᴛɪᴏɴ:</b> <code>{dur_label}</code>\n"
             f"• <b>ʀᴇᴀꜱᴏɴ:</b> <code>{html.escape(reason)}</code>",
             reply_markup=btn,
-            quote=True,
             parse_mode=enums.ParseMode.HTML,
         )
         await dispatch_mod_log(client, message.chat, f"TEMP_BAN ({dur_label})", message.from_user, target, reason)
@@ -954,14 +925,13 @@ async def hd_unban_cmd(client: Client, message: Message):
 
     target, reason = await resolve_target_user_and_reason(client, message)
     if not target:
-        return await message.reply_text(" <b>ᴜꜱᴀɢᴇ:</b> ʀᴇᴘʟʏ ᴛᴏ ᴀ ᴜꜱᴇʀ ᴏʀ <code>/unban @user</code>", quote=True, parse_mode=enums.ParseMode.HTML)
+        return await message.reply_text(" <b>ᴜꜱᴀɢᴇ:</b> ʀᴇᴘʟʏ ᴛᴏ ᴀ ᴜꜱᴇʀ ᴏʀ <code>/unban @user</code>", parse_mode=enums.ParseMode.HTML)
 
     try:
         await safe_tg_call(client.unban_chat_member, message.chat.id, target.id)
         await message.reply_text(
             f" <b>ᴍᴇᴍʙᴇʀ ᴜɴʙᴀɴɴᴇᴅ!</b>\n"
             f"• <b>ᴜꜱᴇʀ:</b> {target.mention} (<code>{target.id}</code>)",
-            quote=True,
             parse_mode=enums.ParseMode.HTML,
         )
         await dispatch_mod_log(client, message.chat, "UNBAN", message.from_user, target, reason)
@@ -987,7 +957,6 @@ async def hd_kick_cmd(client: Client, message: Message):
             f" <b>ᴍᴇᴍʙᴇʀ ᴋɪᴄᴋᴇᴅ ꜰʀᴏᴍ ɢʀᴏᴜᴘ!</b>\n"
             f"• <b>ᴜꜱᴇʀ:</b> {target.mention} (<code>{target.id}</code>)\n"
             f"• <b>ʀᴇᴀꜱᴏɴ:</b> <code>{html.escape(reason or 'ᴋɪᴄᴋᴇᴅ ʙʏ ᴀᴅᴍɪɴ')}</code>",
-            quote=True,
             parse_mode=enums.ParseMode.HTML,
         )
         await dispatch_mod_log(client, message.chat, "KICK", message.from_user, target, reason)
@@ -1034,7 +1003,6 @@ async def hd_mute_cmd(client: Client, message: Message):
             f"{dur_line}"
             f"• <b>ʀᴇᴀꜱᴏɴ:</b> <code>{html.escape(reason or 'ᴍᴜᴛᴇᴅ ʙʏ ᴀᴅᴍɪɴ')}</code>",
             reply_markup=btn,
-            quote=True,
             parse_mode=enums.ParseMode.HTML,
         )
         await dispatch_mod_log(client, message.chat, f"MUTE ({dur_label})" if dur_label else "MUTE", message.from_user, target, reason)
@@ -1060,7 +1028,6 @@ async def hd_tmute_cmd(client: Client, message: Message):
     if not secs:
         return await message.reply_text(
             "⏳ <b>ᴜꜱᴀɢᴇ:</b> <code>/tmute @user 30m reason</code> (ꜱᴜᴘᴘᴏʀᴛꜱ <code>10m</code>, <code>2h</code>, <code>1d</code>)",
-            quote=True,
             parse_mode=enums.ParseMode.HTML,
         )
 
@@ -1082,7 +1049,6 @@ async def hd_tmute_cmd(client: Client, message: Message):
             f"• <b>ᴅᴜʀᴀᴛɪᴏɴ:</b> <code>{dur_label}</code>\n"
             f"• <b>ʀᴇᴀꜱᴏɴ:</b> <code>{html.escape(reason)}</code>",
             reply_markup=btn,
-            quote=True,
             parse_mode=enums.ParseMode.HTML,
         )
         await dispatch_mod_log(client, message.chat, f"TEMP_MUTE ({dur_label})", message.from_user, target, reason)
@@ -1099,14 +1065,13 @@ async def hd_unmute_cmd(client: Client, message: Message):
 
     target, reason = await resolve_target_user_and_reason(client, message)
     if not target:
-        return await message.reply_text(" <b>ᴜꜱᴀɢᴇ:</b> ʀᴇᴘʟʏ ᴛᴏ ᴀ ᴜꜱᴇʀ ᴏʀ <code>/unmute @user</code>", quote=True, parse_mode=enums.ParseMode.HTML)
+        return await message.reply_text(" <b>ᴜꜱᴀɢᴇ:</b> ʀᴇᴘʟʏ ᴛᴏ ᴀ ᴜꜱᴇʀ ᴏʀ <code>/unmute @user</code>", parse_mode=enums.ParseMode.HTML)
 
     try:
         await safe_tg_call(client.restrict_chat_member, message.chat.id, target.id, permissions=UNMUTE_PERMS)
         await message.reply_text(
             f" <b>ᴍᴇᴍʙᴇʀ ᴜɴᴍᴜᴛᴇᴅ / ᴜɴʀᴇꜱᴛʀɪᴄᴛᴇᴅ!</b>\n"
             f"• <b>ᴜꜱᴇʀ:</b> {target.mention} (<code>{target.id}</code>)",
-            quote=True,
             parse_mode=enums.ParseMode.HTML,
         )
         await dispatch_mod_log(client, message.chat, "UNMUTE_UNRESTRICT", message.from_user, target, reason)
@@ -1152,7 +1117,6 @@ async def hd_restrict_cmd(client: Client, message: Message):
             f"• <b>ꜱᴛᴀᴛᴜꜱ:</b> <code>ᴛᴇxᴛ-ᴏɴʟʏ (ɴᴏ ᴍᴇᴅɪᴀ/ꜱᴛɪᴄᴋᴇʀꜱ/ʟɪɴᴋꜱ)</code>"
             + (f"\n• <b>ᴅᴜʀᴀᴛɪᴏɴ:</b> <code>{dur_label}</code>" if dur_label else ""),
             reply_markup=btn,
-            quote=True,
             parse_mode=enums.ParseMode.HTML,
         )
         await dispatch_mod_log(client, message.chat, "RESTRICT_MEDIA", message.from_user, target, dur_label)
@@ -1172,7 +1136,6 @@ async def hd_approve_cmd(client: Client, message: Message):
         return await message.reply_text(
             " <b>ᴜꜱᴀɢᴇ:</b> ʀᴇᴘʟʏ ᴛᴏ ᴀ ᴜꜱᴇʀ ᴏʀ <code>/approve @user</code>\n"
             "<i>ᴀᴘᴘʀᴏᴠᴇꜱ ᴀ ᴘᴇɴᴅɪɴɢ ᴊᴏɪɴ ʀᴇǫᴜᴇꜱᴛ ᴀɴᴅ ᴇxᴇᴍᴘᴛꜱ ᴛʜᴇ ᴜꜱᴇʀ ꜰʀᴏᴍ ɢʀᴏᴜᴘ ʟᴏᴄᴋꜱ &amp; ᴀɴᴛɪ-ꜰʟᴏᴏᴅ.</i>",
-            quote=True,
             parse_mode=enums.ParseMode.HTML,
         )
 
@@ -1186,7 +1149,6 @@ async def hd_approve_cmd(client: Client, message: Message):
         f" <b>ᴜꜱᴇʀ ᴀᴘᴘʀᴏᴠᴇᴅ &amp; ᴡʜɪᴛᴇʟɪꜱᴛᴇᴅ!</b>\n"
         f"• <b>ᴜꜱᴇʀ:</b> {target.mention} (<code>{target.id}</code>)\n"
         f"• <b>ᴘʀɪᴠɪʟᴇɢᴇ:</b> <code>ᴇxᴇᴍᴘᴛ ꜰʀᴏᴍ ʟᴏᴄᴋꜱ, ᴀɴᴛɪ-ꜰʟᴏᴏᴅ &amp; ᴀɴᴛɪ-ꜱᴘᴀᴍ</code>",
-        quote=True,
         parse_mode=enums.ParseMode.HTML,
     )
     await dispatch_mod_log(client, message.chat, "APPROVE_USER", message.from_user, target)
@@ -1201,7 +1163,7 @@ async def hd_unapprove_cmd(client: Client, message: Message):
 
     target, _ = await resolve_target_user_and_reason(client, message)
     if not target:
-        return await message.reply_text(" <b>ᴜꜱᴀɢᴇ:</b> ʀᴇᴘʟʏ ᴛᴏ ᴀ ᴜꜱᴇʀ ᴏʀ <code>/unapprove @user</code>", quote=True, parse_mode=enums.ParseMode.HTML)
+        return await message.reply_text(" <b>ᴜꜱᴀɢᴇ:</b> ʀᴇᴘʟʏ ᴛᴏ ᴀ ᴜꜱᴇʀ ᴏʀ <code>/unapprove @user</code>", parse_mode=enums.ParseMode.HTML)
 
     try:
         await client.decline_chat_join_request(message.chat.id, target.id)
@@ -1212,7 +1174,6 @@ async def hd_unapprove_cmd(client: Client, message: Message):
     await message.reply_text(
         f" <b>ᴜꜱᴇʀ ᴜɴᴀᴘᴘʀᴏᴠᴇᴅ / ᴅᴇᴄʟɪɴᴇᴅ!</b>\n"
         f"• <b>ᴜꜱᴇʀ:</b> {target.mention} (<code>{target.id}</code>)",
-        quote=True,
         parse_mode=enums.ParseMode.HTML,
     )
     await dispatch_mod_log(client, message.chat, "UNAPPROVE_USER", message.from_user, target)
@@ -1220,17 +1181,17 @@ async def hd_unapprove_cmd(client: Client, message: Message):
 @Client.on_message(filters.command(["approved"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def hd_approved_list_cmd(client: Client, message: Message):
     if message.chat.type not in (enums.ChatType.GROUP, enums.ChatType.SUPERGROUP):
-        return await message.reply_text(" <b>ᴜꜱᴇ ᴛʜɪꜱ ᴄᴏᴍᴍᴀɴᴅ ɪɴꜱɪᴅᴇ ᴀ ɢʀᴏᴜᴘ!</b>", quote=True, parse_mode=enums.ParseMode.HTML)
+        return await message.reply_text(" <b>ᴜꜱᴇ ᴛʜɪꜱ ᴄᴏᴍᴍᴀɴᴅ ɪɴꜱɪᴅᴇ ᴀ ɢʀᴏᴜᴘ!</b>", parse_mode=enums.ParseMode.HTML)
 
     cfg = await db.get_helpdesk_config(message.chat.id)
     approved = cfg.get("approved_users", [])
     if not approved:
-        return await message.reply_text(" <b>ɴᴏ ᴀᴘᴘʀᴏᴠᴇᴅ/ᴡʜɪᴛᴇʟɪꜱᴛᴇᴅ ᴜꜱᴇʀꜱ ɪɴ ᴛʜɪꜱ ɢʀᴏᴜᴘ.</b>", quote=True, parse_mode=enums.ParseMode.HTML)
+        return await message.reply_text(" <b>ɴᴏ ᴀᴘᴘʀᴏᴠᴇᴅ/ᴡʜɪᴛᴇʟɪꜱᴛᴇᴅ ᴜꜱᴇʀꜱ ɪɴ ᴛʜɪꜱ ɢʀᴏᴜᴘ.</b>", parse_mode=enums.ParseMode.HTML)
 
     lines = [f" <b>ᴀᴘᴘʀᴏᴠᴇᴅ ᴍᴇᴍʙᴇʀꜱ ({len(approved)})</b>\n━━━━━━━━━━━━━━━━━━━━━━"]
     for idx, uid in enumerate(approved[:40], 1):
         lines.append(f"{idx}. <a href='tg://user?id={uid}'>ᴜꜱᴇʀ {uid}</a> (<code>{uid}</code>)")
-    await message.reply_text("\n".join(lines), quote=True, parse_mode=enums.ParseMode.HTML)
+    await message.reply_text("\n".join(lines), parse_mode=enums.ParseMode.HTML)
 
 @Client.on_message(filters.command("del", prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def hd_del_cmd(client: Client, message: Message):
@@ -1240,7 +1201,7 @@ async def hd_del_cmd(client: Client, message: Message):
     if not ok:
         return
     if not message.reply_to_message:
-        return await message.reply_text(" <b>ᴜꜱᴀɢᴇ:</b> ʀᴇᴘʟʏ ᴛᴏ ᴀ ᴍᴇꜱꜱᴀɢᴇ ᴡɪᴛʜ <code>/del</code> ᴛᴏ ᴅᴇʟᴇᴛᴇ ɪᴛ.", quote=True, parse_mode=enums.ParseMode.HTML)
+        return await message.reply_text(" <b>ᴜꜱᴀɢᴇ:</b> ʀᴇᴘʟʏ ᴛᴏ ᴀ ᴍᴇꜱꜱᴀɢᴇ ᴡɪᴛʜ <code>/del</code> ᴛᴏ ᴅᴇʟᴇᴛᴇ ɪᴛ.", parse_mode=enums.ParseMode.HTML)
     try:
         await client.delete_messages(message.chat.id, [message.reply_to_message.id, message.id])
     except Exception as e:
@@ -1257,7 +1218,6 @@ async def hd_purge_cmd(client: Client, message: Message):
     if not message.reply_to_message:
         return await message.reply_text(
             " <b>ᴜꜱᴀɢᴇ:</b> ʀᴇᴘʟʏ ᴛᴏ ᴛʜᴇ ᴏʟᴅᴇꜱᴛ ᴍᴇꜱꜱᴀɢᴇ ʏᴏᴜ ᴡᴀɴᴛ ᴛᴏ ᴅᴇʟᴇᴛᴇ ᴡɪᴛʜ <code>/purge</code> (ᴏʀ <code>/purge 20</code>).",
-            quote=True,
             parse_mode=enums.ParseMode.HTML,
         )
 
@@ -1286,7 +1246,6 @@ async def hd_purge_cmd(client: Client, message: Message):
             f" <b>ᴄᴏɴꜰɪʀᴍ ʙᴜʟᴋ ᴘᴜʀɢᴇ?</b>\n"
             f"• <b>ʀᴀɴɢᴇ:</b> <code>{start_id} → {end_id}</code> (ᴜᴘ ᴛᴏ <code>{min(total_span, 200)}</code> ᴍᴇꜱꜱᴀɢᴇꜱ)",
             reply_markup=btn,
-            quote=True,
             parse_mode=enums.ParseMode.HTML,
         )
 
@@ -1344,7 +1303,6 @@ async def hd_warn_cmd(client: Client, message: Message):
             f"• <b>ᴜꜱᴇʀ:</b> {target.mention} (<code>{target.id}</code>)\n"
             f"• <b>ʟᴀꜱᴛ ʀᴇᴀꜱᴏɴ:</b> <code>{html.escape(reason)}</code>\n"
             f"• <b>ᴘᴇɴᴀʟᴛʏ:</b> <b>{act_str}</b>",
-            quote=True,
             parse_mode=enums.ParseMode.HTML,
         )
         await dispatch_mod_log(client, message.chat, f"WARN_LIMIT_{action.upper()}", message.from_user, target, reason)
@@ -1363,7 +1321,6 @@ async def hd_warn_cmd(client: Client, message: Message):
         f"• <b>ʀᴇᴀꜱᴏɴ:</b> <code>{html.escape(reason)}</code>\n"
         f"• <b>ʟɪᴍɪᴛ ᴀᴄᴛɪᴏɴ:</b> <code>{action.upper()} ᴀᴛ {limit} ᴡᴀʀɴꜱ</code>",
         reply_markup=btn,
-        quote=True,
         parse_mode=enums.ParseMode.HTML,
     )
     await dispatch_mod_log(client, message.chat, f"WARN ({count}/{limit})", message.from_user, target, reason)
@@ -1379,7 +1336,7 @@ async def hd_resetwarn_cmd(client: Client, message: Message):
     cmd = message.command[0].lower()
     target, _ = await resolve_target_user_and_reason(client, message)
     if not target:
-        return await message.reply_text(f" <b>ᴜꜱᴀɢᴇ:</b> ʀᴇᴘʟʏ ᴛᴏ ᴀ ᴜꜱᴇʀ ᴏʀ <code>/{cmd} @user</code>", quote=True, parse_mode=enums.ParseMode.HTML)
+        return await message.reply_text(f" <b>ᴜꜱᴀɢᴇ:</b> ʀᴇᴘʟʏ ᴛᴏ ᴀ ᴜꜱᴇʀ ᴏʀ <code>/{cmd} @user</code>", parse_mode=enums.ParseMode.HTML)
 
     if cmd == "unwarn":
         cfg = await db.get_helpdesk_config(message.chat.id)
@@ -1387,7 +1344,6 @@ async def hd_resetwarn_cmd(client: Client, message: Message):
         rem_cnt, _ = await db.remove_one_warning(message.chat.id, target.id)
         await message.reply_text(
             f" <b>ʀᴇᴍᴏᴠᴇᴅ 1 ᴡᴀʀɴɪɴɢ ꜰᴏʀ {target.mention} (<code>{target.id}</code>)!</b> (ʀᴇᴍᴀɪɴɪɴɢ: <code>{rem_cnt}/{limit}</code>)",
-            quote=True,
             parse_mode=enums.ParseMode.HTML,
         )
         await dispatch_mod_log(client, message.chat, f"UNWARN ({rem_cnt}/{limit})", message.from_user, target)
@@ -1396,7 +1352,6 @@ async def hd_resetwarn_cmd(client: Client, message: Message):
     await db.reset_warnings(message.chat.id, target.id)
     await message.reply_text(
         f" <b>ᴡᴀʀɴɪɴɢꜱ ᴄʟᴇᴀʀᴇᴅ ꜰᴏʀ {target.mention} (<code>{target.id}</code>)!</b>",
-        quote=True,
         parse_mode=enums.ParseMode.HTML,
     )
     await dispatch_mod_log(client, message.chat, "RESET_WARNINGS", message.from_user, target)
@@ -1404,7 +1359,7 @@ async def hd_resetwarn_cmd(client: Client, message: Message):
 @Client.on_message(filters.command(["warns"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def hd_warnings_cmd(client: Client, message: Message):
     if message.chat.type not in (enums.ChatType.GROUP, enums.ChatType.SUPERGROUP):
-        return await message.reply_text(" <b>ᴜꜱᴇ ᴛʜɪꜱ ᴄᴏᴍᴍᴀɴᴅ ɪɴꜱɪᴅᴇ ᴀ ɢʀᴏᴜᴘ!</b>", quote=True, parse_mode=enums.ParseMode.HTML)
+        return await message.reply_text(" <b>ᴜꜱᴇ ᴛʜɪꜱ ᴄᴏᴍᴍᴀɴᴅ ɪɴꜱɪᴅᴇ ᴀ ɢʀᴏᴜᴘ!</b>", parse_mode=enums.ParseMode.HTML)
 
     target, _ = await resolve_target_user_and_reason(client, message)
     if not target:
@@ -1421,7 +1376,6 @@ async def hd_warnings_cmd(client: Client, message: Message):
     if count == 0:
         return await message.reply_text(
             f" <b>{target.mention} ʜᴀꜱ <code>0/{limit}</code> ᴡᴀʀɴɪɴɢꜱ ɪɴ ᴛʜɪꜱ ɢʀᴏᴜᴘ.</b>",
-            quote=True,
             parse_mode=enums.ParseMode.HTML,
         )
 
@@ -1435,7 +1389,6 @@ async def hd_warnings_cmd(client: Client, message: Message):
         f"• <b>ᴄᴏᴜɴᴛ:</b> <code>{count}/{limit}</code>\n"
         f"• <b>ᴘᴇɴᴀʟᴛʏ ᴍᴏᴅᴇ:</b> <code>{cfg.get('warn_action', 'ban').upper()}</code>\n\n"
         f"<b> ʀᴇᴀꜱᴏɴꜱ:</b>\n" + "\n".join(r_lines),
-        quote=True,
         parse_mode=enums.ParseMode.HTML,
     )
 
@@ -1445,10 +1398,10 @@ async def hd_setwarnlimit_cmd(client: Client, message: Message):
     if not ok:
         return
     if len(message.command) < 2 or not message.command[1].isdigit():
-        return await message.reply_text(" <b>ᴜꜱᴀɢᴇ:</b> <code>/setwarnlimit 3</code> (1–20)", quote=True, parse_mode=enums.ParseMode.HTML)
+        return await message.reply_text(" <b>ᴜꜱᴀɢᴇ:</b> <code>/setwarnlimit 3</code> (1–20)", parse_mode=enums.ParseMode.HTML)
     lim = max(1, min(20, int(message.command[1])))
     await db.update_helpdesk_config(message.chat.id, {"warn_limit": lim})
-    await message.reply_text(f" <b>ᴡᴀʀɴɪɴɢ ʟɪᴍɪᴛ ꜱᴇᴛ ᴛᴏ:</b> <code>{lim}</code>", quote=True, parse_mode=enums.ParseMode.HTML)
+    await message.reply_text(f" <b>ᴡᴀʀɴɪɴɢ ʟɪᴍɪᴛ ꜱᴇᴛ ᴛᴏ:</b> <code>{lim}</code>", parse_mode=enums.ParseMode.HTML)
 
 @Client.on_message(filters.command(["setwarnmode"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def hd_setwarnmode_cmd(client: Client, message: Message):
@@ -1456,10 +1409,10 @@ async def hd_setwarnmode_cmd(client: Client, message: Message):
     if not ok:
         return
     if len(message.command) < 2 or message.command[1].lower() not in ("ban", "mute", "kick"):
-        return await message.reply_text(" <b>ᴜꜱᴀɢᴇ:</b> <code>/setwarnmode &lt;ban|mute|kick&gt;</code>", quote=True, parse_mode=enums.ParseMode.HTML)
+        return await message.reply_text(" <b>ᴜꜱᴀɢᴇ:</b> <code>/setwarnmode &lt;ban|mute|kick&gt;</code>", parse_mode=enums.ParseMode.HTML)
     mode = message.command[1].lower()
     await db.update_helpdesk_config(message.chat.id, {"warn_action": mode})
-    await message.reply_text(f" <b>ᴡᴀʀɴɪɴɢ ᴘᴇɴᴀʟᴛʏ ᴍᴏᴅᴇ ꜱᴇᴛ ᴛᴏ:</b> <code>{mode.upper()}</code>", quote=True, parse_mode=enums.ParseMode.HTML)
+    await message.reply_text(f" <b>ᴡᴀʀɴɪɴɢ ᴘᴇɴᴀʟᴛʏ ᴍᴏᴅᴇ ꜱᴇᴛ ᴛᴏ:</b> <code>{mode.upper()}</code>", parse_mode=enums.ParseMode.HTML)
 
 @Client.on_message(filters.command("lock", prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def hd_lock_cmd(client: Client, message: Message):
@@ -1473,7 +1426,6 @@ async def hd_lock_cmd(client: Client, message: Message):
         return await message.reply_text(
             " <b>ᴜꜱᴀɢᴇ:</b> <code>/lock &lt;type&gt;</code>\n"
             f"<b>ꜱᴜᴘᴘᴏʀᴛᴇᴅ ᴛʏᴘᴇꜱ:</b> <code>{', '.join(SUPPORTED_LOCK_TYPES)}</code>",
-            quote=True,
             parse_mode=enums.ParseMode.HTML,
         )
 
@@ -1481,7 +1433,6 @@ async def hd_lock_cmd(client: Client, message: Message):
     if ltype not in SUPPORTED_LOCK_TYPES:
         return await message.reply_text(
             f" <b>ᴜɴᴋɴᴏᴡɴ ʟᴏᴄᴋ ᴛʏᴘᴇ!</b>\n<b>ꜱᴜᴘᴘᴏʀᴛᴇᴅ:</b> <code>{', '.join(SUPPORTED_LOCK_TYPES)}</code>",
-            quote=True,
             parse_mode=enums.ParseMode.HTML,
         )
 
@@ -1494,7 +1445,6 @@ async def hd_lock_cmd(client: Client, message: Message):
     await message.reply_text(
         f" <b>ʟᴏᴄᴋᴇᴅ <code>{ltype.upper()}</code> ɪɴ ᴛʜɪꜱ ɢʀᴏᴜᴘ!</b>\n"
         "<i>ɴᴏɴ-ᴀᴅᴍɪɴ ᴀɴᴅ ᴜɴᴀᴘᴘʀᴏᴠᴇᴅ ᴍᴇꜱꜱᴀɢᴇꜱ ᴍᴀᴛᴄʜɪɴɢ ᴛʜɪꜱ ᴛʏᴘᴇ ᴡɪʟʟ ʙᴇ ᴀᴜᴛᴏ-ᴅᴇʟᴇᴛᴇᴅ.</i>",
-        quote=True,
         parse_mode=enums.ParseMode.HTML,
     )
     await dispatch_mod_log(client, message.chat, f"LOCK_{ltype.upper()}", message.from_user)
@@ -1511,7 +1461,6 @@ async def hd_unlock_cmd(client: Client, message: Message):
         return await message.reply_text(
             " <b>ᴜꜱᴀɢᴇ:</b> <code>/unlock &lt;type&gt;</code>\n"
             f"<b>ꜱᴜᴘᴘᴏʀᴛᴇᴅ ᴛʏᴘᴇꜱ:</b> <code>{', '.join(SUPPORTED_LOCK_TYPES)}</code>",
-            quote=True,
             parse_mode=enums.ParseMode.HTML,
         )
 
@@ -1519,7 +1468,6 @@ async def hd_unlock_cmd(client: Client, message: Message):
     if ltype not in SUPPORTED_LOCK_TYPES:
         return await message.reply_text(
             f" <b>ᴜɴᴋɴᴏᴡɴ ʟᴏᴄᴋ ᴛʏᴘᴇ!</b>\n<b>ꜱᴜᴘᴘᴏʀᴛᴇᴅ:</b> <code>{', '.join(SUPPORTED_LOCK_TYPES)}</code>",
-            quote=True,
             parse_mode=enums.ParseMode.HTML,
         )
 
@@ -1531,7 +1479,6 @@ async def hd_unlock_cmd(client: Client, message: Message):
             pass
     await message.reply_text(
         f" <b>ᴜɴʟᴏᴄᴋᴇᴅ <code>{ltype.upper()}</code> ɪɴ ᴛʜɪꜱ ɢʀᴏᴜᴘ!</b>",
-        quote=True,
         parse_mode=enums.ParseMode.HTML,
     )
     await dispatch_mod_log(client, message.chat, f"UNLOCK_{ltype.upper()}", message.from_user)
@@ -1539,7 +1486,7 @@ async def hd_unlock_cmd(client: Client, message: Message):
 @Client.on_message(filters.command("locks", prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def hd_locks_cmd(client: Client, message: Message):
     if message.chat.type not in (enums.ChatType.GROUP, enums.ChatType.SUPERGROUP):
-        return await message.reply_text(" <b>ᴜꜱᴇ ᴛʜɪꜱ ᴄᴏᴍᴍᴀɴᴅ ɪɴꜱɪᴅᴇ ᴀ ɢʀᴏᴜᴘ!</b>", quote=True, parse_mode=enums.ParseMode.HTML)
+        return await message.reply_text(" <b>ᴜꜱᴇ ᴛʜɪꜱ ᴄᴏᴍᴍᴀɴᴅ ɪɴꜱɪᴅᴇ ᴀ ɢʀᴏᴜᴘ!</b>", parse_mode=enums.ParseMode.HTML)
 
     cfg = await db.get_helpdesk_config(message.chat.id)
     locks = cfg.get("locks", {})
@@ -1551,7 +1498,7 @@ async def hd_locks_cmd(client: Client, message: Message):
         state = " ʟᴏᴄᴋᴇᴅ" if locks.get(k) else " ᴏᴘᴇɴ"
         lines.append(f"• <code>{k:<10}</code> : <b>{state}</b>")
     lines.append("\n <i>ᴛᴏɢɢʟᴇ ᴠɪᴀ <code>/lock &lt;type&gt;</code>, <code>/unlock &lt;type&gt;</code>, ᴏʀ <code>/helpdesk</code>!</i>")
-    await message.reply_text("\n".join(lines), quote=True, parse_mode=enums.ParseMode.HTML)
+    await message.reply_text("\n".join(lines), parse_mode=enums.ParseMode.HTML)
 
 @Client.on_message(filters.command(["antiflood"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def hd_antiflood_cmd(client: Client, message: Message):
@@ -1573,17 +1520,16 @@ async def hd_antiflood_cmd(client: Client, message: Message):
             " <b>ᴜꜱᴀɢᴇ:</b>\n"
             "• <code>/antiflood on</code> ᴏʀ <code>/antiflood off</code>\n"
             "• <code>/setflood 5 5 mute</code> (5 ᴍꜱɢꜱ ɪɴ 5s → ᴍᴜᴛᴇ/ʙᴀɴ/ᴋɪᴄᴋ)",
-            quote=True,
             parse_mode=enums.ParseMode.HTML,
         )
 
     arg1 = message.command[1].lower()
     if arg1 in ("on", "enable", "true"):
         await db.update_helpdesk_config(message.chat.id, {"antiflood_enabled": True})
-        return await message.reply_text(" <b>ᴀɴᴛɪ-ꜰʟᴏᴏᴅ ᴘʀᴏᴛᴇᴄᴛɪᴏɴ ᴇɴᴀʙʟᴇᴅ!</b>", quote=True, parse_mode=enums.ParseMode.HTML)
+        return await message.reply_text(" <b>ᴀɴᴛɪ-ꜰʟᴏᴏᴅ ᴘʀᴏᴛᴇᴄᴛɪᴏɴ ᴇɴᴀʙʟᴇᴅ!</b>", parse_mode=enums.ParseMode.HTML)
     if arg1 in ("off", "disable", "false"):
         await db.update_helpdesk_config(message.chat.id, {"antiflood_enabled": False})
-        return await message.reply_text(" <b>ᴀɴᴛɪ-ꜰʟᴏᴏᴅ ᴘʀᴏᴛᴇᴄᴛɪᴏɴ ᴅɪꜱᴀʙʟᴇᴅ!</b>", quote=True, parse_mode=enums.ParseMode.HTML)
+        return await message.reply_text(" <b>ᴀɴᴛɪ-ꜰʟᴏᴏᴅ ᴘʀᴏᴛᴇᴄᴛɪᴏɴ ᴅɪꜱᴀʙʟᴇᴅ!</b>", parse_mode=enums.ParseMode.HTML)
 
     if arg1.isdigit():
         flimit = max(3, min(30, int(arg1)))
@@ -1602,7 +1548,6 @@ async def hd_antiflood_cmd(client: Client, message: Message):
             f" <b>ᴀɴᴛɪ-ꜰʟᴏᴏᴅ ᴄᴏɴꜰɪɢᴜʀᴇᴅ!</b>\n"
             f"• <b>ʟɪᴍɪᴛ:</b> <code>{flimit} ᴍᴇꜱꜱᴀɢᴇꜱ ɪɴ {fwin}s</code>\n"
             f"• <b>ᴀᴄᴛɪᴏɴ:</b> <code>{faction.upper()}</code>",
-            quote=True,
             parse_mode=enums.ParseMode.HTML,
         )
 
@@ -1631,7 +1576,6 @@ async def hd_spam_cmd(client: Client, message: Message):
             "• <code>/spam on</code> ᴏʀ <code>/spam off</code>\n"
             "• <code>/spam limit &lt;2-20&gt;</code>\n"
             "• <code>/spam window &lt;5-600&gt;</code>",
-            quote=True,
             parse_mode=enums.ParseMode.HTML,
         )
 
@@ -1640,32 +1584,29 @@ async def hd_spam_cmd(client: Client, message: Message):
         await db.update_helpdesk_config(message.chat.id, {"antidup_enabled": True, "antispam_enabled": True})
         return await message.reply_text(
             " <b>ᴀɴᴛɪ-ꜱᴘᴀᴍ ᴇɴᴀʙʟᴇᴅ!</b> ʀᴇᴘᴇᴀᴛɪɴɢ ɪᴅᴇɴᴛɪᴄᴀʟ ᴍᴇꜱꜱᴀɢᴇꜱ ᴡɪʟʟ ᴡᴀʀɴ, ᴛʜᴇɴ ʙᴀɴ.",
-            quote=True,
             parse_mode=enums.ParseMode.HTML,
         )
     if sub in ("off", "disable", "false", "0"):
         await db.update_helpdesk_config(message.chat.id, {"antidup_enabled": False})
         return await message.reply_text(
             " <b>ᴀɴᴛɪ-ꜱᴘᴀᴍ ᴅɪꜱᴀʙʟᴇᴅ!</b>",
-            quote=True,
             parse_mode=enums.ParseMode.HTML,
         )
     if sub == "limit":
         if len(message.command) < 3 or not message.command[2].isdigit():
-            return await message.reply_text(" <b>ᴜꜱᴀɢᴇ:</b> <code>/spam limit &lt;2-20&gt;</code>", quote=True, parse_mode=enums.ParseMode.HTML)
+            return await message.reply_text(" <b>ᴜꜱᴀɢᴇ:</b> <code>/spam limit &lt;2-20&gt;</code>", parse_mode=enums.ParseMode.HTML)
         lim = max(2, min(20, int(message.command[2])))
         await db.update_helpdesk_config(message.chat.id, {"antidup_enabled": True, "spam_limit": lim})
-        return await message.reply_text(f" <b>ᴀɴᴛɪ-ꜱᴘᴀᴍ ʟɪᴍɪᴛ ꜱᴇᴛ ᴛᴏ:</b> <code>{lim} identical messages</code>", quote=True, parse_mode=enums.ParseMode.HTML)
+        return await message.reply_text(f" <b>ᴀɴᴛɪ-ꜱᴘᴀᴍ ʟɪᴍɪᴛ ꜱᴇᴛ ᴛᴏ:</b> <code>{lim} identical messages</code>", parse_mode=enums.ParseMode.HTML)
     if sub == "window":
         if len(message.command) < 3 or not message.command[2].isdigit():
-            return await message.reply_text(" <b>ᴜꜱᴀɢᴇ:</b> <code>/spam window &lt;5-600&gt;</code>", quote=True, parse_mode=enums.ParseMode.HTML)
+            return await message.reply_text(" <b>ᴜꜱᴀɢᴇ:</b> <code>/spam window &lt;5-600&gt;</code>", parse_mode=enums.ParseMode.HTML)
         win = max(5, min(600, int(message.command[2])))
         await db.update_helpdesk_config(message.chat.id, {"antidup_enabled": True, "spam_window": win})
-        return await message.reply_text(f" <b>ᴀɴᴛɪ-ꜱᴘᴀᴍ ᴡɪɴᴅᴏᴡ ꜱᴇᴛ ᴛᴏ:</b> <code>{win} seconds</code>", quote=True, parse_mode=enums.ParseMode.HTML)
+        return await message.reply_text(f" <b>ᴀɴᴛɪ-ꜱᴘᴀᴍ ᴡɪɴᴅᴏᴡ ꜱᴇᴛ ᴛᴏ:</b> <code>{win} seconds</code>", parse_mode=enums.ParseMode.HTML)
 
     return await message.reply_text(
         " <b>ᴜꜱᴀɢᴇ:</b> <code>/spam on|off</code>, <code>/spam limit &lt;2-20&gt;</code>, ᴏʀ <code>/spam window &lt;5-600&gt;</code>",
-        quote=True,
         parse_mode=enums.ParseMode.HTML,
     )
 
@@ -1693,7 +1634,6 @@ async def hd_raidmode_cmd(client: Client, message: Message):
             if new_val
             else "<i>ɴᴏʀᴍᴀʟ ᴍᴇᴍʙᴇʀ ᴊᴏɪɴɪɴɢ ʀᴇꜱᴛᴏʀᴇᴅ.</i>"
         ),
-        quote=True,
         parse_mode=enums.ParseMode.HTML,
     )
     await dispatch_mod_log(client, message.chat, f"RAID_MODE_{'ON' if new_val else 'OFF'}", message.from_user)
@@ -1714,7 +1654,6 @@ async def hd_welcome_cmd(client: Client, message: Message):
                 f"• <b>ᴛᴇᴍᴘʟᴀᴛᴇ:</b> <code>{html.escape(str(cfg.get('welcome_text', '')))}</code>\n"
                 f"• <b>ᴘʟᴀᴄᴇʜᴏʟᴅᴇʀꜱ:</b> <code>{{mention}} {{first}} {{chat}} {{id}} {{count}}</code>\n\n"
                 " <b>ᴜꜱᴀɢᴇ:</b> <code>/welcome on|off</code>, <code>/setwelcome &lt;text&gt;</code>, <code>/resetwelcome</code>",
-                quote=True,
                 parse_mode=enums.ParseMode.HTML,
             )
         arg_w = message.command[1].lower().strip()
@@ -1722,7 +1661,6 @@ async def hd_welcome_cmd(client: Client, message: Message):
         await db.update_helpdesk_config(message.chat.id, {"welcome_enabled": en})
         return await message.reply_text(
             f" <b>ᴡᴇʟᴄᴏᴍᴇ ᴍᴇꜱꜱᴀɢᴇꜱ:</b> <code>{' ᴇɴᴀʙʟᴇᴅ' if en else ' ᴅɪꜱᴀʙʟᴇᴅ'}</code>",
-            quote=True,
             parse_mode=enums.ParseMode.HTML,
         )
 
@@ -1732,12 +1670,11 @@ async def hd_welcome_cmd(client: Client, message: Message):
             message.chat.id,
             {"welcome_enabled": True, "welcome_text": default_cfg["welcome_text"]},
         )
-        return await message.reply_text(" <b>ᴡᴇʟᴄᴏᴍᴇ ᴍᴇꜱꜱᴀɢᴇ ʀᴇꜱᴇᴛ ᴛᴏ ᴅᴇꜰᴀᴜʟᴛ!</b>", quote=True, parse_mode=enums.ParseMode.HTML)
+        return await message.reply_text(" <b>ᴡᴇʟᴄᴏᴍᴇ ᴍᴇꜱꜱᴀɢᴇ ʀᴇꜱᴇᴛ ᴛᴏ ᴅᴇꜰᴀᴜʟᴛ!</b>", parse_mode=enums.ParseMode.HTML)
 
     if len(message.command) < 2:
         return await message.reply_text(
             f" <b>ᴜꜱᴀɢᴇ:</b> <code>/{cmd} Welcome {{mention}} to {{chat_title}}!</code> (ᴏʀ <code>/{cmd} off</code>)",
-            quote=True,
             parse_mode=enums.ParseMode.HTML,
         )
 
@@ -1746,16 +1683,16 @@ async def hd_welcome_cmd(client: Client, message: Message):
     if cmd == "setgoodbye":
         if is_off:
             await db.update_helpdesk_config(message.chat.id, {"goodbye_enabled": False})
-            return await message.reply_text(" <b>ɢᴏᴏᴅʙʏᴇ ᴍᴇꜱꜱᴀɢᴇꜱ ᴅɪꜱᴀʙʟᴇᴅ!</b>", quote=True, parse_mode=enums.ParseMode.HTML)
+            return await message.reply_text(" <b>ɢᴏᴏᴅʙʏᴇ ᴍᴇꜱꜱᴀɢᴇꜱ ᴅɪꜱᴀʙʟᴇᴅ!</b>", parse_mode=enums.ParseMode.HTML)
         await db.update_helpdesk_config(message.chat.id, {"goodbye_enabled": True, "goodbye_text": raw_val})
-        return await message.reply_text(" <b>ɢᴏᴏᴅʙʏᴇ ᴍᴇꜱꜱᴀɢᴇ ꜱᴀᴠᴇᴅ!</b>", quote=True, parse_mode=enums.ParseMode.HTML)
+        return await message.reply_text(" <b>ɢᴏᴏᴅʙʏᴇ ᴍᴇꜱꜱᴀɢᴇ ꜱᴀᴠᴇᴅ!</b>", parse_mode=enums.ParseMode.HTML)
 
     if is_off:
         await db.update_helpdesk_config(message.chat.id, {"welcome_enabled": False})
-        return await message.reply_text(" <b>ᴡᴇʟᴄᴏᴍᴇ ᴍᴇꜱꜱᴀɢᴇꜱ ᴅɪꜱᴀʙʟᴇᴅ!</b>", quote=True, parse_mode=enums.ParseMode.HTML)
+        return await message.reply_text(" <b>ᴡᴇʟᴄᴏᴍᴇ ᴍᴇꜱꜱᴀɢᴇꜱ ᴅɪꜱᴀʙʟᴇᴅ!</b>", parse_mode=enums.ParseMode.HTML)
 
     await db.update_helpdesk_config(message.chat.id, {"welcome_enabled": True, "welcome_text": raw_val})
-    await message.reply_text(" <b>ᴄᴜꜱᴛᴏᴍ ᴡᴇʟᴄᴏᴍᴇ ᴍᴇꜱꜱᴀɢᴇ ꜱᴀᴠᴇᴅ!</b>", quote=True, parse_mode=enums.ParseMode.HTML)
+    await message.reply_text(" <b>ᴄᴜꜱᴛᴏᴍ ᴡᴇʟᴄᴏᴍᴇ ᴍᴇꜱꜱᴀɢᴇ ꜱᴀᴠᴇᴅ!</b>", parse_mode=enums.ParseMode.HTML)
 
 @Client.on_message(filters.command(["setrules", "clearrules"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def hd_setrules_cmd(client: Client, message: Message):
@@ -1765,17 +1702,17 @@ async def hd_setrules_cmd(client: Client, message: Message):
     cmd = message.command[0].lower()
     if cmd == "clearrules":
         await db.update_helpdesk_config(message.chat.id, {"rules_text": ""})
-        return await message.reply_text(" <b>ɢʀᴏᴜᴘ ʀᴜʟᴇꜱ ᴄʟᴇᴀʀᴇᴅ!</b>", quote=True, parse_mode=enums.ParseMode.HTML)
+        return await message.reply_text(" <b>ɢʀᴏᴜᴘ ʀᴜʟᴇꜱ ᴄʟᴇᴀʀᴇᴅ!</b>", parse_mode=enums.ParseMode.HTML)
     if len(message.command) < 2:
-        return await message.reply_text(" <b>ᴜꜱᴀɢᴇ:</b> <code>/setrules 1. Be respectful...</code> (ᴏʀ <code>/clearrules</code>)", quote=True, parse_mode=enums.ParseMode.HTML)
+        return await message.reply_text(" <b>ᴜꜱᴀɢᴇ:</b> <code>/setrules 1. Be respectful...</code> (ᴏʀ <code>/clearrules</code>)", parse_mode=enums.ParseMode.HTML)
     rules_txt = message.text.split(None, 1)[1].strip()
     await db.update_helpdesk_config(message.chat.id, {"rules_text": rules_txt})
-    await message.reply_text(" <b>ɢʀᴏᴜᴘ ʀᴜʟᴇꜱ ᴜᴘᴅᴀᴛᴇᴅ!</b> ᴍᴇᴍʙᴇʀꜱ ᴄᴀɴ ᴠɪᴇᴡ ᴛʜᴇᴍ ᴡɪᴛʜ <code>/rules</code>.", quote=True, parse_mode=enums.ParseMode.HTML)
+    await message.reply_text(" <b>ɢʀᴏᴜᴘ ʀᴜʟᴇꜱ ᴜᴘᴅᴀᴛᴇᴅ!</b> ᴍᴇᴍʙᴇʀꜱ ᴄᴀɴ ᴠɪᴇᴡ ᴛʜᴇᴍ ᴡɪᴛʜ <code>/rules</code>.", parse_mode=enums.ParseMode.HTML)
 
 @Client.on_message(filters.command("rules", prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def hd_rules_cmd(client: Client, message: Message):
     if message.chat.type not in (enums.ChatType.GROUP, enums.ChatType.SUPERGROUP):
-        return await message.reply_text(" <b>ᴜꜱᴇ ᴛʜɪꜱ ᴄᴏᴍᴍᴀɴᴅ ɪɴꜱɪᴅᴇ ᴀ ɢʀᴏᴜᴘ!</b>", quote=True, parse_mode=enums.ParseMode.HTML)
+        return await message.reply_text(" <b>ᴜꜱᴇ ᴛʜɪꜱ ᴄᴏᴍᴍᴀɴᴅ ɪɴꜱɪᴅᴇ ᴀ ɢʀᴏᴜᴘ!</b>", parse_mode=enums.ParseMode.HTML)
     cfg = await db.get_helpdesk_config(message.chat.id)
     rules_txt = cfg.get("rules_text") or " ɴᴏ ʀᴜʟᴇꜱ ᴄᴏɴꜰɪɢᴜʀᴇᴅ ʏᴇᴛ."
     r_btn_spec = (cfg.get("rules_button") or "").strip()
@@ -1788,7 +1725,6 @@ async def hd_rules_cmd(client: Client, message: Message):
         f" <b>ʀᴜʟᴇꜱ ꜰᴏʀ {html.escape(message.chat.title or 'Group')}</b>\n"
         f"━━━━━━━━━━━━━━━━━━━━━━\n{rules_txt}",
         reply_markup=r_kb,
-        quote=True,
         parse_mode=enums.ParseMode.HTML,
     )
 
@@ -1801,25 +1737,24 @@ async def hd_setlog_cmd(client: Client, message: Message):
     cmd = message.command[0].lower()
     if cmd == "unsetlog":
         await db.update_helpdesk_config(message.chat.id, {"log_channel": 0})
-        return await message.reply_text(" <b>ᴍᴏᴅᴇʀᴀᴛɪᴏɴ ʟᴏɢ ᴄʜᴀɴɴᴇʟ ᴜɴꜱᴇᴛ ꜰᴏʀ ᴛʜɪꜱ ɢʀᴏᴜᴘ!</b>", quote=True, parse_mode=enums.ParseMode.HTML)
+        return await message.reply_text(" <b>ᴍᴏᴅᴇʀᴀᴛɪᴏɴ ʟᴏɢ ᴄʜᴀɴɴᴇʟ ᴜɴꜱᴇᴛ ꜰᴏʀ ᴛʜɪꜱ ɢʀᴏᴜᴘ!</b>", parse_mode=enums.ParseMode.HTML)
 
     if len(message.command) < 2 or not message.command[1].lstrip("-").isdigit():
         return await message.reply_text(
             " <b>ᴜꜱᴀɢᴇ:</b> <code>/setlog -100xxxxxxxxxx</code> (ᴏʀ <code>/unsetlog</code>)",
-            quote=True,
             parse_mode=enums.ParseMode.HTML,
         )
     ch_id = int(message.command[1])
     await db.update_helpdesk_config(message.chat.id, {"log_channel": ch_id})
-    await message.reply_text(f" <b>ᴍᴏᴅᴇʀᴀᴛɪᴏɴ ʟᴏɢ ᴄʜᴀɴɴᴇʟ ꜱᴇᴛ ᴛᴏ:</b> <code>{ch_id}</code>", quote=True, parse_mode=enums.ParseMode.HTML)
+    await message.reply_text(f" <b>ᴍᴏᴅᴇʀᴀᴛɪᴏɴ ʟᴏɢ ᴄʜᴀɴɴᴇʟ ꜱᴇᴛ ᴛᴏ:</b> <code>{ch_id}</code>", parse_mode=enums.ParseMode.HTML)
 
 @Client.on_message((filters.command("report", prefixes=COMMAND_PREFIXES) | filters.regex(r"(?i)(?:^|\s)@admins?\b")) & filters.incoming)
 async def hd_report_cmd(client: Client, message: Message):
     if message.chat.type not in (enums.ChatType.GROUP, enums.ChatType.SUPERGROUP):
-        return await message.reply_text(" <b>ᴜꜱᴇ <code>/report</code> ɪɴꜱɪᴅᴇ ᴀ ɢʀᴏᴜᴘ ʙʏ ʀᴇᴘʟʏɪɴɢ ᴛᴏ ᴀ ꜱᴜꜱᴘɪᴄɪᴏᴜꜱ ᴍᴇꜱꜱᴀɢᴇ.</b>", quote=True, parse_mode=enums.ParseMode.HTML)
+        return await message.reply_text(" <b>ᴜꜱᴇ <code>/report</code> ɪɴꜱɪᴅᴇ ᴀ ɢʀᴏᴜᴘ ʙʏ ʀᴇᴘʟʏɪɴɢ ᴛᴏ ᴀ ꜱᴜꜱᴘɪᴄɪᴏᴜꜱ ᴍᴇꜱꜱᴀɢᴇ.</b>", parse_mode=enums.ParseMode.HTML)
 
     if not message.reply_to_message:
-        return await message.reply_text(" <b>ᴘʟᴇᴀꜱᴇ ʀᴇᴘʟʏ ᴛᴏ ᴛʜᴇ ᴍᴇꜱꜱᴀɢᴇ ʏᴏᴜ ᴡᴀɴᴛ ᴛᴏ ʀᴇᴘᴏʀᴛ ᴛᴏ ᴀᴅᴍɪɴꜱ!</b>", quote=True, parse_mode=enums.ParseMode.HTML)
+        return await message.reply_text(" <b>ᴘʟᴇᴀꜱᴇ ʀᴇᴘʟʏ ᴛᴏ ᴛʜᴇ ᴍᴇꜱꜱᴀɢᴇ ʏᴏᴜ ᴡᴀɴᴛ ᴛᴏ ʀᴇᴘᴏʀᴛ ᴛᴏ ᴀᴅᴍɪɴꜱ!</b>", parse_mode=enums.ParseMode.HTML)
 
     reported_msg = message.reply_to_message
     reported_user = reported_msg.from_user
@@ -1851,7 +1786,6 @@ async def hd_report_cmd(client: Client, message: Message):
         f"• <b>ᴏꜰꜰᴇɴᴅᴇʀ:</b> {reported_user.mention if reported_user else 'Unknown'}\n"
         f"• <b>ʀᴇᴀꜱᴏɴ:</b> <code>{html.escape(reason)}</code>",
         reply_markup=InlineKeyboardMarkup(btns) if btns else None,
-        quote=True,
         parse_mode=enums.ParseMode.HTML,
     )
     await dispatch_mod_log(client, message.chat, "USER_REPORT", message.from_user, reported_user, reason)
@@ -1859,9 +1793,9 @@ async def hd_report_cmd(client: Client, message: Message):
 @Client.on_message(filters.command(["groupstats"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def hd_groupstats_cmd(client: Client, message: Message):
     if message.chat.type not in (enums.ChatType.GROUP, enums.ChatType.SUPERGROUP):
-        return await message.reply_text(" <b>ᴜꜱᴇ ᴛʜɪꜱ ᴄᴏᴍᴍᴀɴᴅ ɪɴꜱɪᴅᴇ ᴀ ɢʀᴏᴜᴘ!</b>", quote=True, parse_mode=enums.ParseMode.HTML)
+        return await message.reply_text(" <b>ᴜꜱᴇ ᴛʜɪꜱ ᴄᴏᴍᴍᴀɴᴅ ɪɴꜱɪᴅᴇ ᴀ ɢʀᴏᴜᴘ!</b>", parse_mode=enums.ParseMode.HTML)
 
-    wait = await message.reply_text(" <i>ɢᴀᴛʜᴇʀɪɴɢ ɢʀᴏᴜᴘ ꜱᴛᴀᴛɪꜱᴛɪᴄꜱ...</i>", quote=True, parse_mode=enums.ParseMode.HTML)
+    wait = await message.reply_text(" <i>ɢᴀᴛʜᴇʀɪɴɢ ɢʀᴏᴜᴘ ꜱᴛᴀᴛɪꜱᴛɪᴄꜱ...</i>", parse_mode=enums.ParseMode.HTML)
     try:
         chat_full = await client.get_chat(message.chat.id)
         members_cnt = await safe_get_chat_members_count(client, message.chat.id)
@@ -1910,7 +1844,6 @@ async def hd_id_cmd(client: Client, message: Message):
             f"• <b>ᴜꜱᴇʀ ɪᴅ:</b> <code>{u.id}</code>\n"
             f"• <b>ᴜꜱᴇʀɴᴀᴍᴇ:</b> {f'@{u.username}' if u.username else '<code>ɴᴏɴᴇ</code>'}\n"
             f"• <b>ᴅᴀᴛᴀ ᴄᴇɴᴛᴇʀ:</b> <code>{u.dc_id or 'ɴ/ᴀ'}</code>",
-            quote=True,
             parse_mode=enums.ParseMode.HTML,
         )
         return
@@ -1930,11 +1863,11 @@ async def hd_id_cmd(client: Client, message: Message):
         finfo = get_file_id(message.reply_to_message)
         if finfo:
             out.append(f"• <b>{finfo.message_type} ꜰɪʟᴇ_ɪᴅ:</b> <code>{finfo.file_id}</code>")
-    await message.reply_text("\n".join(out), quote=True, parse_mode=enums.ParseMode.HTML)
+    await message.reply_text("\n".join(out), parse_mode=enums.ParseMode.HTML)
 
 @Client.on_message(filters.command(["userinfo"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def hd_info_cmd(client: Client, message: Message):
-    wait = await message.reply_text(" <i>ꜰᴇᴛᴄʜɪɴɢ ᴍᴇᴍʙᴇʀ ᴘʀᴏꜰɪʟᴇ...</i>", quote=True, parse_mode=enums.ParseMode.HTML)
+    wait = await message.reply_text(" <i>ꜰᴇᴛᴄʜɪɴɢ ᴍᴇᴍʙᴇʀ ᴘʀᴏꜰɪʟᴇ...</i>", parse_mode=enums.ParseMode.HTML)
     target, _ = await resolve_target_user_and_reason(client, message)
     if not target:
         target = message.from_user
@@ -2239,7 +2172,6 @@ async def hd_helpdesk_cmd(client: Client, message: Message):
     await message.reply_text(
         text,
         reply_markup=markup,
-        quote=True,
         parse_mode=enums.ParseMode.HTML,
     )
 
@@ -2797,7 +2729,6 @@ async def hd_extra_pro_group_cmds(client: Client, message: Message):
         )
         return await message.reply_text(
             f" <b>ɢʀᴏᴜᴘ ɴɪɢʜᴛ ᴍᴏᴅᴇ:</b> <code>{' ᴇɴᴀʙʟᴇᴅ (ᴍᴇᴅɪᴀ/ꜱᴛɪᴄᴋᴇʀꜱ/ʟɪɴᴋꜱ ʟᴏᴄᴋᴇᴅ)' if nm else ' ᴅɪꜱᴀʙʟᴇᴅ'}</code>",
-            quote=True,
             parse_mode=enums.ParseMode.HTML,
         )
 
@@ -2833,7 +2764,6 @@ async def hd_extra_pro_group_cmds(client: Client, message: Message):
                 f"🎭 <b>ɢʀᴏᴜᴘ ᴀᴜᴛᴏ-ʀᴇᴀᴄᴛɪᴏɴ ᴘᴀɴᴇʟ</b>\n\n"
                 f"<blockquote>• <b>ꜱᴛᴀᴛᴜꜱ:</b> <code>{status_lbl}</code>\n"
                 f"• <b>ᴄᴏᴍᴍᴀɴᴅꜱ:</b> <code>/gautoreact random</code> │ <code>/gautoreact 🔥 ❤️ 👍</code> │ <code>/gautoreact off</code></blockquote>",
-                quote=True,
                 parse_mode=enums.ParseMode.HTML,
                 reply_markup=kb,
             )
@@ -2843,7 +2773,7 @@ async def hd_extra_pro_group_cmds(client: Client, message: Message):
             if prev:
                 upd["last_react_emoji"] = prev
             await db.update_helpdesk_config(chat_id, upd)
-            return await message.reply_text("🔴 <b>ɢʀᴏᴜᴘ ᴀᴜᴛᴏ-ʀᴇᴀᴄᴛ ᴅɪꜱᴀʙʟᴇᴅ!</b>", quote=True, parse_mode=enums.ParseMode.HTML)
+            return await message.reply_text("🔴 <b>ɢʀᴏᴜᴘ ᴀᴜᴛᴏ-ʀᴇᴀᴄᴛ ᴅɪꜱᴀʙʟᴇᴅ!</b>", parse_mode=enums.ParseMode.HTML)
         if low_arg in ("on", "enable", "enabled", "1", "true"):
             restore = str(cfg.get("last_react_emoji") or "random").strip() or "random"
             await db.update_helpdesk_config(chat_id, {"auto_react_emoji": restore})
@@ -2851,7 +2781,6 @@ async def hd_extra_pro_group_cmds(client: Client, message: Message):
             lbl = "🎲 ʀᴀɴᴅᴏᴍ" if restore.lower() == "random" else html.escape(restore)
             return await message.reply_text(
                 f"🟢 <b>ɢʀᴏᴜᴘ ᴀᴜᴛᴏ-ʀᴇᴀᴄᴛ ᴇɴᴀʙʟᴇᴅ:</b> <code>{lbl}</code>",
-                quote=True,
                 parse_mode=enums.ParseMode.HTML,
             )
         if low_arg in ("random", "all", "mix", "auto"):
@@ -2859,7 +2788,6 @@ async def hd_extra_pro_group_cmds(client: Client, message: Message):
             spawn_mega_task(safe_set_reaction(client, chat_id, message.id, "random"), name="mmw-grp-autoreact-confirm")
             return await message.reply_text(
                 "🎲 <b>ɢʀᴏᴜᴘ ᴀᴜᴛᴏ-ʀᴇᴀᴄᴛ ꜱᴇᴛ ᴛᴏ:</b> <code>ʀᴀɴᴅᴏᴍ ᴍᴏᴅᴇ</code>",
-                quote=True,
                 parse_mode=enums.ParseMode.HTML,
             )
         tokens = [t.strip()[:16] for t in arg.split() if t.strip()][:12]
@@ -2868,7 +2796,6 @@ async def hd_extra_pro_group_cmds(client: Client, message: Message):
         spawn_mega_task(safe_set_reaction(client, chat_id, message.id, emoji_val), name="mmw-grp-autoreact-confirm")
         return await message.reply_text(
             f"🎭 <b>ɢʀᴏᴜᴘ ᴀᴜᴛᴏ-ʀᴇᴀᴄᴛ ꜱᴇᴛ ᴛᴏ:</b> {html.escape(emoji_val)}",
-            quote=True,
             parse_mode=enums.ParseMode.HTML,
         )
 
@@ -2877,7 +2804,6 @@ async def hd_extra_pro_group_cmds(client: Client, message: Message):
         await db.update_helpdesk_config(chat_id, {"clean_commands": cb})
         return await message.reply_text(
             f" <b>ᴀᴜᴛᴏ-ᴄʟᴇᴀɴ ᴄᴏᴍᴍᴀɴᴅ ᴍᴇꜱꜱᴀɢᴇꜱ:</b> <code>{' ᴇɴᴀʙʟᴇᴅ' if cb else ' ᴅɪꜱᴀʙʟᴇᴅ'}</code>",
-            quote=True,
             parse_mode=enums.ParseMode.HTML,
         )
 

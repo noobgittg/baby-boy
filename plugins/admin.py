@@ -341,14 +341,12 @@ async def admin_help_cmd(client: Client, message: Message):
             text,
             reply_markup=buttons,
             parse_mode=enums.ParseMode.HTML,
-            quote=True,
         )
 
     await message.reply_text(
         build_admin_help_text(),
         reply_markup=build_admin_dashboard_buttons(),
         parse_mode=enums.ParseMode.HTML,
-        quote=True,
     )
 
 @Client.on_message(filters.command(["dbstatus"], prefixes=COMMAND_PREFIXES) & filters.incoming)

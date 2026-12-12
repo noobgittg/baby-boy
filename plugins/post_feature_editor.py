@@ -262,9 +262,9 @@ async def editstudio_cmd(client: Client, message: Message):
         ok, target_msg, _ = await _resolve_editable_message(client, message, arg)
         if ok and target_msg:
             text, kb = build_post_inspector_view(target_msg)
-            return await message.reply_text(text, reply_markup=kb, quote=True, parse_mode=enums.ParseMode.HTML, link_preview_options=make_link_preview_options(True))
+            return await message.reply_text(text, reply_markup=kb, parse_mode=enums.ParseMode.HTML, link_preview_options=make_link_preview_options(True))
     text, kb = build_editstudio_home_view()
-    await message.reply_text(text, reply_markup=kb, quote=True, parse_mode=enums.ParseMode.HTML, link_preview_options=make_link_preview_options(True))
+    await message.reply_text(text, reply_markup=kb, parse_mode=enums.ParseMode.HTML, link_preview_options=make_link_preview_options(True))
 
 @Client.on_message(filters.command(["editpost"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def editpost_cmd(client: Client, message: Message):
@@ -277,13 +277,11 @@ async def editpost_cmd(client: Client, message: Message):
             f" <b>{to_smallcaps('usage')}:</b>\n"
             f"• {to_smallcaps('reply to a message with')} <code>/editpost New text [Join](buttonurl:https://t.me/...)</code>\n"
             f"• {to_smallcaps('or')} <code>/editpost https://t.me/channel/123 New text</code>",
-            quote=True,
             parse_mode=enums.ParseMode.HTML,
         )
     if not new_body:
         return await message.reply_text(
             f" <b>{to_smallcaps('please provide the new text/caption to apply!')}</b>",
-            quote=True,
             parse_mode=enums.ParseMode.HTML,
         )
 
@@ -291,11 +289,10 @@ async def editpost_cmd(client: Client, message: Message):
     final_markup = parsed_markup if parsed_markup else target_msg.reply_markup
     success, status_note = await _apply_in_place_edit(target_msg, cleaned_text, final_markup)
     if not success:
-        return await message.reply_text(f" <b>{to_smallcaps('edit failed')}:</b> {status_note}", quote=True, parse_mode=enums.ParseMode.HTML)
+        return await message.reply_text(f" <b>{to_smallcaps('edit failed')}:</b> {status_note}", parse_mode=enums.ParseMode.HTML)
 
     await message.reply_text(
         f"{status_note}\n•  <b>{to_smallcaps('chat')}:</b> <code>{target_msg.chat.id}</code> │ 🆔 <b>{to_smallcaps('msg')}:</b> <code>{target_msg.id}</code>",
-        quote=True,
         parse_mode=enums.ParseMode.HTML,
     )
 
@@ -307,18 +304,17 @@ async def editcaption_cmd(client: Client, message: Message):
     if not ok or not target_msg:
         return await message.reply_text(
             f"{new_cap}\n• <b>{to_smallcaps('usage')}:</b> <code>/editcaption &lt;new_caption&gt;</code> (ʀᴇᴘʟʏ ᴛᴏ ᴍᴇᴅɪᴀ)",
-            quote=True,
             parse_mode=enums.ParseMode.HTML,
         )
     if not new_cap:
-        return await message.reply_text(" <b>ᴘʀᴏᴠɪᴅᴇ ᴛʜᴇ ɴᴇᴡ ᴄᴀᴘᴛɪᴏɴ ᴛᴇxᴛ!</b>", quote=True, parse_mode=enums.ParseMode.HTML)
+        return await message.reply_text(" <b>ᴘʀᴏᴠɪᴅᴇ ᴛʜᴇ ɴᴇᴡ ᴄᴀᴘᴛɪᴏɴ ᴛᴇxᴛ!</b>", parse_mode=enums.ParseMode.HTML)
 
     cleaned_cap, parsed_markup = parse_Inline_buttons_from_text(new_cap)
     final_markup = parsed_markup if parsed_markup else target_msg.reply_markup
     success, note = await _apply_in_place_edit(target_msg, cleaned_cap, final_markup)
     if not success:
-        return await message.reply_text(f" <b>{to_smallcaps('caption edit failed')}:</b> {note}", quote=True, parse_mode=enums.ParseMode.HTML)
-    await message.reply_text(f" <b>{to_smallcaps('caption updated on message')} <code>{target_msg.id}</code>!</b>", quote=True, parse_mode=enums.ParseMode.HTML)
+        return await message.reply_text(f" <b>{to_smallcaps('caption edit failed')}:</b> {note}", parse_mode=enums.ParseMode.HTML)
+    await message.reply_text(f" <b>{to_smallcaps('caption updated on message')} <code>{target_msg.id}</code>!</b>", parse_mode=enums.ParseMode.HTML)
 
 @Client.on_message(filters.command(["editbuttons", "addbtn", "delbuttons"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def editbuttons_cmd(client: Client, message: Message):
@@ -333,37 +329,34 @@ async def editbuttons_cmd(client: Client, message: Message):
             f"• <code>/editbuttons  Join | https://t.me/mallumovieworldmain1</code>\n"
             f"• <code>/addbtn  Watch | https://... || ⬇ Download | https://...</code>\n"
             f"• <code>/delbuttons</code> — {to_smallcaps('remove all inline buttons')}",
-            quote=True,
             parse_mode=enums.ParseMode.HTML,
         )
 
     if cmd in ("delbuttons", "clearbuttons", "rmbuttons"):
         success, note = await _apply_in_place_edit(target_msg, None, None, keep_existing_text=True)
         if not success:
-            return await message.reply_text(f" <b>{to_smallcaps('failed')}:</b> {note}", quote=True, parse_mode=enums.ParseMode.HTML)
-        return await message.reply_text(f" <b>{to_smallcaps('all inline buttons removed from message')} <code>{target_msg.id}</code>!</b>", quote=True, parse_mode=enums.ParseMode.HTML)
+            return await message.reply_text(f" <b>{to_smallcaps('failed')}:</b> {note}", parse_mode=enums.ParseMode.HTML)
+        return await message.reply_text(f" <b>{to_smallcaps('all inline buttons removed from message')} <code>{target_msg.id}</code>!</b>", parse_mode=enums.ParseMode.HTML)
 
     if not spec or "|" not in spec:
         return await message.reply_text(
             f" <b>{to_smallcaps('provide button label and url separated by')} <code>|</code>:</b>\n"
             f"<code>/{cmd}  Join Channel | {Config.WATERMARK_URL}</code>\n"
             f"<i>({to_smallcaps('use')} <code>||</code> {to_smallcaps('for side-by-side buttons on the same row')})</i>",
-            quote=True,
             parse_mode=enums.ParseMode.HTML,
         )
 
     append_mode = cmd == "addbtn"
     new_kb = _build_custom_url_keyboard(spec, existing_markup=target_msg.reply_markup, append=append_mode)
     if not new_kb:
-        return await message.reply_text(" <b>ɪɴᴠᴀʟɪᴅ ʙᴜᴛᴛᴏɴ ꜰᴏʀᴍᴀᴛ!</b>", quote=True, parse_mode=enums.ParseMode.HTML)
+        return await message.reply_text(" <b>ɪɴᴠᴀʟɪᴅ ʙᴜᴛᴛᴏɴ ꜰᴏʀᴍᴀᴛ!</b>", parse_mode=enums.ParseMode.HTML)
 
     success, note = await _apply_in_place_edit(target_msg, None, new_kb, keep_existing_text=True)
     if not success:
-        return await message.reply_text(f" <b>{to_smallcaps('button update failed')}:</b> {note}", quote=True, parse_mode=enums.ParseMode.HTML)
+        return await message.reply_text(f" <b>{to_smallcaps('button update failed')}:</b> {note}", parse_mode=enums.ParseMode.HTML)
 
     await message.reply_text(
         f" <b>{to_smallcaps('inline buttons updated on message')} <code>{target_msg.id}</code>!</b> ",
-        quote=True,
         parse_mode=enums.ParseMode.HTML,
     )
 
@@ -378,13 +371,12 @@ async def rebrand_post_cmd(client: Client, message: Message):
             f" <b>{to_smallcaps('usage')}:</b>\n"
             f"• {to_smallcaps('reply to any post with')} <code>/rebrand</code> ({to_smallcaps('replaces all @usernames/t.me links with')} <code>{Config.WATERMARK}</code>)\n"
             f"• {to_smallcaps('or')} <code>/rebrand @oldchannel | @newchannel</code>",
-            quote=True,
             parse_mode=enums.ParseMode.HTML,
         )
 
     orig_txt = target_msg.text or target_msg.caption or ""
     if not orig_txt:
-        return await message.reply_text(" <b>ᴛᴀʀɢᴇᴛ ᴘᴏꜱᴛ ʜᴀꜱ ɴᴏ ᴛᴇxᴛ ᴏʀ ᴄᴀᴘᴛɪᴏɴ ᴛᴏ ʀᴇʙʀᴀɴᴅ!</b>", quote=True, parse_mode=enums.ParseMode.HTML)
+        return await message.reply_text(" <b>ᴛᴀʀɢᴇᴛ ᴘᴏꜱᴛ ʜᴀꜱ ɴᴏ ᴛᴇxᴛ ᴏʀ ᴄᴀᴘᴛɪᴏɴ ᴛᴏ ʀᴇʙʀᴀɴᴅ!</b>", parse_mode=enums.ParseMode.HTML)
 
     if spec and "|" in spec:
         find_s, rep_s = [x.strip() for x in spec.split("|", 1)]
@@ -395,11 +387,10 @@ async def rebrand_post_cmd(client: Client, message: Message):
 
     success, note = await _apply_in_place_edit(target_msg, html.escape(updated_txt), target_msg.reply_markup)
     if not success:
-        return await message.reply_text(f" <b>{to_smallcaps('rebrand failed')}:</b> {note}", quote=True, parse_mode=enums.ParseMode.HTML)
+        return await message.reply_text(f" <b>{to_smallcaps('rebrand failed')}:</b> {note}", parse_mode=enums.ParseMode.HTML)
 
     await message.reply_text(
         f" <b>{to_smallcaps('post rebranded successfully')} (<code>{target_msg.id}</code>)!</b> ",
-        quote=True,
         parse_mode=enums.ParseMode.HTML,
     )
 
@@ -411,14 +402,13 @@ async def formatpost_cmd(client: Client, message: Message):
     if not ok or not target_msg:
         return await message.reply_text(
             f"{style_arg}\n• <b>{to_smallcaps('usage')}:</b> <code>/formatpost &lt;smallcaps|bold|italic|mono|quote|spoiler&gt;</code>",
-            quote=True,
             parse_mode=enums.ParseMode.HTML,
         )
 
     style = (style_arg or "smallcaps").strip().lower()
     raw_txt = target_msg.text or target_msg.caption or ""
     if not raw_txt:
-        return await message.reply_text(" <b>ᴛᴀʀɢᴇᴛ ᴘᴏꜱᴛ ʜᴀꜱ ɴᴏ ᴛᴇxᴛ/ᴄᴀᴘᴛɪᴏɴ!</b>", quote=True, parse_mode=enums.ParseMode.HTML)
+        return await message.reply_text(" <b>ᴛᴀʀɢᴇᴛ ᴘᴏꜱᴛ ʜᴀꜱ ɴᴏ ᴛᴇxᴛ/ᴄᴀᴘᴛɪᴏɴ!</b>", parse_mode=enums.ParseMode.HTML)
 
     if style in ("smallcaps", "sc", "smallcap"):
         formatted = html.escape(to_smallcaps(raw_txt))
@@ -435,17 +425,15 @@ async def formatpost_cmd(client: Client, message: Message):
     else:
         return await message.reply_text(
             " <b>ꜱᴜᴘᴘᴏʀᴛᴇᴅ ꜱᴛʏʟᴇꜱ:</b> <code>smallcaps, bold, italic, mono, quote, spoiler</code>",
-            quote=True,
             parse_mode=enums.ParseMode.HTML,
         )
 
     success, note = await _apply_in_place_edit(target_msg, formatted, target_msg.reply_markup)
     if not success:
-        return await message.reply_text(f" <b>{to_smallcaps('format failed')}:</b> {note}", quote=True, parse_mode=enums.ParseMode.HTML)
+        return await message.reply_text(f" <b>{to_smallcaps('format failed')}:</b> {note}", parse_mode=enums.ParseMode.HTML)
 
     await message.reply_text(
         f" <b>{to_smallcaps(f'applied {style} style to message')} <code>{target_msg.id}</code>!</b>",
-        quote=True,
         parse_mode=enums.ParseMode.HTML,
     )
 
@@ -463,7 +451,6 @@ async def editmedia_cmd(client: Client, message: Message):
             f"1⃣ {to_smallcaps('reply to the new photo/video/document with:')}\n"
             f"   <code>/editmedia &lt;target_post_link_or_msg_id&gt; [optional new caption]</code>\n"
             f" <i>{to_smallcaps('replaces the media of the existing channel/group post in-place without changing its message id or losing buttons!')}</i>",
-            quote=True,
             parse_mode=enums.ParseMode.HTML,
         )
 
@@ -477,15 +464,15 @@ async def editmedia_cmd(client: Client, message: Message):
         mid = int(target_ref) if target_ref.isdigit() else None
 
     if not chat_ref or not mid:
-        return await message.reply_text(" <b>ɪɴᴠᴀʟɪᴅ ᴛᴀʀɢᴇᴛ ᴘᴏꜱᴛ ʟɪɴᴋ ᴏʀ ᴍᴇꜱꜱᴀɢᴇ ɪᴅ!</b>", quote=True, parse_mode=enums.ParseMode.HTML)
+        return await message.reply_text(" <b>ɪɴᴠᴀʟɪᴅ ᴛᴀʀɢᴇᴛ ᴘᴏꜱᴛ ʟɪɴᴋ ᴏʀ ᴍᴇꜱꜱᴀɢᴇ ɪᴅ!</b>", parse_mode=enums.ParseMode.HTML)
 
     try:
         chat_obj = await client.get_chat(chat_ref)
         if not await is_chat_or_global_admin(client, chat_obj.id, user_id=uid, sender_chat_id=sender_cid):
-            return await message.reply_text(" <b>ᴏɴʟʏ ᴄʜᴀᴛ/ᴄʜᴀɴɴᴇʟ ᴀᴅᴍɪɴꜱ, ᴏᴡɴᴇʀ, ᴏʀ ʙᴏᴛ ᴀᴅᴍɪɴꜱ ᴄᴀɴ ʀᴇᴘʟᴀᴄᴇ ᴍᴇᴅɪᴀ!</b>", quote=True, parse_mode=enums.ParseMode.HTML)
+            return await message.reply_text(" <b>ᴏɴʟʏ ᴄʜᴀᴛ/ᴄʜᴀɴɴᴇʟ ᴀᴅᴍɪɴꜱ, ᴏᴡɴᴇʀ, ᴏʀ ʙᴏᴛ ᴀᴅᴍɪɴꜱ ᴄᴀɴ ʀᴇᴘʟᴀᴄᴇ ᴍᴇᴅɪᴀ!</b>", parse_mode=enums.ParseMode.HTML)
         target_post = await client.get_messages(chat_obj.id, mid)
         if not target_post or target_post.empty:
-            return await message.reply_text(" <b>ᴛᴀʀɢᴇᴛ ᴘᴏꜱᴛ ɴᴏᴛ ꜰᴏᴜɴᴅ!</b>", quote=True, parse_mode=enums.ParseMode.HTML)
+            return await message.reply_text(" <b>ᴛᴀʀɢᴇᴛ ᴘᴏꜱᴛ ɴᴏᴛ ꜰᴏᴜɴᴅ!</b>", parse_mode=enums.ParseMode.HTML)
 
         final_cap = custom_cap if custom_cap is not None else (target_post.caption or src_media_msg.caption or "")
         cleaned_cap, parsed_kb = parse_Inline_buttons_from_text(final_cap)
@@ -500,7 +487,7 @@ async def editmedia_cmd(client: Client, message: Message):
         elif src_media_msg.document:
             media_input = InputMediaDocument(src_media_msg.document.file_id, caption=cleaned_cap[:1024], parse_mode=enums.ParseMode.HTML)
         else:
-            return await message.reply_text(" <b>ʀᴇᴘʟʏ ᴛᴏ ᴀ ᴘʜᴏᴛᴏ, ᴠɪᴅᴇᴏ, ᴀᴜᴅɪᴏ, ᴏʀ ᴅᴏᴄᴜᴍᴇɴᴛ!</b>", quote=True, parse_mode=enums.ParseMode.HTML)
+            return await message.reply_text(" <b>ʀᴇᴘʟʏ ᴛᴏ ᴀ ᴘʜᴏᴛᴏ, ᴠɪᴅᴇᴏ, ᴀᴜᴅɪᴏ, ᴏʀ ᴅᴏᴄᴜᴍᴇɴᴛ!</b>", parse_mode=enums.ParseMode.HTML)
 
         await client.edit_message_media(
             chat_id=chat_obj.id,
@@ -510,7 +497,6 @@ async def editmedia_cmd(client: Client, message: Message):
         )
         await message.reply_text(
             f" <b>{to_smallcaps('media replaced in-place on post')} <code>{mid}</code>!</b> ",
-            quote=True,
             parse_mode=enums.ParseMode.HTML,
         )
     except Exception as e:
@@ -683,12 +669,11 @@ async def gsettings_cmd(client: Client, message: Message):
             f" <b>{to_smallcaps('group feature editor')}:</b>\n"
             f"• {to_smallcaps('run')} <code>/gsettings</code> {to_smallcaps('directly inside your group, or')}\n"
             f"• <code>/gsettings -100xxxxxxxxxx</code> {to_smallcaps('from private chat!')}",
-            quote=True,
             parse_mode=enums.ParseMode.HTML,
         )
 
     if not await is_chat_or_global_admin(client, target_cid, user_id=uid, sender_chat_id=sender_cid):
-        return await message.reply_text(" <b>ᴏɴʟʏ ɢʀᴏᴜᴘ ᴀᴅᴍɪɴꜱ, ᴏᴡɴᴇʀ, ᴏʀ ʙᴏᴛ ᴀᴅᴍɪɴꜱ ᴄᴀɴ ᴇᴅɪᴛ ɢʀᴏᴜᴘ ꜰᴇᴀᴛᴜʀᴇꜱ!</b>", quote=True, parse_mode=enums.ParseMode.HTML)
+        return await message.reply_text(" <b>ᴏɴʟʏ ɢʀᴏᴜᴘ ᴀᴅᴍɪɴꜱ, ᴏᴡɴᴇʀ, ᴏʀ ʙᴏᴛ ᴀᴅᴍɪɴꜱ ᴄᴀɴ ᴇᴅɪᴛ ɢʀᴏᴜᴘ ꜰᴇᴀᴛᴜʀᴇꜱ!</b>", parse_mode=enums.ParseMode.HTML)
 
     title = message.chat.title or str(target_cid)
     if target_cid != message.chat.id:
@@ -699,7 +684,7 @@ async def gsettings_cmd(client: Client, message: Message):
             pass
 
     text, kb = await build_group_feature_editor_view(target_cid, title)
-    await message.reply_text(text, reply_markup=kb, quote=True, parse_mode=enums.ParseMode.HTML)
+    await message.reply_text(text, reply_markup=kb, parse_mode=enums.ParseMode.HTML)
 
 @Client.on_callback_query(filters.regex(r"^gfeat\|"))
 async def gfeat_callback_router(client: Client, query: CallbackQuery):
@@ -854,11 +839,11 @@ async def extra_group_admin_skills_cmd(client: Client, message: Message):
     cmd = message.command[0].lower()
 
     if message.chat.type not in (enums.ChatType.GROUP, enums.ChatType.SUPERGROUP):
-        return await message.reply_text(" <b>ʀᴜɴ ᴛʜɪꜱ ᴄᴏᴍᴍᴀɴᴅ ɪɴꜱɪᴅᴇ ᴀ ɢʀᴏᴜᴘ!</b>", quote=True, parse_mode=enums.ParseMode.HTML)
+        return await message.reply_text(" <b>ʀᴜɴ ᴛʜɪꜱ ᴄᴏᴍᴍᴀɴᴅ ɪɴꜱɪᴅᴇ ᴀ ɢʀᴏᴜᴘ!</b>", parse_mode=enums.ParseMode.HTML)
 
     cid = message.chat.id
     if not await is_chat_or_global_admin(client, cid, user_id=uid, sender_chat_id=sender_cid):
-        return await message.reply_text(" <b>ᴏɴʟʏ ɢʀᴏᴜᴘ ᴀᴅᴍɪɴꜱ, ᴏᴡɴᴇʀ, ᴏʀ ʙᴏᴛ ᴀᴅᴍɪɴꜱ ᴄᴀɴ ᴜꜱᴇ ᴛʜɪꜱ ᴄᴏᴍᴍᴀɴᴅ!</b>", quote=True, parse_mode=enums.ParseMode.HTML)
+        return await message.reply_text(" <b>ᴏɴʟʏ ɢʀᴏᴜᴘ ᴀᴅᴍɪɴꜱ, ᴏᴡɴᴇʀ, ᴏʀ ʙᴏᴛ ᴀᴅᴍɪɴꜱ ᴄᴀɴ ᴜꜱᴇ ᴛʜɪꜱ ᴄᴏᴍᴍᴀɴᴅ!</b>", parse_mode=enums.ParseMode.HTML)
 
     arg = message.text.split(None, 1)[1].strip() if message.text and len(message.text.split(None, 1)) > 1 else ""
     cfg = await db.get_helpdesk_config(cid)
@@ -871,7 +856,6 @@ async def extra_group_admin_skills_cmd(client: Client, message: Message):
         await db.set_group_lock(cid, lk, new_val)
         return await message.reply_text(
             f" <b>{to_smallcaps(cmd)}:</b> <code>{' ᴇɴᴀʙʟᴇᴅ (ʟᴏᴄᴋᴇᴅ)' if new_val else ' ᴅɪꜱᴀʙʟᴇᴅ (ᴏᴘᴇɴ)'}</code>",
-            quote=True,
             parse_mode=enums.ParseMode.HTML,
         )
 
@@ -881,7 +865,6 @@ async def extra_group_admin_skills_cmd(client: Client, message: Message):
         await db.update_helpdesk_config(cid, {field: new_val})
         return await message.reply_text(
             f" <b>{to_smallcaps(field)}:</b> <code>{' ᴇɴᴀʙʟᴇᴅ' if new_val else ' ᴅɪꜱᴀʙʟᴇᴅ'}</code>",
-            quote=True,
             parse_mode=enums.ParseMode.HTML,
         )
 
@@ -895,7 +878,6 @@ async def extra_group_admin_skills_cmd(client: Client, message: Message):
             pass
         return await message.reply_text(
             f"{'🔒' if lock_state else '🔓'} <b>{to_smallcaps('group chat permissions')}:</b> <code>{'ᴍᴜᴛᴇᴅ / ʟᴏᴄᴋᴇᴅ' if lock_state else 'ᴜɴᴍᴜᴛᴇᴅ / ᴏᴘᴇɴ'}</code>",
-            quote=True,
             parse_mode=enums.ParseMode.HTML,
         )
 
@@ -904,18 +886,16 @@ async def extra_group_admin_skills_cmd(client: Client, message: Message):
         await db.update_helpdesk_config(cid, {"clean_service": new_val})
         return await message.reply_text(
             f" <b>{to_smallcaps('clean service messages')}:</b> <code>{' ᴏɴ' if new_val else ' ᴏꜰꜰ'}</code>",
-            quote=True,
             parse_mode=enums.ParseMode.HTML,
         )
 
     if cmd in ("silentpin", "loudpin"):
         if not message.reply_to_message:
-            return await message.reply_text(f" <b>ʀᴇᴘʟʏ ᴛᴏ ᴀ ᴍᴇꜱꜱᴀɢᴇ ᴡɪᴛʜ <code>/{cmd}</code>!</b>", quote=True, parse_mode=enums.ParseMode.HTML)
+            return await message.reply_text(f" <b>ʀᴇᴘʟʏ ᴛᴏ ᴀ ᴍᴇꜱꜱᴀɢᴇ ᴡɪᴛʜ <code>/{cmd}</code>!</b>", parse_mode=enums.ParseMode.HTML)
         try:
             await client.pin_chat_message(cid, message.reply_to_message.id, disable_notification=(cmd == "silentpin"))
             return await message.reply_text(
                 f" <b>{to_smallcaps('message pinned')} ({' ꜱɪʟᴇɴᴛ' if cmd == 'silentpin' else ' ʟᴏᴜᴅ'})!</b>",
-                quote=True,
                 parse_mode=enums.ParseMode.HTML,
             )
         except Exception as e:
@@ -933,14 +913,12 @@ async def extra_group_admin_skills_cmd(client: Client, message: Message):
         if not target_u or not title_txt:
             return await message.reply_text(
                 " <b>ᴜꜱᴀɢᴇ:</b> <code>/stafftitle @admin Custom Title</code> (ᴏʀ ʀᴇᴘʟʏ ᴛᴏ ᴀᴅᴍɪɴ)",
-                quote=True,
                 parse_mode=enums.ParseMode.HTML,
             )
         try:
             await client.set_administrator_title(cid, target_u.id, title_txt[:16])
             return await message.reply_text(
                 f" <b>{to_smallcaps('updated admin title for')} {target_u.mention}  <code>{html.escape(title_txt[:16])}</code>!</b>",
-                quote=True,
                 parse_mode=enums.ParseMode.HTML,
             )
         except Exception as e:
@@ -951,14 +929,12 @@ async def extra_group_admin_skills_cmd(client: Client, message: Message):
         if not arg:
             return await message.reply_text(
                 f" <b>ᴜꜱᴀɢᴇ:</b> <code>/{cmd}  Read Rules | https://t.me/...</code> (ᴏʀ <code>/{cmd} off</code>)",
-                quote=True,
                 parse_mode=enums.ParseMode.HTML,
             )
         val = "" if arg.lower() in ("off", "none", "clear") else arg
         await db.update_helpdesk_config(cid, {field: val})
         return await message.reply_text(
             f" <b>{to_smallcaps(field)} {'ᴄʟᴇᴀʀᴇᴅ' if not val else 'ꜱᴀᴠᴇᴅ'}!</b>",
-            quote=True,
             parse_mode=enums.ParseMode.HTML,
         )
 
@@ -985,13 +961,12 @@ async def extra_group_admin_skills_cmd(client: Client, message: Message):
                 f"•  <b>{to_smallcaps('notes')}:</b> <code>{len(notes)}</code> │  <b>{to_smallcaps('filters')}:</b> <code>{len(flts)}</code>\n"
                 f"•  <i>{to_smallcaps('reply to this file with')} <code>/grestore</code> {to_smallcaps('to restore settings!')}</i>"
             ),
-            quote=True,
             parse_mode=enums.ParseMode.HTML,
         )
 
     if cmd == "grestore":
         if not message.reply_to_message or not message.reply_to_message.document:
-            return await message.reply_text(" <b>ʀᴇᴘʟʏ ᴛᴏ ᴀ <code>group_backup_*.json</code> ꜰɪʟᴇ ᴡɪᴛʜ <code>/grestore</code>!</b>", quote=True, parse_mode=enums.ParseMode.HTML)
+            return await message.reply_text(" <b>ʀᴇᴘʟʏ ᴛᴏ ᴀ <code>group_backup_*.json</code> ꜰɪʟᴇ ᴡɪᴛʜ <code>/grestore</code>!</b>", parse_mode=enums.ParseMode.HTML)
         try:
             dl_path = await client.download_media(message.reply_to_message.document.file_id)
             with open(dl_path, "r", encoding="utf-8") as f:
@@ -1009,7 +984,6 @@ async def extra_group_admin_skills_cmd(client: Client, message: Message):
                 await db.add_blacklist_word(cid, str(w))
             return await message.reply_text(
                 f" <b>{to_smallcaps('group configuration, locks, notes, filters & blacklist restored!')}</b> ",
-                quote=True,
                 parse_mode=enums.ParseMode.HTML,
             )
         except Exception as e:
@@ -1082,7 +1056,7 @@ async def csettings_cmd(client: Client, message: Message):
     if not ok or not chat_obj:
         return
     text, kb = await build_channel_feature_editor_view(chat_obj.id, chat_obj.title or "Channel")
-    await message.reply_text(text, reply_markup=kb, quote=True, parse_mode=enums.ParseMode.HTML)
+    await message.reply_text(text, reply_markup=kb, parse_mode=enums.ParseMode.HTML)
 
 @Client.on_callback_query(filters.regex(r"^cfeat\|"))
 async def cfeat_callback_router(client: Client, query: CallbackQuery):
@@ -1186,20 +1160,18 @@ async def extra_channel_admin_skills_cmd(client: Client, message: Message):
                 f" <b>{to_smallcaps('channel word replacement rules')} ({len(rep_rules)}):</b>\n"
                 + ("\n".join(lines) if lines else "<i>(ɴᴏɴᴇ)</i>")
                 + "\n\n <b>ᴜꜱᴀɢᴇ:</b> <code>/creplace @old | @new</code> (ᴏʀ <code>/creplace off</code>)",
-                quote=True,
                 parse_mode=enums.ParseMode.HTML,
             )
         if arg.lower() in ("off", "clear", "reset"):
             await db.update_channel_config(chat_obj.id, {"replace_rules": {}}, title=chat_obj.title or "")
-            return await message.reply_text(" <b>ᴄʜᴀɴɴᴇʟ ᴡᴏʀᴅ ʀᴇᴘʟᴀᴄᴇᴍᴇɴᴛ ʀᴜʟᴇꜱ ᴄʟᴇᴀʀᴇᴅ!</b>", quote=True, parse_mode=enums.ParseMode.HTML)
+            return await message.reply_text(" <b>ᴄʜᴀɴɴᴇʟ ᴡᴏʀᴅ ʀᴇᴘʟᴀᴄᴇᴍᴇɴᴛ ʀᴜʟᴇꜱ ᴄʟᴇᴀʀᴇᴅ!</b>", parse_mode=enums.ParseMode.HTML)
         if "|" not in arg:
-            return await message.reply_text(" <b>ᴜꜱᴀɢᴇ:</b> <code>/creplace old_text | new_text</code>", quote=True, parse_mode=enums.ParseMode.HTML)
+            return await message.reply_text(" <b>ᴜꜱᴀɢᴇ:</b> <code>/creplace old_text | new_text</code>", parse_mode=enums.ParseMode.HTML)
         old_w, new_w = [x.strip() for x in arg.split("|", 1)]
         rep_rules[old_w] = new_w
         await db.update_channel_config(chat_obj.id, {"replace_rules": rep_rules}, title=chat_obj.title or "")
         return await message.reply_text(
             f" <b>{to_smallcaps('replacement rule saved')}:</b> <code>{html.escape(old_w)}</code>  <code>{html.escape(new_w)}</code>",
-            quote=True,
             parse_mode=enums.ParseMode.HTML,
         )
 
@@ -1209,41 +1181,38 @@ async def extra_channel_admin_skills_cmd(client: Client, message: Message):
             return await message.reply_text(
                 f" <b>{to_smallcaps('channel blocked words')}:</b> <code>{', '.join(words) if words else 'ɴᴏɴᴇ'}</code>\n"
                 f" <b>ᴜꜱᴀɢᴇ:</b> <code>/cblacklist spamword1, spamword2</code> (ᴏʀ <code>/cblacklist off</code>)",
-                quote=True,
                 parse_mode=enums.ParseMode.HTML,
             )
         if arg.lower() in ("off", "clear", "reset"):
             await db.update_channel_config(chat_obj.id, {"blocked_words": []}, title=chat_obj.title or "")
-            return await message.reply_text(" <b>ᴄʜᴀɴɴᴇʟ ʙʟᴏᴄᴋᴇᴅ ᴡᴏʀᴅꜱ ᴄʟᴇᴀʀᴇᴅ!</b>", quote=True, parse_mode=enums.ParseMode.HTML)
+            return await message.reply_text(" <b>ᴄʜᴀɴɴᴇʟ ʙʟᴏᴄᴋᴇᴅ ᴡᴏʀᴅꜱ ᴄʟᴇᴀʀᴇᴅ!</b>", parse_mode=enums.ParseMode.HTML)
         wlist = [w.strip() for w in arg.split(",") if w.strip()]
         await db.update_channel_config(chat_obj.id, {"blocked_words": wlist}, title=chat_obj.title or "")
         return await message.reply_text(
             f" <b>{to_smallcaps('channel blocked words updated')} (<code>{len(wlist)}</code>)!</b>",
-            quote=True,
             parse_mode=enums.ParseMode.HTML,
         )
 
     if cmd in ("csignature", "cwatermark"):
         if not arg:
-            return await message.reply_text(" <b>ᴜꜱᴀɢᴇ:</b> <code>/csignature  Posted by @Channel</code> (ᴏʀ <code>/csignature off</code>)", quote=True, parse_mode=enums.ParseMode.HTML)
+            return await message.reply_text(" <b>ᴜꜱᴀɢᴇ:</b> <code>/csignature  Posted by @Channel</code> (ᴏʀ <code>/csignature off</code>)", parse_mode=enums.ParseMode.HTML)
         val = "" if arg.lower() in ("off", "clear", "none") else arg
         await db.update_channel_config(chat_obj.id, {"signature_text": val, "footer_text": val}, title=chat_obj.title or "")
         return await message.reply_text(
             f" <b>{to_smallcaps('channel signature')} {'ᴄʟᴇᴀʀᴇᴅ' if not val else 'ꜱᴀᴠᴇᴅ'}!</b>",
-            quote=True,
             parse_mode=enums.ParseMode.HTML,
         )
 
     if cmd == "cclone":
         if not arg:
-            return await message.reply_text(" <b>ᴜꜱᴀɢᴇ:</b> <code>/cclone https://t.me/source_channel/123</code>", quote=True, parse_mode=enums.ParseMode.HTML)
+            return await message.reply_text(" <b>ᴜꜱᴀɢᴇ:</b> <code>/cclone https://t.me/source_channel/123</code>", parse_mode=enums.ParseMode.HTML)
         src_ref, mid = _parse_post_link(arg)
         if not src_ref or not mid:
-            return await message.reply_text(" <b>ɪɴᴠᴀʟɪᴅ ᴛᴇʟᴇɢʀᴀᴍ ᴘᴏꜱᴛ ʟɪɴᴋ!</b>", quote=True, parse_mode=enums.ParseMode.HTML)
+            return await message.reply_text(" <b>ɪɴᴠᴀʟɪᴅ ᴛᴇʟᴇɢʀᴀᴍ ᴘᴏꜱᴛ ʟɪɴᴋ!</b>", parse_mode=enums.ParseMode.HTML)
         try:
             src_msg = await client.get_messages(src_ref, mid)
             if not src_msg or src_msg.empty:
-                return await message.reply_text(" <b>ꜱᴏᴜʀᴄᴇ ᴘᴏꜱᴛ ɴᴏᴛ ꜰᴏᴜɴᴅ!</b>", quote=True, parse_mode=enums.ParseMode.HTML)
+                return await message.reply_text(" <b>ꜱᴏᴜʀᴄᴇ ᴘᴏꜱᴛ ɴᴏᴛ ꜰᴏᴜɴᴅ!</b>", parse_mode=enums.ParseMode.HTML)
             raw_txt = src_msg.text or src_msg.caption or ""
             for old_w, new_w in (cfg.get("replace_rules") or {}).items():
                 raw_txt = raw_txt.replace(old_w, new_w)
@@ -1265,7 +1234,6 @@ async def extra_channel_admin_skills_cmd(client: Client, message: Message):
                 )
             return await message.reply_text(
                 f" <b>{to_smallcaps('post cloned & branded into')} {html.escape(chat_obj.title or 'Channel')} (<code>{sent.id}</code>)!</b> ",
-                quote=True,
                 parse_mode=enums.ParseMode.HTML,
             )
         except Exception as e:
@@ -1273,7 +1241,7 @@ async def extra_channel_admin_skills_cmd(client: Client, message: Message):
 
     if cmd == "crestore":
         if not message.reply_to_message or not message.reply_to_message.document:
-            return await message.reply_text(" <b>ʀᴇᴘʟʏ ᴛᴏ ᴀ <code>channel_backup_*.json</code> ꜰɪʟᴇ ᴡɪᴛʜ <code>/crestore</code>!</b>", quote=True, parse_mode=enums.ParseMode.HTML)
+            return await message.reply_text(" <b>ʀᴇᴘʟʏ ᴛᴏ ᴀ <code>channel_backup_*.json</code> ꜰɪʟᴇ ᴡɪᴛʜ <code>/crestore</code>!</b>", parse_mode=enums.ParseMode.HTML)
         try:
             dl_path = await client.download_media(message.reply_to_message.document.file_id)
             with open(dl_path, "r", encoding="utf-8") as f:
@@ -1282,7 +1250,6 @@ async def extra_channel_admin_skills_cmd(client: Client, message: Message):
             await db.update_channel_config(chat_obj.id, clean_data, title=chat_obj.title or "")
             return await message.reply_text(
                 f" <b>{to_smallcaps('channel configuration & templates restored for')} {html.escape(chat_obj.title or 'Channel')}!</b> ",
-                quote=True,
                 parse_mode=enums.ParseMode.HTML,
             )
         except Exception as e:

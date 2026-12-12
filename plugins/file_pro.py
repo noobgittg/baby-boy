@@ -119,7 +119,7 @@ async def show_file_pro_menu(media_msg: Message, target_msg: Message, is_callbac
     if is_callback:
         await safe_edit_text(target_msg, text, reply_markup=InlineKeyboardMarkup(buttons))
     else:
-        await safe_reply_text(target_msg, text, reply_markup=InlineKeyboardMarkup(buttons), quote=True)
+        await safe_reply_text(target_msg, text, reply_markup=InlineKeyboardMarkup(buttons))
 
 @Client.on_callback_query(filters.regex(r"^pro_mediainfo_(\d+)"))
 async def pro_mediainfo_callback(client: Client, query: CallbackQuery):
@@ -1100,7 +1100,7 @@ async def show_code_pro_menu(media_msg: Message, target_msg: Message, is_callbac
     if is_callback:
         await safe_edit_text(target_msg, text, reply_markup=InlineKeyboardMarkup(buttons))
     else:
-        await safe_reply_text(target_msg, text, reply_markup=InlineKeyboardMarkup(buttons), quote=True)
+        await safe_reply_text(target_msg, text, reply_markup=InlineKeyboardMarkup(buttons))
 
 async def _execute_code_pro_action(client: Client, media_msg: Message, target_msg: Message, action: str, is_callback: bool = True):
     msg_id = media_msg.id

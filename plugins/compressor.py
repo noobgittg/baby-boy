@@ -73,7 +73,7 @@ async def run_auto_compress_workflow(client, media_msg, user_id):
     scale_h = int(res) if res.isdigit() else 720
     preset = str((u.get("compression_preset") if u else "turbo") or "turbo").lower()
     if preset not in ("hyper","turbo","ultrafast","superfast","veryfast","fast","hevc"): preset="turbo"
-    status = await safe_reply_text(media_msg, f" <b>{to_smallcaps(f'auto-compressing media ({scale_h}p {preset})...')}</b>", quote=True)
+    status = await safe_reply_text(media_msg, f" <b>{to_smallcaps(f'auto-compressing media ({scale_h}p {preset})...')}</b>")
     return await perform_compression_job(client, media_msg, status, user_id, scale_h, 28, preset, False, None)
 
 _RE_RES = re.compile(r"\b(240|360|480|540|720|1080)p\b")

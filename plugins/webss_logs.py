@@ -458,7 +458,6 @@ async def handle_logs_cmds(client: Client, message: Message):
                 document=bio,
                 caption=caption,
                 parse_mode=enums.ParseMode.HTML,
-                quote=True,
                 reply_markup=build_logs_markup("all", 65),
             )
             if status_msg:
@@ -497,7 +496,6 @@ async def handle_logs_cmds(client: Client, message: Message):
             text=text,
             reply_markup=build_logs_markup("all", 65),
             parse_mode=enums.ParseMode.HTML,
-            quote=True,
         )
         message.stop_propagation()
         return
@@ -547,7 +545,6 @@ async def handle_logs_cmds(client: Client, message: Message):
             text=text,
             reply_markup=build_logs_markup(mode, lines_count),
             parse_mode=enums.ParseMode.HTML,
-            quote=True,
         )
     except Exception as e:
         await safe_reply_text(
