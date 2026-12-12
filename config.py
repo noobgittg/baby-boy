@@ -173,6 +173,10 @@ class Config:
 
     TEXT_EMOJI_AUTO_ENABLED: bool = _clean_env("TEXT_EMOJI_AUTO_ENABLED", "true").lower() in ("true", "1", "yes", "on")
     CUSTOM_EMOJI_AUTO_DISABLE_ON_RESTRICT: bool = _clean_env("CUSTOM_EMOJI_AUTO_DISABLE_ON_RESTRICT", "true").lower() in ("true", "1", "yes", "on")
+    DEFAULT_FILE_MODE: str = _clean_env("DEFAULT_FILE_MODE", "manual").lower()
+    CODE_RUNNER_PUBLIC: bool = _clean_env("CODE_RUNNER_PUBLIC", "true").lower() in ("true", "1", "yes", "on")
+    FAST_STREAM_ENABLED: bool = _clean_env("FAST_STREAM_ENABLED", "true").lower() in ("true", "1", "yes", "on")
+    MAINTENANCE_MODE: bool = _clean_env("MAINTENANCE_MODE", "false").lower() in ("true", "1", "yes", "on")
 
     @staticmethod
     def _load_text_emoji_map() -> dict:
