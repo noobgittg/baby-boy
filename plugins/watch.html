@@ -1,2574 +1,307 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="light">
+<html lang="en" data-theme="dark">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="color-scheme" content="light dark">
-<title>{{ file_name | default("Watch Media") }} — MULTI TASK BOT – MMW BOTZ ™</title>
-<script>try{var _t=localStorage.getItem('mmw-theme')||((matchMedia&&matchMedia('(prefers-color-scheme:dark)').matches)?'dark':'light');document.documentElement.setAttribute('data-theme',_t);}catch(_){}</script>
-<link rel="dns-prefetch" href="https://cdn.jsdelivr.net">
-<style>:root{--bg:#f8fafc;--glass:rgba(255,255,255,0.94);--glass-strong:rgba(255,255,255,0.86);--glass-soft:rgba(255,255,255,0.48);--border:rgba(255,255,255,0.78);--border-accent:rgba(14,165,233,0.34);--shadow:0 18px 42px -14px rgba(15,23,42,0.14),inset 0 1px 0 rgba(255,255,255,0.85);--accent:#0284c7;--accent-2:#4f46e5;--emerald:#059669;--danger:#dc2626;--text:#0f172a;--muted:#475569;--pill-bg:rgba(241,245,249,0.78);--pill-hover:rgba(224,242,254,0.92)}[data-theme="dark"]{--bg:#0b1120;--glass:rgba(15,23,42,0.94);--glass-strong:rgba(10,14,24,0.88);--glass-soft:rgba(2,6,23,0.56);--border:rgba(255,255,255,0.14);--border-accent:rgba(56,189,248,0.36);--shadow:0 22px 48px -14px rgba(0,0,0,0.72),inset 0 1px 0 rgba(255,255,255,0.12);--accent:#38bdf8;--accent-2:#818cf8;--emerald:#10b981;--danger:#f87171;--text:#f8fafc;--muted:#94a3b8;--pill-bg:rgba(15,23,42,0.74);--pill-hover:rgba(30,41,59,0.94)}*{box-sizing:border-box;margin:0;padding:0}body{background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;min-height:100vh;display:flex;flex-direction:column;line-height:1.45;}.smallcap-ui{letter-spacing:0.015em}.smallcap-ui code,.smallcap-ui input,.smallcap-ui button,.smallcap-ui select,.smallcap-ui pre{font-variant:normal}.hidden{display:none !important}.select-none{user-select:none;-webkit-user-select:none}.touch-locked video,.touch-locked audio,.touch-locked movi-player{pointer-events:none}body.ambient-mode #playerContainer{box-shadow:0 0 65px 12px rgba(56,189,248,0.32),0 0 110px 24px rgba(129,140,248,0.22);transition:box-shadow 0.35s ease}body.ambient-mode{background-color:#020617}.liquid-glass{background:var(--glass);border:1px solid var(--border);box-shadow:var(--shadow)}.topbar{width:100%;position:sticky;top:0;z-index:60;background:var(--glass-strong);border-bottom:1px solid var(--border-accent);padding:12px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;transform:translateZ(0)}.brand-wrap{display:flex;align-items:center;gap:12px;min-width:0;flex:1}.brand-logo{width:40px;height:40px;border-radius:14px;background:linear-gradient(135deg,#0ea5e9,#4f46e5);color:#ffffff;display:flex;align-items:center;justify-content:center;text-decoration:none;font-weight:800;font-size:1.15rem;flex-shrink:0;box-shadow:0 8px 20px -6px rgba(14,165,233,0.55)}.title-wrap{min-width:0}.file-title{font-size:0.96rem;font-weight:800;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.file-sub{font-size:0.75rem;color:var(--emerald);font-weight:700;display:flex;align-items:center;gap:6px;flex-wrap:wrap}.topbar-actions{display:flex;align-items:center;gap:8px;flex-shrink:0}.theme-toggle-btn{padding:8px 13px;border-radius:12px;border:1px solid var(--border-accent);background:var(--pill-bg);color:var(--text);font-size:0.78rem;font-weight:800;cursor:pointer;white-space:nowrap;transition:transform 0.1s ease,border-color 0.1s ease}.theme-toggle-btn:hover{border-color:var(--accent);color:var(--accent);transform:translateY(-1px)}.main-container{width:100%;max-width:1120px;margin:0 auto;padding:18px 14px 40px;display:flex;flex-direction:column;gap:18px}.main-container.theatre-active{max-width:100%;padding-left:20px;padding-right:20px}.player-box{position:relative;width:100%;border-radius:24px;overflow:hidden;border:1px solid var(--border-accent);box-shadow:var(--shadow);background:#000000;contain:layout paint}.player-box.is-video{aspect-ratio:16 / 9}.player-box.is-audio{min-height:128px;display:flex;align-items:center;padding:24px 16px;background:var(--glass)}.player-box.is-doc{background:var(--glass);min-height:220px}.player-box video{width:100%;height:100%;display:block;object-fit:contain;background:#000000;transform:translateZ(0)}.player-box audio{width:100%}.player-box movi-player{width:100%;height:100%;display:block;background:#000000}.player-box movi-player video{width:100%;height:100%;object-fit:contain;background:#000000;transform:translateZ(0)}.player-box img.preview-image{width:100%;max-height:75vh;object-fit:contain;display:block;background:var(--glass-soft)}.player-box iframe.preview-frame{width:100%;height:70vh;border:none;display:block;background:#ffffff}.text-preview-wrap{padding:16px;background:var(--glass)}.text-preview-pre{background:var(--glass-soft);border:1px solid var(--border-accent);border-radius:14px;padding:14px;max-height:55vh;overflow:auto;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:0.84rem;line-height:1.5;color:var(--text);white-space:pre-wrap;word-break:break-word}.subtitle-overlay{position:absolute;left:6%;right:6%;bottom:64px;text-align:center;pointer-events:none;z-index:22;font-size:clamp(0.9rem,2.1vw,1.25rem);font-weight:700;line-height:1.4;color:#ffffff;text-shadow:0 2px 6px rgba(0,0,0,0.95),0 0 2px rgba(0,0,0,0.95)}.subtitle-overlay span{display:inline-block;background:rgba(2,6,23,0.78);padding:5px 14px;border-radius:10px;white-space:pre-wrap}.player-status-toast{position:absolute;left:14px;right:14px;bottom:58px;background:var(--glass-strong);color:var(--text);border:1px solid var(--border-accent);border-radius:14px;padding:9px 14px;font-size:0.8rem;font-weight:700;pointer-events:none;z-index:20;box-shadow:0 10px 26px rgba(15,23,42,0.2)}.unmute-overlay-btn{position:absolute;top:14px;right:14px;z-index:25;background:var(--glass-strong);color:var(--text);border:1px solid var(--border-accent);border-radius:999px;padding:8px 15px;font-size:0.78rem;font-weight:800;cursor:pointer;box-shadow:0 8px 20px rgba(15,23,42,0.22)}.fallback-box{min-height:230px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:28px 18px;text-align:center;color:var(--text);background:var(--glass)}.ultra-card{border-radius:24px;padding:20px}.card-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:14px}.card-title{font-size:1.02rem;font-weight:800;display:flex;align-items:center;gap:8px;color:var(--text)}.card-sub{font-size:0.78rem;color:var(--muted);font-weight:600}.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:9px 14px;border-radius:13px;font-size:0.8rem;font-weight:700;text-decoration:none;cursor:pointer;border:1px solid var(--border-accent);background:var(--pill-bg);color:var(--text);transition:transform 0.1s ease,background 0.1s ease,border-color 0.1s ease}.btn:hover{border-color:var(--accent);background:var(--pill-hover);transform:translateY(-1px)}.btn-primary{background:linear-gradient(135deg,#0ea5e9,#4f46e5);color:#ffffff;border-color:transparent;font-weight:800}.btn-primary:hover{background:linear-gradient(135deg,#0284c7,#4338ca);color:#ffffff}.btn-emerald{background:linear-gradient(135deg,#059669,#10b981);color:#ffffff;border-color:transparent;font-weight:800}.btn-emerald:hover{background:linear-gradient(135deg,#047857,#059669);color:#ffffff}.btn-danger{background:rgba(220,38,38,0.12);color:var(--danger);border-color:rgba(220,38,38,0.35)}.btn-pill{padding:7px 11px;font-size:0.76rem;border-radius:11px}.btn-pill.active{background:var(--pill-hover);border-color:var(--accent);color:var(--accent)}.controls-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:12px}.player-settings-wrap{position:relative;margin-top:12px}.settings-trigger{min-width:118px}.player-settings{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:14px;border:1px solid var(--border-accent);border-radius:18px;background:var(--glass-strong);box-shadow:var(--shadow);margin-top:10px;animation:settings-in .1s ease-out}.player-settings.hidden{display:none}.settings-heading{grid-column:1 / -1;display:flex;align-items:center;justify-content:space-between;gap:8px}.settings-heading strong{color:var(--text);font-size:.86rem}.settings-close{padding:5px 9px;border-radius:9px}.settings-item{display:flex;flex-direction:column;gap:6px;min-width:0}.settings-item label{color:var(--muted);font-size:.7rem;font-weight:800;letter-spacing:.04em;text-transform:uppercase}.settings-item .track-select{width:100%;min-height:36px}.settings-item-wide{grid-column:1 / -1}.settings-switches{display:flex;flex-wrap:wrap;gap:8px}.settings-switches .btn.active{border-color:var(--accent);color:var(--accent);background:var(--pill-hover)}.settings-note{grid-column:1 / -1;color:var(--muted);font-size:.72rem;line-height:1.35}.sub-finder-box{display:flex;flex-direction:column;gap:8px;padding:10px 12px;border-radius:14px;background:var(--glass-soft);border:1px solid var(--border-accent)}.sub-finder-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.sub-input{flex:1;min-width:160px;padding:7px 10px;border-radius:10px;border:1px solid var(--border-accent);background:var(--pill-bg);color:var(--text);font-size:0.76rem;font-weight:600;outline:none}.sub-input:focus{border-color:var(--accent)}@keyframes settings-in{from{opacity:0;transform:translateY(-2px)}to{opacity:1;transform:translateY(0)}}@media (max-width:560px){.player-settings{grid-template-columns:1fr}.settings-item-wide,.settings-heading,.settings-note{grid-column:auto}}.track-select{background:var(--pill-bg);color:var(--text);border:1px solid var(--border-accent);border-radius:11px;padding:7px 10px;font-size:0.76rem;font-weight:700;outline:none;cursor:pointer}.slider-box{display:inline-flex;align-items:center;gap:8px;background:var(--pill-bg);border:1px solid var(--border-accent);border-radius:11px;padding:5px 10px;font-size:0.74rem;font-weight:700;color:var(--text)}.slider-box input[type="range"]{width:92px;accent-color:var(--accent);cursor:pointer}.tip-banner{margin-top:8px;padding:11px 14px;border-radius:14px;background:rgba(14,165,233,0.12);border:1px solid var(--border-accent);font-size:0.78rem;font-weight:700;color:var(--text);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}.stream-progress-box{margin-top:14px;padding:12px 14px;border-radius:16px;background:var(--glass-soft);border:1px solid var(--border-accent);font-size:0.78rem}.progress-top{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}.stream-progress-track{position:relative;width:100%;height:8px;background:rgba(148,163,184,0.22);border-radius:999px;overflow:hidden;margin-top:8px}.stream-progress-fill{height:100%;width:100%;background:linear-gradient(90deg,#0ea5e9,#10b981);transform:scaleX(0);transform-origin:left center;transition:transform 0.12s linear}.players-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;contain:layout style}.player-card{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border-radius:16px;text-decoration:none;color:var(--text);border:1px solid var(--border-accent);background:var(--glass-soft);transition:transform 0.1s ease,border-color 0.1s ease,background 0.1s ease}.player-card:hover{border-color:var(--accent);background:var(--pill-hover);transform:translateY(-2px)}.player-card-left{display:flex;align-items:center;gap:10px;min-width:0}.player-icon{width:38px;height:38px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:0.78rem;flex-shrink:0;color:#ffffff}.icon-playit{background:linear-gradient(135deg,#f59e0b,#d97706)}.icon-mx{background:linear-gradient(135deg,#2563eb,#1d4ed8)}.icon-vlc{background:linear-gradient(135deg,#ea580c,#c2410c)}.icon-np{background:linear-gradient(135deg,#0d9488,#0f766e)}.icon-km{background:linear-gradient(135deg,#e11d48,#be123c)}.icon-pot{background:linear-gradient(135deg,#4f46e5,#3730a3)}.icon-sp{background:linear-gradient(135deg,#9333ea,#7e22ce)}.icon-mpv{background:linear-gradient(135deg,#0284c7,#0369a1)}.player-name{font-weight:800;font-size:0.85rem}.player-tag{font-size:0.7rem;color:var(--muted);font-weight:700}.footer-actions{margin-top:16px;padding-top:14px;border-top:1px solid var(--border-accent);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}.badge-pill{padding:5px 12px;border-radius:999px;font-size:0.72rem;font-weight:800;background:rgba(5,150,105,0.14);color:var(--emerald);border:1px solid rgba(5,150,105,0.32)}@media (max-width:960px){.players-grid{grid-template-columns:repeat(2,1fr)}}@media (max-width:560px){.players-grid{grid-template-columns:1fr}.hide-sm{display:none}.topbar{padding:10px 12px}.liquid-glass{background:var(--glass-strong)}.ultra-card{padding:14px;border-radius:18px}.player-box{border-radius:18px}}.gesture-hud{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);z-index:28;pointer-events:none;padding:12px 20px;border-radius:16px;background:rgba(2,6,23,0.86);color:#ffffff;border:1px solid var(--border-accent);font-size:1rem;font-weight:800;letter-spacing:0.03em;box-shadow:0 12px 30px rgba(0,0,0,0.45)}.stats-overlay{position:absolute;top:14px;left:14px;z-index:26;background:rgba(2,6,23,0.86);color:#e2e8f0;border:1px solid rgba(56,189,248,0.45);border-radius:14px;padding:10px 14px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:0.72rem;line-height:1.55;max-width:310px;pointer-events:none}.stats-overlay strong{color:#38bdf8}.bookmark-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:11px;background:var(--pill-bg);border:1px solid var(--border-accent);font-size:0.75rem;font-weight:700;color:var(--text);cursor:pointer}.bookmark-chip:hover{border-color:var(--accent);background:var(--pill-hover)}.bookmark-del{color:var(--danger);margin-left:4px;font-weight:900;cursor:pointer}.history-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;margin-top:10px;contain:layout style}.history-card{display:flex;flex-direction:column;gap:4px;padding:10px 12px;border-radius:14px;text-decoration:none;color:var(--text);border:1px solid var(--border-accent);background:var(--glass-soft)}.history-card:hover{border-color:var(--accent);background:var(--pill-hover)}.history-title{font-size:0.8rem;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.history-meta{font-size:0.7rem;color:var(--muted);font-family:ui-monospace,monospace}.modal-backdrop{position:fixed;inset:0;z-index:90;background:rgba(2,6,23,0.72);display:flex;align-items:center;justify-content:center;padding:16px}.modal-box{width:100%;max-width:560px;max-height:85vh;overflow:auto;border-radius:22px;padding:20px;background:var(--glass-strong);border:1px solid var(--border-accent);box-shadow:var(--shadow);color:var(--text)}.kbd-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px;font-size:0.78rem}.kbd-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 10px;border-radius:10px;background:var(--glass-soft);border:1px solid var(--border-accent)}.kbd-key{font-family:ui-monospace,monospace;font-weight:800;padding:2px 7px;border-radius:6px;background:var(--pill-bg);border:1px solid var(--border-accent);color:var(--accent);font-size:0.72rem}.share-code-box{width:100%;padding:8px 10px;border-radius:10px;border:1px solid var(--border-accent);background:var(--glass-soft);color:var(--text);font-family:ui-monospace,monospace;font-size:0.74rem;margin-top:8px;resize:none}@media (max-width:560px){.kbd-grid{grid-template-columns:1fr}}.card,.player-card,.file-card,.ext-grid,.meta-grid{contain:layout style}.player-status-toast{display:none !important}body.lights-off::before{content:'';position:fixed;inset:0;background:rgba(0,0,0,0.88);z-index:55;pointer-events:none}body.lights-off #playerContainer{position:relative;z-index:65;box-shadow:0 0 90px rgba(0,0,0,0.95)}.player-box.mini-floating{position:fixed !important;right:16px;bottom:16px;width:min(360px,86vw) !important;z-index:80;border-radius:16px !important;box-shadow:0 18px 44px rgba(0,0,0,0.55) !important}.player-box.audio-only-mode video{opacity:0.04}.chapter-bar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px}.chapter-chip{padding:4px 9px;border-radius:8px;font-size:0.72rem;font-weight:800;border:1px solid var(--border-accent);background:var(--pill-bg);color:var(--text);cursor:pointer}.chapter-chip:hover{border-color:var(--accent);color:var(--accent);background:var(--pill-hover)}@keyframes mmw-btn-glow{0%,100%{filter:brightness(1)}50%{filter:brightness(1.08)}}.btn-primary,.btn-accent{transition:transform 0.14s ease,box-shadow 0.14s ease}.btn-primary:hover,.btn-accent:hover{transform:translateY(-1px)}@media (prefers-reduced-motion:reduce){.btn-primary,.btn-accent{animation:none !important;transition:none !important}}.card,.panel,.players-grid,.controls-bar,.section-card,.history-list,.bookmarks-list{contain:layout style}.liquid-glass,.card,.player-box{box-shadow:0 2px 8px rgba(0,0,0,.18)!important}</style>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+<meta name="theme-color" content="#0b1120">
+<title>{{ file_name | default("MMW Stream") }} — MMW BOTZ ™</title>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="dns-prefetch" href="https://unpkg.com">
+{% if metadata.media_kind in ['video', 'audio'] %}
+<script type="module" src="https://cdn.jsdelivr.net/npm/movi-player/dist/element.js" onerror="var s=document.createElement('script');s.type='module';s.src='https://unpkg.com/movi-player/dist/element.js';document.head.appendChild(s);"></script>
+{% endif %}
+<style>
+:root{--bg:#f8fafc;--card:#ffffff;--card-soft:#f1f5f9;--border:rgba(15,23,42,.1);--accent:#0284c7;--accent2:#4f46e5;--emerald:#059669;--text:#0f172a;--muted:#475569;--pill:#f1f5f9;--pill-hover:#e0f2fe}
+[data-theme="dark"]{--bg:#0b1120;--card:#0f172a;--card-soft:#1e293b;--border:rgba(148,163,184,.18);--accent:#38bdf8;--accent2:#818cf8;--emerald:#10b981;--text:#f8fafc;--muted:#94a3b8;--pill:#1e293b;--pill-hover:#334155}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;min-height:100vh;display:flex;flex-direction:column;line-height:1.45}
+.topbar{position:sticky;top:0;z-index:50;background:var(--card);border-bottom:1px solid var(--border);padding:10px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{display:flex;align-items:center;gap:10px;min-width:0;flex:1}
+.logo{width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,#0ea5e9,#4f46e5);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;text-decoration:none;flex-shrink:0}
+.title-box{min-width:0}
+.title{font-size:.94rem;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sub{font-size:.74rem;color:var(--emerald);font-weight:700}
+.top-actions{display:flex;align-items:center;gap:8px;flex-shrink:0}
+.main{width:100%;max-width:1100px;margin:0 auto;padding:16px 14px 36px;display:flex;flex-direction:column;gap:16px}
+.player-box{position:relative;width:100%;border-radius:20px;overflow:hidden;border:1px solid var(--border);background:#000}
+.player-box.is-video{aspect-ratio:16/9}
+.player-box.is-audio{min-height:120px;background:var(--card);padding:16px}
+.player-box.is-doc{min-height:220px;background:var(--card)}
+movi-player{width:100%;height:100%;display:block;background:#000}
+.preview-img{width:100%;max-height:75vh;object-fit:contain;display:block}
+.preview-frame{width:100%;height:72vh;border:none;display:block;background:#fff}
+.preview-pre{padding:16px;max-height:60vh;overflow:auto;font-family:ui-monospace,Consolas,monospace;font-size:.84rem;white-space:pre-wrap;word-break:break-word;background:var(--card-soft);color:var(--text)}
+.fallback{min-height:220px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px;text-align:center}
+.card{background:var(--card);border:1px solid var(--border);border-radius:20px;padding:18px}
+.card-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.card-title{font-size:.96rem;font-weight:800}
+.card-sub{font-size:.76rem;color:var(--muted);font-weight:600}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:8px 13px;border-radius:12px;font-size:.78rem;font-weight:700;text-decoration:none;cursor:pointer;border:1px solid var(--border);background:var(--pill);color:var(--text)}
+.btn:hover{border-color:var(--accent);background:var(--pill-hover)}
+.btn-primary{background:linear-gradient(135deg,#0ea5e9,#4f46e5);color:#fff;border-color:transparent}
+.btn-emerald{background:linear-gradient(135deg,#059669,#10b981);color:#fff;border-color:transparent}
+.status-bar{margin-top:12px;padding:10px 14px;border-radius:14px;background:var(--card-soft);border:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:.78rem;font-weight:700}
+.players-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.player-card{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 13px;border-radius:14px;text-decoration:none;color:var(--text);border:1px solid var(--border);background:var(--card-soft)}
+.player-card:hover{border-color:var(--accent);background:var(--pill-hover)}
+.pc-left{display:flex;align-items:center;gap:10px;min-width:0}
+.pc-icon{width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:.74rem;color:#fff;flex-shrink:0}
+.i-playit{background:linear-gradient(135deg,#f59e0b,#d97706)}
+.i-mx{background:linear-gradient(135deg,#2563eb,#1d4ed8)}
+.i-vlc{background:linear-gradient(135deg,#ea580c,#c2410c)}
+.i-np{background:linear-gradient(135deg,#0d9488,#0f766e)}
+.i-km{background:linear-gradient(135deg,#e11d48,#be123c)}
+.i-pot{background:linear-gradient(135deg,#4f46e5,#3730a3)}
+.i-sp{background:linear-gradient(135deg,#9333ea,#7e22ce)}
+.i-mpv{background:linear-gradient(135deg,#0284c7,#0369a1)}
+.pc-name{font-weight:800;font-size:.82rem}
+.pc-tag{font-size:.69rem;color:var(--muted);font-weight:600}
+.badge{padding:4px 10px;border-radius:999px;font-size:.72rem;font-weight:800;background:rgba(16,185,129,.14);color:var(--emerald);border:1px solid rgba(16,185,129,.3)}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#0f172a;color:#f8fafc;border:1px solid rgba(56,189,248,.45);padding:9px 16px;border-radius:12px;font-size:.8rem;font-weight:700;z-index:99;display:none}
+.toast.show{display:block}
+@media(max-width:900px){.players-grid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:520px){.players-grid{grid-template-columns:1fr}.hide-sm{display:none}}
+</style>
 </head>
-<body class="smallcap-ui">
+<body>
 <header class="topbar">
-<div class="brand-wrap">
-<a href="/" class="brand-logo" title="Back to Dashboard">🎬</a>
-<div class="title-wrap">
-<h1 class="file-title" title="{{ file_name }}">{{ file_name | default("Streaming Media") }}</h1>
-<div class="file-sub">
-<span>⚡ ᴍᴍᴡ ʙᴏᴛᴢ • ꜰɪʟᴇ ꜱᴛʀᴇᴀᴍ</span>
-<span>•</span>
-<span>{{ metadata.media_kind | default('file') | upper }}</span>
-<span>•</span>
-<span>{{ file_size | default("") }}</span>
-</div>
-</div>
-</div>
-<div class="topbar-actions">
-<button type="button" id="themeToggleBtn" class="theme-toggle-btn" onclick="toggleSiteTheme()">🌙 ᴅᴀʀᴋ</button>
-<button type="button" onclick="streamSaveToDisk()" class="btn btn-emerald">
-<span>💾</span>
-<span class="hide-sm">sᴛʀᴇᴀᴍ ᴛᴏ ᴅɪsᴋ</span>
-</button>
-<a href="{{ download_url }}" class="btn btn-primary">
-<span>⬇</span>
-<span class="hide-sm">ғᴀsᴛ ᴅᴏᴡɴʟᴏᴀᴅ</span>
-</a>
-</div>
+  <div class="brand">
+    <a href="/" class="logo">🎬</a>
+    <div class="title-box">
+      <div class="title">{{ file_name | default("MMW Stream") }}</div>
+      <div class="sub">⚡ MMW BOTZ ™ · {{ (metadata.media_kind | default('VIDEO')) | upper }} · {{ file_size | default("") }}</div>
+    </div>
+  </div>
+  <div class="top-actions">
+    <button type="button" id="themeBtn" class="btn" onclick="toggleTheme()">☀️ Light</button>
+    <a href="{{ download_url }}" class="btn btn-primary">⬇ <span class="hide-sm">Fast Download</span></a>
+  </div>
 </header>
-<main id="mainContainer" class="main-container">
-<div id="playerContainer" class="player-box {% if metadata.media_kind == 'audio' %}is-audio{% elif metadata.media_kind == 'video' %}is-video{% else %}is-doc{% endif %}">
-{% if metadata.media_kind == 'audio' %}
-<audio id="mediaPlayer" autoplay playsinline preload="auto" fetchpriority="high" controls>
-<source src="{{ stream_url }}" type="{{ metadata.mime_type | default(mime_type | default('audio/mpeg')) }}">
-</audio>
-<button type="button" id="unmuteAutoplayBtn" onclick="playWithAudio()" class="unmute-overlay-btn hidden">▶ ᴛᴀᴘ ᴛᴏ ᴘʟᴀʏ ᴡɪᴛʜ ᴀᴜᴅɪᴏ</button>
-{% elif metadata.media_kind == 'video' %}
-<video id="mediaPlayer"
-controls
-autoplay
-preload="auto"
-fetchpriority="high"
-playsinline
-webkit-playsinline
-style="width:100%;height:100%;display:block;background:#000;object-fit:contain;">
-<source src="{{ stream_url }}" type="{{ metadata.mime_type | default(mime_type | default('video/mp4')) }}">
-</video>
-<button type="button" id="unmuteAutoplayBtn" onclick="playWithAudio()" class="unmute-overlay-btn hidden">▶ ᴛᴀᴘ ᴛᴏ ᴘʟᴀʏ ᴡɪᴛʜ ᴀᴜᴅɪᴏ</button>
-{% elif metadata.media_kind == 'image' or (metadata.mime_type and metadata.mime_type.startswith('image/')) %}
-<img id="imagePreview" src="{{ stream_url }}" alt="{{ file_name | default('Image Preview') }}" class="preview-image" loading="eager" decoding="async" fetchpriority="high">
-<div class="controls-row" style="padding: 10px 14px; margin-top: 0; background: var(--glass); border-top: 1px solid var(--border-accent);">
-<button type="button" onclick="zoomImage(0.25)" class="btn btn-pill">🔍 +</button>
-<button type="button" onclick="zoomImage(-0.25)" class="btn btn-pill">🔍 -</button>
-<button type="button" onclick="rotateImage()" class="btn btn-pill">⟳ ʀᴏᴛᴀᴛᴇ</button>
-<button type="button" onclick="resetImage()" class="btn btn-pill">↺ ʀᴇsᴇᴛ</button>
-</div>
-{% elif metadata.mime_type == 'application/pdf' %}
-<iframe src="{{ stream_url }}" title="{{ file_name | default('PDF Preview') }}" class="preview-frame"></iframe>
-{% elif metadata.media_kind == 'code' or (metadata.mime_type and (metadata.mime_type.startswith('text/') or metadata.mime_type in ['application/json', 'application/xml', 'application/javascript'])) %}
-<div class="text-preview-wrap">
-<div class="controls-row" style="margin-top: 0; margin-bottom: 10px; justify-content: space-between;">
-<span style="font-weight: 800; font-size: 0.84rem; color: var(--accent);">💻 ʟɪᴠᴇ ᴅᴏᴄᴜᴍᴇɴᴛ / ᴄᴏᴅᴇ ᴘʀᴇᴠɪᴇᴡ ({{ metadata.mime_type }})</span>
-<div style="display: flex; gap: 8px;">
-<button type="button" onclick="copyTextPreview()" class="btn btn-pill">📋 ᴄᴏᴘʏ ᴛᴇxᴛ</button>
-<a href="/code/{{ file_id }}" class="btn btn-pill btn-primary">🚀 ᴏᴘᴇɴ ғᴜʟʟ ᴄᴏᴅᴇ sᴛᴜᴅɪᴏ</a>
-</div>
-</div>
-<pre id="inlineTextPreview" class="text-preview-pre">ʟᴏᴀᴅɪɴɢ ᴘʀᴇᴠɪᴇᴡ...</pre>
-</div>
-{% else %}
-<div id="fallbackBox" class="fallback-box">
-<span style="font-size: 2.6rem;">📁</span>
-<p style="font-weight: 700;">{{ metadata.extension | default('FILE') }} ᴅᴏᴄᴜᴍᴇɴᴛ ({{ metadata.mime_type | default(mime_type) }}) • {{ file_size | default("") }} — ʀᴇᴀᴅʏ ғᴏʀ ᴢᴇʀᴏ-ʙᴜғғᴇʀ ʜᴛᴛᴘ 206 sᴛʀᴇᴀᴍ &amp; ᴅᴏᴡɴʟᴏᴀᴅ</p>
-<div class="controls-row" style="justify-content: center;">
-<button type="button" onclick="streamSaveToDisk()" class="btn btn-emerald">💾 sᴛʀᴇᴀᴍ sᴀᴠᴇ ᴛᴏ ᴅɪsᴋ</button>
-<a href="{{ download_url }}" class="btn btn-primary">⬇ ғᴀsᴛ ᴅᴏᴡɴʟᴏᴀᴅ</a>
-</div>
-</div>
-{% endif %}
-<div id="statsOverlay" class="stats-overlay hidden" aria-live="off"></div>
-<div id="gestureHud" class="gesture-hud hidden" aria-live="polite"></div>
-<div id="subtitleOverlay" class="subtitle-overlay hidden" aria-live="polite"></div>
-<div id="playerStatus" class="player-status-toast hidden" role="status" aria-live="polite"></div>
-</div>
-<section class="ultra-card liquid-glass">
-<div class="card-head">
-<span class="card-sub">{{ metadata.extension | default('FILE') }} · {{ metadata.mime_type | default(mime_type) }}{% if metadata.width and metadata.height %} · <span id="metaResolution">{{ metadata.width }}×{{ metadata.height }}</span>{% else %}<span id="metaResolution"></span>{% endif %} · <span id="metaDuration">{% if metadata.duration and metadata.duration > 0 %}{{ metadata.duration }}s{% else %}Auto{% endif %}</span></span>
-<span id="networkState" class="card-sub">🟢 ᴏɴʟɪɴᴇ</span>
-</div>
-<div style="display:flex;justify-content:flex-end;margin-bottom:6px;"><span id="resumeBadge" class="badge-pill hidden">⏱ ʀᴇsᴜᴍᴇᴅ</span></div>
-{% if metadata.media_kind in ['audio', 'video'] %}
-<div class="player-settings-wrap">
-<div class="controls-row" style="margin-top: 0;">
-<button type="button" id="settingsBtn" class="btn btn-pill settings-trigger" onclick="togglePlayerSettings()" aria-expanded="false" aria-controls="playerSettings">⚙ sᴇᴛᴛɪɴɢs</button>
-<span id="settingsSummary" class="card-sub">🎧 ᴀᴜᴅɪᴏ · 💬 sᴜʙs · ▣ ǫᴜᴀʟɪᴛʏ · 🔍 sᴜʙᴛɪᴛʟᴇ ғɪɴᴅᴇʀ</span>
-</div>
-<div id="playerSettings" class="player-settings hidden" aria-label="Player settings">
-<div class="settings-heading">
-<strong>⚙ ᴘʟᴀʏʙᴀᴄᴋ sᴇᴛᴛɪɴɢs</strong>
-<button type="button" class="btn btn-pill settings-close" onclick="togglePlayerSettings(false)" aria-label="Close settings">✕</button>
-</div>
-<div class="settings-item">
-<label for="qualitySelect">▣ ǫᴜᴀʟɪᴛʏ</label>
-<select id="qualitySelect" class="track-select" onchange="switchQualityTrack(this.value)">
-<option value="auto">ᴀᴜᴛᴏ · sᴏᴜʀᴄᴇ ǫᴜᴀʟɪᴛʏ</option>
-</select>
-</div>
-<div class="settings-item">
-<label for="settingsSpeedSelect">◷ ᴘʟᴀʏʙᴀᴄᴋ sᴘᴇᴇᴅ</label>
-<select id="settingsSpeedSelect" class="track-select" onchange="setPlaybackRateFromSettings(this.value)">
-<option value="0.25">0.25x</option><option value="0.5">0.5x</option><option value="0.75">0.75x</option><option value="1" selected>1x (ɴᴏʀᴍᴀʟ)</option><option value="1.25">1.25x</option><option value="1.5">1.5x</option><option value="1.75">1.75x</option><option value="2">2x</option><option value="2.5">2.5x</option><option value="3">3x</option><option value="4">4x</option>
-</select>
-</div>
-<div class="settings-item">
-<label for="audioTrackSelect">♫ ᴀᴜᴅɪᴏ ᴛʀᴀᴄᴋ</label>
-<select id="audioTrackSelect" class="track-select" onchange="switchAudioTrack(this.value)">
-{% if metadata.audio_tracks %}
-{% for track in metadata.audio_tracks %}<option value="{{ loop.index0 }}">🎧 #{{ loop.index }} {{ track.language | default('Undetermined') }} ({{ track.codec | default('Audio') }}{% if track.channels %} {{ track.channels }}ch{% endif %})</option>{% endfor %}
-{% else %}
-<option value="0">🎧 {{ metadata.audio_track | default('Track #1') }}</option>
-{% endif %}
-</select>
-</div>
-<div class="settings-item">
-<label for="subtitleSelect">▣ sᴜʙᴛɪᴛʟᴇs / ᴄᴀᴘᴛɪᴏɴs</label>
-<select id="subtitleSelect" class="track-select" onchange="switchSubtitleTrack(this.value)">
-<option value="-1">💬 ᴏғғ</option>
-{% for track in metadata.subtitle_tracks %}<option value="{{ loop.index0 }}">💬 #{{ loop.index }} {{ track.language | default('Undetermined') }}</option>{% endfor %}
-</select>
-</div>
-<div class="settings-item">
-<label for="settingsFitSelect">▣ ᴀsᴘᴇᴄᴛ</label>
-<select id="settingsFitSelect" class="track-select" onchange="setFitFromSettings(this.value)"><option value="contain">ғɪᴛ</option><option value="cover">ᴄʀᴏᴘ</option><option value="fill">sᴛʀᴇᴛᴄʜ</option></select>
-</div>
-<div class="settings-item">
-<label>✦ ᴇɴʜᴀɴᴄᴇᴍᴇɴᴛs</label>
-<div class="settings-switches">
-<button type="button" id="ambientBtn" class="btn btn-pill" onclick="toggleAmbientMode()">☼ ᴀᴍʙɪᴇɴᴛ</button>
-<button type="button" id="stableVolumeBtn" class="btn btn-pill" onclick="toggleStableVolume()">▣ sᴛᴀʙʟᴇ ᴠᴏʟ</button>
-<button type="button" id="cropBarsBtn" class="btn btn-pill" onclick="toggleCropBars()">▣ ᴄʀᴏᴘ ʙᴀʀs</button>
-<button type="button" id="pitchBtn" class="btn btn-pill active" onclick="togglePreservePitch()">🎵 ᴘɪᴛᴄʜ ʟᴏᴄᴋ</button>
-<button type="button" id="monoBtn" class="btn btn-pill" onclick="toggleMonoAudio()">🎧 ᴍᴏɴᴏ</button>
-<button type="button" id="nightEyeBtn" class="btn btn-pill" onclick="toggleNightEyeFilter()">🌙 ᴇʏᴇ ᴄᴀʀᴇ</button>
-</div>
-</div>
-<div class="settings-item settings-item-wide">
-<label>💬 sᴜʙᴛɪᴛʟᴇ ᴅᴇʟᴀʏ · 🔄 ᴀ/ᴠ sʏɴᴄ</label>
-<div class="controls-row" style="margin-top: 0;">
-<div class="slider-box"><span>💬</span><button type="button" class="btn btn-pill" style="padding:3px 7px;" onclick="adjustSubDelay(-0.5)">-0.5s</button><input type="range" id="subDelaySlider" min="-5" max="5" step="0.1" value="0" oninput="setSubDelay(this.value)"><button type="button" class="btn btn-pill" style="padding:3px 7px;" onclick="adjustSubDelay(0.5)">+0.5s</button><span id="subDelayVal">0.0s</span></div>
-<div class="slider-box"><span>🔄</span><button type="button" class="btn btn-pill" style="padding:3px 7px;" onclick="adjustAvSync(-100)">-100ms</button><input type="range" id="avSyncSlider" min="-1000" max="1000" step="50" value="0" oninput="setAvSyncMs(this.value)"><button type="button" class="btn btn-pill" style="padding:3px 7px;" onclick="adjustAvSync(100)">+100ms</button><span id="avSyncVal">0ms</span></div>
-</div>
-</div>
-<div class="settings-item settings-item-wide">
-<label>🔍 sᴜʙᴛɪᴛʟᴇ ғɪɴᴅᴇʀ &amp; ᴄᴀᴘᴛɪᴏɴ ʟᴏᴀᴅᴇʀ</label>
-<div class="sub-finder-box">
-<div class="sub-finder-row">
-<input type="text" id="subFinderQuery" class="sub-input" placeholder="Movie or episode title...">
-<select id="subFinderLang" class="track-select">
-<option value="en">ᴇɴɢʟɪsʜ (ᴇɴ)</option>
-<option value="ml">ᴍᴀʟᴀʏᴀʟᴀᴍ (ᴍʟ)</option>
-<option value="hi">ʜɪɴᴅɪ (ʜɪ)</option>
-<option value="ta">ᴛᴀᴍɪʟ (ᴛᴀ)</option>
-<option value="te">ᴛᴇʟᴜɢᴜ (ᴛᴇ)</option>
-<option value="es">sᴘᴀɴɪsʜ (ᴇs)</option>
-<option value="ar">ᴀʀᴀʙɪᴄ (ᴀʀ)</option>
-<option value="fr">ғʀᴇɴᴄʜ (ғʀ)</option>
-<option value="ja">ᴊᴀᴘᴀɴᴇsᴇ (ᴊᴀ)</option>
-</select>
-<button type="button" class="btn btn-pill btn-primary" onclick="searchSubtitlesExternal('opensubtitles')">🔍 ᴏᴘᴇɴsᴜʙs</button>
-<button type="button" class="btn btn-pill" onclick="searchSubtitlesExternal('subdl')">🔍 sᴜʙᴅʟ</button>
-<button type="button" class="btn btn-pill" onclick="searchSubtitlesExternal('podnapisi')">🔍 ᴘᴏᴅɴᴀᴘɪsɪ</button>
-</div>
-<div class="sub-finder-row">
-<input type="url" id="subUrlInput" class="sub-input" placeholder="Paste .vtt / .srt / .ass subtitle URL...">
-<button type="button" class="btn btn-pill btn-emerald" onclick="loadSubtitleFromUrl()">⬇ ʟᴏᴀᴅ ᴜʀʟ</button>
-<label class="btn btn-pill" title="Load local SRT, VTT, or ASS subtitle">📂 ʟᴏᴀᴅ ғɪʟᴇ (.srt/.vtt/.ass)<input type="file" id="localSubInput" accept=".vtt,.srt,.ass,.ssa" class="hidden" onchange="loadLocalSubtitle(this)"></label>
-</div>
-</div>
-</div>
-<div class="settings-item settings-item-wide">
-<label>🎨 ᴠɪᴅᴇᴏ ғx &amp; ᴄɪɴᴇᴍᴀ ᴄᴏʟᴏʀ sᴛᴜᴅɪᴏ · 🔍 ᴅɪɢɪᴛᴀʟ ᴢᴏᴏᴍ</label>
-<div class="controls-row" style="margin-top: 0;">
-<div class="slider-box"><span>◐ ᴄᴏɴᴛʀᴀsᴛ</span><input type="range" id="contrastSlider" min="50" max="200" step="5" value="100" oninput="setVideoFx()"><span id="contrastVal">100%</span></div>
-<div class="slider-box"><span>🌈 sᴀᴛᴜʀᴀᴛɪᴏɴ</span><input type="range" id="saturationSlider" min="0" max="200" step="5" value="100" oninput="setVideoFx()"><span id="saturationVal">100%</span></div>
-<div class="slider-box"><span>🎨 ʜᴜᴇ</span><input type="range" id="hueSlider" min="0" max="360" step="5" value="0" oninput="setVideoFx()"><span id="hueVal">0°</span></div>
-<div class="slider-box"><span>🔍 ᴢᴏᴏᴍ</span><input type="range" id="zoomSlider" min="100" max="300" step="10" value="100" oninput="setVideoZoom(this.value)"><span id="zoomVal">100%</span></div>
-<button type="button" class="btn btn-pill" onclick="applyVideoPreset('vivid')">✨ ᴠɪᴠɪᴅ</button>
-<button type="button" class="btn btn-pill" onclick="applyVideoPreset('cinema')">🎬 ᴄɪɴᴇᴍᴀ</button>
-<button type="button" class="btn btn-pill" onclick="applyVideoPreset('bw')">🎞 ʙ&amp;ᴡ</button>
-<button type="button" class="btn btn-pill" onclick="resetVideoFx()">↺ ʀᴇsᴇᴛ ғx</button>
-</div>
-</div>
-<div class="settings-item settings-item-wide">
-<label>💬 sᴜʙᴛɪᴛʟᴇ sᴛʏʟᴇ sᴛᴜᴅɪᴏ</label>
-<div class="controls-row" style="margin-top: 0;">
-<select id="subSizeSelect" class="track-select" onchange="applySubtitleStyle()">
-<option value="0.85rem">sɪᴢᴇ: sᴍᴀʟʟ</option>
-<option value="1.15rem" selected>sɪᴢᴇ: ᴍᴇᴅɪᴜᴍ</option>
-<option value="1.45rem">sɪᴢᴇ: ʟᴀʀɢᴇ</option>
-<option value="1.8rem">sɪᴢᴇ: x-ʟᴀʀɢᴇ</option>
-</select>
-<select id="subColorSelect" class="track-select" onchange="applySubtitleStyle()">
-<option value="#ffffff" selected>ᴄᴏʟᴏʀ: ᴡʜɪᴛᴇ</option>
-<option value="#fde047">ᴄᴏʟᴏʀ: ʏᴇʟʟᴏᴡ</option>
-<option value="#38bdf8">ᴄᴏʟᴏʀ: ᴄʏᴀɴ</option>
-<option value="#4ade80">ᴄᴏʟᴏʀ: ɢʀᴇᴇɴ</option>
-</select>
-<select id="subBgSelect" class="track-select" onchange="applySubtitleStyle()">
-<option value="rgba(2, 6, 23, 0)">ʙɢ: ɴᴏɴᴇ</option>
-<option value="rgba(2, 6, 23, 0.55)">ʙɢ: 55%</option>
-<option value="rgba(2, 6, 23, 0.78)" selected>ʙɢ: 78%</option>
-<option value="rgba(2, 6, 23, 0.96)">ʙɢ: sᴏʟɪᴅ</option>
-</select>
-<div class="slider-box"><span>↕ ᴘᴏs</span><input type="range" id="subPosSlider" min="24" max="220" step="8" value="64" oninput="applySubtitleStyle()"><span id="subPosVal">64px</span></div>
-</div>
-</div>
-<div class="settings-item settings-item-wide">
-<label>⏱ ᴊᴜᴍᴘ ᴛᴏ ᴛɪᴍᴇsᴛᴀᴍᴘ (ʜʜ:ᴍᴍ:ss)</label>
-<div class="sub-finder-row">
-<input type="text" id="jumpTimeInput" class="sub-input" placeholder="e.g. 01:15:30 or 12:45 or 90">
-<button type="button" class="btn btn-pill btn-primary" onclick="jumpToTimestampInput()">⏩ ᴊᴜᴍᴘ</button>
-</div>
-</div>
-<div class="settings-note">⚡ ᴜʟᴛʀᴀ ᴍᴇɢᴀ ғᴀsᴛ ᴏʀɪɢɪɴᴀʟ sᴘᴇᴇᴅ ʜᴛᴛᴘ 206 sᴛʀᴇᴀᴍɪɴɢ · ᴍᴜʟᴛɪ-ᴛʀᴀᴄᴋ ᴀᴜᴅɪᴏ, ᴠɪᴅᴇᴏ ғx, ʙᴏᴏᴋᴍᴀʀᴋs &amp; ɢᴇsᴛᴜʀᴇs.</div>
-</div>
-</div>
-<div class="controls-row">
-<button type="button" class="btn btn-pill" onclick="togglePlayPause()" id="playPauseBtn">⏯ ᴘʟᴀʏ / ᴘᴀᴜsᴇ</button>
-<button type="button" class="btn btn-pill" onclick="seekBy(-30)">⏮ -30s</button>
-<button type="button" class="btn btn-pill" onclick="seekBy(-10)">⏪ -10s</button>
-<button type="button" class="btn btn-pill" onclick="seekBy(10)">⏩ +10s</button>
-<button type="button" class="btn btn-pill" onclick="seekBy(30)">⏭ +30s</button>
-<button type="button" class="btn btn-pill" onclick="seekBy(85)" title="Skip Intro (+85s)">⚡ sᴋɪᴘ ɪɴᴛʀᴏ</button>
-{% if metadata.media_kind == 'video' %}
-<button type="button" class="btn btn-pill" onclick="stepFrame(-1)">◀ -1ғ</button>
-<button type="button" class="btn btn-pill" onclick="stepFrame(1)">▶ +1ғ</button>
-{% endif %}
-<button type="button" class="btn btn-pill" onclick="cycleSpeed()" id="speedBtn">⚡ 1.0x</button>
-<button type="button" class="btn btn-pill" onclick="toggleSubtitlesQuick()" id="ccBtn">💬 ᴄᴄ</button>
-<button type="button" class="btn btn-pill" onclick="toggleMute()" id="muteBtn">🔊 ᴍᴜᴛᴇ</button>
-<select id="eqSelect" class="track-select" onchange="applyEqualizer(this.value)" title="Audio Equalizer">
-<option value="normal">🎚 ᴇǫ: ɴᴏʀᴍᴀʟ</option>
-<option value="bass">🎚 ᴇǫ: ʙᴀss ʙᴏᴏsᴛ</option>
-<option value="voice">🎚 ᴇǫ: ᴠᴏɪᴄᴇ / ᴅɪᴀʟᴏɢᴜᴇ</option>
-<option value="treble">🎚 ᴇǫ: ᴄʟᴇᴀʀ ᴛʀᴇʙʟᴇ</option>
-<option value="cinema">🎚 ᴇǫ: ᴄɪɴᴇᴍᴀ sᴜʀʀᴏᴜɴᴅ</option>
-<option value="night">🎚 ᴇǫ: ɴɪɢʜᴛ ᴍᴏᴅᴇ</option>
-<option value="rock">🎚 ᴇǫ: ʀᴏᴄᴋ</option>
-<option value="pop">🎚 ᴇǫ: ᴘᴏᴘ</option>
-</select>
-<button type="button" class="btn btn-pill" onclick="toggleLoop()" id="loopBtn">🔁 ʟᴏᴏᴘ</button>
-<button type="button" class="btn btn-pill" onclick="setABPoint()" id="abBtn">⤴ ᴀ–ʙ</button>
-{% if metadata.media_kind == 'video' %}
-<button type="button" class="btn btn-pill" onclick="toggleTheatre()" id="theatreBtn">🖥 ᴛʜᴇᴀᴛʀᴇ</button>
-<button type="button" class="btn btn-pill" onclick="toggleFullscreen()" id="fsBtn">⛶ ғᴜʟʟsᴄʀᴇᴇɴ</button>
-<button type="button" class="btn btn-pill" onclick="rotateVideo()" id="rotateBtn">⟳ 0°</button>
-<button type="button" class="btn btn-pill" onclick="toggleMirror()" id="mirrorBtn">↔ ᴍɪʀʀᴏʀ</button>
-<button type="button" class="btn btn-pill" onclick="captureFrame()" id="frameBtn">📸 ғʀᴀᴍᴇ</button>
-<button type="button" class="btn btn-pill" onclick="togglePiP()" id="pipBtn">📺 ᴘɪᴘ</button>
-{% endif %}
-<button type="button" class="btn btn-pill" onclick="toggleSleepTimer()" id="sleepBtn">⏱ sʟᴇᴇᴘ</button>
-<button type="button" class="btn btn-pill" onclick="toggleWakeLock()" id="wakeBtn">💡 ᴡᴀᴋᴇ</button>
-<button type="button" class="btn btn-pill" onclick="toggleScreenLock()" id="lockBtn">🔒 ʟᴏᴄᴋ</button>
-<button type="button" class="btn btn-pill" onclick="addBookmark()" id="bookmarkBtn">🔖 ʙᴏᴏᴋᴍᴀʀᴋ</button>
-<button type="button" class="btn btn-pill" onclick="toggleStatsOverlay()" id="statsBtn">📊 sᴛᴀᴛs</button>
-<button type="button" class="btn btn-pill" onclick="toggleShareModal(true)" id="shareBtn">🔗 sʜᴀʀᴇ</button>
-<button type="button" class="btn btn-pill" onclick="toggleShortcutsModal(true)" id="kbdBtn">⌨ ᴋᴇʏs</button>
-{% if metadata.media_kind == 'video' %}<button type="button" class="btn btn-pill" onclick="loadMoviEngine()" id="moviEngineBtn">🎬 ᴍᴏᴠɪ ᴇɴɢɪɴᴇ</button>{% endif %}
-<button type="button" class="btn btn-pill" onclick="toggleLightsOff()" id="lightsBtn">🌑 ʟɪɢʜᴛs ᴏғғ</button>
-<button type="button" class="btn btn-pill" onclick="toggleMiniPlayer()" id="miniBtn">📌 ᴍɪɴɪ</button>
-<button type="button" class="btn btn-pill" onclick="toggleAudioOnly()" id="audioOnlyBtn">🎵 ᴀᴜᴅɪᴏ ᴏɴʟʏ</button>
-<button type="button" class="btn btn-pill" onclick="resetPlaybackPos()" id="restartBtn">⏮ ʀᴇsᴛᴀʀᴛ</button>
-<button type="button" class="btn btn-pill" onclick="downloadM3uPlaylist()" id="m3uBtn">📄 ᴍ3ᴜ</button>
-<button type="button" class="btn btn-pill" onclick="retryMedia()" id="retryBtn">↻ ʀᴇᴛʀʏ</button>
-</div>
-<div class="controls-row">
-<div class="slider-box">
-<span>🔊 ʙᴏᴏsᴛ (500% ᴍᴀx)</span>
-<input type="range" id="boostSlider" min="100" max="500" step="25" value="100" oninput="setAudioBoostPercent(this.value)">
-<span id="boostSliderVal">100%</span>
-</div>
-{% if metadata.media_kind == 'video' %}
-<div class="slider-box">
-<span>☀ ʙʀɪɢʜᴛɴᴇss</span>
-<input type="range" id="brightnessSlider" min="50" max="150" step="5" value="100" oninput="setBrightness(this.value)" onchange="setBrightness(this.value)">
-<span id="brightnessVal">100%</span>
-</div>
-{% endif %}
-</div>
-{% endif %}
-<div class="stream-progress-box">
-<div class="progress-top">
-<span id="watchStreamStatus" style="font-weight: 800; color: var(--accent);">⚡ sᴛʀᴇᴀᴍ sᴛᴀᴛᴜs: ɪᴅʟᴇ (5+ ᴍʙ/s ʜᴛᴛᴘ 206 ʀᴇᴀᴅʏ)</span>
-<div style="display: flex; align-items: center; gap: 8px;">
-<span id="watchStreamStats" style="font-family: ui-monospace, monospace; color: var(--muted);">0% • 0.00 MB/s</span>
-<button type="button" id="cancelWatchStreamBtn" onclick="cancelWatchStream()" class="btn btn-pill btn-danger hidden">✖ ᴄᴀɴᴄᴇʟ</button>
-</div>
-</div>
-<div class="stream-progress-track">
-<div id="watchStreamBar" class="stream-progress-fill"></div>
-</div>
-</div>
-<div class="chapter-bar">
-<span class="card-sub">⚡ ǫᴜɪᴄᴋ ᴊᴜᴍᴘ:</span>
-<button type="button" class="chapter-chip" onclick="jumpToPercent(0)">0%</button>
-<button type="button" class="chapter-chip" onclick="jumpToPercent(10)">10%</button>
-<button type="button" class="chapter-chip" onclick="jumpToPercent(25)">25%</button>
-<button type="button" class="chapter-chip" onclick="jumpToPercent(50)">50%</button>
-<button type="button" class="chapter-chip" onclick="jumpToPercent(75)">75%</button>
-<button type="button" class="chapter-chip" onclick="jumpToPercent(90)">90%</button>
-</div>
-<div id="bookmarksBar" class="controls-row hidden" style="margin-top: 10px;"></div>
-</section>
-<section class="ultra-card liquid-glass">
-<div class="card-head">
-<div>
-<h2 class="card-title">🚀 <span>ᴏᴘᴇɴ ɪɴ 8 ᴇxᴛᴇʀɴᴀʟ ᴘʟᴀʏᴇʀs (ғᴀsᴛ ʜᴛᴛᴘ 206)</span></h2>
-<p class="card-sub">🎬 ᴍᴋᴠ / ʜᴇᴠᴄ / ᴀᴄ3 / ᴅᴛs / 4ᴋ / ᴍᴜʟᴛɪ-ᴀᴜᴅɪᴏ — ᴍᴏʙɪʟᴇ, ᴛᴀʙʟᴇᴛ &amp; ᴅᴇsᴋᴛᴏᴘ</p>
-</div>
-<span class="badge-pill">⚡ 8 ᴘʟᴀʏᴇʀs ʀᴇᴀᴅʏ</span>
-</div>
-<div class="players-grid">
-<a href="{{ player_links.playit if player_links else ('playit://playerv2/video?url=' ~ stream_url) }}" onclick="return openExternalPlayer(event, 'playit')" class="player-card">
-<div class="player-card-left">
-<span class="player-icon icon-playit">▶</span>
-<div>
-<div class="player-name">1. ᴘʟᴀʏɪᴛ</div>
-<div class="player-tag">🔄 ᴀ/ᴠ sʏɴᴄ &amp; ʀᴀɴɢᴇ</div>
-</div>
-</div>
-<span>↗</span>
-</a>
-<a href="{{ player_links.mxplayer if player_links else '#' }}" onclick="return openExternalPlayer(event, 'mxplayer')" class="player-card">
-<div class="player-card-left">
-<span class="player-icon icon-mx">MX</span>
-<div>
-<div class="player-name">2. ᴍx ᴘʟᴀʏᴇʀ</div>
-<div class="player-tag">⚡ ʜᴡ+ ᴅᴇᴄᴏᴅᴇʀ</div>
-</div>
-</div>
-<span>↗</span>
-</a>
-<a href="{{ player_links.vlc_intent if player_links else '#' }}" onclick="return openExternalPlayer(event, 'vlc')" class="player-card">
-<div class="player-card-left">
-<span class="player-icon icon-vlc">VLC</span>
-<div>
-<div class="player-name">3. ᴠʟᴄ ᴘʟᴀʏᴇʀ</div>
-<div class="player-tag">🎧 4ᴋ / ᴅᴛs / ᴀʟʟ</div>
-</div>
-</div>
-<span>↗</span>
-</a>
-<a href="{{ player_links.nplayer if player_links else '#' }}" onclick="return openExternalPlayer(event, 'nplayer')" class="player-card">
-<div class="player-card-left">
-<span class="player-icon icon-np">NP</span>
-<div>
-<div class="player-name">4. ɴᴘʟᴀʏᴇʀ</div>
-<div class="player-tag">📱 ɪᴏs / ᴀɴᴅʀᴏɪᴅ</div>
-</div>
-</div>
-<span>↗</span>
-</a>
-<a href="{{ player_links.kmplayer if player_links else '#' }}" onclick="return openExternalPlayer(event, 'kmplayer')" class="player-card">
-<div class="player-card-left">
-<span class="player-icon icon-km">KM</span>
-<div>
-<div class="player-name">5. ᴋᴍᴘʟᴀʏᴇʀ</div>
-<div class="player-tag">🎬 4ᴋ / ʜᴇᴠᴄ</div>
-</div>
-</div>
-<span>↗</span>
-</a>
-<a href="{{ player_links.potplayer if player_links else '#' }}" onclick="return openExternalPlayer(event, 'potplayer')" class="player-card">
-<div class="player-card-left">
-<span class="player-icon icon-pot">POT</span>
-<div>
-<div class="player-name">6. ᴘᴏᴛᴘʟᴀʏᴇʀ</div>
-<div class="player-tag">💻 ᴡɪɴᴅᴏᴡs / ᴘᴄ</div>
-</div>
-</div>
-<span>↗</span>
-</a>
-<a href="{{ player_links.splayer if player_links else '#' }}" onclick="return openExternalPlayer(event, 'splayer')" class="player-card">
-<div class="player-card-left">
-<span class="player-icon icon-sp">SP</span>
-<div>
-<div class="player-name">7. s ᴘʟᴀʏᴇʀ</div>
-<div class="player-tag">✨ ᴜʟᴛʀᴀ sᴍᴏᴏᴛʜ</div>
-</div>
-</div>
-<span>↗</span>
-</a>
-<a href="{{ player_links.mpv if player_links else '#' }}" onclick="return openExternalPlayer(event, 'mpv')" class="player-card">
-<div class="player-card-left">
-<span class="player-icon icon-mpv">MPV</span>
-<div>
-<div class="player-name">8. ᴍᴘᴠ / ɪɴғᴜsᴇ</div>
-<div class="player-tag">🍏 ᴍᴀᴄ / ʟɪɴᴜx / ɪᴏs</div>
-</div>
-</div>
-<span>↗</span>
-</a>
-</div>
-<details style="margin-top: 12px; border: 1px solid var(--border-accent); border-radius: 12px; padding: 10px 14px; background: var(--glass);">
-<summary style="cursor: pointer; font-weight: 800; font-size: 0.82rem; color: var(--accent);">🔗 <b>ᴅɪʀᴇᴄᴛ ᴜʀʟs</b> — <i>ᴡᴀᴛᴄʜ · sᴛʀᴇᴀᴍ · ᴅʟ</i></summary>
-<blockquote style="margin: 8px 0 0; padding: 8px 12px; border-left: 3px solid var(--accent); font-size: 0.8rem; line-height: 1.7; word-break: break-all;">
-<div>🎬 <b>ᴡᴀᴛᴄʜ:</b> <a href="/watch/{{ file_id }}" style="color: var(--accent); text-decoration: underline;">/watch/{{ file_id }}</a></div>
-<div>⚡ <b>sᴛʀᴇᴀᴍ:</b> <a href="{{ stream_url }}" style="color: var(--accent); text-decoration: underline;">{{ stream_url }}</a></div>
-<div>📥 <b>ᴅʟ ʜᴜʙ:</b> <a href="{{ dl_page_url | default(download_url) }}" style="color: var(--accent); text-decoration: underline;">{{ dl_page_url | default(download_url) }}</a> · <a href="{{ download_url }}" style="color: var(--emerald); text-decoration: underline;">⬇ <i>ᴅɪʀᴇᴄᴛ ғɪʟᴇ</i></a></div>
-</blockquote>
-</details>
-<div class="footer-actions">
-<div class="controls-row" style="margin-top: 0;">
-<button type="button" onclick="copyStreamUrl()" class="btn"><span id="copyBtnText">📋 ᴄᴏᴘʏ sᴛʀᴇᴀᴍ ᴜʀʟ</span></button>
-<a href="{{ stream_url }}" class="btn">⚡ ᴅɪʀᴇᴄᴛ sᴛʀᴇᴀᴍ</a>
-<a href="{{ dl_page_url | default(download_url) }}" class="btn">📦 ᴅᴏᴡɴʟᴏᴀᴅ ʜᴜʙ</a>
-</div>
-<a href="{{ watermark_url | default('https://t.me/mallumovieworldmain2') }}" target="_blank" rel="noopener noreferrer" style="color: var(--accent); font-size: 0.78rem; font-weight: 700; text-decoration: none;">
-🔗 {{ watermark | default('t.me/mallumovieworldmain2') }}
-</a>
-</div>
-</section>
-<section id="recentHistorySection" class="ultra-card liquid-glass hidden">
-<div class="card-head" style="margin-bottom: 6px;">
-<h2 class="card-title">🕒 <span>ʀᴇᴄᴇɴᴛʟʏ ᴡᴀᴛᴄʜᴇᴅ</span></h2>
-<button type="button" class="btn btn-pill" onclick="clearWatchHistory()">🗑 ᴄʟᴇᴀʀ</button>
-</div>
-<div id="recentHistoryGrid" class="history-grid"></div>
-</section>
+
+<main class="main">
+  <div id="playerContainer" class="player-box {% if metadata.media_kind == 'audio' %}is-audio{% elif metadata.media_kind == 'video' %}is-video{% else %}is-doc{% endif %}">
+    {% if metadata.media_kind in ['video', 'audio'] %}
+      <movi-player id="mediaPlayer" src="{{ stream_url }}" controls autoplay playsinline></movi-player>
+    {% elif metadata.media_kind == 'image' or (metadata.mime_type and metadata.mime_type.startswith('image/')) %}
+      <img src="{{ stream_url }}" alt="{{ file_name | default('Image') }}" class="preview-img" loading="eager">
+    {% elif metadata.mime_type == 'application/pdf' %}
+      <iframe src="{{ stream_url }}" title="{{ file_name | default('PDF') }}" class="preview-frame"></iframe>
+    {% elif metadata.media_kind == 'code' or (metadata.mime_type and (metadata.mime_type.startswith('text/') or metadata.mime_type in ['application/json', 'application/xml', 'application/javascript'])) %}
+      <pre id="inlineTextPreview" class="preview-pre">Loading preview...</pre>
+    {% else %}
+      <div class="fallback">
+        <span style="font-size:2.4rem">📁</span>
+        <div style="font-weight:800">{{ file_name | default('File') }} ({{ file_size | default('') }})</div>
+        <a href="{{ download_url }}" class="btn btn-emerald">⬇ Fast Download</a>
+      </div>
+    {% endif %}
+  </div>
+
+  <section class="card">
+    <div class="card-head">
+      <span class="card-sub">
+        {{ metadata.extension | default('FILE') }} · {{ metadata.mime_type | default(mime_type) }}
+        {% if metadata.width and metadata.height %} · {{ metadata.width }}×{{ metadata.height }}{% endif %}
+        {% if metadata.duration and metadata.duration > 0 %} · {{ metadata.duration }}s{% endif %}
+      </span>
+      <span class="badge">🎬 MOVI PLAYER ONLY</span>
+    </div>
+
+    {% if metadata.media_kind in ['video', 'audio'] %}
+    <div class="row">
+      <button type="button" class="btn btn-primary" onclick="togglePlay()">⏯ Play / Pause</button>
+      <button type="button" class="btn" onclick="seekBy(-10)">⏪ -10s</button>
+      <button type="button" class="btn" onclick="seekBy(10)">⏩ +10s</button>
+      <button type="button" class="btn" onclick="goFullscreen()">⛶ Fullscreen</button>
+      <button type="button" class="btn" onclick="reloadMovi()">🔄 Reload</button>
+      <button type="button" class="btn" onclick="copyLink(STREAM_URL)">📋 Copy Stream URL</button>
+      <a href="{{ download_url }}" class="btn btn-emerald">⬇ Fast Download</a>
+      <a href="{{ dl_hub_url | default('/dl/' ~ file_id) }}" class="btn">📦 Download Hub</a>
+    </div>
+    <div class="status-bar">
+      <span id="streamState">⚡ MOVI ENGINE: CONNECTING HTTP 206 STREAM...</span>
+      <span id="streamSpeed">🚀 Probing speed...</span>
+    </div>
+    {% else %}
+    <div class="row">
+      <button type="button" class="btn" onclick="copyLink(STREAM_URL)">📋 Copy Direct URL</button>
+      <a href="{{ download_url }}" class="btn btn-emerald">⬇ Fast Download</a>
+      <a href="{{ dl_hub_url | default('/dl/' ~ file_id) }}" class="btn">📦 Download Hub</a>
+    </div>
+    {% endif %}
+  </section>
+
+  {% if metadata.media_kind in ['video', 'audio'] %}
+  <section class="card">
+    <div class="card-head">
+      <div class="card-title">🚀 Open in External Players (Fast HTTP 206)</div>
+      <span class="badge">8 PLAYERS READY</span>
+    </div>
+    <div class="players-grid">
+      <a href="{{ player_links.playit if player_links else ('playit://playerv2/video?url=' ~ stream_url) }}" onclick="return openExternalPlayer(event,'playit')" class="player-card">
+        <div class="pc-left"><span class="pc-icon i-playit">▶</span><div><div class="pc-name">1. Playit</div><div class="pc-tag">Fast Range</div></div></div><span>↗</span>
+      </a>
+      <a href="{{ player_links.mxplayer if player_links else '#' }}" onclick="return openExternalPlayer(event,'mxplayer')" class="player-card">
+        <div class="pc-left"><span class="pc-icon i-mx">MX</span><div><div class="pc-name">2. MX Player</div><div class="pc-tag">HW+ Decoder</div></div></div><span>↗</span>
+      </a>
+      <a href="{{ player_links.vlc_intent if player_links else '#' }}" onclick="return openExternalPlayer(event,'vlc')" class="player-card">
+        <div class="pc-left"><span class="pc-icon i-vlc">VLC</span><div><div class="pc-name">3. VLC Player</div><div class="pc-tag">MKV / HEVC / 4K</div></div></div><span>↗</span>
+      </a>
+      <a href="{{ player_links.nplayer if player_links else '#' }}" onclick="return openExternalPlayer(event,'nplayer')" class="player-card">
+        <div class="pc-left"><span class="pc-icon i-np">NP</span><div><div class="pc-name">4. nPlayer</div><div class="pc-tag">iOS / Android</div></div></div><span>↗</span>
+      </a>
+      <a href="{{ player_links.kmplayer if player_links else '#' }}" onclick="return openExternalPlayer(event,'kmplayer')" class="player-card">
+        <div class="pc-left"><span class="pc-icon i-km">KM</span><div><div class="pc-name">5. KMPlayer</div><div class="pc-tag">4K / HEVC</div></div></div><span>↗</span>
+      </a>
+      <a href="{{ player_links.potplayer if player_links else '#' }}" onclick="return openExternalPlayer(event,'potplayer')" class="player-card">
+        <div class="pc-left"><span class="pc-icon i-pot">POT</span><div><div class="pc-name">6. PotPlayer</div><div class="pc-tag">Windows / PC</div></div></div><span>↗</span>
+      </a>
+      <a href="{{ player_links.splayer if player_links else '#' }}" onclick="return openExternalPlayer(event,'splayer')" class="player-card">
+        <div class="pc-left"><span class="pc-icon i-sp">SP</span><div><div class="pc-name">7. S Player</div><div class="pc-tag">Ultra Smooth</div></div></div><span>↗</span>
+      </a>
+      <a href="{{ player_links.mpv if player_links else '#' }}" onclick="return openExternalPlayer(event,'mpv')" class="player-card">
+        <div class="pc-left"><span class="pc-icon i-mpv">MPV</span><div><div class="pc-name">8. MPV / Infuse</div><div class="pc-tag">Mac / Linux / iOS</div></div></div><span>↗</span>
+      </a>
+    </div>
+  </section>
+  {% endif %}
 </main>
-<div id="shortcutsModal" class="modal-backdrop hidden" onclick="if(event.target===this) toggleShortcutsModal(false)">
-<div class="modal-box">
-<div class="card-head" style="margin-bottom: 8px;">
-<h3 class="card-title">⌨ ᴋᴇʏʙᴏᴀʀᴅ sʜᴏʀᴛᴄᴜᴛs &amp; ᴛᴏᴜᴄʜ ɢᴇsᴛᴜʀᴇs</h3>
-<button type="button" class="btn btn-pill" onclick="toggleShortcutsModal(false)">✕</button>
-</div>
-<div class="kbd-grid">
-<div class="kbd-row"><span>ᴘʟᴀʏ / ᴘᴀᴜsᴇ</span><span class="kbd-key">Space / K</span></div>
-<div class="kbd-row"><span>sᴇᴇᴋ -10s / +10s</span><span class="kbd-key">J / L</span></div>
-<div class="kbd-row"><span>sᴇᴇᴋ -5s / +5s</span><span class="kbd-key">← / →</span></div>
-<div class="kbd-row"><span>ᴠᴏʟᴜᴍᴇ ᴜᴘ / ᴅᴏᴡɴ</span><span class="kbd-key">↑ / ↓</span></div>
-<div class="kbd-row"><span>ᴊᴜᴍᴘ 0% – 90%</span><span class="kbd-key">0 – 9</span></div>
-<div class="kbd-row"><span>sᴘᴇᴇᴅ - / +</span><span class="kbd-key">&lt; / &gt;</span></div>
-<div class="kbd-row"><span>ғᴜʟʟsᴄʀᴇᴇɴ / ᴛʜᴇᴀᴛʀᴇ</span><span class="kbd-key">F / T</span></div>
-<div class="kbd-row"><span>ᴍᴜᴛᴇ / sᴜʙᴛɪᴛʟᴇs</span><span class="kbd-key">M / C</span></div>
-<div class="kbd-row"><span>ᴘɪᴘ / sᴄʀᴇᴇɴsʜᴏᴛ</span><span class="kbd-key">P / S</span></div>
-<div class="kbd-row"><span>ʙᴏᴏᴋᴍᴀʀᴋ / sᴛᴀᴛs</span><span class="kbd-key">B / N</span></div>
-<div class="kbd-row"><span>ᴛᴏᴜᴄʜ ʜᴏʟᴅ ᴠɪᴅᴇᴏ</span><span class="kbd-key">2x Speed</span></div>
-<div class="kbd-row"><span>sᴡɪᴘᴇ ʟᴇғᴛ / ʀɪɢʜᴛ</span><span class="kbd-key">Bright / Vol</span></div>
-</div>
-</div>
-</div>
-<div id="shareModal" class="modal-backdrop hidden" onclick="if(event.target===this) toggleShareModal(false)">
-<div class="modal-box">
-<div class="card-head" style="margin-bottom: 8px;">
-<h3 class="card-title">🔗 sʜᴀʀᴇ &amp; ᴇᴍʙᴇᴅ ᴍᴇᴅɪᴀ</h3>
-<button type="button" class="btn btn-pill" onclick="toggleShareModal(false)">✕</button>
-</div>
-<div class="controls-row" style="margin-top: 0;">
-<button type="button" class="btn btn-pill btn-primary" onclick="nativeShareMedia()">📤 ɴᴀᴛɪᴠᴇ sʜᴀʀᴇ</button>
-<button type="button" class="btn btn-pill" onclick="copyTimestampLink()">⏱ ᴄᴏᴘʏ ᴀᴛ ᴄᴜʀʀᴇɴᴛ ᴛɪᴍᴇ</button>
-<button type="button" class="btn btn-pill" onclick="copyStreamUrl(WATCH_URL)">🎬 ᴄᴏᴘʏ ᴡᴀᴛᴄʜ ᴜʀʟ</button>
-<button type="button" class="btn btn-pill" onclick="copyStreamUrl(DOWNLOAD_URL)">⬇ ᴄᴏᴘʏ ᴅʟ ᴜʀʟ</button>
-</div>
-<label style="display:block; margin-top: 12px; font-size: 0.74rem; font-weight: 800; color: var(--muted);">ʜᴛᴍʟ ᴇᴍʙᴇᴅ ᴄᴏᴅᴇ</label>
-<textarea id="embedCodeBox" class="share-code-box" rows="3" readonly></textarea>
-<div class="controls-row">
-<button type="button" class="btn btn-pill btn-emerald" onclick="copyEmbedCode()">📋 ᴄᴏᴘʏ ᴇᴍʙᴇᴅ ᴄᴏᴅᴇ</button>
-</div>
-</div>
-</div>
+
+<div id="toast" class="toast"></div>
+
 <script>
-(() => {
-'use strict';
-let media = document.getElementById('mediaPlayer');
-const playerContainer = document.getElementById('playerContainer');
-const status = document.getElementById('playerStatus');
-const network = document.getElementById('networkState');
-const unmuteBtn = document.getElementById('unmuteAutoplayBtn');
-const watchStreamStatus = document.getElementById('watchStreamStatus');
-const watchStreamStats = document.getElementById('watchStreamStats');
-const watchStreamBar = document.getElementById('watchStreamBar');
-const cancelWatchStreamBtn = document.getElementById('cancelWatchStreamBtn');
-const storageKey = `mmw-playback:${location.pathname}`;
-const speeds = [0.25, 0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0, 2.5, 3.0, 4.0];
-const fits = ['contain', 'cover', 'fill'];
-const FILE_ID = {{ file_id | default('') | tojson }};
-const ORIGIN_BASE = (window.location && window.location.origin && window.location.origin !== 'null') ? window.location.origin.replace(/\/+$/, '') : '';
-const _rawStream = {{ stream_url | default('') | tojson }};
-const _rawDownload = {{ download_url | default('') | tojson }};
-const _encFid = encodeURIComponent(FILE_ID || '');
-const WATCH_URL = ORIGIN_BASE && _encFid ? `${ORIGIN_BASE}/watch/${_encFid}` : window.location.href;
-const DL_HUB_URL = ORIGIN_BASE && _encFid ? `${ORIGIN_BASE}/dl/${_encFid}` : (_rawDownload || '');
-const STREAM_URL = _rawStream || (ORIGIN_BASE && _encFid ? `${ORIGIN_BASE}/stream/${_encFid}` : '');
-const DOWNLOAD_URL = _rawDownload || (ORIGIN_BASE && _encFid ? `${ORIGIN_BASE}/dl/${_encFid}?raw=1` : '');
-const FILE_NAME = {{ file_name | default('stream_media.mp4') | tojson }};
-const MIME_TYPE = {{ (metadata.mime_type | default(mime_type | default('video/mp4'))) | tojson }};
-const MEDIA_KIND = {{ (metadata.media_kind | default('document')) | tojson }};
-const EXPECTED_BYTES = Number({{ file_size_bytes | default(0) | tojson }}) || 0;
-const memoryCache = new Map();
-const MMWFastCache = memoryCache;
-const connectedAudioEls = new WeakSet();
-let speedIdx = 3;
-let videoZoom = 1;
-let nightEyeOn = false;
-let preservePitchOn = true;
-let monoAudioOn = false;
-let statsInterval = null;
-let hudTimer = null;
-let fitIdx = 0;
-let rotateDeg = 0;
-let isMirrored = false;
-let imgScale = 1;
-let imgRot = 0;
-let audioCtx = null;
-let gainNode = null;
-let eqLow = null;
-let eqMid = null;
-let eqHigh = null;
-let delayNode = null;
-let compressorNode = null;
-let currentGain = 1.0;
-let sleepTimer = null;
-let statusTimer = null;
-let watchAbortController = null;
-let abStart = null;
-let abEnd = null;
-let wakeLock = null;
-let autoplayAttempted = false;
-let lastTapTime = 0;
-let activeAudioTrackIdx = 0;
-let avSyncOffsetSec = 0;
-let subtitleDelaySec = 0;
-let serverAudioTracks = {{ (metadata.audio_tracks | default([])) | tojson }};
-let serverSubtitleTracks = {{ (metadata.subtitle_tracks | default([])) | tojson }};
-let activeSubtitleCues = [];
-let activeSubtitleIdx = -1;
-let fallbackTriggered = false;
-const subtitleOverlay = document.getElementById('subtitleOverlay');
-const vttCache = new Map();
-let lastSubtitleText = '';
-let stallWatchdogTimer = null;
-let stallReconnectCount = 0;
-let lastUiPct = -1;
-let uiProgressRaf = 0;
-let cachedHistoryList = null;
-const createdObjectUrls = [];
-function getInnerMediaElement() {
-if (!media) return null;
-if (media.tagName === 'VIDEO' || media.tagName === 'AUDIO') return media;
-if (media.video instanceof HTMLMediaElement) return media.video;
-if (media.media instanceof HTMLMediaElement) return media.media;
-const direct = media.querySelector && (media.querySelector('video') || media.querySelector('audio'));
-if (direct) return direct;
-if (media.shadowRoot) {
-const shadowEl = media.shadowRoot.querySelector('video') || media.shadowRoot.querySelector('audio');
-if (shadowEl) return shadowEl;
-}
-return null;
-}
-function getMediaDuration() {
-const inner = getInnerMediaElement();
-const d1 = media && Number.isFinite(media.duration) && media.duration > 0 ? media.duration : 0;
-const d2 = inner && Number.isFinite(inner.duration) && inner.duration > 0 ? inner.duration : 0;
-return d1 || d2 || 0;
-}
-function getMediaCurrentTime() {
-const inner = getInnerMediaElement();
-if (media && Number.isFinite(media.currentTime)) return media.currentTime;
-if (inner && Number.isFinite(inner.currentTime)) return inner.currentTime;
-return 0;
-}
-function getBufferedAheadSec() {
-const inner = getInnerMediaElement() || media;
-if (!inner || !inner.buffered || inner.buffered.length === 0) return 0;
-const cur = getMediaCurrentTime();
-let ahead = 0;
-try {
-for (let i = 0; i < inner.buffered.length; i++) {
-if (inner.buffered.start(i) <= cur + 1.5 && inner.buffered.end(i) >= cur) {
-ahead = Math.max(ahead, inner.buffered.end(i) - cur);
-}
-}
-} catch (_) {}
-return ahead;
-}
-function clearStallWatchdog() {
-if (stallWatchdogTimer) {
-clearTimeout(stallWatchdogTimer);
-stallWatchdogTimer = null;
-}
-}
-function scheduleStallRecovery() {
-if (!media || media.paused || media.ended || !navigator.onLine) return;
-if (stallWatchdogTimer) return;
-const startPos = getMediaCurrentTime();
-stallWatchdogTimer = setTimeout(() => {
-stallWatchdogTimer = null;
-if (!media || media.paused || media.ended || !navigator.onLine) return;
-const nowPos = getMediaCurrentTime();
-if (Math.abs(nowPos - startPos) >= 0.25) {
-stallReconnectCount = 0;
-return;
-}
-const inner = getInnerMediaElement() || media;
-try {
-if (inner && inner.buffered && inner.buffered.length > 0) {
-for (let i = 0; i < inner.buffered.length; i++) {
-const bStart = inner.buffered.start(i);
-const bEnd = inner.buffered.end(i);
-if (bStart > nowPos && bStart - nowPos <= 3.0 && bEnd > bStart + 0.2) {
-media.currentTime = bStart + 0.05;
-media.play().catch(() => {});
-notify('⚡ sᴋɪᴘᴘᴇᴅ ʙᴜғғᴇʀ ɢᴀᴘ');
-return;
-}
-}
-}
-} catch (_) {}
-if (stallReconnectCount < 2) {
-stallReconnectCount += 1;
-const savedRate = media.playbackRate || 1;
-const savedVol = media.volume;
-const savedMuted = media.muted;
-notify(`⚡ ʀᴇsᴜᴍɪɴɢ sᴛʀᴇᴀᴍ (${stallReconnectCount}/2)…`);
-try {
-media.currentTime = Math.max(0, nowPos);
-media.play().catch(() => {});
-return;
-} catch (_) {}
-}
-}, 2200);
-}
-function formatSpeedMB(bps) {
-const mb = (Number(bps) || 0) / 1048576;
-return mb.toFixed(2) + ' MB/s';
-}
-function formatBytes(bytes) {
-const v = Number(bytes) || 0;
-if (v <= 0) return '0 B';
-const u = ['B', 'KB', 'MB', 'GB', 'TB'];
-const i = Math.min(u.length - 1, Math.floor(Math.log(v) / Math.log(1024)));
-return (v / Math.pow(1024, i)).toFixed(i === 0 ? 0 : 2) + ' ' + u[i];
-}
-function formatDuration(sec) {
-if (!Number.isFinite(Number(sec))) return 'Auto';
-const s = Math.max(0, Math.round(Number(sec) || 0));
-if (s <= 0) return 'Auto';
-const h = Math.floor(s / 3600);
-const m = Math.floor((s % 3600) / 60);
-const rem = s % 60;
-if (h > 0) return `${h}h ${String(m).padStart(2, '0')}m ${String(rem).padStart(2, '0')}s`;
-if (m > 0) return `${m}m ${String(rem).padStart(2, '0')}s`;
-return `${rem}s`;
-}
-function formatTimestamp(sec) {
-const s = Math.max(0, Math.floor(Number(sec) || 0));
-const h = Math.floor(s / 3600);
-const m = Math.floor((s % 3600) / 60);
-const rem = s % 60;
-if (h > 0) return `${h}:${String(m).padStart(2, '0')}:${String(rem).padStart(2, '0')}`;
-return `${m}:${String(rem).padStart(2, '0')}`;
-}
-function getCleanTitleFromFileName(name) {
-return String(name || '')
-.replace(/\.[^/.]+$/, '')
-.replace(/[\._]+/g, ' ')
-.replace(/\b(2160p|1080p|720p|480p|4k|hdr|hevc|x265|x264|h264|h265|av1|web-dl|webrip|bluray|brrip|aac|ac3|dts|ddp5\.1|multi|dual|esub|mmw)\b/gi, ' ')
-.replace(/[\[\(\{][^\]\)\}]*[\]\)\}]/g, ' ')
-.replace(/\s+/g, ' ')
-.trim();
-}
-function getCachedTextPreview(fileId) {
-if (!fileId) return null;
-const mem = memoryCache.get('txt:' + fileId);
-if (mem && mem.expires > Date.now()) return mem.data;
-try {
-const raw = sessionStorage.getItem('mmw-txt:' + fileId);
-if (!raw) return null;
-const parsed = JSON.parse(raw);
-if (parsed && parsed.expires > Date.now()) {
-memoryCache.set('txt:' + fileId, parsed);
-return parsed.data;
-}
-} catch (_) {}
-return null;
-}
-function setCachedTextPreview(fileId, text) {
-if (!fileId || typeof text !== 'string') return;
-const entry = { expires: Date.now() + 120000, data: text };
-memoryCache.set('txt:' + fileId, entry);
-try { sessionStorage.setItem('mmw-txt:' + fileId, JSON.stringify(entry)); } catch (_) {}
-}
-function notify(message, persistent = false) {
-if (status) status.classList.add('hidden');
-}
-function ensureAudioPipeline() {
-const targetEl = getInnerMediaElement();
-if (!targetEl) return false;
-try {
-const Ctx = window.AudioContext || window.webkitAudioContext;
-if (!Ctx) return false;
-if (!audioCtx) audioCtx = new Ctx({ latencyHint: 'playback' });
-if (!connectedAudioEls.has(targetEl)) {
-const src = audioCtx.createMediaElementSource(targetEl);
-eqLow = audioCtx.createBiquadFilter();
-eqLow.type = 'lowshelf';
-eqLow.frequency.value = 180;
-eqMid = audioCtx.createBiquadFilter();
-eqMid.type = 'peaking';
-eqMid.frequency.value = 1500;
-eqHigh = audioCtx.createBiquadFilter();
-eqHigh.type = 'highshelf';
-eqHigh.frequency.value = 5000;
-delayNode = audioCtx.createDelay(2.0);
-delayNode.delayTime.value = Math.max(0, avSyncOffsetSec);
-gainNode = audioCtx.createGain();
-gainNode.gain.value = currentGain;
-compressorNode = audioCtx.createDynamicsCompressor();
-compressorNode.threshold.value = -4;
-compressorNode.knee.value = 10;
-compressorNode.ratio.value = 12;
-compressorNode.attack.value = 0.002;
-compressorNode.release.value = 0.12;
-src.connect(eqLow);
-eqLow.connect(eqMid);
-eqMid.connect(eqHigh);
-eqHigh.connect(delayNode);
-delayNode.connect(gainNode);
-gainNode.connect(compressorNode);
-compressorNode.connect(audioCtx.destination);
-connectedAudioEls.add(targetEl);
-}
-if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
-return true;
-} catch (_) {
-return false;
-}
-}
-function applyMediaTransform() {
-if (!media) return;
-const inner = getInnerMediaElement();
-if (inner && inner !== media) inner.style.transform = '';
-const parts = [];
-if (rotateDeg !== 0) parts.push(`rotate(${rotateDeg}deg)`);
-if (isMirrored) parts.push('scaleX(-1)');
-if (videoZoom !== 1) parts.push(`scale(${videoZoom})`);
-parts.push('translateZ(0)');
-media.style.transform = parts.join(' ');
-}
-window.zoomImage = (delta) => {
-const img = document.getElementById('imagePreview');
-if (!img) return;
-imgScale = Math.max(0.5, Math.min(4, imgScale + delta));
-img.style.transform = `scale(${imgScale}) rotate(${imgRot}deg)`;
-};
-window.rotateImage = () => {
-const img = document.getElementById('imagePreview');
-if (!img) return;
-imgRot = (imgRot + 90) % 360;
-img.style.transform = `scale(${imgScale}) rotate(${imgRot}deg)`;
-};
-window.resetImage = () => {
-const img = document.getElementById('imagePreview');
-if (!img) return;
-imgScale = 1;
-imgRot = 0;
-img.style.transform = '';
-};
-window.copyTextPreview = async () => {
-const pre = document.getElementById('inlineTextPreview');
-if (!pre) return;
-await copyText(pre.textContent || '');
-notify('📋 ᴛᴇxᴛ ᴄᴏᴘɪᴇᴅ');
-};
-async function loadInlineTextPreview() {
-const pre = document.getElementById('inlineTextPreview');
-if (!pre) return;
-const cached = getCachedTextPreview(FILE_ID);
-if (cached !== null) {
-pre.textContent = cached;
-return;
-}
-try {
-const resp = await fetch(STREAM_URL, { headers: { Range: 'bytes=0-262143' } });
-if (!resp.ok && resp.status !== 206) throw new Error('HTTP ' + resp.status);
-const txt = await resp.text();
-setCachedTextPreview(FILE_ID, txt);
-pre.textContent = txt;
-} catch (e) {
-pre.textContent = 'Preview unavailable: ' + e;
-}
-}
-async function attemptAutoPlay() {
-if (!media || autoplayAttempted) return;
-autoplayAttempted = true;
-media.muted = false;
-if (!Number.isFinite(media.volume) || media.volume <= 0) media.volume = 1.0;
-try {
-await media.play();
-if (unmuteBtn) unmuteBtn.classList.add('hidden');
-} catch (_) {
-media.muted = false;
-media.volume = 1.0;
-if (unmuteBtn) {
-unmuteBtn.textContent = '▶ ᴛᴀᴘ ᴛᴏ ᴘʟᴀʏ ᴡɪᴛʜ ᴀᴜᴅɪᴏ';
-unmuteBtn.classList.remove('hidden');
-}
-notify('▶ ᴛᴀᴘ ᴛᴏ ᴘʟᴀʏ ᴡɪᴛʜ ᴀᴜᴅɪᴏ');
-}
-}
-window.playWithAudio = async () => {
-if (!media) return;
-media.muted = false;
-if (!Number.isFinite(media.volume) || media.volume <= 0) media.volume = 1.0;
-if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
-if (gainNode) gainNode.gain.value = currentGain;
-try {
-await media.play();
-if (unmuteBtn) unmuteBtn.classList.add('hidden');
-const mBtn = document.getElementById('muteBtn');
-if (mBtn) {
-mBtn.classList.remove('active');
-mBtn.textContent = '🔊 ᴍᴜᴛᴇ';
-}
-notify('🔊 ᴘʟᴀʏɪɴɢ ᴡɪᴛʜ ᴀᴜᴅɪᴏ');
-} catch (_) {
-notify('⚠️ ᴘʟᴇᴀsᴇ ᴛᴀᴘ ᴘʟᴀʏ ᴏɴ ᴛʜᴇ ᴘʟᴀʏᴇʀ');
-}
-};
-window.forceBrowserPlay = () => {
-if (!playerContainer || fallbackTriggered) return;
-fallbackTriggered = true;
-clearStallWatchdog();
-const isAud = MEDIA_KIND === 'audio';
-const savedPos = getMediaCurrentTime();
-playerContainer.classList.remove('is-doc');
-playerContainer.classList.add(isAud ? 'is-audio' : 'is-video');
-const oldEl = document.getElementById('mediaPlayer');
-if (oldEl) oldEl.remove();
-const fb = document.getElementById('fallbackBox');
-if (fb) fb.remove();
-const el = document.createElement(isAud ? 'audio' : 'video');
-el.id = 'mediaPlayer';
-el.controls = true;
-el.autoplay = true;
-el.playsInline = true;
-el.preload = 'auto';
-el.setAttribute('fetchpriority', 'high');
-el.crossOrigin = 'anonymous';
-el.style.width = '100%';
-el.style.height = '100%';
-el.style.display = 'block';
-el.style.background = '#000';
-const src1 = document.createElement('source');
-src1.src = STREAM_URL;
-src1.type = isAud ? (MIME_TYPE || 'audio/mpeg') : (MIME_TYPE || 'video/mp4');
-el.appendChild(src1);
-if (!isAud && MIME_TYPE !== 'video/mp4') {
-const src2 = document.createElement('source');
-src2.src = STREAM_URL;
-src2.type = 'video/mp4';
-el.appendChild(src2);
-}
-playerContainer.insertBefore(el, subtitleOverlay || status);
-media = el;
-autoplayAttempted = false;
-bindMediaEvents();
-if (savedPos > 1) {
-media.addEventListener('loadedmetadata', () => { media.currentTime = savedPos; }, { once: true });
-}
-attemptAutoPlay();
-};
-window.togglePlayPause = () => {
-if (!media) return;
-media.muted = false;
-if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
-if (media.paused) media.play().catch(() => {});
-else media.pause();
-};
-window.toggleMute = () => {
-if (!media) return;
-media.muted = !media.muted;
-const btn = document.getElementById('muteBtn');
-if (btn) {
-btn.classList.toggle('active', media.muted);
-btn.textContent = media.muted ? '🔇 ᴍᴜᴛᴇᴅ' : '🔊 ᴍᴜᴛᴇ';
-}
-if (!media.muted && unmuteBtn) unmuteBtn.classList.add('hidden');
-notify(media.muted ? '🔇 ᴍᴜᴛᴇᴅ' : '🔊 ᴜɴᴍᴜᴛᴇᴅ');
-};
-window.seekBy = (delta) => {
-if (!media) return;
-const dur = getMediaDuration();
-const next = Math.max(0, getMediaCurrentTime() + delta);
-media.currentTime = dur > 0 ? Math.min(dur, next) : next;
-notify(`⏩ sᴇᴇᴋ: ${formatDuration(media.currentTime)}`);
-};
-window.stepFrame = (dir) => {
-if (!media) return;
-if (!media.paused) media.pause();
-const dur = getMediaDuration();
-const target = Math.max(0, getMediaCurrentTime() + (dir * (1 / 30)));
-media.currentTime = dur > 0 ? Math.min(dur, target) : target;
-renderSubtitleOverlay();
-notify(dir > 0 ? '▶ +1 ғʀᴀᴍᴇ' : '◀ -1 ғʀᴀᴍᴇ');
-};
-window.togglePlayerSettings = (force) => {
-const panel = document.getElementById('playerSettings');
-const btn = document.getElementById('settingsBtn');
-if (!panel) return;
-const open = typeof force === 'boolean' ? force : panel.classList.contains('hidden');
-panel.classList.toggle('hidden', !open);
-if (btn) { btn.setAttribute('aria-expanded', String(open)); btn.classList.toggle('active', open); }
-if (open) syncPlayerTracksToSettings();
-};
-window.setPlaybackRateFromSettings = (value) => {
-if (!media) return;
-const rate = Math.max(0.25, Math.min(4, Number(value) || 1));
-media.playbackRate = rate;
-const inner = getInnerMediaElement();
-if (inner && inner !== media) inner.playbackRate = rate;
-speedIdx = Math.max(0, speeds.indexOf(rate));
-const speedBtn = document.getElementById('speedBtn');
-if (speedBtn) speedBtn.textContent = `⚡ ${rate}x`;
-notify(`⚡ sᴘᴇᴇᴅ: ${rate}x`);
-};
-window.setFitFromSettings = (value) => {
-if (!media || !fits.includes(value)) return;
-fitIdx = fits.indexOf(value);
-media.style.objectFit = value;
-const inner = getInnerMediaElement();
-if (inner && inner !== media) inner.style.objectFit = value;
-const shadowCanvas = media.shadowRoot && media.shadowRoot.querySelector('canvas');
-if (shadowCanvas) shadowCanvas.style.objectFit = value;
-const settingsFit = document.getElementById('settingsFitSelect');
-if (settingsFit) settingsFit.value = value;
-notify(`▣ ᴀsᴘᴇᴄᴛ: ${value.toUpperCase()}`);
-};
-window.toggleAmbientMode = () => {
-const active = document.body.classList.toggle('ambient-mode');
-if (media && 'ambientmode' in media) media.ambientmode = active;
-const btn = document.getElementById('ambientBtn');
-if (btn) btn.classList.toggle('active', active);
-notify(active ? '☼ ᴀᴍʙɪᴇɴᴛ ᴍᴏᴅᴇ ᴏɴ' : '☼ ᴀᴍʙɪᴇɴᴛ ᴍᴏᴅᴇ ᴏғғ');
-};
-window.toggleStableVolume = () => {
-const active = document.body.classList.toggle('stable-volume');
-if (media && 'stablevolume' in media) media.stablevolume = active;
-const btn = document.getElementById('stableVolumeBtn');
-if (btn) btn.classList.toggle('active', active);
-if (active) { ensureAudioPipeline(); if (compressorNode) compressorNode.ratio.value = 20; }
-else if (compressorNode) compressorNode.ratio.value = 12;
-notify(active ? '▣ sᴛᴀʙʟᴇ ᴠᴏʟᴜᴍᴇ ᴏɴ' : '▣ sᴛᴀʙʟᴇ ᴠᴏʟᴜᴍᴇ ᴏғғ');
-};
-window.toggleCropBars = () => {
-const active = document.body.classList.toggle('crop-bars');
-if (media && 'cropbars' in media) media.cropbars = active;
-const btn = document.getElementById('cropBarsBtn');
-if (btn) btn.classList.toggle('active', active);
-window.setFitFromSettings(active ? 'cover' : 'contain');
-};
-window.cycleSpeed = () => {
-if (!media) return;
-speedIdx = (speedIdx + 1) % speeds.length;
-const sp = speeds[speedIdx];
-window.setPlaybackRateFromSettings(sp);
-const settingsSpeed = document.getElementById('settingsSpeedSelect');
-if (settingsSpeed) settingsSpeed.value = String(sp);
-};
-window.setAudioBoostPercent = (percentVal) => {
-if (!media) return;
-const pct = Math.max(100, Math.min(500, Number(percentVal) || 100));
-currentGain = pct / 100;
-if (pct > 100) {
-media.muted = false;
-media.volume = 1.0;
-if (unmuteBtn) unmuteBtn.classList.add('hidden');
-ensureAudioPipeline();
-}
-if (gainNode && audioCtx) {
-gainNode.gain.setTargetAtTime(currentGain, audioCtx.currentTime, 0.005);
-}
-const slider = document.getElementById('boostSlider');
-const sliderVal = document.getElementById('boostSliderVal');
-if (slider) slider.value = String(pct);
-if (sliderVal) sliderVal.textContent = `${pct}%`;
-notify(`🔊 ᴀᴜᴅɪᴏ ʙᴏᴏsᴛ: ${pct}%${pct >= 500 ? ' (500% ᴍᴀx)' : ''}`);
-};
-window.applyEqualizer = (preset) => {
-if (preset === 'normal' && !audioCtx) {
-notify('🎚 ᴇǫ: NORMAL');
-return;
-}
-if (!ensureAudioPipeline() || !eqLow || !eqMid || !eqHigh) return;
-if (preset === 'bass') { eqLow.gain.value = 9; eqMid.gain.value = 0; eqHigh.gain.value = 1; }
-else if (preset === 'voice') { eqLow.gain.value = -4; eqMid.gain.value = 7; eqHigh.gain.value = 3; }
-else if (preset === 'treble') { eqLow.gain.value = -2; eqMid.gain.value = 2; eqHigh.gain.value = 8; }
-else if (preset === 'cinema') { eqLow.gain.value = 6; eqMid.gain.value = 3; eqHigh.gain.value = 5; }
-else if (preset === 'night') { eqLow.gain.value = -6; eqMid.gain.value = 5; eqHigh.gain.value = -3; if (compressorNode) compressorNode.ratio.value = 20; }
-else if (preset === 'rock') { eqLow.gain.value = 5; eqMid.gain.value = -2; eqHigh.gain.value = 6; }
-else if (preset === 'pop') { eqLow.gain.value = 2; eqMid.gain.value = 4; eqHigh.gain.value = 3; }
-else { eqLow.gain.value = 0; eqMid.gain.value = 0; eqHigh.gain.value = 0; }
-notify(`🎚 ᴇǫ: ${preset.toUpperCase()}`);
-};
-window.setVideoFx = () => {
-if (!media) return;
-const br = Number(document.getElementById('brightnessSlider')?.value || 100);
-const ct = Number(document.getElementById('contrastSlider')?.value || 100);
-const st = Number(document.getElementById('saturationSlider')?.value || 100);
-const hu = Number(document.getElementById('hueSlider')?.value || 0);
-const inner = getInnerMediaElement();
-if (inner && inner !== media) inner.style.filter = '';
-const isDefault = br === 100 && ct === 100 && st === 100 && hu === 0 && !nightEyeOn;
-if (isDefault) {
-media.style.filter = '';
-} else {
-const parts = [`brightness(${br}%)`, `contrast(${ct}%)`, `saturate(${st}%)`];
-if (hu !== 0) parts.push(`hue-rotate(${hu}deg)`);
-if (nightEyeOn) parts.push('sepia(28%)');
-media.style.filter = parts.join(' ');
-}
-const bEl = document.getElementById('brightnessVal'); if (bEl) bEl.textContent = `${br}%`;
-const cEl = document.getElementById('contrastVal'); if (cEl) cEl.textContent = `${ct}%`;
-const sEl = document.getElementById('saturationVal'); if (sEl) sEl.textContent = `${st}%`;
-const hEl = document.getElementById('hueVal'); if (hEl) hEl.textContent = `${hu}°`;
-};
-window.setBrightness = (val) => {
-const sl = document.getElementById('brightnessSlider');
-if (sl) sl.value = String(Math.max(50, Math.min(150, Number(val) || 100)));
-window.setVideoFx();
-};
-window.setVideoZoom = (val) => {
-const pct = Math.max(100, Math.min(300, Number(val) || 100));
-videoZoom = pct / 100;
-const zEl = document.getElementById('zoomVal');
-if (zEl) zEl.textContent = `${pct}%`;
-applyMediaTransform();
-};
-window.applyVideoPreset = (preset) => {
-const b = document.getElementById('brightnessSlider');
-const c = document.getElementById('contrastSlider');
-const s = document.getElementById('saturationSlider');
-const h = document.getElementById('hueSlider');
-if (preset === 'vivid') { if (b) b.value = '105'; if (c) c.value = '115'; if (s) s.value = '140'; if (h) h.value = '0'; }
-else if (preset === 'cinema') { if (b) b.value = '95'; if (c) c.value = '120'; if (s) s.value = '92'; if (h) h.value = '0'; }
-else if (preset === 'bw') { if (b) b.value = '100'; if (c) c.value = '115'; if (s) s.value = '0'; if (h) h.value = '0'; }
-window.setVideoFx();
-notify(`🎨 ᴘʀᴇsᴇᴛ: ${preset.toUpperCase()}`);
-};
-window.resetVideoFx = () => {
-const b = document.getElementById('brightnessSlider'); if (b) b.value = '100';
-const c = document.getElementById('contrastSlider'); if (c) c.value = '100';
-const s = document.getElementById('saturationSlider'); if (s) s.value = '100';
-const h = document.getElementById('hueSlider'); if (h) h.value = '0';
-const z = document.getElementById('zoomSlider'); if (z) z.value = '100';
-nightEyeOn = false;
-const nBtn = document.getElementById('nightEyeBtn'); if (nBtn) nBtn.classList.remove('active');
-window.setVideoZoom(100);
-window.setVideoFx();
-notify('↺ ᴠɪᴅᴇᴏ ғx ʀᴇsᴇᴛ');
-};
-window.toggleNightEyeFilter = () => {
-nightEyeOn = !nightEyeOn;
-const btn = document.getElementById('nightEyeBtn');
-if (btn) btn.classList.toggle('active', nightEyeOn);
-window.setVideoFx();
-notify(nightEyeOn ? '🌙 ᴇʏᴇ ᴄᴀʀᴇ ᴏɴ' : '🌙 ᴇʏᴇ ᴄᴀʀᴇ ᴏғғ');
-};
-window.togglePreservePitch = () => {
-preservePitchOn = !preservePitchOn;
-const inner = getInnerMediaElement() || media;
-if (inner) {
-inner.preservesPitch = preservePitchOn;
-inner.mozPreservesPitch = preservePitchOn;
-inner.webkitPreservesPitch = preservePitchOn;
-}
-const btn = document.getElementById('pitchBtn');
-if (btn) btn.classList.toggle('active', preservePitchOn);
-notify(preservePitchOn ? '🎵 ᴘɪᴛᴄʜ ʟᴏᴄᴋ ᴏɴ' : '🎵 ᴘɪᴛᴄʜ ʟᴏᴄᴋ ᴏғғ');
-};
-window.toggleMonoAudio = () => {
-if (!ensureAudioPipeline() || !audioCtx) return;
-monoAudioOn = !monoAudioOn;
-try {
-if (gainNode) {
-gainNode.channelCountMode = monoAudioOn ? 'explicit' : 'max';
-gainNode.channelCount = monoAudioOn ? 1 : 2;
-}
-} catch (_) {}
-const btn = document.getElementById('monoBtn');
-if (btn) btn.classList.toggle('active', monoAudioOn);
-notify(monoAudioOn ? '🎧 ᴍᴏɴᴏ ᴀᴜᴅɪᴏ ᴏɴ' : '🎧 sᴛᴇʀᴇᴏ ᴀᴜᴅɪᴏ ᴏɴ');
-};
-window.applySubtitleStyle = () => {
-if (!subtitleOverlay) return;
-const sz = document.getElementById('subSizeSelect')?.value || '1.15rem';
-const col = document.getElementById('subColorSelect')?.value || '#ffffff';
-const bg = document.getElementById('subBgSelect')?.value || 'rgba(2, 6, 23, 0.78)';
-const pos = Number(document.getElementById('subPosSlider')?.value || 64);
-subtitleOverlay.style.fontSize = sz;
-subtitleOverlay.style.color = col;
-subtitleOverlay.style.bottom = `${pos}px`;
-subtitleOverlay.dataset.subBg = bg;
-const sp = subtitleOverlay.querySelector('span');
-if (sp) sp.style.background = bg;
-const pEl = document.getElementById('subPosVal');
-if (pEl) pEl.textContent = `${pos}px`;
-};
-window.jumpToTimestampInput = () => {
-const raw = (document.getElementById('jumpTimeInput')?.value || '').trim();
-if (!media || !raw) return;
-const parts = raw.split(':').map(Number);
-let sec = 0;
-if (parts.some(n => !Number.isFinite(n) || n < 0)) return notify('⚠️ ɪɴᴠᴀʟɪᴅ ᴛɪᴍᴇsᴛᴀᴍᴘ');
-if (parts.length === 3) sec = parts[0] * 3600 + parts[1] * 60 + parts[2];
-else if (parts.length === 2) sec = parts[0] * 60 + parts[1];
-else sec = parts[0];
-const dur = getMediaDuration();
-media.currentTime = dur > 0 ? Math.min(dur, sec) : sec;
-notify(`⏩ ᴊᴜᴍᴘᴇᴅ ᴛᴏ ${formatTimestamp(media.currentTime)}`);
-};
-function showGestureHud(label) {
-const hud = document.getElementById('gestureHud');
-if (!hud) return;
-hud.textContent = label;
-hud.classList.remove('hidden');
-clearTimeout(hudTimer);
-hudTimer = setTimeout(() => hud.classList.add('hidden'), 650);
-}
-window.setSubDelay = (val) => {
-subtitleDelaySec = Math.max(-5, Math.min(5, Number(val) || 0));
-if (media && 'subtitledelay' in media) media.subtitledelay = subtitleDelaySec;
-const sl = document.getElementById('subDelaySlider');
-const lbl = document.getElementById('subDelayVal');
-if (sl) sl.value = String(subtitleDelaySec.toFixed(1));
-if (lbl) lbl.textContent = `${subtitleDelaySec >= 0 ? '+' : ''}${subtitleDelaySec.toFixed(1)}s`;
-lastSubtitleText = '';
-renderSubtitleOverlay();
-};
-window.adjustSubDelay = (delta) => {
-window.setSubDelay(subtitleDelaySec + delta);
-notify(`💬 sᴜʙ ᴅᴇʟᴀʏ: ${subtitleDelaySec >= 0 ? '+' : ''}${subtitleDelaySec.toFixed(1)}s`);
-};
-window.setAvSyncMs = (msVal) => {
-const ms = Math.max(-1000, Math.min(1000, Number(msVal) || 0));
-avSyncOffsetSec = ms / 1000;
-const sl = document.getElementById('avSyncSlider');
-const lbl = document.getElementById('avSyncVal');
-if (sl) sl.value = String(ms);
-if (lbl) lbl.textContent = `${ms >= 0 ? '+' : ''}${ms}ms`;
-if (avSyncOffsetSec > 0 && ensureAudioPipeline() && delayNode && audioCtx) {
-delayNode.delayTime.setTargetAtTime(avSyncOffsetSec, audioCtx.currentTime, 0.005);
-} else if (delayNode && audioCtx) {
-delayNode.delayTime.setTargetAtTime(0, audioCtx.currentTime, 0.005);
-}
-lastSubtitleText = '';
-renderSubtitleOverlay();
-};
-window.adjustAvSync = (deltaMs) => {
-const nextMs = Math.round(avSyncOffsetSec * 1000) + deltaMs;
-window.setAvSyncMs(nextMs);
-const appliedMs = Math.round(avSyncOffsetSec * 1000);
-notify(`🔄 ᴀ/ᴠ sʏɴᴄ: ${appliedMs >= 0 ? '+' : ''}${appliedMs}ms`);
-};
-function parseVttTime(ts) {
-const clean = String(ts || '').trim().replace(',', '.');
-const parts = clean.split(':');
-if (parts.length === 3) return Number(parts[0]) * 3600 + Number(parts[1]) * 60 + Number(parts[2]);
-if (parts.length === 2) return Number(parts[0]) * 60 + Number(parts[1]);
-return 0;
-}
-function parseWebVtt(vttText) {
-const cues = [];
-const blocks = String(vttText || '').replace(/^\uFEFF/, '').replace(/\r+/g, '').split(/\n\n+/);
-for (const block of blocks) {
-const lines = block.trim().split('\n').filter(Boolean);
-const timeIdx = lines.findIndex(l => l.includes('-->'));
-if (timeIdx === -1) continue;
-const [startRaw, endRaw] = lines[timeIdx].split('-->');
-const start = parseVttTime(startRaw);
-const end = parseVttTime((endRaw || '').trim().split(/\s+/)[0]);
-const text = lines.slice(timeIdx + 1).join('\n').replace(/<[^>]+>/g, '').trim();
-if (text && Number.isFinite(start) && Number.isFinite(end) && end > start) {
-cues.push({ start, end, text });
-}
-}
-cues.sort((a, b) => a.start - b.start);
-return cues;
-}
-function normalizeAssTime(raw) {
-const m = String(raw || '').trim().match(/^(\d+):(\d{1,2}):(\d{1,2})(?:[.,](\d{1,3}))?$/);
-if (!m) return '00:00:00.000';
-const hh = m[1].padStart(2, '0');
-const mm = m[2].padStart(2, '0');
-const ss = m[3].padStart(2, '0');
-let ms = (m[4] || '0').slice(0, 3);
-if (ms.length === 1) ms = ms + '00';
-else if (ms.length === 2) ms = ms + '0';
-return `${hh}:${mm}:${ss}.${ms}`;
-}
-function convertSubtitleToVtt(rawText, nameHint = '') {
-const lower = String(nameHint || '').toLowerCase();
-const text = String(rawText || '').replace(/^\uFEFF/, '').replace(/\r+/g, '');
-if (lower.endsWith('.srt') || (!text.trim().startsWith('WEBVTT') && /\d{1,2}:\d{2}:\d{2},\d{3}/.test(text))) {
-return 'WEBVTT\n\n' + text.replace(/(\d{1,2}:\d{2}:\d{2}),(\d{3})/g, '$1.$2');
-}
-if (lower.endsWith('.ass') || lower.endsWith('.ssa') || /^\[Script Info\]/im.test(text)) {
-const lines = text.split('\n');
-const out = ['WEBVTT', ''];
-for (const line of lines) {
-if (!/^Dialogue:/i.test(line)) continue;
-const parts = line.split(',');
-if (parts.length < 10) continue;
-const start = normalizeAssTime(parts[1]);
-const end = normalizeAssTime(parts[2]);
-const body = parts.slice(9).join(',').replace(/\{[^}]*\}/g, '').replace(/\\N/gi, '\n').trim();
-if (body) out.push(`${start} --> ${end}\n${body}\n`);
-}
-return out.join('\n');
-}
-if (!text.trim().startsWith('WEBVTT')) return 'WEBVTT\n\n' + text;
-return text;
-}
-function renderSubtitleOverlay() {
-if (!subtitleOverlay || !media) return;
-if (activeSubtitleIdx < 0 || activeSubtitleCues.length === 0) {
-if (lastSubtitleText !== '') {
-lastSubtitleText = '';
-subtitleOverlay.classList.add('hidden');
-subtitleOverlay.innerHTML = '';
-}
-return;
-}
-const now = getMediaCurrentTime() - subtitleDelaySec - avSyncOffsetSec;
-let lo = 0;
-let hi = activeSubtitleCues.length - 1;
-while (lo < hi) {
-const mid = (lo + hi) >> 1;
-if (activeSubtitleCues[mid].end < now) lo = mid + 1;
-else hi = mid;
-}
-const active = [];
-for (let i = Math.max(0, lo - 2); i < activeSubtitleCues.length; i++) {
-const c = activeSubtitleCues[i];
-if (c.start > now) break;
-if (now >= c.start && now <= c.end) active.push(c.text);
-}
-const joined = active.join('\n');
-if (joined === lastSubtitleText) return;
-lastSubtitleText = joined;
-if (joined === '') {
-subtitleOverlay.classList.add('hidden');
-return;
-}
-let sp = subtitleOverlay.firstElementChild;
-if (!sp || sp.tagName !== 'SPAN') {
-subtitleOverlay.innerHTML = '';
-sp = document.createElement('span');
-subtitleOverlay.appendChild(sp);
-}
-if (subtitleOverlay.dataset.subBg) sp.style.background = subtitleOverlay.dataset.subBg;
-sp.textContent = joined;
-subtitleOverlay.classList.remove('hidden');
-}
-function updateSettingsSummary(audioCount, subCount, resText) {
-const el = document.getElementById('settingsSummary');
-if (!el) return;
-const parts = [];
-parts.push(`🎧 ${audioCount || 1} ᴀᴜᴅɪᴏ`);
-parts.push(`💬 ${subCount || 0} sᴜʙs`);
-if (resText) parts.push(`▣ ${resText}`);
-el.textContent = parts.join(' · ');
-}
-function syncPlayerTracksToSettings() {
-if (!media) return;
-const api = media.player || media;
-const inner = getInnerMediaElement();
-let resLabel = '';
-const qSelect = document.getElementById('qualitySelect');
-if (qSelect) {
-let qList = [];
-if (typeof api.getQualityLevels === 'function') {
-try { qList = api.getQualityLevels() || []; } catch (_) {}
-}
-if (qList.length === 0 && typeof api.getVideoTracks === 'function') {
-try { qList = api.getVideoTracks() || []; } catch (_) {}
-} else if (qList.length === 0 && inner && inner.videoTracks && inner.videoTracks.length > 0) {
-qList = Array.from(inner.videoTracks);
-}
-const prevQ = qSelect.value;
-qSelect.innerHTML = '<option value="auto">ᴀᴜᴛᴏ · sᴏᴜʀᴄᴇ ǫᴜᴀʟɪᴛʏ</option>';
-if (qList.length > 0) {
-qList.forEach((qt, i) => {
-const opt = document.createElement('option');
-opt.value = String(qt.id !== undefined ? qt.id : i);
-const h = qt.height || qt.videoHeight;
-const w = qt.width || qt.videoWidth;
-const res = (w && h) ? `${w}×${h}` : (h ? `${h}p` : `Stream #${i + 1}`);
-const codec = qt.codec ? ` · ${qt.codec}` : '';
-opt.textContent = `▣ ${qt.label || res}${codec}`;
-qSelect.appendChild(opt);
-if (i === 0 && h) resLabel = `${h}p`;
-});
-if (prevQ && Array.from(qSelect.options).some(o => o.value === prevQ)) qSelect.value = prevQ;
-} else {
-const vw = (inner && inner.videoWidth) || media.videoWidth || Number({{ metadata.width | default(0) | tojson }}) || 0;
-const vh = (inner && inner.videoHeight) || media.videoHeight || Number({{ metadata.height | default(0) | tojson }}) || 0;
-if (vw > 0 && vh > 0) {
-const opt = document.createElement('option');
-opt.value = 'source';
-opt.textContent = `▣ ${vw}×${vh} (${vh}p Source)`;
-qSelect.appendChild(opt);
-resLabel = `${vh}p`;
-const resEl = document.getElementById('metaResolution');
-if (resEl) resEl.textContent = `${vw}×${vh}`;
-}
-}
-}
-let audioCount = 0;
-const audSelect = document.getElementById('audioTrackSelect');
-if (audSelect) {
-let mpAudio = [];
-if (typeof api.getAudioTracks === 'function') {
-try { mpAudio = api.getAudioTracks() || []; } catch (_) {}
-} else if (inner && inner.audioTracks && inner.audioTracks.length > 0) {
-mpAudio = Array.from(inner.audioTracks);
-}
-const combinedAudio = mpAudio.length > 0 ? mpAudio : serverAudioTracks;
-audioCount = combinedAudio.length;
-if (combinedAudio.length > 0) {
-const prevA = audSelect.value;
-audSelect.innerHTML = '';
-combinedAudio.forEach((tr, i) => {
-const opt = document.createElement('option');
-opt.value = String(i);
-const lang = tr.language || tr.lang || tr.label || 'Undetermined';
-const codec = tr.codec ? ` (${tr.codec}${tr.channels ? ' ' + tr.channels + 'ch' : ''})` : '';
-opt.textContent = `🎧 #${i + 1} ${lang}${codec}`;
-audSelect.appendChild(opt);
-});
-if (prevA !== '' && Number(prevA) < combinedAudio.length) audSelect.value = prevA;
-}
-}
-let subCount = 0;
-const subSelect = document.getElementById('subtitleSelect');
-if (subSelect) {
-let mpSubs = [];
-if (typeof api.getSubtitleTracks === 'function') {
-try { mpSubs = api.getSubtitleTracks() || []; } catch (_) {}
-}
-const domSubs = (inner && inner.textTracks) ? Array.from(inner.textTracks) : [];
-const merged = mpSubs.length > 0 ? mpSubs : (serverSubtitleTracks.length > 0 ? serverSubtitleTracks : domSubs);
-subCount = merged.length;
-if (merged.length > 0) {
-const prevS = subSelect.value;
-subSelect.innerHTML = '<option value="-1">💬 ᴏғғ</option>';
-merged.forEach((tr, i) => {
-const opt = document.createElement('option');
-opt.value = String(i);
-const label = tr.label || tr.language || tr.srclang || `Track #${i + 1}`;
-const codec = tr.codec ? ` (${tr.codec})` : '';
-opt.textContent = `💬 #${i + 1} ${label}${codec}`;
-subSelect.appendChild(opt);
-});
-if (prevS !== '' && Number(prevS) >= -1 && Number(prevS) < merged.length) subSelect.value = prevS;
-}
-}
-updateSettingsSummary(audioCount, subCount, resLabel);
-}
-window.switchQualityTrack = async (val) => {
-if (!media) return;
-const api = media.player || media;
-if (val === 'auto' || val === 'source') {
-if (typeof api.selectQuality === 'function') {
-try { await api.selectQuality('auto'); } catch (_) {}
-}
-notify('▣ ǫᴜᴀʟɪᴛʏ: ᴀᴜᴛᴏ');
-return;
-}
-if (typeof api.selectQuality === 'function') {
-try {
-await api.selectQuality(val);
-notify('▣ ǫᴜᴀʟɪᴛʏ sᴡɪᴛᴄʜᴇᴅ');
-return;
-} catch (_) {}
-}
-if (typeof api.selectVideoTrack === 'function') {
-try {
-await api.selectVideoTrack(Number(val));
-notify('▣ ᴠɪᴅᴇᴏ ᴛʀᴀᴄᴋ sᴡɪᴛᴄʜᴇᴅ');
-return;
-} catch (_) {}
-}
-notify('▣ sᴏᴜʀᴄᴇ ǫᴜᴀʟɪᴛʏ ᴀᴄᴛɪᴠᴇ');
-};
-window.switchAudioTrack = async (val) => {
-if (!media || val === '') return;
-const idx = Number(val);
-if (!Number.isFinite(idx) || idx < 0) return;
-const api = media.player || media;
-if (typeof api.selectAudioTrack === 'function') {
-try {
-const mpTracks = (typeof api.getAudioTracks === 'function' ? api.getAudioTracks() : []) || [];
-const targetTrack = mpTracks[idx];
-await api.selectAudioTrack(targetTrack && targetTrack.id !== undefined ? targetTrack.id : idx);
-activeAudioTrackIdx = idx;
-media.muted = false;
-const tr = targetTrack || serverAudioTracks[idx];
-notify(`🎧 ᴛʀᴀᴄᴋ #${idx + 1}: ${(tr && (tr.language || tr.label)) || 'Audio'}`);
-return;
-} catch (_) {}
-}
-const inner = getInnerMediaElement();
-const nativeTracks = (inner && inner.audioTracks) || media.audioTracks;
-if (nativeTracks && nativeTracks.length > 0) {
-media.muted = false;
-for (let i = 0; i < nativeTracks.length; i++) {
-nativeTracks[i].enabled = (i === idx);
-}
-activeAudioTrackIdx = idx;
-const tr = serverAudioTracks[idx] || nativeTracks[idx];
-notify(`🎧 ᴛʀᴀᴄᴋ #${idx + 1}: ${(tr && (tr.language || tr.label)) || 'Audio'}`);
-return;
-}
-notify('🎧 ᴅᴇғᴀᴜʟᴛ ᴀᴜᴅɪᴏ ᴛʀᴀᴄᴋ ᴀᴄᴛɪᴠᴇ');
-};
-window.switchSubtitleTrack = async (val) => {
-if (!media) return;
-const idx = Number(val);
-activeSubtitleIdx = Number.isFinite(idx) ? idx : -1;
-activeSubtitleCues = [];
-lastSubtitleText = '';
-const ccBtn = document.getElementById('ccBtn');
-const api = media.player || media;
-const inner = getInnerMediaElement();
-if (typeof api.selectSubtitleTrack === 'function' && typeof api.getSubtitleTracks === 'function') {
-try {
-const mpSubs = api.getSubtitleTracks() || [];
-if (activeSubtitleIdx < 0 || activeSubtitleIdx < mpSubs.length) {
-const targetSub = activeSubtitleIdx >= 0 ? mpSubs[activeSubtitleIdx] : null;
-await api.selectSubtitleTrack(targetSub ? (targetSub.id !== undefined ? targetSub.id : activeSubtitleIdx) : null);
-if (subtitleOverlay) subtitleOverlay.classList.add('hidden');
-if (ccBtn) ccBtn.classList.toggle('active', activeSubtitleIdx >= 0);
-notify(activeSubtitleIdx < 0 ? '💬 sᴜʙᴛɪᴛʟᴇs ᴏғғ' : `💬 sᴜʙᴛɪᴛʟᴇ ᴏɴ #${activeSubtitleIdx + 1}`);
-return;
-}
-} catch (_) {}
-}
-const domTracks = (inner && inner.textTracks) || media.textTracks;
-if (domTracks) {
-for (let i = 0; i < domTracks.length; i++) {
-domTracks[i].mode = 'disabled';
-}
-}
-if (activeSubtitleIdx < 0) {
-renderSubtitleOverlay();
-if (ccBtn) ccBtn.classList.remove('active');
-notify('💬 sᴜʙᴛɪᴛʟᴇs ᴏғғ');
-return;
-}
-if (ccBtn) ccBtn.classList.add('active');
-const serverTrack = serverSubtitleTracks[activeSubtitleIdx];
-if (serverTrack && serverTrack.url) {
-try {
-let vttText = vttCache.get(serverTrack.url);
-if (!vttText) {
-notify('⏳ ʟᴏᴀᴅɪɴɢ sᴜʙᴛɪᴛʟᴇs…');
-const resp = await fetch(serverTrack.url);
-if (!resp.ok) throw new Error('HTTP ' + resp.status);
-vttText = convertSubtitleToVtt(await resp.text(), serverTrack.url);
-vttCache.set(serverTrack.url, vttText);
-}
-activeSubtitleCues = parseWebVtt(vttText);
-if (activeSubtitleCues.length > 0) {
-renderSubtitleOverlay();
-notify(`💬 sᴜʙᴛɪᴛʟᴇ ᴏɴ: ${serverTrack.language || 'Active'}`);
-return;
-}
-} catch (_) {}
-}
-if (domTracks && domTracks[activeSubtitleIdx]) {
-domTracks[activeSubtitleIdx].mode = 'showing';
-notify(`💬 sᴜʙᴛɪᴛʟᴇ ᴏɴ (ᴛʀᴀᴄᴋ #${activeSubtitleIdx + 1})`);
-} else {
-notify('⚠️ sᴜʙᴛɪᴛʟᴇ ᴛʀᴀᴄᴋ ᴜɴᴀᴠᴀɪʟᴀʙʟᴇ');
-}
-};
-window.toggleSubtitlesQuick = () => {
-const sel = document.getElementById('subtitleSelect');
-const api = media && (media.player || media);
-const mpLen = (api && typeof api.getSubtitleTracks === 'function') ? (api.getSubtitleTracks() || []).length : 0;
-const inner = getInnerMediaElement();
-const domLen = (inner && inner.textTracks) ? inner.textTracks.length : 0;
-const total = Math.max(mpLen, serverSubtitleTracks.length, domLen);
-if (!media || total === 0) {
-togglePlayerSettings(true);
-return notify('💬 ɴᴏ ᴇᴍʙᴇᴅᴅᴇᴅ sᴜʙs — ᴜsᴇ sᴜʙᴛɪᴛʟᴇ ғɪɴᴅᴇʀ');
-}
-const nextIdx = (activeSubtitleIdx + 1 < total) ? activeSubtitleIdx + 1 : -1;
-if (sel) sel.value = String(nextIdx);
-window.switchSubtitleTrack(String(nextIdx));
-};
-function attachSubtitleText(vttText, label, langCode = 'und') {
-const blob = new Blob([vttText], { type: 'text/vtt' });
-const url = URL.createObjectURL(blob);
-createdObjectUrls.push(url);
-vttCache.set(url, vttText);
-const newIdx = serverSubtitleTracks.length;
-serverSubtitleTracks.push({ language: label, lang_code: langCode, codec: 'VTT', url: url });
-const sel = document.getElementById('subtitleSelect');
-if (sel) {
-const opt = document.createElement('option');
-opt.value = String(newIdx);
-opt.textContent = '💬 ' + label;
-sel.appendChild(opt);
-sel.value = String(newIdx);
-}
-activeSubtitleIdx = newIdx;
-lastSubtitleText = '';
-activeSubtitleCues = parseWebVtt(vttText);
-renderSubtitleOverlay();
-const ccBtn = document.getElementById('ccBtn');
-if (ccBtn) ccBtn.classList.add('active');
-notify('💬 ʟᴏᴀᴅᴇᴅ sᴜʙᴛɪᴛʟᴇ: ' + label);
-}
-window.loadLocalSubtitle = async (inputEl) => {
-if (!media || !inputEl || !inputEl.files || !inputEl.files[0]) return;
-const file = inputEl.files[0];
-try {
-const raw = await file.text();
-const vtt = convertSubtitleToVtt(raw, file.name);
-attachSubtitleText(vtt, file.name);
-} catch (_) {
-notify('⚠️ ᴄᴏᴜʟᴅ ɴᴏᴛ ʟᴏᴀᴅ sᴜʙᴛɪᴛʟᴇ');
-}
-};
-window.loadSubtitleFromUrl = async () => {
-const input = document.getElementById('subUrlInput');
-const url = input ? input.value.trim() : '';
-if (!url) return notify('⚠️ ᴇɴᴛᴇʀ ᴀ sᴜʙᴛɪᴛʟᴇ ᴜʀʟ');
-try {
-notify('⏳ ғᴇᴛᴄʜɪɴɢ sᴜʙᴛɪᴛʟᴇ…');
-const resp = await fetch(url);
-if (!resp.ok) throw new Error('HTTP ' + resp.status);
-const raw = await resp.text();
-const name = url.split('/').pop().split('?')[0] || 'Remote Subtitle';
-const vtt = convertSubtitleToVtt(raw, name);
-attachSubtitleText(vtt, name);
-} catch (_) {
-notify('⚠️ ᴄᴏʀs/ғᴇᴛᴄʜ ʙʟᴏᴄᴋᴇᴅ — ᴅᴏᴡɴʟᴏᴀᴅ & ᴜsᴇ ʟᴏᴀᴅ ғɪʟᴇ');
-}
-};
-window.searchSubtitlesExternal = (provider) => {
-const qInput = document.getElementById('subFinderQuery');
-const langSel = document.getElementById('subFinderLang');
-const query = (qInput && qInput.value.trim()) || getCleanTitleFromFileName(FILE_NAME) || FILE_NAME;
-const lang = (langSel && langSel.value) || 'en';
-const qEnc = encodeURIComponent(query);
-let targetUrl = '';
-if (provider === 'opensubtitles') {
-targetUrl = `https://www.opensubtitles.com/en/search-all/q-${qEnc}/hearing_impaired-include/machine_translated-/trusted_sources-`;
-} else if (provider === 'subdl') {
-targetUrl = `https://subdl.com/search/${qEnc}`;
-} else {
-targetUrl = `https://www.podnapisi.net/subtitles/search/?keywords=${qEnc}&language=${encodeURIComponent(lang)}`;
-}
-window.open(targetUrl, '_blank', 'noopener,noreferrer');
-notify(`🔍 sᴇᴀʀᴄʜɪɴɢ ${provider} (${lang.toUpperCase()})`);
-};
-window.toggleTheatre = () => {
-const mc = document.getElementById('mainContainer');
-const btn = document.getElementById('theatreBtn');
-if (mc) {
-const active = mc.classList.toggle('theatre-active');
-if (btn) btn.classList.toggle('active', active);
-notify(active ? '🖥 ᴛʜᴇᴀᴛʀᴇ ᴍᴏᴅᴇ ᴏɴ' : '🖥 ᴛʜᴇᴀᴛʀᴇ ᴍᴏᴅᴇ ᴏғғ');
-}
-};
-window.toggleFullscreen = async () => {
-if (!playerContainer) return;
-try {
-if (document.fullscreenElement) await document.exitFullscreen();
-else await playerContainer.requestFullscreen();
-} catch (_) { notify('⛶ ғᴜʟʟsᴄʀᴇᴇɴ ɴᴏᴛ ᴀᴠᴀɪʟᴀʙʟᴇ'); }
-};
-window.cancelWatchStream = () => { if (watchAbortController) watchAbortController.abort(); };
-window.streamSaveToDisk = async () => {
-if (watchAbortController) watchAbortController.abort();
-watchAbortController = new AbortController();
-const targetUrl = DOWNLOAD_URL || STREAM_URL;
-let writable = null;
-let dlUiRaf = 0;
-const scheduleDlUi = (pct, recv, speed, statusLabel) => {
-if (dlUiRaf) return;
-dlUiRaf = requestAnimationFrame(() => {
-dlUiRaf = 0;
-if (watchStreamBar) watchStreamBar.style.transform = `scaleX(${Math.max(0, Math.min(1, pct / 100)).toFixed(4)})`;
-if (watchStreamStats) watchStreamStats.textContent = `${pct.toFixed(1)}% • ${formatBytes(recv)} • ${formatSpeedMB(speed)}`;
-if (watchStreamStatus && statusLabel) watchStreamStatus.textContent = statusLabel;
-});
-};
-try {
-if (typeof window.showSaveFilePicker === 'function' && window.isSecureContext) {
-try {
-const handle = await window.showSaveFilePicker({ suggestedName: FILE_NAME });
-writable = await handle.createWritable();
-} catch (pe) {
-if (pe && pe.name === 'AbortError') {
-watchAbortController = null;
-return;
-}
-}
-}
-if (!writable && EXPECTED_BYTES > 512 * 1024 * 1024) {
-watchAbortController = null;
-notify('⬇ sᴛᴀʀᴛɪɴɢ ᴅɪʀᴇᴄᴛ ʜɪɢʜ-sᴘᴇᴇᴅ ᴅᴏᴡɴʟᴏᴀᴅ…');
-window.location.href = targetUrl;
-return;
-}
-if (cancelWatchStreamBtn) cancelWatchStreamBtn.classList.remove('hidden');
-const t0 = performance.now();
-if (watchStreamStatus) watchStreamStatus.textContent = '⚡ sᴛʀᴇᴀᴍ sᴛᴀᴛᴜs: ᴄᴏɴɴᴇᴄᴛɪɴɢ ʜɪɢʜ-sᴘᴇᴇᴅ ʜᴛᴛᴘ 206…';
-let received = 0;
-if (!writable && EXPECTED_BYTES > 25 * 1024 * 1024 && targetUrl) {
-const a = document.createElement('a');
-a.href = targetUrl;
-a.download = FILE_NAME;
-document.body.appendChild(a);
-a.click();
-a.remove();
-if (watchStreamStatus) watchStreamStatus.textContent = '⚡ sᴛʀᴇᴀᴍ sᴛᴀᴛᴜs: ɴᴀᴛɪᴠᴇ 12+ ᴍʙ/s ᴅɪʀᴇᴄᴛ ᴅᴏᴡɴʟᴏᴀᴅ sᴛᴀʀᴛᴇᴅ';
-if (cancelWatchStreamBtn) cancelWatchStreamBtn.classList.add('hidden');
-watchAbortController = null;
-return;
-}
-const chunkSize = 4 * 1024 * 1024;
-let usedParallel = false;
-if (EXPECTED_BYTES > chunkSize && targetUrl) {
-try {
-const headProbe = await fetch(targetUrl, {
-headers: { Range: `bytes=0-${chunkSize - 1}` },
-signal: watchAbortController.signal
-});
-if (headProbe.status === 206) {
-usedParallel = true;
-const firstBuf = new Uint8Array(await headProbe.arrayBuffer());
-received += firstBuf.byteLength;
-if (writable) await writable.write(firstBuf);
-const parts = writable ? null : [firstBuf];
-const totalRanges = Math.ceil(EXPECTED_BYTES / chunkSize);
-const concurrency = 4;
-let nextRange = 1;
-const pendingBuffers = new Map();
-let nextWriteIdx = 1;
-let flushing = false;
-const flushOrdered = async () => {
-if (flushing) return;
-flushing = true;
-try {
-while (pendingBuffers.has(nextWriteIdx)) {
-const buf = pendingBuffers.get(nextWriteIdx);
-pendingBuffers.delete(nextWriteIdx);
-if (writable) await writable.write(buf);
-else parts.push(buf);
-nextWriteIdx += 1;
-}
-} finally {
-flushing = false;
-}
-};
-const worker = async () => {
-while (nextRange < totalRanges) {
-const idx = nextRange++;
-const start = idx * chunkSize;
-const end = Math.min(EXPECTED_BYTES - 1, start + chunkSize - 1);
-let arr = null;
-for (let retry = 0; retry < 3; retry++) {
-try {
-const r = await fetch(targetUrl, {
-headers: { Range: `bytes=${start}-${end}` },
-signal: watchAbortController.signal
-});
-if (!r.ok && r.status !== 206) throw new Error('HTTP ' + r.status);
-arr = new Uint8Array(await r.arrayBuffer());
-break;
-} catch (re) {
-if (re && re.name === 'AbortError') throw re;
-if (retry === 2) throw re;
-}
-}
-pendingBuffers.set(idx, arr);
-received += arr.byteLength;
-const elapsed = Math.max(0.001, (performance.now() - t0) / 1000);
-const speed = received / elapsed;
-const pct = Math.min(100, (received / EXPECTED_BYTES) * 100);
-scheduleDlUi(pct, received, speed, '💾 sᴛʀᴇᴀᴍ sᴛᴀᴛᴜs: ᴍᴜʟᴛɪ-ᴛʜʀᴇᴀᴅ 206 sᴛʀᴇᴀᴍɪɴɢ…');
-await flushOrdered();
-}
-};
-await Promise.all(Array.from({ length: concurrency }, () => worker()));
-await flushOrdered();
-if (writable) {
-await writable.close();
-} else {
-const blob = new Blob(parts, { type: headProbe.headers.get('Content-Type') || 'application/octet-stream' });
-const url = URL.createObjectURL(blob);
-const a = document.createElement('a');
-a.href = url;
-a.download = FILE_NAME;
-document.body.appendChild(a);
-a.click();
-a.remove();
-URL.revokeObjectURL(url);
-}
-}
-} catch (pe) {
-if (pe && pe.name === 'AbortError') throw pe;
-usedParallel = false;
-received = 0;
-}
-}
-if (!usedParallel) {
-const resp = await fetch(targetUrl, { signal: watchAbortController.signal });
-if (!resp.ok && resp.status !== 206) throw new Error('HTTP ' + resp.status);
-const total = Number(resp.headers.get('Content-Length')) || EXPECTED_BYTES;
-const reader = resp.body.getReader();
-const chunks = [];
-while (true) {
-const { done, value } = await reader.read();
-if (done) break;
-if (writable) await writable.write(value);
-else chunks.push(value);
-received += value.byteLength;
-const pct = total > 0 ? Math.min(100, (received / total) * 100) : 100;
-const elapsed = Math.max(0.001, (performance.now() - t0) / 1000);
-const speed = received / elapsed;
-scheduleDlUi(pct, received, speed, '💾 sᴛʀᴇᴀᴍ sᴛᴀᴛᴜs: sᴛʀᴇᴀᴍɪɴɢ ᴄʜᴜɴᴋs ᴛᴏ ᴅɪsᴋ…');
-}
-if (writable) {
-await writable.close();
-} else {
-const blob = new Blob(chunks, { type: resp.headers.get('Content-Type') || 'application/octet-stream' });
-const url = URL.createObjectURL(blob);
-const a = document.createElement('a');
-a.href = url;
-a.download = FILE_NAME;
-document.body.appendChild(a);
-a.click();
-a.remove();
-URL.revokeObjectURL(url);
-}
-}
-if (dlUiRaf) { cancelAnimationFrame(dlUiRaf); dlUiRaf = 0; }
-if (watchStreamBar) watchStreamBar.style.transform = 'scaleX(1)';
-if (watchStreamStatus) watchStreamStatus.textContent = `✅ sᴛʀᴇᴀᴍ sᴛᴀᴛᴜs: ᴄᴏᴍᴘʟᴇᴛᴇᴅ (${formatBytes(received)})`;
-notify('✅ sᴛʀᴇᴀᴍ sᴀᴠᴇᴅ ᴛᴏ ᴅɪsᴋ!');
-} catch (err) {
-if (dlUiRaf) { cancelAnimationFrame(dlUiRaf); dlUiRaf = 0; }
-if (writable) { try { await writable.abort(); } catch (_) {} }
-if (err && err.name === 'AbortError') {
-if (watchStreamStatus) watchStreamStatus.textContent = '✖ sᴛʀᴇᴀᴍ sᴛᴀᴛᴜs: ᴄᴀɴᴄᴇʟʟᴇᴅ';
-notify('✖ sᴛʀᴇᴀᴍ ᴄᴀɴᴄᴇʟʟᴇᴅ');
-} else {
-if (watchStreamStatus) watchStreamStatus.textContent = '⚠️ sᴛʀᴇᴀᴍ sᴛᴀᴛᴜs: ᴇʀʀᴏʀ';
-notify('⚠️ sᴛʀᴇᴀᴍ ᴇʀʀᴏʀ: ' + (err.message || err));
-}
-} finally {
-if (cancelWatchStreamBtn) cancelWatchStreamBtn.classList.add('hidden');
-watchAbortController = null;
-}
-};
-async function copyText(value) {
-try {
-if (navigator.clipboard && window.isSecureContext) await navigator.clipboard.writeText(value);
-else {
-const input = document.createElement('textarea');
-input.value = value;
-input.style.position = 'fixed';
-input.style.opacity = '0';
-document.body.appendChild(input);
-input.select();
-document.execCommand('copy');
-input.remove();
-}
-const el = document.getElementById('copyBtnText');
-if (el) { el.textContent = '✅ ᴄᴏᴘɪᴇᴅ'; setTimeout(() => { el.textContent = '📋 ᴄᴏᴘʏ sᴛʀᴇᴀᴍ ᴜʀʟ'; }, 1800); }
-notify('📋 sᴛʀᴇᴀᴍ ᴜʀʟ ᴄᴏᴘɪᴇᴅ');
-} catch (_) { notify('⚠️ ᴄᴏᴘʏ ɴᴏᴛ ᴀᴠᴀɪʟᴀʙʟᴇ'); }
-}
-window.copyStreamUrl = (val) => copyText(val || STREAM_URL);
+const STREAM_URL = {{ stream_url | tojson }};
 const PLAYER_LINKS = {
-playit: {
-intent: {{ (player_links.playit_intent if player_links else '') | tojson }},
-scheme: {{ (player_links.playit if player_links else ('playit://playerv2/video?url=' ~ stream_url)) | tojson }}
-},
-mxplayer: {
-intent: {{ (player_links.mxplayer if player_links else '') | tojson }},
-fallback: {{ (player_links.mxplayer_pro if player_links else '') | tojson }},
-scheme: {{ (player_links.mxplayer if player_links else '') | tojson }}
-},
-vlc: {
-intent: {{ (player_links.vlc_intent if player_links else '') | tojson }},
-scheme: {{ (player_links.vlc if player_links else ('vlc://' ~ stream_url)) | tojson }}
-},
-nplayer: {
-intent: {{ (player_links.nplayer_intent if player_links else '') | tojson }},
-scheme: {{ (player_links.nplayer if player_links else ('nplayer-' ~ stream_url)) | tojson }}
-},
-kmplayer: {
-intent: {{ (player_links.kmplayer_intent if player_links else '') | tojson }},
-scheme: {{ (player_links.kmplayer if player_links else ('kmplayer://' ~ stream_url)) | tojson }}
-},
-potplayer: {
-scheme: {{ (player_links.potplayer if player_links else ('potplayer://' ~ stream_url)) | tojson }}
-},
-splayer: {
-intent: {{ (player_links.splayer if player_links else '') | tojson }},
-fallback: {{ (player_links.splayer_alt if player_links else '') | tojson }},
-scheme: {{ (player_links.splayer if player_links else '') | tojson }}
-},
-mpv: {
-scheme: {{ (player_links.mpv if player_links else ('mpv://' ~ stream_url)) | tojson }},
-fallback: {{ (player_links.infuse if player_links else '') | tojson }}
-}
+  playit: { intent: {{ (player_links.get('playit_intent', '') if player_links else '') | tojson }}, scheme: {{ (player_links.get('playit', 'playit://playerv2/video?url=' ~ stream_url) if player_links else ('playit://playerv2/video?url=' ~ stream_url)) | tojson }} },
+  mxplayer: { intent: {{ (player_links.get('mxplayer', '') if player_links else '') | tojson }}, fallback: {{ (player_links.get('mxplayer_pro', '') if player_links else '') | tojson }}, scheme: {{ (player_links.get('mxplayer', '') if player_links else '') | tojson }} },
+  vlc: { intent: {{ (player_links.get('vlc_intent', '') if player_links else '') | tojson }}, scheme: {{ (player_links.get('vlc', 'vlc://' ~ stream_url) if player_links else ('vlc://' ~ stream_url)) | tojson }} },
+  nplayer: { intent: {{ (player_links.get('nplayer_intent', '') if player_links else '') | tojson }}, scheme: {{ (player_links.get('nplayer', 'nplayer-' ~ stream_url) if player_links else ('nplayer-' ~ stream_url)) | tojson }} },
+  kmplayer: { intent: {{ (player_links.get('kmplayer', '') if player_links else '') | tojson }}, scheme: {{ (player_links.get('kmplayer', '') if player_links else '') | tojson }} },
+  potplayer: { scheme: {{ (player_links.get('potplayer', 'potplayer://' ~ stream_url) if player_links else ('potplayer://' ~ stream_url)) | tojson }} },
+  splayer: { intent: {{ (player_links.get('splayer', '') if player_links else '') | tojson }}, scheme: {{ (player_links.get('splayer', '') if player_links else '') | tojson }} },
+  mpv: { scheme: {{ (player_links.get('mpv', 'mpv://' ~ stream_url) if player_links else ('mpv://' ~ stream_url)) | tojson }} }
 };
-window.openExternalPlayer = (event, key) => {
-const cfg = PLAYER_LINKS[key];
-if (!cfg) return true;
-const isAndroid = /Android/i.test(navigator.userAgent || '');
-const isApple = /iPhone|iPad|iPod|Macintosh/i.test(navigator.userAgent || '');
-if (event) event.preventDefault();
-if (isAndroid && cfg.intent) {
-window.location.href = cfg.intent;
-if (cfg.fallback) { setTimeout(() => { if (!document.hidden) window.location.href = cfg.fallback; }, 900); }
-} else if (isApple && key === 'mpv' && cfg.fallback) {
-window.location.href = cfg.fallback;
-} else if (cfg.scheme) {
-window.location.href = cfg.scheme;
+
+const toastEl = document.getElementById('toast');
+let toastTimer = null;
+function showToast(msg) {
+  if (!toastEl) return;
+  toastEl.textContent = msg;
+  toastEl.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2400);
 }
-return false;
-};
-function restoreState() {
-if (!media) return;
+
+function toggleTheme() {
+  const html = document.documentElement;
+  const next = html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+  html.setAttribute('data-theme', next);
+  try { localStorage.setItem('mmw_theme', next); } catch (_) {}
+  const btn = document.getElementById('themeBtn');
+  if (btn) btn.textContent = next === 'dark' ? '☀️ Light' : '🌙 Dark';
+}
 try {
-const saved = JSON.parse(localStorage.getItem(storageKey) || '{}');
-if (Number.isFinite(saved.volume) && saved.volume > 0) media.volume = Math.max(0.1, Math.min(1, saved.volume));
-if (Number.isFinite(saved.position) && saved.position > 2) {
-const applySavedPos = () => {
-const dur = getMediaDuration();
-if (dur <= 0 || saved.position < dur - 2) {
-media.currentTime = saved.position;
-const rb = document.getElementById('resumeBadge');
-if (rb) {
-rb.textContent = `⏱ ʀᴇsᴜᴍᴇᴅ @ ${formatDuration(saved.position)}`;
-rb.classList.remove('hidden');
-}
-notify(`⏱ ʀᴇsᴜᴍᴇᴅ @ ${formatDuration(saved.position)}`);
-}
-};
-if (media.readyState >= 1) applySavedPos();
-else media.addEventListener('loadedmetadata', applySavedPos, { once: true });
-}
+  const saved = localStorage.getItem('mmw_theme');
+  if (saved === 'light' || saved === 'dark') {
+    document.documentElement.setAttribute('data-theme', saved);
+    const btn = document.getElementById('themeBtn');
+    if (btn) btn.textContent = saved === 'dark' ? '☀️ Light' : '🌙 Dark';
+  }
 } catch (_) {}
+
+function getPlayer() { return document.getElementById('mediaPlayer'); }
+function togglePlay() {
+  const p = getPlayer();
+  if (!p) return;
+  if (p.paused) { if (typeof p.play === 'function') p.play().catch(() => {}); }
+  else { if (typeof p.pause === 'function') p.pause(); }
 }
-let lastPersistTs = 0;
-function saveState(forcePersist = false) {
-if (!media) return;
-const cur = getMediaCurrentTime();
-const dur = getMediaDuration();
-const nowMs = Date.now();
-if (forcePersist || (nowMs - lastPersistTs) >= 15000) {
-lastPersistTs = nowMs;
-try { localStorage.setItem(storageKey, JSON.stringify({ position: cur, volume: media.volume })); } catch (_) {}
-if (forcePersist) updateWatchHistory();
+function seekBy(sec) {
+  const p = getPlayer();
+  if (!p || typeof p.currentTime !== 'number') return;
+  p.currentTime = Math.max(0, (p.currentTime || 0) + sec);
 }
-if (dur > 0 && !watchAbortController && !uiProgressRaf) {
-const pct = Math.min(100, (cur / dur) * 100);
-const rounded = Math.round(pct * 10) / 10;
-if (rounded !== lastUiPct) {
-lastUiPct = rounded;
-uiProgressRaf = requestAnimationFrame(() => {
-uiProgressRaf = 0;
-if (watchStreamBar) watchStreamBar.style.transform = `scaleX(${Math.max(0, Math.min(1, rounded / 100)).toFixed(4)})`;
-if (watchStreamStats) {
-const bufAhead = getBufferedAheadSec();
-watchStreamStats.textContent = `${rounded.toFixed(1)}% • ${formatDuration(cur)} / ${formatDuration(dur)}${bufAhead > 0 ? ' • +' + bufAhead.toFixed(0) + 's buf' : ''}`;
+function goFullscreen() {
+  const box = document.getElementById('playerContainer');
+  if (!box) return;
+  if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  else if (box.requestFullscreen) box.requestFullscreen().catch(() => {});
 }
-});
+function reloadMovi() {
+  const box = document.getElementById('playerContainer');
+  const old = getPlayer();
+  if (!box || !old) return;
+  const pos = typeof old.currentTime === 'number' ? old.currentTime : 0;
+  old.remove();
+  const mp = document.createElement('movi-player');
+  mp.id = 'mediaPlayer';
+  mp.setAttribute('controls', '');
+  mp.setAttribute('autoplay', '');
+  mp.setAttribute('playsinline', '');
+  mp.setAttribute('src', STREAM_URL);
+  box.appendChild(mp);
+  bindMoviEvents(mp);
+  if (pos > 1) mp.addEventListener('loadedmetadata', () => { mp.currentTime = pos; }, { once: true });
+  showToast('🔄 Reloaded Movi Player');
 }
+function copyLink(url) {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(url).then(() => showToast('📋 Stream URL Copied!')).catch(() => showToast('Copy failed'));
+  } else {
+    showToast('Copy not supported');
+  }
 }
+function openExternalPlayer(event, key) {
+  if (event) event.preventDefault();
+  const cfg = PLAYER_LINKS[key];
+  if (!cfg) return false;
+  const isAndroid = /Android/i.test(navigator.userAgent);
+  const target = (isAndroid && cfg.intent) ? cfg.intent : (cfg.scheme || cfg.intent || STREAM_URL);
+  window.location.href = target;
+  return false;
 }
-function bindMediaEvents() {
-if (!media) return;
-media.muted = false;
-restoreState();
-let _lastTuMs = 0;
-media.addEventListener('timeupdate', () => {
-const nowTu = performance.now();
-const minGap = (activeSubtitleIdx >= 0 && activeSubtitleCues.length > 0) ? 250 : 1000;
-if (nowTu - _lastTuMs < minGap) return;
-_lastTuMs = nowTu;
-const cur = getMediaCurrentTime();
-if (abStart !== null && abEnd !== null && cur >= abEnd) media.currentTime = abStart;
-if (activeSubtitleIdx >= 0 && activeSubtitleCues.length > 0) renderSubtitleOverlay();
-saveState(false);
-}, { passive: true });
-media.addEventListener('volumechange', () => saveState(true), { passive: true });
-media.addEventListener('canplay', () => {
-clearStallWatchdog();
-stallReconnectCount = 0;
-syncPlayerTracksToSettings();
-attemptAutoPlay();
-}, { once: true });
-media.addEventListener('trackschange', syncPlayerTracksToSettings);
-media.addEventListener('audiotrackchange', syncPlayerTracksToSettings);
-media.addEventListener('subtitletrackchange', syncPlayerTracksToSettings);
-media.addEventListener('qualitychange', syncPlayerTracksToSettings);
-media.addEventListener('waiting', () => {
-notify('⚡ sᴛʀᴇᴀᴍɪɴɢ ʜᴛᴛᴘ 206 ʀᴀɴɢᴇ…', true);
-if (watchStreamStatus && !watchAbortController) watchStreamStatus.textContent = '⚡ sᴛʀᴇᴀᴍ sᴛᴀᴛᴜs: ʟᴏᴀᴅɪɴɢ ʜᴛᴛᴘ 206 ʀᴀɴɢᴇ…';
-scheduleStallRecovery();
-}, { passive: true });
-media.addEventListener('stalled', () => {
-scheduleStallRecovery();
-}, { passive: true });
-media.addEventListener('playing', () => {
-clearStallWatchdog();
-stallReconnectCount = 0;
-if (status) status.classList.add('hidden');
-if (unmuteBtn) unmuteBtn.classList.add('hidden');
-if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
-if (watchStreamStatus && !watchAbortController) watchStreamStatus.textContent = '⚡ sᴛʀᴇᴀᴍ sᴛᴀᴛᴜs: ʟɪᴠᴇ ʜᴛᴛᴘ 206 sᴛʀᴇᴀᴍɪɴɢ';
-const playBtn = document.getElementById('playPauseBtn');
-if (playBtn) playBtn.classList.add('active');
-}, { passive: true });
-media.addEventListener('pause', () => {
-clearStallWatchdog();
-saveState(true);
-if (watchStreamStatus && !watchAbortController) watchStreamStatus.textContent = '⏸ sᴛʀᴇᴀᴍ sᴛᴀᴛᴜs: ᴘᴀᴜsᴇᴅ';
-const playBtn = document.getElementById('playPauseBtn');
-if (playBtn) playBtn.classList.remove('active');
-}, { passive: true });
-media.addEventListener('ended', () => {
-clearStallWatchdog();
-saveState(true);
-if (watchStreamStatus && !watchAbortController) watchStreamStatus.textContent = '✅ sᴛʀᴇᴀᴍ sᴛᴀᴛᴜs: ᴘʟᴀʏʙᴀᴄᴋ ᴄᴏᴍᴘʟᴇᴛᴇᴅ';
-}, { passive: true });
-let mediaErrorRetries = 0;
-media.addEventListener('error', () => {
-clearStallWatchdog();
-if (media.tagName === 'MOVI-PLAYER' && !fallbackTriggered) {
-notify('↻ sᴡɪᴛᴄʜɪɴɢ ᴛᴏ ɴᴀᴛɪᴠᴇ ʙʀᴏᴡsᴇʀ ᴘʟᴀʏᴇʀ…');
-window.forceBrowserPlay();
-return;
+
+function bindMoviEvents(mp) {
+  const stateEl = document.getElementById('streamState');
+  if (!mp || !stateEl) return;
+  mp.addEventListener('loadedmetadata', () => { stateEl.textContent = '✅ MOVI ENGINE READY · HTTP 206 STREAM'; });
+  mp.addEventListener('playing', () => { stateEl.textContent = '▶ PLAYING IN MOVI PLAYER'; });
+  mp.addEventListener('waiting', () => { stateEl.textContent = '⏳ BUFFERING NEXT RANGE...'; });
+  mp.addEventListener('pause', () => { stateEl.textContent = '⏸ PAUSED'; });
+  mp.addEventListener('error', () => { stateEl.textContent = '⚠️ STREAM ERROR — TAP RELOAD OR OPEN IN VLC/MX'; });
 }
-if (mediaErrorRetries < 2) {
-mediaErrorRetries += 1;
-const resumePos = getMediaCurrentTime();
-try {
-media.removeAttribute('crossorigin');
-const sep = STREAM_URL.includes('?') ? '&' : '?';
-media.src = `${STREAM_URL}${sep}r=${mediaErrorRetries}`;
-media.load();
-if (resumePos > 1) {
-media.addEventListener('loadedmetadata', () => { media.currentTime = resumePos; }, { once: true });
-}
-media.play().catch(() => {});
-notify(`↻ ʀᴇᴄᴏɴɴᴇᴄᴛɪɴɢ ꜱᴛʀᴇᴀᴍ (${mediaErrorRetries}/2)…`);
-return;
-} catch (_) {}
-}
-notify('⚠️ ᴜꜱᴇ 8 ᴇxᴛᴇʀɴᴀʟ ᴘʟᴀʏᴇʀꜱ ʙᴇʟᴏᴡ (ᴠʟᴄ / ᴘʟᴀʏɪᴛ / ᴍx / ɴᴘʟᴀʏᴇʀ)', true);
-if (watchStreamStatus && !watchAbortController) watchStreamStatus.textContent = '⚠️ ꜱᴛʀᴇᴀᴍ ꜱᴛᴀᴛᴜꜱ: ᴏᴘᴇɴ ɪɴ ᴠʟᴄ / ᴘʟᴀʏɪᴛ';
-});
-media.addEventListener('loadedmetadata', () => {
-notify('⚡ ʜᴛᴛᴘ 206 ʀᴀɴɢᴇ sᴛʀᴇᴀᴍ ʀᴇᴀᴅʏ');
-if (watchStreamStatus && !watchAbortController) watchStreamStatus.textContent = '⚡ sᴛʀᴇᴀᴍ sᴛᴀᴛᴜs: ʀᴀɴɢᴇ ʀᴇᴀᴅʏ';
-const dur = getMediaDuration();
-const durEl = document.getElementById('metaDuration');
-if (durEl && dur > 0) durEl.textContent = formatDuration(dur);
-syncPlayerTracksToSettings();
-attemptAutoPlay();
-}, { passive: true });
-media.addEventListener('seeked', () => {
-clearStallWatchdog();
-if (activeSubtitleIdx >= 0 && activeSubtitleCues.length > 0) renderSubtitleOverlay();
-}, { passive: true });
-}
-const subQueryEl = document.getElementById('subFinderQuery');
-if (subQueryEl) subQueryEl.value = getCleanTitleFromFileName(FILE_NAME) || FILE_NAME;
-const initialDur = Number({{ metadata.duration | default(0) | tojson }}) || 0;
-const durElInit = document.getElementById('metaDuration');
-if (durElInit && initialDur > 0) durElInit.textContent = formatDuration(initialDur);
-if (media) {
-bindMediaEvents();
-attemptAutoPlay();
-const _deferSync = window.requestIdleCallback || ((fn) => setTimeout(fn, 150));
-_deferSync(() => syncPlayerTracksToSettings());
-}
-if (document.getElementById('inlineTextPreview')) loadInlineTextPreview();
-document.addEventListener('pointerdown', () => {
-if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
-}, { passive: true });
-window.addEventListener('pagehide', () => {
-saveState(true);
-clearStallWatchdog();
-for (const u of createdObjectUrls) { try { URL.revokeObjectURL(u); } catch (_) {} }
-});
-document.addEventListener('visibilitychange', () => {
-if (document.visibilityState === 'hidden') saveState(true);
-});
-window.toggleLoop = () => {
-if (!media) return;
-media.loop = !media.loop;
-const inner = getInnerMediaElement();
-if (inner && inner !== media) inner.loop = media.loop;
-const btn = document.getElementById('loopBtn');
-if (btn) btn.classList.toggle('active', media.loop);
-notify(media.loop ? '🔁 ʟᴏᴏᴘ ᴏɴ' : '⏹ ʟᴏᴏᴘ ᴏғғ');
-};
-window.togglePiP = async () => {
-try {
-if (document.pictureInPictureElement) await document.exitPictureInPicture();
-else if (media && document.pictureInPictureEnabled) {
-const videoEl = getInnerMediaElement() || media;
-if (videoEl && typeof videoEl.requestPictureInPicture === 'function') await videoEl.requestPictureInPicture();
-else notify('📺 ᴘɪᴘ ɴᴏᴛ sᴜᴘᴘᴏʀᴛᴇᴅ');
-} else notify('📺 ᴘɪᴘ ɴᴏᴛ sᴜᴘᴘᴏʀᴛᴇᴅ');
-} catch (_) { notify('📺 ᴘɪᴘ ɴᴏᴛ ᴀᴠᴀɪʟᴀʙʟᴇ'); }
-};
-window.captureFrame = () => {
-const videoEl = getInnerMediaElement();
-const shadowCanvas = media && media.shadowRoot ? media.shadowRoot.querySelector('canvas') : null;
-const srcEl = (videoEl && videoEl.tagName === 'VIDEO' && videoEl.videoWidth && videoEl.videoHeight)
-? videoEl
-: (shadowCanvas && shadowCanvas.width && shadowCanvas.height ? shadowCanvas : null);
-if (!srcEl) {
-return notify('⏳ ᴠɪᴅᴇᴏ ғʀᴀᴍᴇ ɴᴏᴛ ʀᴇᴀᴅʏ ʏᴇᴛ');
-}
-try {
-const canvas = document.createElement('canvas');
-canvas.width = srcEl.videoWidth || srcEl.width;
-canvas.height = srcEl.videoHeight || srcEl.height;
-canvas.getContext('2d').drawImage(srcEl, 0, 0);
-const a = document.createElement('a');
-a.href = canvas.toDataURL('image/jpeg', 0.92);
-a.download = 'mmw-frame.jpg';
-a.click();
-notify('📸 ғʀᴀᴍᴇ sᴀᴠᴇᴅ');
-} catch (_) { notify('⚠️ ғʀᴀᴍᴇ ᴄᴀᴘᴛᴜʀᴇ ɴᴏᴛ ᴀᴠᴀɪʟᴀʙʟᴇ'); }
-};
-let sleepPresetIdx = -1;
-const sleepPresets = [15, 30, 45, 60];
-window.toggleSleepTimer = () => {
-const btn = document.getElementById('sleepBtn');
-if (sleepTimer) {
-clearTimeout(sleepTimer);
-sleepTimer = null;
-}
-sleepPresetIdx = (sleepPresetIdx + 1) % (sleepPresets.length + 1);
-if (sleepPresetIdx >= sleepPresets.length) {
-sleepPresetIdx = -1;
-if (btn) { btn.classList.remove('active'); btn.textContent = '⏱ sʟᴇᴇᴘ'; }
-return notify('⏱ sʟᴇᴇᴘ ᴛɪᴍᴇʀ ᴏғғ');
-}
-const minutes = sleepPresets[sleepPresetIdx];
-if (btn) { btn.classList.add('active'); btn.textContent = `⏱ ${minutes}ᴍ`; }
-sleepTimer = setTimeout(() => {
-if (media) media.pause();
-sleepTimer = null;
-sleepPresetIdx = -1;
-if (btn) { btn.classList.remove('active'); btn.textContent = '⏱ sʟᴇᴇᴘ'; }
-notify('⏱ sʟᴇᴇᴘ ᴛɪᴍᴇʀ ᴘᴀᴜsᴇᴅ');
-}, minutes * 60000);
-notify(`⏱ sʟᴇᴇᴘ ɪɴ ${minutes} ᴍɪɴ`);
-};
-let moviLoading = false;
-window.loadMoviEngine = () => {
-if (!playerContainer || moviLoading) return;
-if (media && media.tagName === 'MOVI-PLAYER') return notify('🎬 ᴍᴏᴠɪ ᴇɴɢɪɴᴇ ᴀʟʀᴇᴀᴅʏ ᴀᴄᴛɪᴠᴇ');
-moviLoading = true;
-clearStallWatchdog();
-const btn = document.getElementById('moviEngineBtn');
-if (btn) btn.textContent = '⏳ ʟᴏᴀᴅɪɴɢ ᴍᴏᴠɪ…';
-notify('⏳ ʟᴏᴀᴅɪɴɢ ᴍᴏᴠɪ ᴇɴɢɪɴᴇ…', true);
-const activateMovi = () => {
-moviLoading = false;
-const savedPos = getMediaCurrentTime();
-const oldEl = document.getElementById('mediaPlayer');
-if (oldEl) oldEl.remove();
-const mp = document.createElement('movi-player');
-mp.id = 'mediaPlayer';
-mp.setAttribute('controls', '');
-mp.setAttribute('autoplay', '');
-mp.setAttribute('preload', 'auto');
-mp.setAttribute('playsinline', '');
-mp.setAttribute('webkit-playsinline', '');
-mp.setAttribute('crossorigin', 'anonymous');
-mp.style.cssText = 'width:100%;height:100%;display:block;background:#000;object-fit:contain;';
-mp.setAttribute('src', STREAM_URL);
-playerContainer.insertBefore(mp, subtitleOverlay || status);
-media = mp;
-fallbackTriggered = false;
-autoplayAttempted = false;
-bindMediaEvents();
-if (savedPos > 1) {
-media.addEventListener('loadedmetadata', () => { media.currentTime = savedPos; }, { once: true });
-}
-if (btn) { btn.classList.add('active'); btn.textContent = '🎬 ᴍᴏᴠɪ ᴏɴ'; }
-notify('🎬 ᴍᴏᴠɪ ᴇɴɢɪɴᴇ ᴀᴄᴛɪᴠᴇ');
-};
-if (typeof customElements !== 'undefined' && customElements.get('movi-player')) {
-activateMovi();
-return;
-}
-const cdns = [
-'https://cdn.jsdelivr.net/npm/movi-player@0.4.1/dist/element.js',
-'https://unpkg.com/movi-player@0.4.1/dist/element.js'
-];
-let cdnIdx = 0;
-const tryLoadCdn = () => {
-if (cdnIdx >= cdns.length) {
-moviLoading = false;
-if (btn) btn.textContent = '🎬 ᴍᴏᴠɪ ᴇɴɢɪɴᴇ';
-notify('⚡ ɴᴀᴛɪᴠᴇ ʜᴛᴍʟ5 ᴘʟᴀʏᴇʀ ᴀᴄᴛɪᴠᴇ (ғᴀsᴛ ᴍᴏᴅᴇ)');
-return;
-}
-const sc = document.createElement('script');
-sc.type = 'module';
-sc.src = cdns[cdnIdx++];
-const timer = setTimeout(() => {
-if (moviLoading) tryLoadCdn();
-}, 8000);
-sc.onload = () => {
-if (typeof customElements !== 'undefined') {
-customElements.whenDefined('movi-player').then(() => {
-clearTimeout(timer);
-if (moviLoading) activateMovi();
-}).catch(() => {
-clearTimeout(timer);
-if (moviLoading) tryLoadCdn();
-});
-}
-};
-sc.onerror = () => {
-clearTimeout(timer);
-if (moviLoading) tryLoadCdn();
-};
-document.head.appendChild(sc);
-};
-tryLoadCdn();
-};
-window.setABPoint = () => {
-if (!media) return;
-const btn = document.getElementById('abBtn');
-if (abStart === null) {
-abStart = getMediaCurrentTime();
-if (btn) btn.classList.add('active');
-notify(`⤴ ᴀ–ʙ ᴀ sᴇᴛ: ${formatTimestamp(abStart)}`);
-} else if (abEnd === null) {
-abEnd = getMediaCurrentTime();
-if (abEnd <= abStart) {
-abStart = null;
-abEnd = null;
-if (btn) btn.classList.remove('active');
-return notify('⚠️ ᴀ–ʙ ʙ ᴍᴜsᴛ ʙᴇ ᴀғᴛᴇʀ ᴀ');
-}
-notify(`⤴ ᴀ–ʙ ʟᴏᴏᴘ: ${formatTimestamp(abStart)} → ${formatTimestamp(abEnd)}`);
-} else {
-abStart = null;
-abEnd = null;
-if (btn) btn.classList.remove('active');
-notify('⤴ ᴀ–ʙ ʟᴏᴏᴘ ᴄʟᴇᴀʀᴇᴅ');
-}
-};
-let miniAutoEnabled = false;
-window.toggleLightsOff = () => {
-const on = document.body.classList.toggle('lights-off');
-const btn = document.getElementById('lightsBtn');
-if (btn) btn.classList.toggle('active', on);
-};
-window.toggleMiniPlayer = () => {
-if (!playerContainer) return;
-miniAutoEnabled = !miniAutoEnabled;
-const btn = document.getElementById('miniBtn');
-if (btn) btn.classList.toggle('active', miniAutoEnabled);
-if (!miniAutoEnabled) playerContainer.classList.remove('mini-floating');
-else if (window.scrollY > 360) playerContainer.classList.add('mini-floating');
-};
-window.addEventListener('scroll', () => {
-if (!miniAutoEnabled || !playerContainer) return;
-if (window.scrollY > 360) playerContainer.classList.add('mini-floating');
-else playerContainer.classList.remove('mini-floating');
-}, { passive: true });
-window.toggleAudioOnly = () => {
-if (!playerContainer) return;
-const on = playerContainer.classList.toggle('audio-only-mode');
-const btn = document.getElementById('audioOnlyBtn');
-if (btn) btn.classList.toggle('active', on);
-};
-window.resetPlaybackPos = () => {
-if (!media) return;
-media.currentTime = 0;
-try { localStorage.removeItem(storageKey); } catch (_) {}
-const rb = document.getElementById('resumeBadge');
-if (rb) rb.classList.add('hidden');
-media.play().catch(() => {});
-};
-window.jumpToPercent = (pct) => {
-if (!media) return;
-const dur = getMediaDuration();
-if (dur > 0) {
-media.currentTime = Math.max(0, Math.min(dur - 0.5, (Number(pct) / 100) * dur));
-showGestureHud(`⏩ ${pct}%`);
-}
-};
-window.downloadM3uPlaylist = () => {
-const m3u = `#EXTM3U\n#EXTINF:-1,${FILE_NAME}\n${STREAM_URL}\n`;
-const blob = new Blob([m3u], { type: 'audio/x-mpegurl' });
-const url = URL.createObjectURL(blob);
-const a = document.createElement('a');
-a.href = url;
-a.download = (FILE_NAME || 'stream').replace(/\.[^/.]+$/, '') + '.m3u';
-document.body.appendChild(a);
-a.click();
-a.remove();
-setTimeout(() => URL.revokeObjectURL(url), 5000);
-};
-window.retryMedia = () => {
-if (!media) return;
-clearStallWatchdog();
-stallReconnectCount = 0;
-const position = getMediaCurrentTime();
-media.muted = false;
-if (typeof media.load === 'function') media.load();
-media.addEventListener('loadedmetadata', () => {
-media.currentTime = position;
-media.play().catch(() => {});
-}, { once: true });
-notify('↻ ʀᴇᴛʀʏɪɴɢ ᴍᴇᴅɪᴀ…');
-};
-window.rotateVideo = () => {
-if (!media) return;
-rotateDeg = (rotateDeg + 90) % 360;
-applyMediaTransform();
-const btn = document.getElementById('rotateBtn');
-if (btn) {
-btn.textContent = `⟳ ${rotateDeg}°`;
-btn.classList.toggle('active', rotateDeg !== 0);
-}
-notify(`⟳ ʀᴏᴛᴀᴛᴇ: ${rotateDeg}°`);
-};
-window.toggleMirror = () => {
-if (!media) return;
-isMirrored = !isMirrored;
-applyMediaTransform();
-const btn = document.getElementById('mirrorBtn');
-if (btn) btn.classList.toggle('active', isMirrored);
-notify(isMirrored ? '↔ ᴍɪʀʀᴏʀ ᴏɴ' : '↔ ᴍɪʀʀᴏʀ ᴏғғ');
-};
-window.toggleWakeLock = async () => {
-const btn = document.getElementById('wakeBtn');
-try {
-if (wakeLock) {
-await wakeLock.release();
-wakeLock = null;
-if (btn) btn.classList.remove('active');
-return notify('💡 ᴡᴀᴋᴇ ʟᴏᴄᴋ ᴏғғ');
-}
-if (!('wakeLock' in navigator)) return notify('💡 ᴡᴀᴋᴇ ʟᴏᴄᴋ ɴᴏᴛ sᴜᴘᴘᴏʀᴛᴇᴅ');
-wakeLock = await navigator.wakeLock.request('screen');
-if (btn) btn.classList.add('active');
-notify('💡 ᴡᴀᴋᴇ ʟᴏᴄᴋ ᴏɴ');
-} catch (_) { notify('💡 ᴡᴀᴋᴇ ʟᴏᴄᴋ ɴᴏᴛ ᴀᴠᴀɪʟᴀʙʟᴇ'); }
-};
-window.toggleScreenLock = () => {
-const locked = playerContainer ? playerContainer.classList.toggle('touch-locked') : false;
-document.body.classList.toggle('select-none', locked);
-const btn = document.getElementById('lockBtn');
-if (btn) btn.classList.toggle('active', locked);
-notify(locked ? '🔒 ᴛᴏᴜᴄʜ ʟᴏᴄᴋᴇᴅ' : '🔓 ᴛᴏᴜᴄʜ ᴜɴʟᴏᴄᴋᴇᴅ');
-};
-const bmKey = `mmw-bookmarks:${FILE_ID || location.pathname}`;
-function loadBookmarks() {
-try { return JSON.parse(localStorage.getItem(bmKey) || '[]'); } catch (_) { return []; }
-}
-function renderBookmarks() {
-const bar = document.getElementById('bookmarksBar');
-if (!bar) return;
-const list = loadBookmarks();
-if (!list.length) { bar.classList.add('hidden'); bar.innerHTML = ''; return; }
-bar.classList.remove('hidden');
-bar.innerHTML = '<span style="font-size:0.74rem;font-weight:800;color:var(--muted);">🔖 ʙᴏᴏᴋᴍᴀʀᴋs:</span>';
-list.forEach((bm, idx) => {
-const chip = document.createElement('span');
-chip.className = 'bookmark-chip';
-chip.innerHTML = `<span>⏱ ${formatTimestamp(bm.time)}</span>`;
-chip.onclick = () => { if (media) { media.currentTime = bm.time; showGestureHud('🔖 ' + formatTimestamp(bm.time)); } };
-const del = document.createElement('span');
-del.className = 'bookmark-del';
-del.textContent = '×';
-del.onclick = (e) => {
-e.stopPropagation();
-const next = loadBookmarks().filter((_, i) => i !== idx);
-try { localStorage.setItem(bmKey, JSON.stringify(next)); } catch (_) {}
-renderBookmarks();
-};
-chip.appendChild(del);
-bar.appendChild(chip);
-});
-}
-window.addBookmark = () => {
-if (!media) return;
-const t = Math.floor(getMediaCurrentTime());
-const list = loadBookmarks();
-if (!list.some(x => Math.abs(x.time - t) < 2)) {
-list.push({ time: t });
-list.sort((a, b) => a.time - b.time);
-try { localStorage.setItem(bmKey, JSON.stringify(list.slice(0, 20))); } catch (_) {}
-}
-renderBookmarks();
-notify(`🔖 ʙᴏᴏᴋᴍᴀʀᴋ sᴀᴠᴇᴅ @ ${formatTimestamp(t)}`);
-};
-renderBookmarks();
-function getWatchHistoryCached() {
-if (cachedHistoryList !== null) return cachedHistoryList;
-try { cachedHistoryList = JSON.parse(localStorage.getItem('mmw-watch-history') || '[]'); } catch (_) { cachedHistoryList = []; }
-if (!Array.isArray(cachedHistoryList)) cachedHistoryList = [];
-return cachedHistoryList;
-}
-function updateWatchHistory() {
-if (!FILE_ID) return;
-try {
-const hist = getWatchHistoryCached().filter(x => x && x.id !== FILE_ID);
-const cur = Math.floor(getMediaCurrentTime());
-const dur = Math.floor(getMediaDuration());
-hist.unshift({ id: FILE_ID, name: FILE_NAME, url: WATCH_URL, pos: cur, dur: dur, ts: Date.now() });
-cachedHistoryList = hist.slice(0, 12);
-localStorage.setItem('mmw-watch-history', JSON.stringify(cachedHistoryList));
-} catch (_) {}
-}
-function renderWatchHistory() {
-const sec = document.getElementById('recentHistorySection');
-const grid = document.getElementById('recentHistoryGrid');
-if (!sec || !grid) return;
-const hist = getWatchHistoryCached();
-const others = hist.filter(x => x && x.id && x.id !== FILE_ID);
-if (!others.length) { sec.classList.add('hidden'); return; }
-sec.classList.remove('hidden');
-const frag = document.createDocumentFragment();
-others.slice(0, 6).forEach(item => {
-const a = document.createElement('a');
-a.className = 'history-card';
-a.href = item.url || (`/watch/${encodeURIComponent(item.id)}`);
-const pct = item.dur > 0 ? Math.min(100, Math.round((item.pos / item.dur) * 100)) : 0;
-const titleDiv = document.createElement('div');
-titleDiv.className = 'history-title';
-titleDiv.textContent = `🎬 ${item.name || item.id}`;
-const metaDiv = document.createElement('div');
-metaDiv.className = 'history-meta';
-metaDiv.textContent = `⏱ ${formatTimestamp(item.pos || 0)}${item.dur > 0 ? ' / ' + formatTimestamp(item.dur) + ' (' + pct + '%)' : ''}`;
-a.appendChild(titleDiv);
-a.appendChild(metaDiv);
-frag.appendChild(a);
-});
-grid.innerHTML = '';
-grid.appendChild(frag);
-}
-window.clearWatchHistory = () => {
-cachedHistoryList = [];
-try { localStorage.removeItem('mmw-watch-history'); } catch (_) {}
-renderWatchHistory();
-notify('🗑 ʜɪsᴛᴏʀʏ ᴄʟᴇᴀʀᴇᴅ');
-};
-const deferIdle = window.requestIdleCallback || ((fn) => setTimeout(fn, 120));
-deferIdle(() => {
-updateWatchHistory();
-renderWatchHistory();
-});
-window.toggleStatsOverlay = () => {
-const box = document.getElementById('statsOverlay');
-const btn = document.getElementById('statsBtn');
-if (!box) return;
-const open = box.classList.toggle('hidden') === false;
-if (btn) btn.classList.toggle('active', open);
-if (statsInterval) { clearInterval(statsInterval); statsInterval = null; }
-if (open) {
-const refresh = () => {
-const inner = getInnerMediaElement() || media;
-const cur = getMediaCurrentTime();
-const dur = getMediaDuration();
-const bufAhead = getBufferedAheadSec();
-const q = (inner && typeof inner.getVideoPlaybackQuality === 'function') ? inner.getVideoPlaybackQuality() : null;
-const vw = (inner && inner.videoWidth) || 0;
-const vh = (inner && inner.videoHeight) || 0;
-box.innerHTML =
-`<div><strong>⚡ MMW ULTRA HTTP 206 STATS</strong></div>` +
-`<div>Res: <strong>${vw && vh ? vw + '×' + vh : 'Auto'}</strong> · Rate: <strong>${(media && media.playbackRate) || 1}x</strong></div>` +
-`<div>Buffer Ahead: <strong>${bufAhead.toFixed(1)}s</strong> · Pos: <strong>${formatTimestamp(cur)} / ${formatTimestamp(dur)}</strong></div>` +
-`<div>Frames: <strong>${q ? (q.totalVideoFrames + ' (drop ' + q.droppedVideoFrames + ')') : 'Native'}</strong></div>` +
-`<div>Size: <strong>${formatBytes(EXPECTED_BYTES)}</strong> · Boost: <strong>${Math.round(currentGain * 100)}%</strong></div>`;
-};
-refresh();
-statsInterval = setInterval(() => { if (!document.hidden) refresh(); }, 1200);
-}
-};
-window.toggleShortcutsModal = (force) => {
-const m = document.getElementById('shortcutsModal');
-if (!m) return;
-const open = typeof force === 'boolean' ? force : m.classList.contains('hidden');
-m.classList.toggle('hidden', !open);
-};
-window.toggleShareModal = (force) => {
-const m = document.getElementById('shareModal');
-if (!m) return;
-const open = typeof force === 'boolean' ? force : m.classList.contains('hidden');
-m.classList.toggle('hidden', !open);
-if (open) {
-const box = document.getElementById('embedCodeBox');
-if (box) box.value = `<video controls preload="auto" style="width:100%;max-width:960px;background:#000;" src="${STREAM_URL}"></video>`;
-}
-};
-window.copyTimestampLink = () => {
-const sec = Math.floor(getMediaCurrentTime());
-const sep = WATCH_URL.includes('?') ? '&' : '?';
-copyText(`${WATCH_URL}${sep}t=${sec}`);
-};
-window.copyEmbedCode = () => {
-const box = document.getElementById('embedCodeBox');
-if (box) copyText(box.value);
-};
-window.nativeShareMedia = async () => {
-if (navigator.share) {
-try { await navigator.share({ title: FILE_NAME, url: WATCH_URL }); return; } catch (_) {}
-}
-copyText(WATCH_URL);
-};
-try {
-const urlParams = new URLSearchParams(window.location.search);
-const tParam = Number(urlParams.get('t'));
-if (media && Number.isFinite(tParam) && tParam > 0) {
-media.addEventListener('loadedmetadata', () => {
-const dur = getMediaDuration();
-media.currentTime = dur > 0 ? Math.min(dur - 1, tParam) : tParam;
-}, { once: true });
-}
-} catch (_) {}
-if ('mediaSession' in navigator && media) {
-try {
-navigator.mediaSession.metadata = new MediaMetadata({ title: FILE_NAME, artist: 'MULTI TASK BOT – MMW BOTZ ™', album: 'Ultra Mega Fast Stream' });
-navigator.mediaSession.setActionHandler('play', () => media.play().catch(() => {}));
-navigator.mediaSession.setActionHandler('pause', () => media.pause());
-navigator.mediaSession.setActionHandler('seekbackward', () => window.seekBy(-10));
-navigator.mediaSession.setActionHandler('seekforward', () => window.seekBy(10));
-} catch (_) {}
-}
-if (media) {
-let holdSpeedTimer = null;
-let prevRateBeforeHold = 1;
-let touchStartY = 0;
-let touchStartX = 0;
-let touchMode = '';
-let touchStartVal = 1;
-media.addEventListener('touchstart', (ev) => {
-if (!ev.touches || ev.touches.length !== 1) return;
-const t = ev.touches[0];
-const rect = media.getBoundingClientRect();
-touchStartX = t.clientX - rect.left;
-touchStartY = t.clientY;
-touchMode = '';
-holdSpeedTimer = setTimeout(() => {
-if (!media.paused) {
-prevRateBeforeHold = media.playbackRate || 1;
-media.playbackRate = 2.0;
-showGestureHud('⚡ 2.0x sᴘᴇᴇᴅ');
-}
-}, 520);
-}, { passive: true });
-media.addEventListener('touchmove', (ev) => {
-if (!ev.touches || ev.touches.length !== 1) return;
-const dy = touchStartY - ev.touches[0].clientY;
-if (Math.abs(dy) > 18) {
-clearTimeout(holdSpeedTimer);
-const rect = media.getBoundingClientRect();
-if (!touchMode) {
-touchMode = touchStartX < rect.width * 0.45 ? 'bright' : 'vol';
-touchStartVal = touchMode === 'bright' ? Number(document.getElementById('brightnessSlider')?.value || 100) : (media.volume || 1);
-}
-if (touchMode === 'bright') {
-const nextB = Math.max(50, Math.min(150, Math.round(touchStartVal + dy * 0.45)));
-window.setBrightness(nextB);
-showGestureHud(`☀ ${nextB}%`);
-} else if (touchMode === 'vol') {
-const nextV = Math.max(0, Math.min(1, touchStartVal + dy / 220));
-media.muted = false;
-media.volume = nextV;
-showGestureHud(`🔊 ${Math.round(nextV * 100)}%`);
-}
-}
-}, { passive: true });
-media.addEventListener('touchend', (ev) => {
-clearTimeout(holdSpeedTimer);
-if (media.playbackRate === 2.0 && prevRateBeforeHold !== 2.0 && touchMode === '') {
-media.playbackRate = prevRateBeforeHold;
-} else if (touchMode === '' && ev.changedTouches && ev.changedTouches[0]) {
-const now = Date.now();
-if (now - lastTapTime < 280) {
-const rect = media.getBoundingClientRect();
-const x = ev.changedTouches[0].clientX - rect.left;
-if (x < rect.width * 0.35) { window.seekBy(-10); showGestureHud('⏪ -10s'); }
-else if (x > rect.width * 0.65) { window.seekBy(10); showGestureHud('⏩ +10s'); }
-else { window.togglePlayPause(); showGestureHud(media.paused ? '⏸' : '▶'); }
-}
-lastTapTime = now;
-}
-touchMode = '';
-}, { passive: true });
-}
-document.addEventListener('keydown', (event) => {
-if (event.key === 'Escape') { window.toggleShortcutsModal(false); window.toggleShareModal(false); return; }
-if (!media || ['INPUT', 'TEXTAREA', 'BUTTON', 'SELECT'].includes(document.activeElement?.tagName)) return;
-const k = event.key.toLowerCase();
-if (event.code === 'Space' || k === 'k') { event.preventDefault(); window.togglePlayPause(); showGestureHud(media.paused ? '⏸' : '▶'); }
-else if (event.key === 'ArrowRight') { window.seekBy(5); showGestureHud('⏩ +5s'); }
-else if (event.key === 'ArrowLeft') { window.seekBy(-5); showGestureHud('⏪ -5s'); }
-else if (k === 'l') { window.seekBy(10); showGestureHud('⏩ +10s'); }
-else if (k === 'j') { window.seekBy(-10); showGestureHud('⏪ -10s'); }
-else if (event.key === 'ArrowUp') { event.preventDefault(); media.muted = false; media.volume = Math.min(1, (media.volume || 0) + 0.1); showGestureHud(`🔊 ${Math.round(media.volume * 100)}%`); }
-else if (event.key === 'ArrowDown') { event.preventDefault(); media.volume = Math.max(0, (media.volume || 0) - 0.1); showGestureHud(`🔊 ${Math.round(media.volume * 100)}%`); }
-else if (event.key >= '0' && event.key <= '9') { const dur = getMediaDuration(); if (dur > 0) { media.currentTime = (Number(event.key) / 10) * dur; showGestureHud(`⏩ ${Number(event.key) * 10}%`); } }
-else if (event.key === '>') { const ni = Math.min(speeds.length - 1, speedIdx + 1); window.setPlaybackRateFromSettings(speeds[ni]); }
-else if (event.key === '<') { const ni = Math.max(0, speedIdx - 1); window.setPlaybackRateFromSettings(speeds[ni]); }
-else if (k === 'm') window.toggleMute();
-else if (k === 't') window.toggleTheatre();
-else if (k === 'f') window.toggleFullscreen();
-else if (k === 'c') window.toggleSubtitlesQuick();
-else if (k === 'p') window.togglePiP();
-else if (k === 's') window.captureFrame();
-else if (k === 'b') window.addBookmark();
-else if (k === 'n') window.toggleStatsOverlay();
-else if (event.key === '?') window.toggleShortcutsModal();
-});
-function updateNetwork() {
-if (network) network.textContent = navigator.onLine ? '🟢 ᴏɴʟɪɴᴇ' : '🔴 ᴏғғʟɪɴᴇ';
-}
-window.addEventListener('online', updateNetwork);
-window.addEventListener('offline', updateNetwork);
-updateNetwork();
-function applySiteTheme(mode) {
-const isDark = mode === 'dark';
-document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
-const btn = document.getElementById('themeToggleBtn');
-if (btn) { btn.textContent = isDark ? '☀️ ʟɪɢʜᴛ' : '🌙 ᴅᴀʀᴋ'; btn.setAttribute('aria-label', isDark ? 'Switch to light theme' : 'Switch to dark theme'); }
-}
-window.toggleSiteTheme = () => {
-const cur = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
-const next = cur === 'dark' ? 'light' : 'dark';
-try { localStorage.setItem('mmw-theme', next); } catch (_) {}
-applySiteTheme(next);
-};
-try { const saved = localStorage.getItem('mmw-theme'); const pref = (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light'; applySiteTheme(saved || pref); } catch (_) { applySiteTheme('light'); }
+
+(function init() {
+  const mp = getPlayer();
+  if (mp) {
+    bindMoviEvents(mp);
+    const speedEl = document.getElementById('streamSpeed');
+    if (speedEl && typeof PerformanceObserver !== 'undefined') {
+      let totalBytes = 0, totalMs = 0;
+      const updateSpeed = (entries) => {
+        for (const e of entries) {
+          if (e.name && e.name.includes('/stream/') && e.duration > 5) {
+            const bytes = e.transferSize || e.encodedBodySize || 0;
+            if (bytes > 0) {
+              totalBytes += bytes;
+              totalMs += e.duration;
+              const mbps = (bytes / (1024 * 1024)) / (e.duration / 1000);
+              speedEl.textContent = `⚡ ${mbps.toFixed(2)} MB/s`;
+            }
+          }
+        }
+      };
+      try {
+        const obs = new PerformanceObserver((list) => updateSpeed(list.getEntries()));
+        obs.observe({ type: 'resource', buffered: true });
+      } catch (_) {}
+    }
+  }
+  const textPre = document.getElementById('inlineTextPreview');
+  if (textPre) {
+    fetch(STREAM_URL).then(r => r.text()).then(t => { textPre.textContent = t.slice(0, 200000); }).catch(() => { textPre.textContent = 'Preview unavailable.'; });
+  }
 })();
 </script>
 </body>

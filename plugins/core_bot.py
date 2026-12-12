@@ -566,7 +566,7 @@ class MMWProBot(Client):
                 wait_cd = (cd_until - now) + (slot_idx % 4) * 0.06
                 await asyncio.sleep(min(wait_cd, 30.0))
                 now = time.monotonic()
-            pace = self._dc_getfile_pace.get(dc_id, 0.025)
+            pace = self._dc_getfile_pace.get(dc_id, 0.008)
             last_ts = self._dc_getfile_last_launch.get(dc_id, 0.0)
             gap = (last_ts + pace) - now
             if gap > 0:
@@ -614,7 +614,7 @@ class MMWProBot(Client):
                     file_reference=decoded.file_reference,
                     thumb_size=decoded.thumbnail_size or "",
                 )
-            target_pool = max(1, min(int(concurrency or 8), 8))
+            target_pool = max(1, min(int(concurrency or 10), 10))
             pool = await self._get_parallel_media_sessions(dc_id, pool_size=target_pool)
             if not pool:
                 raise RuntimeError("No media pool sessions")
@@ -623,7 +623,7 @@ class MMWProBot(Client):
                 yield chunk
             return
 
-        workers = max(1, min(int(concurrency or 4), len(pool) * 2, 6, chunk_count))
+        workers = max(1, min(int(concurrency or 8), len(pool) * 2, 10, chunk_count))
         sem = asyncio.Semaphore(workers)
 
         async def _fetch_one(idx: int) -> bytes:
@@ -659,7 +659,7 @@ class MMWProBot(Client):
                             raise
             return b""
 
-        window = min(10, max(workers + 2, 6))
+        window = min(14, max(workers + 4, 8))
         idx = 0
         pending = {}
         next_to_schedule = 0

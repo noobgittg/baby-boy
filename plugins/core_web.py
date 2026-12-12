@@ -60,8 +60,8 @@ FIRST_FRAME_SLICE = 64 * 1024
 STREAM_PREFETCH_CHUNKS = 12 if _IS_LOW_RAM_HOST else max(12, min(24, int(getattr(Config, "STREAM_PREFETCH_CHUNKS", 16) or 16)))
 LOCAL_READ_CHUNK = 2 * 1024 * 1024 if _IS_LOW_RAM_HOST else max(2 * 1024 * 1024, min(4 * 1024 * 1024, int(getattr(Config, "STREAM_CHUNK_SIZE", 4 * 1024 * 1024))))
 MAX_CONCURRENT_STREAMS = 48 if _IS_LOW_RAM_HOST else max(64, min(256, int(getattr(Config, "WORKERS", 64)) * 2))
-STREAM_PARALLEL_CONCURRENCY = 6 if _IS_LOW_RAM_HOST else max(6, min(10, int(getattr(Config, "STREAM_PARALLEL_CONCURRENCY", 8) or 8)))
-LOOKAHEAD_CHUNKS = 4
+STREAM_PARALLEL_CONCURRENCY = 8 if _IS_LOW_RAM_HOST else max(10, min(12, int(getattr(Config, "STREAM_PARALLEL_CONCURRENCY", 10) or 10)))
+LOOKAHEAD_CHUNKS = 6
 AUTO_CACHE_CLEAR_INTERVAL = 20.0
 MAX_LOCK_ENTRIES = 512
 
@@ -1543,6 +1543,19 @@ async def download_page(
     response.headers["Cache-Control"] = "public, max-age=60, stale-while-revalidate=300"
     response.headers["Vary"] = "Accept-Encoding"
     return response
+
+@stream_router.options("/stream/{file_id}")
+async def stream_media_options(file_id: str):
+    return Response(
+        status_code=204,
+        headers={
+            "Access-Control-Allow-Origin": "*",
+            "Access-Control-Allow-Methods": "GET, HEAD, OPTIONS",
+            "Access-Control-Allow-Headers": "Range, Content-Type, Accept, Origin",
+            "Access-Control-Expose-Headers": "Content-Length, Content-Range, Accept-Ranges, ETag",
+            "Access-Control-Max-Age": "86400",
+        },
+    )
 
 @stream_router.get("/stream/{file_id}")
 @stream_router.head("/stream/{file_id}")
