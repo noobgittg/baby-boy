@@ -1,50 +1,84 @@
 <!DOCTYPE html>
 <html lang="en" data-theme="dark">
 <head>
+<link rel="icon" href="/favicon.ico" type="image/svg+xml">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
-<meta name="theme-color" content="#0b1120">
-<title>{{ file_name | default("MMW Stream") }} — MMW BOTZ ™</title>
+<meta name="theme-color" content="#090d16">
+<meta name="color-scheme" content="dark light">
+<title>{{ file_name | default("MMW Stream") }} — {{ watermark | default("MMW BOTZ ™") }}</title>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="dns-prefetch" href="https://unpkg.com">
 {% if metadata.media_kind in ['video', 'audio'] %}
-<script type="module" src="https://cdn.jsdelivr.net/npm/movi-player/dist/element.js" onerror="var s=document.createElement('script');s.type='module';s.src='https://unpkg.com/movi-player/dist/element.js';document.head.appendChild(s);"></script>
+<script type="module" src="https://cdn.jsdelivr.net/npm/movi-player@0.4.1/dist/element.js" onerror="var s=document.createElement('script');s.type='module';s.src='https://unpkg.com/movi-player@0.4.1/dist/element.js';document.head.appendChild(s);"></script>
 {% endif %}
 <style>
-:root{--bg:#f8fafc;--card:#ffffff;--card-soft:#f1f5f9;--border:rgba(15,23,42,.1);--accent:#0284c7;--accent2:#4f46e5;--emerald:#059669;--text:#0f172a;--muted:#475569;--pill:#f1f5f9;--pill-hover:#e0f2fe}
-[data-theme="dark"]{--bg:#0b1120;--card:#0f172a;--card-soft:#1e293b;--border:rgba(148,163,184,.18);--accent:#38bdf8;--accent2:#818cf8;--emerald:#10b981;--text:#f8fafc;--muted:#94a3b8;--pill:#1e293b;--pill-hover:#334155}
+:root{
+  --bg:#f4f7fb;--card:#ffffff;--card-soft:#eef3f9;--border:rgba(15,23,42,.11);
+  --accent:#0284c7;--accent2:#4f46e5;--emerald:#059669;--amber:#d97706;--rose:#e11d48;
+  --text:#0f172a;--muted:#475569;--pill:#eef3f9;--pill-hover:#dbeafe;--shadow:0 12px 32px rgba(15,23,42,.08);
+}
+[data-theme="dark"]{
+  --bg:#070b14;--card:#0f172a;--card-soft:#172236;--border:rgba(148,163,184,.16);
+  --accent:#38bdf8;--accent2:#818cf8;--emerald:#10b981;--amber:#f59e0b;--rose:#fb7185;
+  --text:#f8fafc;--muted:#94a3b8;--pill:#162033;--pill-hover:#22314d;--shadow:0 18px 46px rgba(0,0,0,.45);
+}
 *{box-sizing:border-box;margin:0;padding:0}
-body{background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;min-height:100vh;display:flex;flex-direction:column;line-height:1.45}
-.topbar{position:sticky;top:0;z-index:50;background:var(--card);border-bottom:1px solid var(--border);padding:10px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+body{background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;min-height:100vh;display:flex;flex-direction:column;line-height:1.45;transition:background .2s,color .2s}
+.topbar{position:sticky;top:0;z-index:60;background:color-mix(in srgb,var(--card) 92%,transparent);backdrop-filter:blur(12px);border-bottom:1px solid var(--border);padding:10px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px}
 .brand{display:flex;align-items:center;gap:10px;min-width:0;flex:1}
-.logo{width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,#0ea5e9,#4f46e5);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;text-decoration:none;flex-shrink:0}
+.logo{width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,#0ea5e9,#4f46e5);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;text-decoration:none;flex-shrink:0;box-shadow:0 6px 18px rgba(14,165,233,.3)}
 .title-box{min-width:0}
 .title{font-size:.94rem;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.sub{font-size:.74rem;color:var(--emerald);font-weight:700}
+.sub{font-size:.73rem;color:var(--emerald);font-weight:700;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .top-actions{display:flex;align-items:center;gap:8px;flex-shrink:0}
-.main{width:100%;max-width:1100px;margin:0 auto;padding:16px 14px 36px;display:flex;flex-direction:column;gap:16px}
-.player-box{position:relative;width:100%;border-radius:20px;overflow:hidden;border:1px solid var(--border);background:#000}
+.main{width:100%;max-width:1160px;margin:0 auto;padding:16px 14px 40px;display:flex;flex-direction:column;gap:16px;transition:max-width .2s ease}
+.main.theater{max-width:100%;padding:10px 12px 36px}
+.ambient-stage{position:relative;border-radius:22px;padding:3px;background:linear-gradient(135deg,rgba(14,165,233,.35),rgba(79,70,229,.35));box-shadow:var(--shadow)}
+.player-box{position:relative;width:100%;border-radius:19px;overflow:hidden;background:#000}
 .player-box.is-video{aspect-ratio:16/9}
-.player-box.is-audio{min-height:120px;background:var(--card);padding:16px}
-.player-box.is-doc{min-height:220px;background:var(--card)}
-movi-player{width:100%;height:100%;display:block;background:#000}
-.preview-img{width:100%;max-height:75vh;object-fit:contain;display:block}
-.preview-frame{width:100%;height:72vh;border:none;display:block;background:#fff}
-.preview-pre{padding:16px;max-height:60vh;overflow:auto;font-family:ui-monospace,Consolas,monospace;font-size:.84rem;white-space:pre-wrap;word-break:break-word;background:var(--card-soft);color:var(--text)}
+.main.theater .player-box.is-video{aspect-ratio:auto;height:min(82vh,820px)}
+.player-box.is-audio{min-height:132px;background:var(--card);padding:16px}
+.player-box.is-doc{min-height:240px;background:var(--card)}
+movi-player{width:100%;height:100%;display:block;background:#000;--movi-accent:#0ea5e9}
+.preview-img{width:100%;max-height:76vh;object-fit:contain;display:block}
+.preview-frame{width:100%;height:74vh;border:none;display:block;background:#fff}
+.preview-pre{padding:16px;max-height:62vh;overflow:auto;font-family:ui-monospace,Consolas,monospace;font-size:.84rem;white-space:pre-wrap;word-break:break-word;background:var(--card-soft);color:var(--text)}
 .fallback{min-height:220px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px;text-align:center}
-.card{background:var(--card);border:1px solid var(--border);border-radius:20px;padding:18px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:20px;padding:18px;box-shadow:var(--shadow)}
 .card-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px}
-.card-title{font-size:.96rem;font-weight:800}
-.card-sub{font-size:.76rem;color:var(--muted);font-weight:600}
+.card-title{font-size:.96rem;font-weight:800;display:flex;align-items:center;gap:7px}
+.card-sub{font-size:.77rem;color:var(--muted);font-weight:600}
 .row{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:8px 13px;border-radius:12px;font-size:.78rem;font-weight:700;text-decoration:none;cursor:pointer;border:1px solid var(--border);background:var(--pill);color:var(--text)}
+.row + .row{margin-top:10px}
+.ctrl-group{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:8px 10px;border-radius:14px;background:var(--card-soft);border:1px solid var(--border)}
+.ctrl-label{font-size:.7rem;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin-right:4px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:8px 12px;border-radius:11px;font-size:.78rem;font-weight:700;text-decoration:none;cursor:pointer;border:1px solid var(--border);background:var(--pill);color:var(--text);transition:border-color .15s,background .15s,transform .12s}
 .btn:hover{border-color:var(--accent);background:var(--pill-hover)}
+.btn:active{transform:scale(.97)}
+.btn.active{background:linear-gradient(135deg,#0ea5e9,#4f46e5);color:#fff;border-color:transparent}
 .btn-primary{background:linear-gradient(135deg,#0ea5e9,#4f46e5);color:#fff;border-color:transparent}
 .btn-emerald{background:linear-gradient(135deg,#059669,#10b981);color:#fff;border-color:transparent}
-.status-bar{margin-top:12px;padding:10px 14px;border-radius:14px;background:var(--card-soft);border:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:.78rem;font-weight:700}
+.btn-sm{padding:6px 10px;font-size:.74rem;border-radius:9px}
+.status-bar{margin-top:12px;padding:11px 14px;border-radius:14px;background:var(--card-soft);border:1px solid var(--border);display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;font-size:.76rem;font-weight:700}
+.stat-pill{display:flex;align-items:center;gap:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stat-dot{width:8px;height:8px;border-radius:50%;background:var(--emerald);flex-shrink:0}
+.stat-dot.warn{background:var(--amber)}
+.stat-dot.err{background:var(--rose)}
+.bookmarks-list{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.bm-chip{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;background:var(--pill);border:1px solid var(--border);font-size:.73rem;font-weight:700;cursor:pointer}
+.bm-chip:hover{border-color:var(--accent)}
+.bm-del{border:none;background:none;color:var(--rose);font-weight:900;cursor:pointer;font-size:.8rem;padding:0 2px}
+.meta-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.meta-panel{padding:14px;border-radius:15px;background:var(--card-soft);border:1px solid var(--border)}
+.meta-panel h3{font-size:.82rem;font-weight:800;margin-bottom:8px;color:var(--accent);display:flex;align-items:center;gap:6px}
+.meta-kv{display:flex;justify-content:space-between;gap:8px;font-size:.78rem;padding:4px 0;border-bottom:1px dashed var(--border)}
+.meta-kv:last-child{border-bottom:none}
+.meta-k{color:var(--muted);font-weight:600}
+.meta-v{font-weight:700;text-align:right;word-break:break-word}
 .players-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
-.player-card{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 13px;border-radius:14px;text-decoration:none;color:var(--text);border:1px solid var(--border);background:var(--card-soft)}
-.player-card:hover{border-color:var(--accent);background:var(--pill-hover)}
+.player-card{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 13px;border-radius:14px;text-decoration:none;color:var(--text);border:1px solid var(--border);background:var(--card-soft);transition:border-color .15s,background .15s,transform .12s}
+.player-card:hover{border-color:var(--accent);background:var(--pill-hover);transform:translateY(-1px)}
 .pc-left{display:flex;align-items:center;gap:10px;min-width:0}
 .pc-icon{width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:.74rem;color:#fff;flex-shrink:0}
 .i-playit{background:linear-gradient(135deg,#f59e0b,#d97706)}
@@ -57,77 +91,194 @@ movi-player{width:100%;height:100%;display:block;background:#000}
 .i-mpv{background:linear-gradient(135deg,#0284c7,#0369a1)}
 .pc-name{font-weight:800;font-size:.82rem}
 .pc-tag{font-size:.69rem;color:var(--muted);font-weight:600}
-.badge{padding:4px 10px;border-radius:999px;font-size:.72rem;font-weight:800;background:rgba(16,185,129,.14);color:var(--emerald);border:1px solid rgba(16,185,129,.3)}
-.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#0f172a;color:#f8fafc;border:1px solid rgba(56,189,248,.45);padding:9px 16px;border-radius:12px;font-size:.8rem;font-weight:700;z-index:99;display:none}
+.badge{padding:4px 10px;border-radius:999px;font-size:.71rem;font-weight:800;background:rgba(16,185,129,.14);color:var(--emerald);border:1px solid rgba(16,185,129,.3)}
+.badge-blue{background:rgba(14,165,233,.14);color:var(--accent);border-color:rgba(14,165,233,.3)}
+.footer{text-align:center;font-size:.8rem;color:var(--muted);padding:10px 0 24px}
+.footer a{color:var(--accent);text-decoration:none;font-weight:700}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#0f172a;color:#f8fafc;border:1px solid rgba(56,189,248,.45);padding:10px 18px;border-radius:12px;font-size:.8rem;font-weight:700;z-index:120;display:none;box-shadow:0 12px 32px rgba(0,0,0,.45)}
 .toast.show{display:block}
-@media(max-width:900px){.players-grid{grid-template-columns:repeat(2,1fr)}}
-@media(max-width:520px){.players-grid{grid-template-columns:1fr}.hide-sm{display:none}}
+.modal-backdrop{position:fixed;inset:0;background:rgba(2,6,23,.72);backdrop-filter:blur(6px);z-index:110;display:none;align-items:center;justify-content:center;padding:16px}
+.modal-backdrop.open{display:flex}
+.modal{background:var(--card);border:1px solid var(--border);border-radius:20px;max-width:520px;width:100%;padding:20px;box-shadow:var(--shadow)}
+.hk-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px;font-size:.78rem}
+.hk-item{display:flex;justify-content:space-between;padding:6px 10px;border-radius:10px;background:var(--card-soft)}
+.hk-key{font-family:ui-monospace,Consolas,monospace;font-weight:800;color:var(--accent)}
+@media(max-width:920px){.players-grid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:540px){.players-grid{grid-template-columns:1fr}.hide-sm{display:none}.hk-grid{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
 <header class="topbar">
   <div class="brand">
-    <a href="/" class="logo">🎬</a>
+    <a href="/" class="logo" title="Dashboard">🎬</a>
     <div class="title-box">
       <div class="title">{{ file_name | default("MMW Stream") }}</div>
-      <div class="sub">⚡ MMW BOTZ ™ · {{ (metadata.media_kind | default('VIDEO')) | upper }} · {{ file_size | default("") }}</div>
+      <div class="sub">
+        <span>⚡ {{ watermark | default("MMW BOTZ ™") }}</span>
+        <span>· {{ (metadata.media_kind | default('VIDEO')) | upper }}</span>
+        {% if file_size %}<span>· {{ file_size }}</span>{% endif %}
+      </div>
     </div>
   </div>
   <div class="top-actions">
+    {% if metadata.media_kind in ['video', 'audio'] %}
+    <button type="button" id="theaterBtn" class="btn hide-sm" onclick="toggleTheater()">🖥️ Theater</button>
+    <button type="button" class="btn hide-sm" onclick="toggleShortcutsModal()" title="Keyboard Shortcuts (?)">⌨️ Keys</button>
+    {% endif %}
     <button type="button" id="themeBtn" class="btn" onclick="toggleTheme()">☀️ Light</button>
-    <a href="{{ download_url }}" class="btn btn-primary">⬇ <span class="hide-sm">Fast Download</span></a>
+    <a href="{{ download_url }}" class="btn btn-primary">⬇ <span class="hide-sm">Download</span></a>
   </div>
 </header>
 
-<main class="main">
-  <div id="playerContainer" class="player-box {% if metadata.media_kind == 'audio' %}is-audio{% elif metadata.media_kind == 'video' %}is-video{% else %}is-doc{% endif %}">
-    {% if metadata.media_kind in ['video', 'audio'] %}
-      <movi-player id="mediaPlayer" src="{{ stream_url }}" controls autoplay playsinline></movi-player>
-    {% elif metadata.media_kind == 'image' or (metadata.mime_type and metadata.mime_type.startswith('image/')) %}
-      <img src="{{ stream_url }}" alt="{{ file_name | default('Image') }}" class="preview-img" loading="eager">
-    {% elif metadata.mime_type == 'application/pdf' %}
-      <iframe src="{{ stream_url }}" title="{{ file_name | default('PDF') }}" class="preview-frame"></iframe>
-    {% elif metadata.media_kind == 'code' or (metadata.mime_type and (metadata.mime_type.startswith('text/') or metadata.mime_type in ['application/json', 'application/xml', 'application/javascript'])) %}
-      <pre id="inlineTextPreview" class="preview-pre">Loading preview...</pre>
-    {% else %}
-      <div class="fallback">
-        <span style="font-size:2.4rem">📁</span>
-        <div style="font-weight:800">{{ file_name | default('File') }} ({{ file_size | default('') }})</div>
-        <a href="{{ download_url }}" class="btn btn-emerald">⬇ Fast Download</a>
-      </div>
-    {% endif %}
+<main id="mainWrap" class="main">
+  <div id="ambientStage" class="ambient-stage">
+    <div id="playerContainer" class="player-box {% if metadata.media_kind == 'audio' %}is-audio{% elif metadata.media_kind == 'video' %}is-video{% else %}is-doc{% endif %}">
+      {% if metadata.media_kind in ['video', 'audio'] %}
+        <movi-player
+          id="mediaPlayer"
+          src="{{ stream_url }}"
+          controls
+          playsinline
+          preload="auto"
+          fallback="native"
+          crossorigin="anonymous"
+          resume
+          resumekey="mmw_{{ file_id }}"
+          persist="volume speed ambient stablevolume hdr aspect cropbars audiolang subtitlelang"
+          persistkey="mmw_player"
+          ambientmode
+          ambientwrapper="#ambientStage"
+          subtitlepicker
+          title="{{ file_name | default('MMW Stream') }}"
+          showtitle
+          titlemode="fullscreen"
+          fastseek
+          doubletap="true"
+          thumb
+          hdr
+          cropbars
+          stablevolume
+          smoothwarning
+          spinnerdelay="0.5 1.5"
+          themecolor="#0ea5e9 #4f46e5"
+          theme="dark"
+        >
+          {% if metadata.subtitle_tracks %}
+            {% for sub in metadata.subtitle_tracks %}
+              {% if sub.is_text_subtitle %}
+                <track kind="subtitles" src="{{ sub.url }}" srclang="{{ sub.lang_code | default('und') }}" label="{{ sub.language }} ({{ sub.title }})" {% if sub.default %}default{% endif %}>
+              {% endif %}
+            {% endfor %}
+          {% endif %}
+        </movi-player>
+      {% elif metadata.media_kind == 'image' or (metadata.mime_type and metadata.mime_type.startswith('image/')) %}
+        <img src="{{ stream_url }}" alt="{{ file_name | default('Image') }}" class="preview-img" loading="eager">
+      {% elif metadata.mime_type == 'application/pdf' %}
+        <iframe src="{{ stream_url }}" title="{{ file_name | default('PDF') }}" class="preview-frame"></iframe>
+      {% elif metadata.media_kind == 'code' or (metadata.mime_type and (metadata.mime_type.startswith('text/') or metadata.mime_type in ['application/json', 'application/xml', 'application/javascript'])) %}
+        <pre id="inlineTextPreview" class="preview-pre">Loading preview...</pre>
+      {% else %}
+        <div class="fallback">
+          <span style="font-size:2.4rem">📁</span>
+          <div style="font-weight:800">{{ file_name | default('File') }} ({{ file_size | default('') }})</div>
+          <a href="{{ download_url }}" class="btn btn-emerald">⬇ Fast Download</a>
+        </div>
+      {% endif %}
+    </div>
   </div>
 
   <section class="card">
     <div class="card-head">
-      <span class="card-sub">
-        {{ metadata.extension | default('FILE') }} · {{ metadata.mime_type | default(mime_type) }}
-        {% if metadata.width and metadata.height %} · {{ metadata.width }}×{{ metadata.height }}{% endif %}
-        {% if metadata.duration and metadata.duration > 0 %} · {{ metadata.duration }}s{% endif %}
-      </span>
-      <span class="badge">🎬 MOVI PLAYER ONLY</span>
+      <div class="card-title">🎛️ Pro Player Controls</div>
+      <div class="row">
+        <span class="badge badge-blue">{{ metadata.extension | default('MEDIA') }}{% if metadata.width and metadata.height %} · {{ metadata.width }}×{{ metadata.height }}{% endif %}</span>
+        <span class="badge">🎬 MOVI 0.4.1 · HTTP 206</span>
+      </div>
     </div>
 
     {% if metadata.media_kind in ['video', 'audio'] %}
     <div class="row">
-      <button type="button" class="btn btn-primary" onclick="togglePlay()">⏯ Play / Pause</button>
-      <button type="button" class="btn" onclick="seekBy(-10)">⏪ -10s</button>
-      <button type="button" class="btn" onclick="seekBy(10)">⏩ +10s</button>
-      <button type="button" class="btn" onclick="goFullscreen()">⛶ Fullscreen</button>
-      <button type="button" class="btn" onclick="reloadMovi()">🔄 Reload</button>
-      <button type="button" class="btn" onclick="copyLink(STREAM_URL)">📋 Copy Stream URL</button>
-      <a href="{{ download_url }}" class="btn btn-emerald">⬇ Fast Download</a>
-      <a href="{{ dl_hub_url | default('/dl/' ~ file_id) }}" class="btn">📦 Download Hub</a>
+      <div class="ctrl-group">
+        <span class="ctrl-label">Playback</span>
+        <button type="button" id="playBtn" class="btn btn-primary btn-sm" onclick="togglePlay()">⏯ Play</button>
+        <button type="button" class="btn btn-sm" onclick="seekBy(-30)">⏪ -30s</button>
+        <button type="button" class="btn btn-sm" onclick="seekBy(-10)">-10s</button>
+        <button type="button" class="btn btn-sm" onclick="seekBy(10)">+10s</button>
+        <button type="button" class="btn btn-sm" onclick="seekBy(30)">+30s ⏩</button>
+        <button type="button" id="loopBtn" class="btn btn-sm" onclick="toggleLoop()">🔁 Loop</button>
+        <button type="button" id="muteBtn" class="btn btn-sm" onclick="toggleMute()">🔊 Mute</button>
+      </div>
+
+      <div class="ctrl-group">
+        <span class="ctrl-label">Speed</span>
+        <button type="button" class="btn btn-sm speed-btn" data-rate="0.5" onclick="setSpeed(0.5)">0.5×</button>
+        <button type="button" class="btn btn-sm speed-btn" data-rate="0.75" onclick="setSpeed(0.75)">0.75×</button>
+        <button type="button" class="btn btn-sm speed-btn active" data-rate="1" onclick="setSpeed(1)">1×</button>
+        <button type="button" class="btn btn-sm speed-btn" data-rate="1.25" onclick="setSpeed(1.25)">1.25×</button>
+        <button type="button" class="btn btn-sm speed-btn" data-rate="1.5" onclick="setSpeed(1.5)">1.5×</button>
+        <button type="button" class="btn btn-sm speed-btn" data-rate="2" onclick="setSpeed(2)">2×</button>
+      </div>
     </div>
+
+    <div class="row">
+      <div class="ctrl-group">
+        <span class="ctrl-label">Video & Audio</span>
+        <button type="button" id="ambientBtn" class="btn btn-sm active" onclick="toggleAttr('ambientmode','ambientBtn','Ambient Glow')">✨ Ambient</button>
+        <button type="button" id="hdrBtn" class="btn btn-sm active" onclick="toggleAttr('hdr','hdrBtn','HDR')">🌈 HDR</button>
+        <button type="button" id="cropBtn" class="btn btn-sm active" onclick="toggleAttr('cropbars','cropBtn','Auto Crop Bars')">✂️ Crop Bars</button>
+        <button type="button" id="aspectBtn" class="btn btn-sm" onclick="cycleAspect()">📐 Fit: Contain</button>
+        <button type="button" id="rotateBtn" class="btn btn-sm" onclick="rotateVideo()">↻ 0°</button>
+        <button type="button" id="stableBtn" class="btn btn-sm active" onclick="toggleAttr('stablevolume','stableBtn','Stable Volume')">🎚️ Stable Vol</button>
+        <button type="button" id="audioOnlyBtn" class="btn btn-sm" onclick="toggleAttr('audioonly','audioOnlyBtn','Audio-Only Saver')">🎧 Audio Only</button>
+        <button type="button" class="btn btn-sm" onclick="togglePiP()">🗔 PiP</button>
+        <button type="button" class="btn btn-sm" onclick="takeSnapshot()">📸 Snapshot</button>
+        <button type="button" class="btn btn-sm" onclick="goFullscreen()">⛶ Fullscreen</button>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="ctrl-group">
+        <span class="ctrl-label">Subtitles</span>
+        <button type="button" class="btn btn-sm" onclick="document.getElementById('subFileInput').click()">💬 Load SRT/VTT</button>
+        <input type="file" id="subFileInput" accept=".srt,.vtt,.ass,.ssa,.ttml" style="display:none" onchange="handleLocalSub(event)">
+        <button type="button" class="btn btn-sm" onclick="nudgeSubDelay(-0.1)">-100ms</button>
+        <button type="button" id="subDelayBtn" class="btn btn-sm" onclick="resetSubDelay()">0.0s</button>
+        <button type="button" class="btn btn-sm" onclick="nudgeSubDelay(0.1)">+100ms</button>
+      </div>
+
+      <div class="ctrl-group">
+        <span class="ctrl-label">A-B Loop</span>
+        <button type="button" id="abABtn" class="btn btn-sm" onclick="setPointA()">🅰 Set A</button>
+        <button type="button" id="abBBtn" class="btn btn-sm" onclick="setPointB()">🅱 Set B</button>
+        <button type="button" class="btn btn-sm" onclick="clearAB()">✖ Clear</button>
+      </div>
+
+      <div class="ctrl-group">
+        <span class="ctrl-label">Tools</span>
+        <button type="button" class="btn btn-sm" onclick="addBookmark()">🔖 Bookmark</button>
+        <button type="button" id="sleepBtn" class="btn btn-sm" onclick="cycleSleepTimer()">⏱️ Sleep: Off</button>
+        <button type="button" class="btn btn-sm" onclick="reloadMovi()">🔄 Reload</button>
+        <button type="button" class="btn btn-sm" onclick="copyLink(STREAM_URL,'Stream URL copied!')">📋 Stream URL</button>
+        <button type="button" class="btn btn-sm" onclick="shareWatch()">🔗 Share</button>
+        <a href="{{ download_url }}" class="btn btn-emerald btn-sm">⬇ Download</a>
+        <a href="{{ dl_hub_url | default(dl_page_url | default('/dl/' ~ file_id)) }}" class="btn btn-sm">📦 DL Hub</a>
+      </div>
+    </div>
+
+    <div id="bookmarksWrap" class="bookmarks-list" style="display:none"></div>
+
     <div class="status-bar">
-      <span id="streamState">⚡ MOVI ENGINE: CONNECTING HTTP 206 STREAM...</span>
-      <span id="streamSpeed">🚀 Probing speed...</span>
+      <div class="stat-pill"><span id="stateDot" class="stat-dot"></span><span id="streamState">MOVI 0.4.1 READY · HTTP 206</span></div>
+      <div class="stat-pill">⚡ <span id="streamSpeed">Live Speed: Ready</span></div>
+      <div class="stat-pill">📊 <span id="bufferStat">Buffer: --</span></div>
+      <div class="stat-pill">⏱️ <span id="timeStat">00:00 / 00:00</span></div>
     </div>
     {% else %}
     <div class="row">
-      <button type="button" class="btn" onclick="copyLink(STREAM_URL)">📋 Copy Direct URL</button>
+      <button type="button" class="btn" onclick="copyLink(STREAM_URL,'Direct URL copied!')">📋 Copy Direct URL</button>
+      <button type="button" class="btn" onclick="shareWatch()">🔗 Share</button>
       <a href="{{ download_url }}" class="btn btn-emerald">⬇ Fast Download</a>
-      <a href="{{ dl_hub_url | default('/dl/' ~ file_id) }}" class="btn">📦 Download Hub</a>
+      <a href="{{ dl_hub_url | default(dl_page_url | default('/dl/' ~ file_id)) }}" class="btn">📦 Download Hub</a>
     </div>
     {% endif %}
   </section>
@@ -135,12 +286,12 @@ movi-player{width:100%;height:100%;display:block;background:#000}
   {% if metadata.media_kind in ['video', 'audio'] %}
   <section class="card">
     <div class="card-head">
-      <div class="card-title">🚀 Open in External Players (Fast HTTP 206)</div>
+      <div class="card-title">🚀 Open in External Players (Direct HTTP 206)</div>
       <span class="badge">8 PLAYERS READY</span>
     </div>
     <div class="players-grid">
-      <a href="{{ player_links.playit if player_links else ('playit://playerv2/video?url=' ~ stream_url) }}" onclick="return openExternalPlayer(event,'playit')" class="player-card">
-        <div class="pc-left"><span class="pc-icon i-playit">▶</span><div><div class="pc-name">1. Playit</div><div class="pc-tag">Fast Range</div></div></div><span>↗</span>
+      <a href="{{ player_links.playit if player_links else '#' }}" onclick="return openExternalPlayer(event,'playit')" class="player-card">
+        <div class="pc-left"><span class="pc-icon i-playit">▶</span><div><div class="pc-name">1. PLAYit</div><div class="pc-tag">Video-Audio Sync</div></div></div><span>↗</span>
       </a>
       <a href="{{ player_links.mxplayer if player_links else '#' }}" onclick="return openExternalPlayer(event,'mxplayer')" class="player-card">
         <div class="pc-left"><span class="pc-icon i-mx">MX</span><div><div class="pc-name">2. MX Player</div><div class="pc-tag">HW+ Decoder</div></div></div><span>↗</span>
@@ -166,21 +317,110 @@ movi-player{width:100%;height:100%;display:block;background:#000}
     </div>
   </section>
   {% endif %}
+
+  <section class="card">
+    <div class="card-head">
+      <div class="card-title">📋 Media & Track Details</div>
+      <span class="card-sub">ID: {{ file_id }}</span>
+    </div>
+    <div class="meta-grid">
+      <div id="languagePanel" class="meta-panel">
+        <h3>🌐 Language & Format</h3>
+        <div class="meta-kv"><span class="meta-k">Language</span><span class="meta-v">{{ metadata.language | default('Undetermined') }}</span></div>
+        <div class="meta-kv"><span class="meta-k">Format</span><span class="meta-v">{{ metadata.extension | default('FILE') }} ({{ metadata.mime_type | default(mime_type) }})</span></div>
+        <div class="meta-kv"><span class="meta-k">Size</span><span class="meta-v">{{ file_size | default('N/A') }}</span></div>
+        {% if metadata.width and metadata.height %}
+        <div class="meta-kv"><span class="meta-k">Resolution</span><span class="meta-v">{{ metadata.width }} × {{ metadata.height }}</span></div>
+        {% endif %}
+      </div>
+
+      <div id="audioPanel" class="meta-panel">
+        <h3>🔊 Audio Tracks</h3>
+        <div class="meta-kv"><span class="meta-k">Summary</span><span class="meta-v">{{ metadata.audio_track | default('Default Audio') }}</span></div>
+        <div id="liveTracksInfo" class="card-sub" style="margin-top:6px">Use Movi's gear icon or press <b>B</b> to switch embedded audio tracks on the fly.</div>
+      </div>
+
+      <div id="captionPanel" class="meta-panel">
+        <h3>💬 Caption & Subtitles</h3>
+        <div class="meta-kv"><span class="meta-k">Subtitles</span><span class="meta-v">{{ (metadata.subtitle_tracks | length) if metadata.subtitle_tracks else 'Embedded / Load Local' }}</span></div>
+        <div class="card-sub" style="margin-top:6px;white-space:pre-wrap;word-break:break-word">{{ metadata.caption if metadata.caption else 'Press V to cycle embedded subtitles, or load any local SRT/VTT/ASS file above.' }}</div>
+      </div>
+    </div>
+  </section>
 </main>
+
+<footer class="footer">
+  Powered by <a href="{{ watermark_url | default('/') }}" target="_blank" rel="noopener">{{ watermark | default('MMW BOTZ ™') }}</a> · <a href="/">Dashboard</a>
+</footer>
+
+<div id="shortcutsModal" class="modal-backdrop" onclick="if(event.target===this) toggleShortcutsModal()">
+  <div class="modal">
+    <div class="card-head" style="margin-bottom:4px">
+      <div class="card-title">⌨️ Movi Player Shortcuts</div>
+      <button type="button" class="btn btn-sm" onclick="toggleShortcutsModal()">✖ Close</button>
+    </div>
+    <div class="hk-grid">
+      <div class="hk-item"><span>Play / Pause</span><span class="hk-key">Space / K</span></div>
+      <div class="hk-item"><span>Fullscreen</span><span class="hk-key">F</span></div>
+      <div class="hk-item"><span>Picture-in-Picture</span><span class="hk-key">P</span></div>
+      <div class="hk-item"><span>Mute</span><span class="hk-key">M</span></div>
+      <div class="hk-item"><span>Cycle Audio Track</span><span class="hk-key">B</span></div>
+      <div class="hk-item"><span>Cycle Subtitles</span><span class="hk-key">V</span></div>
+      <div class="hk-item"><span>Subtitle Delay ±100ms</span><span class="hk-key">Z / X</span></div>
+      <div class="hk-item"><span>Ambient Glow</span><span class="hk-key">G</span></div>
+      <div class="hk-item"><span>Aspect Ratio</span><span class="hk-key">A</span></div>
+      <div class="hk-item"><span>Rotate 90°</span><span class="hk-key">R</span></div>
+      <div class="hk-item"><span>HDR / Stable Vol</span><span class="hk-key">H / U</span></div>
+      <div class="hk-item"><span>Stats for Nerds</span><span class="hk-key">I</span></div>
+      <div class="hk-item"><span>Timeline Strip</span><span class="hk-key">T</span></div>
+      <div class="hk-item"><span>Snapshot</span><span class="hk-key">S</span></div>
+      <div class="hk-item"><span>Speed Up / Down</span><span class="hk-key">+ / -</span></div>
+      <div class="hk-item"><span>Jump 10% – 90%</span><span class="hk-key">1 – 9</span></div>
+    </div>
+  </div>
+</div>
 
 <div id="toast" class="toast"></div>
 
 <script>
+const FILE_ID = {{ file_id | tojson }};
+const FILE_NAME = {{ (file_name | default("MMW Stream")) | tojson }};
 const STREAM_URL = {{ stream_url | tojson }};
+const WATCH_URL = window.location.href;
 const PLAYER_LINKS = {
-  playit: { intent: {{ (player_links.get('playit_intent', '') if player_links else '') | tojson }}, scheme: {{ (player_links.get('playit', 'playit://playerv2/video?url=' ~ stream_url) if player_links else ('playit://playerv2/video?url=' ~ stream_url)) | tojson }} },
-  mxplayer: { intent: {{ (player_links.get('mxplayer', '') if player_links else '') | tojson }}, fallback: {{ (player_links.get('mxplayer_pro', '') if player_links else '') | tojson }}, scheme: {{ (player_links.get('mxplayer', '') if player_links else '') | tojson }} },
-  vlc: { intent: {{ (player_links.get('vlc_intent', '') if player_links else '') | tojson }}, scheme: {{ (player_links.get('vlc', 'vlc://' ~ stream_url) if player_links else ('vlc://' ~ stream_url)) | tojson }} },
-  nplayer: { intent: {{ (player_links.get('nplayer_intent', '') if player_links else '') | tojson }}, scheme: {{ (player_links.get('nplayer', 'nplayer-' ~ stream_url) if player_links else ('nplayer-' ~ stream_url)) | tojson }} },
-  kmplayer: { intent: {{ (player_links.get('kmplayer', '') if player_links else '') | tojson }}, scheme: {{ (player_links.get('kmplayer', '') if player_links else '') | tojson }} },
-  potplayer: { scheme: {{ (player_links.get('potplayer', 'potplayer://' ~ stream_url) if player_links else ('potplayer://' ~ stream_url)) | tojson }} },
-  splayer: { intent: {{ (player_links.get('splayer', '') if player_links else '') | tojson }}, scheme: {{ (player_links.get('splayer', '') if player_links else '') | tojson }} },
-  mpv: { scheme: {{ (player_links.get('mpv', 'mpv://' ~ stream_url) if player_links else ('mpv://' ~ stream_url)) | tojson }} }
+  playit: {
+    intent: {{ (player_links.get('playit_intent', '') if player_links else '') | tojson }},
+    scheme: {{ (player_links.get('playit', '') if player_links else '') | tojson }}
+  },
+  mxplayer: {
+    intent: {{ (player_links.get('mxplayer', '') if player_links else '') | tojson }},
+    fallback: {{ (player_links.get('mxplayer_pro', '') if player_links else '') | tojson }},
+    scheme: {{ (player_links.get('mxplayer', '') if player_links else '') | tojson }}
+  },
+  vlc: {
+    intent: {{ (player_links.get('vlc_intent', '') if player_links else '') | tojson }},
+    scheme: {{ (player_links.get('vlc', '') if player_links else '') | tojson }}
+  },
+  nplayer: {
+    intent: {{ (player_links.get('nplayer_intent', '') if player_links else '') | tojson }},
+    scheme: {{ (player_links.get('nplayer', '') if player_links else '') | tojson }}
+  },
+  kmplayer: {
+    intent: {{ (player_links.get('kmplayer_intent', '') if player_links else '') | tojson }},
+    scheme: {{ (player_links.get('kmplayer', '') if player_links else '') | tojson }}
+  },
+  potplayer: {
+    scheme: {{ (player_links.get('potplayer', '') if player_links else '') | tojson }}
+  },
+  splayer: {
+    intent: {{ (player_links.get('splayer', '') if player_links else '') | tojson }},
+    fallback: {{ (player_links.get('splayer_alt', '') if player_links else '') | tojson }},
+    scheme: {{ (player_links.get('splayer', '') if player_links else '') | tojson }}
+  },
+  mpv: {
+    scheme: {{ (player_links.get('mpv', '') if player_links else '') | tojson }},
+    fallback: {{ (player_links.get('infuse', '') if player_links else '') | tojson }}
+  }
 };
 
 const toastEl = document.getElementById('toast');
@@ -193,101 +433,458 @@ function showToast(msg) {
   toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2400);
 }
 
-function toggleTheme() {
-  const html = document.documentElement;
-  const next = html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
-  html.setAttribute('data-theme', next);
-  try { localStorage.setItem('mmw_theme', next); } catch (_) {}
+function fmtTime(sec) {
+  const s = Math.max(0, Math.floor(Number(sec) || 0));
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const r = s % 60;
+  const mm = String(m).padStart(2, '0');
+  const rr = String(r).padStart(2, '0');
+  return h > 0 ? `${h}:${mm}:${rr}` : `${mm}:${rr}`;
+}
+
+function applyTheme(next) {
+  document.documentElement.setAttribute('data-theme', next);
   const btn = document.getElementById('themeBtn');
   if (btn) btn.textContent = next === 'dark' ? '☀️ Light' : '🌙 Dark';
+  const mp = getPlayer();
+  if (mp) mp.setAttribute('theme', next);
 }
+
+function toggleTheme() {
+  const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+  try { localStorage.setItem('mmw-theme', next); } catch (_) {}
+  applyTheme(next);
+}
+
 try {
-  const saved = localStorage.getItem('mmw_theme');
-  if (saved === 'light' || saved === 'dark') {
-    document.documentElement.setAttribute('data-theme', saved);
-    const btn = document.getElementById('themeBtn');
-    if (btn) btn.textContent = saved === 'dark' ? '☀️ Light' : '🌙 Dark';
-  }
+  const saved = localStorage.getItem('mmw-theme') || localStorage.getItem('mmw_theme');
+  if (saved === 'light' || saved === 'dark') applyTheme(saved);
 } catch (_) {}
 
 function getPlayer() { return document.getElementById('mediaPlayer'); }
+
 function togglePlay() {
   const p = getPlayer();
   if (!p) return;
   if (p.paused) { if (typeof p.play === 'function') p.play().catch(() => {}); }
   else { if (typeof p.pause === 'function') p.pause(); }
 }
+
 function seekBy(sec) {
   const p = getPlayer();
-  if (!p || typeof p.currentTime !== 'number') return;
-  p.currentTime = Math.max(0, (p.currentTime || 0) + sec);
+  if (!p) return;
+  const cur = Number(p.currentTime) || 0;
+  const dur = Number(p.duration) || 0;
+  const target = dur > 0 ? Math.min(dur, Math.max(0, cur + sec)) : Math.max(0, cur + sec);
+  p.currentTime = target;
+  showToast((sec > 0 ? '⏩ +' : '⏪ ') + sec + 's → ' + fmtTime(target));
 }
+
+function setSpeed(rate) {
+  const p = getPlayer();
+  if (!p) return;
+  p.playbackRate = rate;
+  document.querySelectorAll('.speed-btn').forEach(b => b.classList.toggle('active', Number(b.dataset.rate) === rate));
+  showToast(`⚡ Speed: ${rate}×`);
+}
+
+function toggleLoop() {
+  const p = getPlayer();
+  if (!p) return;
+  p.loop = !p.loop;
+  document.getElementById('loopBtn')?.classList.toggle('active', !!p.loop);
+  showToast(p.loop ? '🔁 Loop Enabled' : '🔁 Loop Off');
+}
+
+function toggleMute() {
+  const p = getPlayer();
+  if (!p) return;
+  p.muted = !p.muted;
+  const btn = document.getElementById('muteBtn');
+  if (btn) {
+    btn.textContent = p.muted ? '🔇 Unmute' : '🔊 Mute';
+    btn.classList.toggle('active', !!p.muted);
+  }
+}
+
+function toggleAttr(attr, btnId, label) {
+  const p = getPlayer();
+  if (!p) return;
+  const isOn = p.hasAttribute(attr);
+  if (isOn) { p.removeAttribute(attr); p[attr] = false; }
+  else { p.setAttribute(attr, ''); p[attr] = true; }
+  document.getElementById(btnId)?.classList.toggle('active', !isOn);
+  showToast(`${label}: ${!isOn ? 'ON' : 'OFF'}`);
+}
+
+const ASPECT_MODES = ['contain', 'cover', 'fill', 'zoom'];
+let aspectIdx = 0;
+function cycleAspect() {
+  const p = getPlayer();
+  if (!p) return;
+  aspectIdx = (aspectIdx + 1) % ASPECT_MODES.length;
+  const mode = ASPECT_MODES[aspectIdx];
+  p.setAttribute('objectfit', mode);
+  p.objectfit = mode;
+  const btn = document.getElementById('aspectBtn');
+  if (btn) btn.textContent = '📐 Fit: ' + mode.charAt(0).toUpperCase() + mode.slice(1);
+  showToast('📐 Aspect: ' + mode.toUpperCase());
+}
+
+let rotDeg = 0;
+function rotateVideo() {
+  const p = getPlayer();
+  if (!p) return;
+  rotDeg = (rotDeg + 90) % 360;
+  p.setAttribute('rotate', String(rotDeg));
+  p.rotate = rotDeg;
+  const btn = document.getElementById('rotateBtn');
+  if (btn) btn.textContent = `↻ ${rotDeg}°`;
+  showToast(`↻ Rotated ${rotDeg}°`);
+}
+
+let subDelay = 0;
+function applySubDelay() {
+  const p = getPlayer();
+  if (!p) return;
+  subDelay = Math.round(subDelay * 10) / 10;
+  p.setAttribute('subtitledelay', String(subDelay));
+  p.subtitledelay = subDelay;
+  const btn = document.getElementById('subDelayBtn');
+  if (btn) btn.textContent = (subDelay >= 0 ? '+' : '') + subDelay.toFixed(1) + 's';
+}
+function nudgeSubDelay(delta) {
+  subDelay += delta;
+  applySubDelay();
+  showToast(`💬 Subtitle Delay: ${(subDelay >= 0 ? '+' : '')}${subDelay.toFixed(1)}s`);
+}
+function resetSubDelay() {
+  subDelay = 0;
+  applySubDelay();
+  showToast('💬 Subtitle Delay Reset');
+}
+
+function handleLocalSub(event) {
+  const file = event.target.files && event.target.files[0];
+  const p = getPlayer();
+  if (!file || !p) return;
+  if (typeof p.addSubtitleFile === 'function') {
+    p.addSubtitleFile(file);
+    showToast('💬 Loaded subtitle: ' + file.name);
+  } else {
+    const track = document.createElement('track');
+    track.kind = 'subtitles';
+    track.label = file.name;
+    track.src = URL.createObjectURL(file);
+    if (file.name.toLowerCase().endsWith('.srt')) track.setAttribute('data-format', 'srt');
+    track.default = true;
+    p.appendChild(track);
+    showToast('💬 Attached subtitle: ' + file.name);
+  }
+  event.target.value = '';
+}
+
+function toggleTheater() {
+  const wrap = document.getElementById('mainWrap');
+  const btn = document.getElementById('theaterBtn');
+  if (!wrap) return;
+  const on = wrap.classList.toggle('theater');
+  if (btn) btn.classList.toggle('active', on);
+}
+
+function togglePiP() {
+  const p = getPlayer();
+  if (!p) return;
+  if (typeof p.requestPictureInPicture === 'function') {
+    p.requestPictureInPicture().catch(() => showToast('PiP unavailable in this browser'));
+  } else {
+    showToast('Press P inside player for PiP');
+  }
+}
+
+function takeSnapshot() {
+  const p = getPlayer();
+  if (!p) return;
+  const root = p.shadowRoot || p;
+  const srcEl = root.querySelector('canvas') || root.querySelector('video');
+  if (!srcEl) { showToast('Press S inside player for snapshot'); return; }
+  try {
+    const c = document.createElement('canvas');
+    c.width = srcEl.videoWidth || srcEl.width || 1280;
+    c.height = srcEl.videoHeight || srcEl.height || 720;
+    c.getContext('2d').drawImage(srcEl, 0, 0, c.width, c.height);
+    const a = document.createElement('a');
+    a.href = c.toDataURL('image/png');
+    a.download = `${FILE_NAME.replace(/\.[^.]+$/, '')}_${Math.floor(p.currentTime || 0)}s.png`;
+    a.click();
+    showToast('📸 Snapshot saved!');
+  } catch (_) {
+    showToast('Press S inside player for snapshot');
+  }
+}
+
 function goFullscreen() {
   const box = document.getElementById('playerContainer');
   if (!box) return;
   if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
   else if (box.requestFullscreen) box.requestFullscreen().catch(() => {});
 }
+
+let pointA = null, pointB = null;
+function setPointA() {
+  const p = getPlayer();
+  if (!p) return;
+  pointA = Number(p.currentTime) || 0;
+  if (pointB !== null && pointB <= pointA) pointB = null;
+  document.getElementById('abABtn').textContent = '🅰 ' + fmtTime(pointA);
+  document.getElementById('abABtn').classList.add('active');
+  showToast('🅰 Loop Point A: ' + fmtTime(pointA));
+}
+function setPointB() {
+  const p = getPlayer();
+  if (!p) return;
+  const cur = Number(p.currentTime) || 0;
+  if (pointA === null) pointA = 0;
+  if (cur <= pointA + 0.5) { showToast('Point B must be after Point A'); return; }
+  pointB = cur;
+  document.getElementById('abBBtn').textContent = '🅱 ' + fmtTime(pointB);
+  document.getElementById('abBBtn').classList.add('active');
+  showToast(`🔁 A-B Loop: ${fmtTime(pointA)} → ${fmtTime(pointB)}`);
+}
+function clearAB() {
+  pointA = null; pointB = null;
+  const aBtn = document.getElementById('abABtn');
+  const bBtn = document.getElementById('abBBtn');
+  if (aBtn) { aBtn.textContent = '🅰 Set A'; aBtn.classList.remove('active'); }
+  if (bBtn) { bBtn.textContent = '🅱 Set B'; bBtn.classList.remove('active'); }
+  showToast('✖ A-B Loop Cleared');
+}
+
+const BM_KEY = 'mmw_bm_' + FILE_ID;
+function loadBookmarks() {
+  try { return JSON.parse(localStorage.getItem(BM_KEY) || '[]'); } catch (_) { return []; }
+}
+function renderBookmarks() {
+  const wrap = document.getElementById('bookmarksWrap');
+  if (!wrap) return;
+  const list = loadBookmarks();
+  if (!list.length) { wrap.style.display = 'none'; wrap.innerHTML = ''; return; }
+  wrap.style.display = 'flex';
+  wrap.replaceChildren();
+  list.forEach((bm, idx) => {
+    const chip = document.createElement('span');
+    chip.className = 'bm-chip';
+    chip.textContent = '🔖 ' + fmtTime(bm.t);
+    chip.onclick = () => { const p = getPlayer(); if (p) { p.currentTime = bm.t; showToast('⏩ Jumped to ' + fmtTime(bm.t)); } };
+    const del = document.createElement('button');
+    del.type = 'button';
+    del.className = 'bm-del';
+    del.textContent = '×';
+    del.onclick = (e) => {
+      e.stopPropagation();
+      const next = loadBookmarks().filter((_, i) => i !== idx);
+      try { localStorage.setItem(BM_KEY, JSON.stringify(next)); } catch (_) {}
+      renderBookmarks();
+    };
+    chip.appendChild(del);
+    wrap.appendChild(chip);
+  });
+}
+function addBookmark() {
+  const p = getPlayer();
+  if (!p) return;
+  const t = Math.floor(Number(p.currentTime) || 0);
+  const list = loadBookmarks().filter(x => Math.abs(x.t - t) > 2);
+  list.push({ t });
+  list.sort((a, b) => a.t - b.t);
+  try { localStorage.setItem(BM_KEY, JSON.stringify(list.slice(0, 12))); } catch (_) {}
+  renderBookmarks();
+  showToast('🔖 Bookmarked ' + fmtTime(t));
+}
+
+const SLEEP_STEPS = [0, 15, 30, 60];
+let sleepIdx = 0, sleepEndMs = 0, sleepInterval = null;
+function cycleSleepTimer() {
+  sleepIdx = (sleepIdx + 1) % SLEEP_STEPS.length;
+  clearInterval(sleepInterval);
+  const mins = SLEEP_STEPS[sleepIdx];
+  const btn = document.getElementById('sleepBtn');
+  if (!mins) {
+    sleepEndMs = 0;
+    if (btn) { btn.textContent = '⏱️ Sleep: Off'; btn.classList.remove('active'); }
+    showToast('⏱️ Sleep Timer Off');
+    return;
+  }
+  sleepEndMs = Date.now() + mins * 60000;
+  if (btn) btn.classList.add('active');
+  const tick = () => {
+    const rem = Math.max(0, Math.ceil((sleepEndMs - Date.now()) / 1000));
+    if (rem <= 0) {
+      clearInterval(sleepInterval);
+      const p = getPlayer();
+      if (p && typeof p.pause === 'function') p.pause();
+      sleepIdx = 0;
+      if (btn) { btn.textContent = '⏱️ Sleep: Off'; btn.classList.remove('active'); }
+      showToast('😴 Sleep Timer paused playback');
+      return;
+    }
+    if (btn) btn.textContent = '⏱️ ' + fmtTime(rem);
+  };
+  tick();
+  sleepInterval = setInterval(tick, 1000);
+  showToast(`⏱️ Sleep Timer set for ${mins} min`);
+}
+
 function reloadMovi() {
   const box = document.getElementById('playerContainer');
   const old = getPlayer();
   if (!box || !old) return;
-  const pos = typeof old.currentTime === 'number' ? old.currentTime : 0;
+  const pos = Number(old.currentTime) || 0;
+  const clone = old.cloneNode(true);
   old.remove();
-  const mp = document.createElement('movi-player');
-  mp.id = 'mediaPlayer';
-  mp.setAttribute('controls', '');
-  mp.setAttribute('autoplay', '');
-  mp.setAttribute('playsinline', '');
-  mp.setAttribute('src', STREAM_URL);
-  box.appendChild(mp);
-  bindMoviEvents(mp);
-  if (pos > 1) mp.addEventListener('loadedmetadata', () => { mp.currentTime = pos; }, { once: true });
-  showToast('🔄 Reloaded Movi Player');
+  box.appendChild(clone);
+  bindMoviEvents(clone);
+  if (pos > 1) clone.addEventListener('loadedmetadata', () => { clone.currentTime = pos; }, { once: true });
+  showToast('🔄 Reloaded Movi Player 0.4.1');
 }
-function copyLink(url) {
-  if (navigator.clipboard && navigator.clipboard.writeText) {
-    navigator.clipboard.writeText(url).then(() => showToast('📋 Stream URL Copied!')).catch(() => showToast('Copy failed'));
+
+function copyLink(url, msg) {
+  const full = new URL(url, window.location.origin).href;
+  if (navigator.clipboard && window.isSecureContext) {
+    navigator.clipboard.writeText(full).then(() => showToast('📋 ' + (msg || 'Copied!'))).catch(() => showToast('Copy failed'));
   } else {
-    showToast('Copy not supported');
+    const ta = document.createElement('textarea');
+    ta.value = full;
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); showToast('📋 ' + (msg || 'Copied!')); } catch (_) { showToast('Copy failed'); }
+    ta.remove();
   }
 }
+
+function shareWatch() {
+  if (navigator.share) {
+    navigator.share({ title: FILE_NAME, url: WATCH_URL }).catch(() => {});
+  } else {
+    copyLink(WATCH_URL, 'Watch URL copied!');
+  }
+}
+
+function toggleShortcutsModal() {
+  document.getElementById('shortcutsModal')?.classList.toggle('open');
+}
+
 function openExternalPlayer(event, key) {
   if (event) event.preventDefault();
   const cfg = PLAYER_LINKS[key];
   if (!cfg) return false;
-  const isAndroid = /Android/i.test(navigator.userAgent);
-  const target = (isAndroid && cfg.intent) ? cfg.intent : (cfg.scheme || cfg.intent || STREAM_URL);
-  window.location.href = target;
+  const ua = navigator.userAgent || '';
+  const isAndroid = /Android/i.test(ua);
+  const isApple = /iPhone|iPad|iPod|Macintosh/i.test(ua);
+  if (isAndroid && cfg.intent) {
+    window.location.href = cfg.intent;
+    if (cfg.fallback) {
+      setTimeout(() => { if (!document.hidden) window.location.href = cfg.fallback; }, 1100);
+    }
+  } else if (isApple && key === 'mpv' && cfg.fallback) {
+    window.location.href = cfg.fallback;
+  } else if (cfg.scheme) {
+    window.location.href = cfg.scheme;
+    if (cfg.fallback) {
+      setTimeout(() => { if (!document.hidden) window.location.href = cfg.fallback; }, 1100);
+    }
+  }
   return false;
 }
 
-function bindMoviEvents(mp) {
+function setStatus(text, tone) {
   const stateEl = document.getElementById('streamState');
-  if (!mp || !stateEl) return;
-  mp.addEventListener('loadedmetadata', () => { stateEl.textContent = '✅ MOVI ENGINE READY · HTTP 206 STREAM'; });
-  mp.addEventListener('playing', () => { stateEl.textContent = '▶ PLAYING IN MOVI PLAYER'; });
-  mp.addEventListener('waiting', () => { stateEl.textContent = '⏳ BUFFERING NEXT RANGE...'; });
-  mp.addEventListener('pause', () => { stateEl.textContent = '⏸ PAUSED'; });
-  mp.addEventListener('error', () => { stateEl.textContent = '⚠️ STREAM ERROR — TAP RELOAD OR OPEN IN VLC/MX'; });
+  const dot = document.getElementById('stateDot');
+  if (stateEl) stateEl.textContent = text;
+  if (dot) {
+    dot.className = 'stat-dot' + (tone ? ' ' + tone : '');
+  }
+}
+
+function bindMoviEvents(mp) {
+  if (!mp) return;
+  const playBtn = document.getElementById('playBtn');
+  const timeEl = document.getElementById('timeStat');
+  const bufEl = document.getElementById('bufferStat');
+  const tracksEl = document.getElementById('liveTracksInfo');
+
+  mp.addEventListener('loadedmetadata', () => {
+    setStatus('MOVI 0.4.1 READY · HTTP 206');
+    if (timeEl) timeEl.textContent = `${fmtTime(mp.currentTime)} / ${fmtTime(mp.duration)}`;
+  });
+  mp.addEventListener('playing', () => {
+    setStatus('PLAYING IN MOVI 0.4.1');
+    if (playBtn) playBtn.textContent = '⏸ Pause';
+  });
+  mp.addEventListener('waiting', () => setStatus('BUFFERING NEXT RANGE...', 'warn'));
+  mp.addEventListener('pause', () => {
+    setStatus('PAUSED', 'warn');
+    if (playBtn) playBtn.textContent = '▶ Play';
+  });
+  mp.addEventListener('nativefallback', () => setStatus('NATIVE FALLBACK ENGINE ACTIVE', 'warn'));
+  mp.addEventListener('linearmode', () => setStatus('LINEAR STREAM MODE', 'warn'));
+  mp.addEventListener('error', () => setStatus('STREAM ERROR — TAP RELOAD OR EXTERNAL PLAYER', 'err'));
+  mp.addEventListener('ratechange', () => {
+    const r = Number(mp.playbackRate) || 1;
+    document.querySelectorAll('.speed-btn').forEach(b => b.classList.toggle('active', Number(b.dataset.rate) === r));
+  });
+  mp.addEventListener('trackschange', (e) => {
+    const tracks = (e && e.detail) || [];
+    if (tracksEl && Array.isArray(tracks) && tracks.length) {
+      const aud = tracks.filter(t => t.type === 'audio').map(t => t.label || t.language || t.codec).filter(Boolean);
+      if (aud.length) tracksEl.textContent = 'Detected tracks: ' + aud.join(' · ');
+    }
+  });
+  mp.addEventListener('timeupdate', () => {
+    const cur = Number(mp.currentTime) || 0;
+    const dur = Number(mp.duration) || 0;
+    if (timeEl) timeEl.textContent = `${fmtTime(cur)} / ${fmtTime(dur)}`;
+    if (pointA !== null && pointB !== null && cur >= pointB) {
+      mp.currentTime = pointA;
+    }
+    if (bufEl && mp.buffered && mp.buffered.length > 0) {
+      let ahead = 0;
+      for (let i = 0; i < mp.buffered.length; i++) {
+        if (mp.buffered.start(i) <= cur + 1 && mp.buffered.end(i) >= cur) {
+          ahead = Math.max(0, mp.buffered.end(i) - cur);
+          break;
+        }
+      }
+      bufEl.textContent = `Buffer: +${ahead.toFixed(1)}s`;
+    }
+  });
+}
+
+function recordWatchHistory() {
+  try {
+    const raw = JSON.parse(localStorage.getItem('mmw-watch-history') || '[]');
+    const filtered = (Array.isArray(raw) ? raw : []).filter(x => x && x.id !== FILE_ID);
+    filtered.unshift({ id: FILE_ID, name: FILE_NAME, url: '/watch/' + encodeURIComponent(FILE_ID), ts: Date.now() });
+    localStorage.setItem('mmw-watch-history', JSON.stringify(filtered.slice(0, 12)));
+  } catch (_) {}
 }
 
 (function init() {
+  recordWatchHistory();
+  renderBookmarks();
   const mp = getPlayer();
   if (mp) {
     bindMoviEvents(mp);
     const speedEl = document.getElementById('streamSpeed');
     if (speedEl && typeof PerformanceObserver !== 'undefined') {
-      let totalBytes = 0, totalMs = 0;
       const updateSpeed = (entries) => {
         for (const e of entries) {
-          if (e.name && e.name.includes('/stream/') && e.duration > 5) {
+          if (e.name && (e.name.includes('/stream/') || e.name.includes('/dl/')) && e.duration > 5) {
             const bytes = e.transferSize || e.encodedBodySize || 0;
             if (bytes > 0) {
-              totalBytes += bytes;
-              totalMs += e.duration;
               const mbps = (bytes / (1024 * 1024)) / (e.duration / 1000);
-              speedEl.textContent = `⚡ ${mbps.toFixed(2)} MB/s`;
+              speedEl.textContent = `${mbps.toFixed(2)} MB/s`;
             }
           }
         }

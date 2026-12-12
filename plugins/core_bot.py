@@ -382,7 +382,8 @@ class MMWProBot(Client):
                     media_sessions = getattr(self, "media_sessions", None)
                     needs_init = isinstance(media_sessions, dict) and (target_dc is None or target_dc not in media_sessions)
                     if needs_init:
-                        async with self._dc_auth_lock:
+                        dc_init_lock = self._dc_auth_locks.setdefault(dc_key, asyncio.Lock())
+                        async with dc_init_lock:
                             media_sessions = getattr(self, "media_sessions", None)
                             still_missing = isinstance(media_sessions, dict) and (target_dc is None or target_dc not in media_sessions)
                             gen = super().get_file(*args, **kwargs)
@@ -653,7 +654,7 @@ class MMWProBot(Client):
                         err_s = f"{type(exc).__name__} {exc}".lower()
                         if "file_reference" in err_s:
                             raise
-                        if any(k in err_s for k in ("auth_key", "authkey", "404", "session stopped", "connection", "reset", "timeout", "broken", "closed")):
+                        if any(k in err_s for k in ("auth_key", "authkey", "auth_bytes", "404", "session stopped", "broken", "closed")):
                             await self._replace_dead_pool_session(dc_id, slot_idx % len(cur_pool), sess)
                         if _attempt >= 3:
                             raise
@@ -670,11 +671,13 @@ class MMWProBot(Client):
             task = pending.pop(idx)
             try:
                 data = await task
-            except Exception:
+            except Exception as task_exc:
                 for p in pending.values():
                     p.cancel()
                 if pending:
                     await asyncio.gather(*pending.values(), return_exceptions=True)
+                if "file_reference" in f"{type(task_exc).__name__} {task_exc}".lower():
+                    raise
                 async for fallback_chunk in self.get_file(file_id, limit=chunk_count - idx, offset=offset_chunk + idx):
                     yield fallback_chunk
                 return
@@ -1066,16 +1069,7 @@ class MMWProBot(Client):
         me = await self.get_me()
         temp.ME, temp.U_NAME, temp.B_NAME = me.id, me.username, me.first_name
         boot_ms = (time.perf_counter() - t0) * 1000.0
-        try:
-            async def _prewarm_home_dc():
-                try:
-                    dc_id = await self.storage.dc_id()
-                    await self._get_parallel_media_sessions(dc_id, pool_size=8)
-                except Exception:
-                    pass
-            asyncio.create_task(_prewarm_home_dc())
-        except Exception:
-            pass
+        pass
 
         try:
             from plugins.seruptime import resume_uptime_monitors
