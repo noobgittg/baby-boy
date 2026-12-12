@@ -172,6 +172,7 @@ class Config:
     BTN_ICON_MAP: dict = _load_btn_icon_map.__func__()
 
     TEXT_EMOJI_AUTO_ENABLED: bool = _clean_env("TEXT_EMOJI_AUTO_ENABLED", "true").lower() in ("true", "1", "yes", "on")
+    CUSTOM_EMOJI_AUTO_DISABLE_ON_RESTRICT: bool = _clean_env("CUSTOM_EMOJI_AUTO_DISABLE_ON_RESTRICT", "true").lower() in ("true", "1", "yes", "on")
 
     @staticmethod
     def _load_text_emoji_map() -> dict:
