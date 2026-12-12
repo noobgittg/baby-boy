@@ -154,6 +154,7 @@ FLOODWAIT_STATS: Dict[str, Any] = {
 
 EXTENDED_ISSUE_LOGS: List[Dict[str, Any]] = []
 ACTION_LOGS: List[Dict[str, Any]] = []
+_ACTION_PENDING_QUEUE: List[Dict[str, Any]] = []
 
 def log_action(
     action: str,
@@ -180,7 +181,27 @@ def log_action(
     ACTION_LOGS.append(entry)
     if len(ACTION_LOGS) > 2000:
         del ACTION_LOGS[: len(ACTION_LOGS) - 2000]
-
+    _ACTION_PENDING_QUEUE.append(entry)
+    if len(_ACTION_PENDING_QUEUE) > 200:
+        del _ACTION_PENDING_QUEUE[: len(_ACTION_PENDING_QUEUE) - 200]
+    try:
+        logger.info(
+            "[ACTION] %s | status=%s | user=%s | chat=%s | %s",
+            entry["action"],
+            entry["status"],
+            entry["user_id"],
+            entry["chat_id"],
+            entry["detail"][:160],
+        )
+    except Exception:
+        pass
+    if entry["status"] in ("error", "failed", "fail", "floodwait", "warn", "warning"):
+        record_bug_event(
+            f"action:{entry['action']}",
+            entry["detail"] or entry["status"],
+            context=f"user={entry['user_id']} chat={entry['chat_id']}",
+            level="WARNING" if entry["status"] in ("floodwait", "warn", "warning") else "ERROR",
+        )
     return entry
 
 def get_action_logs_summary(limit: int = 50) -> Dict[str, Any]:
@@ -276,14 +297,16 @@ async def flush_bug_reports_to_log_channel(bot: Any, force: bool = False) -> boo
         return False
     now = time.time()
     with _BUG_DIGEST_LOCK:
-        if not _BUG_PENDING_KEYS:
+        if not _BUG_PENDING_KEYS and not _ACTION_PENDING_QUEUE:
             return False
-        if not force and (now - float(_BUG_STATS.get("last_flush_ts", 0.0))) < 120.0:
+        if not force and (now - float(_BUG_STATS.get("last_flush_ts", 0.0))) < 60.0:
             return False
         keys_to_send = list(_BUG_PENDING_KEYS[:10])
         _BUG_PENDING_KEYS[:] = _BUG_PENDING_KEYS[10:]
         entries = [dict(_BUG_DEDUP[k]) for k in keys_to_send if k in _BUG_DEDUP]
-        if not entries:
+        action_batch = list(_ACTION_PENDING_QUEUE[-12:])
+        _ACTION_PENDING_QUEUE.clear()
+        if not entries and not action_batch:
             return False
         _BUG_STATS["last_flush_ts"] = now
         _BUG_STATS["flushed_digests"] += 1
@@ -300,6 +323,15 @@ async def flush_bug_reports_to_log_channel(bot: Any, force: bool = False) -> boo
             f"<code>{_html.escape(it.get('source', 'core'))}</code> ×<code>{it.get('count', 1)}</code>\n"
             f"   <code>{_html.escape(it.get('error_type', 'Err'))}: {_html.escape(it.get('message', '')[:160])}</code>"
         )
+    if action_batch:
+        lines.append("")
+        lines.append(f"📊 <b>{to_smallcaps('recent actions & floodwait summary')}</b> (<code>{len(action_batch)}</code>)")
+        for act in action_batch[-8:]:
+            lines.append(
+                f"• <code>{_html.escape(str(act.get('action', 'op')))}</code> "
+                f"[<code>{_html.escape(str(act.get('status', 'ok')))}</code>] "
+                f"u=<code>{act.get('user_id', 0)}</code> {_html.escape(str(act.get('detail', ''))[:90])}"
+            )
     msg_text = "\n".join(lines)[:3900]
     try:
         from pyrogram import enums as _enums
@@ -998,6 +1030,7 @@ def record_floodwait_event(method_name: str, wait_s: int) -> None:
     FLOODWAIT_STATS["last_method"] = str(method_name)
     FLOODWAIT_STATS["last_timestamp"] = float(time.time())
     log_action("floodwait", status="floodwait", detail=f"method={method_name} wait={int(wait_s)}s total={FLOODWAIT_STATS['total_events']}")
+    record_bug_event(f"floodwait:{method_name}", f"FloodWait {int(wait_s)}s (total={FLOODWAIT_STATS['total_events']})", level="WARNING")
 
 async def pro_floodwait_sleep(
     wait_s: int,
@@ -1552,7 +1585,11 @@ async def safe_edit_text(message: Any, text: Any = "", **kwargs: Any) -> Any:
                 return message
             except Exception as error:
                 err_up = str(error).upper()
+                if ("CUSTOM_EMOJI" in err_up or "DOCUMENT_INVALID" in err_up or "EMOJI" in err_up) and isinstance(text, str) and "<emoji" in text.lower():
+                    text = strip_animated_text_emojis(text)
+                    continue
                 if ("PARSE" in err_up or "CAN'T PARSE ENTITIES" in err_up or "UNSUPPORTED START TAG" in err_up) and "parse_mode" in kwargs:
+                    text = strip_animated_text_emojis(text)
                     kwargs.pop("parse_mode", None)
                     continue
                 return message
@@ -1601,8 +1638,12 @@ async def safe_reply_text(target: Any, text: Any = "", **kwargs: Any) -> Any:
             break
         except Exception as error:
             err_up = str(error).upper()
+            if ("CUSTOM_EMOJI" in err_up or "DOCUMENT_INVALID" in err_up or "EMOJI" in err_up) and isinstance(text, str) and "<emoji" in text.lower():
+                text = strip_animated_text_emojis(text)
+                continue
             if "PARSE" in err_up or "CAN'T PARSE ENTITIES" in err_up or "UNSUPPORTED START TAG" in err_up:
                 if "parse_mode" in kwargs:
+                    text = strip_animated_text_emojis(text)
                     kwargs.pop("parse_mode", None)
                     continue
             if "BUTTON_URL_INVALID" in err_up and "reply_markup" in kwargs:
@@ -1629,7 +1670,7 @@ async def smart_sleep(base_delay: float = 0.05, chat_id: int = 0) -> None:
     rem = rate_limit_manager.active_cooldown_seconds(chat_id)
     return None
 
-async def safe_answer_callback(query: Any, text: str = "", show_alert: bool = False, **kwargs: Any) -> bool:
+async def safe_answer_callback(query: Any, text: str = "", show_alert: bool = True, **kwargs: Any) -> bool:
     """Safely answer Telegram callback queries without crashing on expired query IDs or FloodWaits."""
     if query is None:
         return False
@@ -1683,7 +1724,12 @@ async def safe_send_message(client: Any, **kwargs: Any) -> Any:
             return None
         except Exception as error:
             err_up = str(error).upper()
+            if ("CUSTOM_EMOJI" in err_up or "DOCUMENT_INVALID" in err_up or "EMOJI" in err_up) and isinstance(kwargs.get("text"), str) and "<emoji" in kwargs["text"].lower():
+                kwargs["text"] = strip_animated_text_emojis(kwargs["text"])
+                continue
             if ("PARSE" in err_up or "CAN'T PARSE ENTITIES" in err_up or "UNSUPPORTED START TAG" in err_up) and "parse_mode" in kwargs:
+                if isinstance(kwargs.get("text"), str):
+                    kwargs["text"] = strip_animated_text_emojis(kwargs["text"])
                 kwargs.pop("parse_mode", None)
                 continue
             if "BUTTON_URL_INVALID" in err_up and "reply_markup" in kwargs:
@@ -2666,6 +2712,82 @@ async def fast_cached_get_me(client, ttl: float = 600.0):
 
 def fast_lru_cache(maxsize: int = 2048):
     return functools.lru_cache(maxsize=maxsize)
+
+
+_HTML_PROTECT_RE = re.compile(
+    r"(<(?:code|pre|emoji|tg-emoji)\b[^>]*>.*?</(?:code|pre|emoji|tg-emoji)>|<[^>]+>)",
+    re.IGNORECASE | re.DOTALL,
+)
+_HTML_TAG_DETECT_RE = re.compile(
+    r"<(?:b|strong|i|em|u|ins|s|strike|del|code|pre|a|blockquote|tg-spoiler|emoji|tg-emoji)(?:\s[^>]*)?>",
+    re.IGNORECASE,
+)
+_STRIP_EMOJI_TAG_RE = re.compile(
+    r"<(?:emoji|tg-emoji)\b[^>]*>(.*?)</(?:emoji|tg-emoji)>",
+    re.IGNORECASE | re.DOTALL,
+)
+_TEXT_EMOJI_COMPILED_RE = None
+_TEXT_EMOJI_MAP_SIG = None
+
+def _get_text_emoji_regex():
+    global _TEXT_EMOJI_COMPILED_RE, _TEXT_EMOJI_MAP_SIG
+    emap = getattr(Config, "TEXT_EMOJI_MAP", None) or {}
+    if not emap:
+        return None, {}
+    sig = tuple(sorted(emap.items()))
+    if _TEXT_EMOJI_COMPILED_RE is None or _TEXT_EMOJI_MAP_SIG != sig:
+        keys = sorted(emap.keys(), key=len, reverse=True)
+        pattern = "|".join(re.escape(k) + r"\ufe0f?" for k in keys)
+        _TEXT_EMOJI_COMPILED_RE = re.compile(pattern)
+        _TEXT_EMOJI_MAP_SIG = sig
+    return _TEXT_EMOJI_COMPILED_RE, emap
+
+def strip_animated_text_emojis(text: Any) -> Any:
+    if not isinstance(text, str) or "<emoji" not in text.lower() and "<tg-emoji" not in text.lower():
+        return text
+    return _STRIP_EMOJI_TAG_RE.sub(lambda m: m.group(1), text)
+
+def apply_animated_text_emojis(text: Any, parse_mode: Any = None, max_len: int = 4096):
+    if not isinstance(text, str) or not text or not getattr(Config, "TEXT_EMOJI_AUTO_ENABLED", True):
+        return text, False
+    if parse_mode is not None:
+        pm_name = str(getattr(parse_mode, "name", parse_mode) or "").strip().upper()
+        if "MARKDOWN" in pm_name or "DISABLED" in pm_name:
+            return text, False
+    rx, emap = _get_text_emoji_regex()
+    if rx is None or not rx.search(text):
+        return text, False
+
+    has_html = bool(_HTML_TAG_DETECT_RE.search(text))
+    if not has_html and ("<" in text or ">" in text):
+        import html as _html
+        work_text = _html.escape(text)
+    else:
+        work_text = text
+
+    changed = False
+
+    def _repl(match):
+        nonlocal changed
+        raw = match.group(0)
+        eid = emap.get(raw) or emap.get(raw.rstrip("\ufe0f"))
+        if not eid:
+            return raw
+        changed = True
+        return f'<emoji id="{eid}">{raw}</emoji>'
+
+    parts = _HTML_PROTECT_RE.split(work_text)
+    for idx in range(0, len(parts), 2):
+        seg = parts[idx]
+        if seg and rx.search(seg):
+            parts[idx] = rx.sub(_repl, seg)
+
+    if not changed:
+        return text, False
+    out = "".join(parts)
+    if len(out) > max_len:
+        return text, False
+    return out, True
 
 def get_forward_origin_info(message: Any):
     """Kurigram 2.2.28 forward_origin extractor without deprecated forward_from_chat/forward_from_message_id warnings."""

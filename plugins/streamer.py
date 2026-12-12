@@ -68,7 +68,7 @@ async def toggle_autostream_cmd(client: Client, message: Message):
 @Client.on_callback_query(filters.regex(r"^autostream_toggle_cb$"))
 async def autostream_toggle_callback(client: Client, query: CallbackQuery):
     if not query.from_user:
-        return await query.answer(to_smallcaps("user not found!"), show_alert=False)
+        return await query.answer(to_smallcaps("user not found!"), show_alert=True)
     uid = query.from_user.id
     u = await user_repo.get_or_create(uid, query.from_user.first_name, query.from_user.username)
     new_state = not bool(u.get("auto_stream", False))
@@ -90,7 +90,7 @@ async def stream_callback_entry(client: Client, query: CallbackQuery):
     msg_id = int(query.matches[0].group(1))
     original = await client.get_messages(query.message.chat.id, msg_id)
     if not original or not original.media:
-        return await query.answer(to_smallcaps("media not found!"), show_alert=False)
+        return await query.answer(to_smallcaps("media not found!"), show_alert=True)
     await query.answer(to_smallcaps("generating stream link..."))
     await generate_stream_response(client, original, query.message, is_callback=True)
 async def generate_stream_response(client: Client, media_msg: Message, target_reply: Message, is_callback: bool = False):
@@ -215,15 +215,15 @@ async def revoke_stream_command_handler(client: Client, message: Message):
 @Client.on_callback_query(filters.regex(r"^revoke_([a-zA-Z0-9_-]+)$"))
 async def revoke_callback_entry(client: Client, query: CallbackQuery):
     if not query.from_user:
-        return await query.answer(to_smallcaps("user not found!"), show_alert=False)
+        return await query.answer(to_smallcaps("user not found!"), show_alert=True)
     file_id = query.matches[0].group(1)
     file_doc = await file_repo.get_file(file_id, include_revoked=True)
     if not file_doc:
-        return await query.answer(to_smallcaps("file not found!"), show_alert=False)
+        return await query.answer(to_smallcaps("file not found!"), show_alert=True)
     user_id = query.from_user.id
     if file_doc.get("user_id") and file_doc["user_id"] != user_id and user_id not in Config.ADMINS:
-        return await query.answer(to_smallcaps("you are not authorized to revoke this link!"), show_alert=False)
+        return await query.answer(to_smallcaps("you are not authorized to revoke this link!"), show_alert=True)
     await file_repo.revoke_file(file_id)
     await invalidate_stream_bot_cache(file_id)
-    await query.answer(to_smallcaps("stream link revoked!"), show_alert=False)
+    await query.answer(to_smallcaps("stream link revoked!"), show_alert=True)
     await safe_edit_text(query.message, _revoked_text(file_doc, file_id), parse_mode=enums.ParseMode.HTML, link_preview_options=make_link_preview_options(True), reply_markup=InlineKeyboardMarkup([[InlineKeyboardButton(f"🏠 {to_smallcaps('home')}", callback_data="nav_home"), InlineKeyboardButton(f"❌ {to_smallcaps('close')}", callback_data="close_data")]]))

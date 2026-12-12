@@ -926,9 +926,9 @@ async def channel_help_callback_router(client: Client, query: CallbackQuery):
         field = parts[2]
         conn_id = chat_id or await db.get_user_connected_channel(uid)
         if not conn_id:
-            return await query.answer(" ᴄᴏɴɴᴇᴄᴛ ᴀ ᴄʜᴀɴɴᴇʟ ꜰɪʀꜱᴛ ᴡɪᴛʜ /connect!", show_alert=False)
+            return await query.answer(" ᴄᴏɴɴᴇᴄᴛ ᴀ ᴄʜᴀɴɴᴇʟ ꜰɪʀꜱᴛ ᴡɪᴛʜ /connect!", show_alert=True)
         if not await is_chat_or_global_admin(client, conn_id, user_id=uid):
-            return await query.answer(" ᴄʜᴀɴɴᴇʟ ᴀᴅᴍɪɴꜱ/ᴏᴡɴᴇʀ ᴏʀ ʙᴏᴛ ᴀᴅᴍɪɴꜱ ᴏɴʟʏ!", show_alert=False)
+            return await query.answer(" ᴄʜᴀɴɴᴇʟ ᴀᴅᴍɪɴꜱ/ᴏᴡɴᴇʀ ᴏʀ ʙᴏᴛ ᴀᴅᴍɪɴꜱ ᴏɴʟʏ!", show_alert=True)
         cfg = await db.get_channel_config(conn_id)
         if field == "auto_react_emoji":
             curr = str(cfg.get("auto_react_emoji") or "").strip()

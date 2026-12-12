@@ -379,7 +379,7 @@ async def render_media_studio_card(
 async def rename_restricted_alert_cb(client: Client, query: CallbackQuery):
     await query.answer(
         f"🚫 {to_smallcaps('rename is restricted for files above 2 gb! use fast compress or file stream (supports any size).')}",
-        show_alert=False,
+        show_alert=True,
     )
 
 @Client.on_callback_query(filters.regex(r"^back_to_media_(\d+)$"))
@@ -388,7 +388,7 @@ async def back_to_media_cb(client: Client, query: CallbackQuery):
     user_id = query.from_user.id if query.from_user else query.message.chat.id
     original = await execute_with_floodwait(client.get_messages, query.message.chat.id, target_id)
     if not original or extract_message_media(original)[0] is None:
-        await query.answer(f"❌ {to_smallcaps('media not found!')}", show_alert=False)
+        await query.answer(f"❌ {to_smallcaps('media not found!')}", show_alert=True)
         return await safe_edit_text(
             query.message,
             f"❌ <b>{to_smallcaps('media no longer exists!')}</b>{format_watermark()}",
@@ -794,13 +794,13 @@ async def rename_callback_ask(client: Client, query: CallbackQuery):
     user_id = query.from_user.id if query.from_user else query.message.chat.id
     original = await execute_with_floodwait(client.get_messages, query.message.chat.id, msg_id)
     if not original or extract_message_media(original)[0] is None:
-        return await query.answer(f"❌ {to_smallcaps('media not found!')}", show_alert=False)
+        return await query.answer(f"❌ {to_smallcaps('media not found!')}", show_alert=True)
 
     media = extract_message_media(original)[0]
     if int(getattr(media, "file_size", 0) or 0) > MAX_BOT_FILE_SIZE:
         await query.answer(
             f"🚫 {to_smallcaps('rename restricted for files > 2gb! use compress or stream.')}",
-            show_alert=False,
+            show_alert=True,
         )
         return await render_media_studio_card(
             client, original, user_id, target_msg=query.message, is_edit=True
@@ -924,7 +924,7 @@ async def execute_rename_operation(client: Client, query: CallbackQuery):
 
     original_msg = await execute_with_floodwait(client.get_messages, query.message.chat.id, target_id)
     if not original_msg or extract_message_media(original_msg)[0] is None:
-        await query.answer(f"❌ {to_smallcaps('original media not found!')}", show_alert=False)
+        await query.answer(f"❌ {to_smallcaps('original media not found!')}", show_alert=True)
         return await safe_edit_text(
             query.message,
             f"❌ <b>{to_smallcaps('original media no longer exists!')}</b>{format_watermark()}",
@@ -935,7 +935,7 @@ async def execute_rename_operation(client: Client, query: CallbackQuery):
     if int(getattr(media, "file_size", 0) or 0) > MAX_BOT_FILE_SIZE:
         await query.answer(
             f"🚫 {to_smallcaps('rename is restricted for files above 2 gb!')}",
-            show_alert=False,
+            show_alert=True,
         )
         return await render_media_studio_card(
             client, original_msg, user_id, target_msg=query.message, is_edit=True

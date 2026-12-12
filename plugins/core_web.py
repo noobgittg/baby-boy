@@ -1298,7 +1298,8 @@ async def index_page(request: Request):
         "watermark_url": Config.WATERMARK_URL,
         "bot_name": Config.BOT_NAME,
     })
-    response.headers["Cache-Control"] = "public, max-age=30, stale-while-revalidate=120"
+    response.headers["Cache-Control"] = "public, max-age=60, stale-while-revalidate=300"
+    response.headers["Vary"] = "Accept-Encoding"
     return response
 
 async def _serve_raw_media(
@@ -1474,7 +1475,8 @@ async def watch_page(request: Request, file_id: str):
         "watermark_url": Config.WATERMARK_URL,
         "bot_name": Config.BOT_NAME,
     })
-    response.headers["Cache-Control"] = "public, max-age=30, stale-while-revalidate=120"
+    response.headers["Cache-Control"] = "public, max-age=60, stale-while-revalidate=300"
+    response.headers["Vary"] = "Accept-Encoding"
     return response
 
 @pages_router.get("/dl/{file_id}")
@@ -1537,7 +1539,8 @@ async def download_page(
         "watermark_url": Config.WATERMARK_URL,
         "bot_name": Config.BOT_NAME,
     })
-    response.headers["Cache-Control"] = "public, max-age=30, stale-while-revalidate=120"
+    response.headers["Cache-Control"] = "public, max-age=60, stale-while-revalidate=300"
+    response.headers["Vary"] = "Accept-Encoding"
     return response
 
 @stream_router.get("/stream/{file_id}")

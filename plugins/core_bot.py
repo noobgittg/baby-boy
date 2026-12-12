@@ -63,7 +63,15 @@ def _wrap_handler_with_auto_cache(callback):
                     pass
         async with cache.response_scope(getattr(callback, "__name__", "handler")) as scope_ctx:
             try:
-                return await callback(client, update, *args, **kwargs)
+                _res = await callback(client, update, *args, **kwargs)
+                try:
+                    _uid = getattr(getattr(update, "from_user", None), "id", 0) or 0
+                    _cid = getattr(getattr(update, "chat", None), "id", 0) or getattr(getattr(getattr(update, "message", None), "chat", None), "id", 0) or 0
+                    from plugins.core_utils import log_action as _log_act
+                    _log_act(f"handler:{getattr(callback, '__name__', 'cb')}", user_id=_uid, chat_id=_cid, status="ok")
+                except Exception:
+                    pass
+                return _res
             except ContinuePropagation:
                 propagated = True
                 scope_ctx["__skip_sweep__"] = True
@@ -81,7 +89,7 @@ def _wrap_handler_with_auto_cache(callback):
                 )
                 if update is not None and hasattr(update, "answer") and hasattr(update, "data"):
                     try:
-                        await update.answer(f"⚠️ {to_smallcaps('an error occurred. please try again.')}", show_alert=False)
+                        await update.answer(f"⚠️ {to_smallcaps('an error occurred. please try again.')}", show_alert=True)
                     except Exception:
                         pass
                 raise
@@ -796,6 +804,107 @@ class MMWProBot(Client):
                 if attempt >= 3:
                     raise
                 continue
+
+    def _prepare_animated_text_kwargs(self, value, kwargs: dict, entities_key: str = "entities"):
+        if not isinstance(value, str) or not value or kwargs.get(entities_key):
+            return value, False
+        try:
+            from plugins.core_utils import apply_animated_text_emojis
+            max_l = 1024 if entities_key == "caption_entities" else 4096
+            new_val, changed = apply_animated_text_emojis(value, kwargs.get("parse_mode"), max_len=max_l)
+            if changed:
+                if kwargs.get("parse_mode") is None:
+                    from pyrogram import enums as _pm_enums
+                    kwargs["parse_mode"] = _pm_enums.ParseMode.HTML
+                return new_val, True
+        except Exception:
+            pass
+        return value, False
+
+    async def send_message(self, chat_id, text, *args, **kwargs):
+        orig_text = text
+        text, changed = self._prepare_animated_text_kwargs(text, kwargs, "entities")
+        try:
+            return await super().send_message(chat_id, text, *args, **kwargs)
+        except Exception as exc:
+            if changed and any(k in str(exc).upper() for k in ("CUSTOM_EMOJI", "DOCUMENT_INVALID", "EMOJI", "PARSE", "ENTITY", "UNSUPPORTED START TAG")):
+                return await super().send_message(chat_id, orig_text, *args, **kwargs)
+            raise
+
+    async def edit_message_text(self, chat_id, message_id, text, *args, **kwargs):
+        orig_text = text
+        text, changed = self._prepare_animated_text_kwargs(text, kwargs, "entities")
+        try:
+            return await super().edit_message_text(chat_id, message_id, text, *args, **kwargs)
+        except Exception as exc:
+            if changed and any(k in str(exc).upper() for k in ("CUSTOM_EMOJI", "DOCUMENT_INVALID", "EMOJI", "PARSE", "ENTITY", "UNSUPPORTED START TAG")):
+                return await super().edit_message_text(chat_id, message_id, orig_text, *args, **kwargs)
+            raise
+
+    async def edit_message_caption(self, chat_id, message_id, caption="", *args, **kwargs):
+        orig_cap = caption
+        caption, changed = self._prepare_animated_text_kwargs(caption, kwargs, "caption_entities")
+        try:
+            return await super().edit_message_caption(chat_id, message_id, caption, *args, **kwargs)
+        except Exception as exc:
+            if changed and any(k in str(exc).upper() for k in ("CUSTOM_EMOJI", "DOCUMENT_INVALID", "EMOJI", "PARSE", "ENTITY", "UNSUPPORTED START TAG")):
+                return await super().edit_message_caption(chat_id, message_id, orig_cap, *args, **kwargs)
+            raise
+
+    async def send_photo(self, chat_id, photo, caption="", *args, **kwargs):
+        orig_cap = caption
+        caption, changed = self._prepare_animated_text_kwargs(caption, kwargs, "caption_entities")
+        try:
+            return await super().send_photo(chat_id, photo, caption, *args, **kwargs)
+        except Exception as exc:
+            if changed and any(k in str(exc).upper() for k in ("CUSTOM_EMOJI", "DOCUMENT_INVALID", "EMOJI", "PARSE", "ENTITY", "UNSUPPORTED START TAG")):
+                return await super().send_photo(chat_id, photo, orig_cap, *args, **kwargs)
+            raise
+
+    async def send_video(self, chat_id, video, caption="", *args, **kwargs):
+        orig_cap = caption
+        caption, changed = self._prepare_animated_text_kwargs(caption, kwargs, "caption_entities")
+        try:
+            return await super().send_video(chat_id, video, caption, *args, **kwargs)
+        except Exception as exc:
+            if changed and any(k in str(exc).upper() for k in ("CUSTOM_EMOJI", "DOCUMENT_INVALID", "EMOJI", "PARSE", "ENTITY", "UNSUPPORTED START TAG")):
+                return await super().send_video(chat_id, video, orig_cap, *args, **kwargs)
+            raise
+
+    async def send_document(self, chat_id, document, *args, **kwargs):
+        orig_cap = kwargs.get("caption", "")
+        changed = False
+        if isinstance(orig_cap, str) and orig_cap:
+            new_cap, changed = self._prepare_animated_text_kwargs(orig_cap, kwargs, "caption_entities")
+            if changed:
+                kwargs["caption"] = new_cap
+        try:
+            return await super().send_document(chat_id, document, *args, **kwargs)
+        except Exception as exc:
+            if changed and any(k in str(exc).upper() for k in ("CUSTOM_EMOJI", "DOCUMENT_INVALID", "EMOJI", "PARSE", "ENTITY", "UNSUPPORTED START TAG")):
+                kwargs["caption"] = orig_cap
+                return await super().send_document(chat_id, document, *args, **kwargs)
+            raise
+
+    async def send_audio(self, chat_id, audio, caption="", *args, **kwargs):
+        orig_cap = caption
+        caption, changed = self._prepare_animated_text_kwargs(caption, kwargs, "caption_entities")
+        try:
+            return await super().send_audio(chat_id, audio, caption, *args, **kwargs)
+        except Exception as exc:
+            if changed and any(k in str(exc).upper() for k in ("CUSTOM_EMOJI", "DOCUMENT_INVALID", "EMOJI", "PARSE", "ENTITY", "UNSUPPORTED START TAG")):
+                return await super().send_audio(chat_id, audio, orig_cap, *args, **kwargs)
+            raise
+
+    async def send_animation(self, chat_id, animation, caption="", *args, **kwargs):
+        orig_cap = caption
+        caption, changed = self._prepare_animated_text_kwargs(caption, kwargs, "caption_entities")
+        try:
+            return await super().send_animation(chat_id, animation, caption, *args, **kwargs)
+        except Exception as exc:
+            if changed and any(k in str(exc).upper() for k in ("CUSTOM_EMOJI", "DOCUMENT_INVALID", "EMOJI", "PARSE", "ENTITY", "UNSUPPORTED START TAG")):
+                return await super().send_animation(chat_id, animation, orig_cap, *args, **kwargs)
+            raise
 
     async def send_poll(self, chat_id: Union[int, str], question: str, options: list, *args, **kwargs):
         norm_opts = []

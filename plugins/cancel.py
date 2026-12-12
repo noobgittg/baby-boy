@@ -39,7 +39,7 @@ async def cancel_callback_handler(client: Client, query: CallbackQuery):
     await cache.delete(f"waiting_custom_comp_{user_id}")
     await cleanup_sess_client(user_id)
     await task_manager.cancel_user_tasks(user_id)
-    await query.answer(to_smallcaps("cancelled!"), show_alert=False)
+    await query.answer(to_smallcaps("cancelled!"), show_alert=True)
 
     btn = [[
         InlineKeyboardButton(f"🔙 {to_smallcaps('back to home')}", callback_data="nav_home"),

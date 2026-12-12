@@ -98,7 +98,7 @@ async def timer_callbacks(client: Client, query: CallbackQuery):
         f" <b>{to_smallcaps('auto-delete timer is now disabled!')}</b>"
     )
 
-    await query.answer(to_smallcaps("timer updated!"), show_alert=False)
+    await query.answer(to_smallcaps("timer updated!"), show_alert=True)
     await safe_edit_text(query.message,
         f"{txt}\n\n"
         f" {to_smallcaps('you can change this setting at any time in your settings menu.')}"

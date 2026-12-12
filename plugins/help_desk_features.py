@@ -2253,7 +2253,7 @@ async def hd_callback_router(client: Client, query: CallbackQuery):
     if action == "verify_me":
         target_uid = int(parts[2]) if len(parts) > 2 and parts[2].isdigit() else 0
         if caller_id != target_uid and not await is_user_group_or_global_admin(client, chat_id, caller_id):
-            return await query.answer(" ᴛʜɪꜱ ᴠᴇʀɪꜰɪᴄᴀᴛɪᴏɴ ʙᴜᴛᴛᴏɴ ɪꜱ ɴᴏᴛ ꜰᴏʀ ʏᴏᴜ!", show_alert=False)
+            return await query.answer(" ᴛʜɪꜱ ᴠᴇʀɪꜰɪᴄᴀᴛɪᴏɴ ʙᴜᴛᴛᴏɴ ɪꜱ ɴᴏᴛ ꜰᴏʀ ʏᴏᴜ!", show_alert=True)
         task = _PENDING_VERIFICATIONS.pop((chat_id, target_uid), None)
         if task:
             task.cancel()
@@ -2261,7 +2261,7 @@ async def hd_callback_router(client: Client, query: CallbackQuery):
             await client.restrict_chat_member(chat_id, target_uid, permissions=UNMUTE_PERMS)
         except Exception:
             pass
-        await query.answer(" ᴠᴇʀɪꜰɪᴇᴅ! ʏᴏᴜ ᴄᴀɴ ɴᴏᴡ ᴄʜᴀᴛ.", show_alert=False)
+        await query.answer(" ᴠᴇʀɪꜰɪᴇᴅ! ʏᴏᴜ ᴄᴀɴ ɴᴏᴡ ᴄʜᴀᴛ.", show_alert=True)
         try:
             await query.message.edit_text(
                 f" <b>ᴍᴇᴍʙᴇʀ <a href='tg://user?id={target_uid}'>{target_uid}</a> ᴠᴇʀɪꜰɪᴇᴅ ꜱᴜᴄᴄᴇꜱꜱꜰᴜʟʟʏ!</b>",
@@ -2282,11 +2282,11 @@ async def hd_callback_router(client: Client, query: CallbackQuery):
         return
 
     if chat_id < 0 and not await is_user_group_or_global_admin(client, chat_id, caller_id):
-        return await query.answer(" ᴀᴅᴍɪɴꜱ ᴏɴʟʏ!", show_alert=False)
+        return await query.answer(" ᴀᴅᴍɪɴꜱ ᴏɴʟʏ!", show_alert=True)
 
     if action == "tlock" and len(parts) > 2:
         if chat_id >= 0:
-            return await query.answer(" ᴏᴘᴇɴ /helpdesk ɪɴꜱɪᴅᴇ ᴀ ɢʀᴏᴜᴘ ᴛᴏ ᴛᴏɢɢʟᴇ ʟᴏᴄᴋꜱ!", show_alert=False)
+            return await query.answer(" ᴏᴘᴇɴ /helpdesk ɪɴꜱɪᴅᴇ ᴀ ɢʀᴏᴜᴘ ᴛᴏ ᴛᴏɢɢʟᴇ ʟᴏᴄᴋꜱ!", show_alert=True)
         lk = parts[2]
         cfg = await db.get_helpdesk_config(chat_id)
         curr_locked = bool(cfg.get("locks", {}).get(lk, False))
@@ -2301,7 +2301,7 @@ async def hd_callback_router(client: Client, query: CallbackQuery):
 
     if action == "tcfg" and len(parts) > 2:
         if chat_id >= 0:
-            return await query.answer(" ᴏᴘᴇɴ /helpdesk ɪɴꜱɪᴅᴇ ᴀ ɢʀᴏᴜᴘ ᴛᴏ ᴄʜᴀɴɢᴇ ɢʀᴏᴜᴘ ꜱᴇᴛᴛɪɴɢꜱ!", show_alert=False)
+            return await query.answer(" ᴏᴘᴇɴ /helpdesk ɪɴꜱɪᴅᴇ ᴀ ɢʀᴏᴜᴘ ᴛᴏ ᴄʜᴀɴɢᴇ ɢʀᴏᴜᴘ ꜱᴇᴛᴛɪɴɢꜱ!", show_alert=True)
         field = parts[2]
         cfg = await db.get_helpdesk_config(chat_id)
         default_val = field in ("welcome_enabled",)
@@ -2318,17 +2318,17 @@ async def hd_callback_router(client: Client, query: CallbackQuery):
     if action == "confirm_unpinall":
         try:
             await client.unpin_all_chat_messages(chat_id)
-            await query.answer(" ᴀʟʟ ᴍᴇꜱꜱᴀɢᴇꜱ ᴜɴᴘɪɴɴᴇᴅ!", show_alert=False)
+            await query.answer(" ᴀʟʟ ᴍᴇꜱꜱᴀɢᴇꜱ ᴜɴᴘɪɴɴᴇᴅ!", show_alert=True)
             await query.message.edit_text(" <b>ᴀʟʟ ᴘɪɴɴᴇᴅ ᴍᴇꜱꜱᴀɢᴇꜱ ʜᴀᴠᴇ ʙᴇᴇɴ ᴜɴᴘɪɴɴᴇᴅ!</b>", parse_mode=enums.ParseMode.HTML)
         except Exception as e:
-            await query.answer(f" {e}", show_alert=False)
+            await query.answer(f" {e}", show_alert=True)
         return
 
     if action == "confirm_purge" and len(parts) > 2:
         pid = parts[2]
         pinfo = _PENDING_PURGES.pop(pid, None)
         if not pinfo:
-            return await query.answer("ℹ ᴘᴜʀɢᴇ ꜱᴇꜱꜱɪᴏɴ ᴇxᴘɪʀᴇᴅ.", show_alert=False)
+            return await query.answer("ℹ ᴘᴜʀɢᴇ ꜱᴇꜱꜱɪᴏɴ ᴇxᴘɪʀᴇᴅ.", show_alert=True)
         ids = list(range(pinfo["start_id"], pinfo["end_id"] + 1))[:200]
         await query.answer(" ᴘᴜʀɢɪɴɢ ᴍᴇꜱꜱᴀɢᴇꜱ...")
         try:
@@ -2343,53 +2343,53 @@ async def hd_callback_router(client: Client, query: CallbackQuery):
         uid = int(parts[2])
         try:
             await client.unban_chat_member(chat_id, uid)
-            await query.answer(" ᴜꜱᴇʀ ᴜɴʙᴀɴɴᴇᴅ!", show_alert=False)
+            await query.answer(" ᴜꜱᴇʀ ᴜɴʙᴀɴɴᴇᴅ!", show_alert=True)
             await query.message.edit_text(f" <b>ᴜꜱᴇʀ <code>{uid}</code> ᴜɴʙᴀɴɴᴇᴅ ʙʏ {query.from_user.mention}!</b>", parse_mode=enums.ParseMode.HTML)
         except Exception as e:
-            await query.answer(f" {e}", show_alert=False)
+            await query.answer(f" {e}", show_alert=True)
         return
 
     if action == "unmute" and len(parts) > 2:
         uid = int(parts[2])
         try:
             await client.restrict_chat_member(chat_id, uid, permissions=UNMUTE_PERMS)
-            await query.answer(" ᴜꜱᴇʀ ᴜɴᴍᴜᴛᴇᴅ!", show_alert=False)
+            await query.answer(" ᴜꜱᴇʀ ᴜɴᴍᴜᴛᴇᴅ!", show_alert=True)
             await query.message.edit_text(f" <b>ᴜꜱᴇʀ <code>{uid}</code> ᴜɴᴍᴜᴛᴇᴅ ʙʏ {query.from_user.mention}!</b>", parse_mode=enums.ParseMode.HTML)
         except Exception as e:
-            await query.answer(f" {e}", show_alert=False)
+            await query.answer(f" {e}", show_alert=True)
         return
 
     if action == "ban" and len(parts) > 2:
         uid = int(parts[2])
         try:
             await client.ban_chat_member(chat_id, uid)
-            await query.answer(" ᴜꜱᴇʀ ʙᴀɴɴᴇᴅ!", show_alert=False)
+            await query.answer(" ᴜꜱᴇʀ ʙᴀɴɴᴇᴅ!", show_alert=True)
             await query.message.edit_text(f" <b>ᴜꜱᴇʀ <code>{uid}</code> ʙᴀɴɴᴇᴅ ʙʏ {query.from_user.mention}!</b>", parse_mode=enums.ParseMode.HTML)
         except Exception as e:
-            await query.answer(f" {e}", show_alert=False)
+            await query.answer(f" {e}", show_alert=True)
         return
 
     if action == "mute" and len(parts) > 2:
         uid = int(parts[2])
         try:
             await client.restrict_chat_member(chat_id, uid, permissions=MUTE_PERMS)
-            await query.answer(" ᴜꜱᴇʀ ᴍᴜᴛᴇᴅ!", show_alert=False)
+            await query.answer(" ᴜꜱᴇʀ ᴍᴜᴛᴇᴅ!", show_alert=True)
             await query.message.edit_text(f" <b>ᴜꜱᴇʀ <code>{uid}</code> ᴍᴜᴛᴇᴅ ʙʏ {query.from_user.mention}!</b>", parse_mode=enums.ParseMode.HTML)
         except Exception as e:
-            await query.answer(f" {e}", show_alert=False)
+            await query.answer(f" {e}", show_alert=True)
         return
 
     if action == "warn" and len(parts) > 2:
         uid = int(parts[2])
         cnt, _ = await db.add_warning(chat_id, uid, "Reported message violation", caller_id)
-        await query.answer(f" ᴡᴀʀɴᴇᴅ ({cnt})!", show_alert=False)
+        await query.answer(f" ᴡᴀʀɴᴇᴅ ({cnt})!", show_alert=True)
         await query.message.edit_text(f" <b>ᴜꜱᴇʀ <code>{uid}</code> ᴡᴀʀɴᴇᴅ ({cnt}) ʙʏ {query.from_user.mention}!</b>", parse_mode=enums.ParseMode.HTML)
         return
 
     if action == "resetwarn" and len(parts) > 2:
         uid = int(parts[2])
         await db.reset_warnings(chat_id, uid)
-        await query.answer(" ᴡᴀʀɴɪɴɢꜱ ᴄʟᴇᴀʀᴇᴅ!", show_alert=False)
+        await query.answer(" ᴡᴀʀɴɪɴɢꜱ ᴄʟᴇᴀʀᴇᴅ!", show_alert=True)
         await query.message.edit_text(f" <b>ᴡᴀʀɴɪɴɢꜱ ᴄʟᴇᴀʀᴇᴅ ꜰᴏʀ <code>{uid}</code>!</b>", parse_mode=enums.ParseMode.HTML)
         return
 
@@ -2397,10 +2397,10 @@ async def hd_callback_router(client: Client, query: CallbackQuery):
         mid = int(parts[2])
         try:
             await client.delete_messages(chat_id, [mid])
-            await query.answer(" ʀᴇᴘᴏʀᴛᴇᴅ ᴍᴇꜱꜱᴀɢᴇ ᴅᴇʟᴇᴛᴇᴅ!", show_alert=False)
+            await query.answer(" ʀᴇᴘᴏʀᴛᴇᴅ ᴍᴇꜱꜱᴀɢᴇ ᴅᴇʟᴇᴛᴇᴅ!", show_alert=True)
             await query.message.edit_text(" <b>ʀᴇᴘᴏʀᴛᴇᴅ ᴍᴇꜱꜱᴀɢᴇ ᴅᴇʟᴇᴛᴇᴅ ʙʏ ᴀᴅᴍɪɴ.</b>", parse_mode=enums.ParseMode.HTML)
         except Exception as e:
-            await query.answer(f" {e}", show_alert=False)
+            await query.answer(f" {e}", show_alert=True)
         return
 
     if action == "jreq_ok" and len(parts) > 2:
@@ -2408,20 +2408,20 @@ async def hd_callback_router(client: Client, query: CallbackQuery):
         try:
             await client.approve_chat_join_request(chat_id, uid)
             await db.add_approved_user(chat_id, uid)
-            await query.answer(" ᴊᴏɪɴ ʀᴇǫᴜᴇꜱᴛ ᴀᴘᴘʀᴏᴠᴇᴅ!", show_alert=False)
+            await query.answer(" ᴊᴏɪɴ ʀᴇǫᴜᴇꜱᴛ ᴀᴘᴘʀᴏᴠᴇᴅ!", show_alert=True)
             await query.message.edit_text(f" <b>ᴊᴏɪɴ ʀᴇǫᴜᴇꜱᴛ ꜰᴏʀ <code>{uid}</code> ᴀᴘᴘʀᴏᴠᴇᴅ ʙʏ {query.from_user.mention}!</b>", parse_mode=enums.ParseMode.HTML)
         except Exception as e:
-            await query.answer(f" {e}", show_alert=False)
+            await query.answer(f" {e}", show_alert=True)
         return
 
     if action == "jreq_no" and len(parts) > 2:
         uid = int(parts[2])
         try:
             await client.decline_chat_join_request(chat_id, uid)
-            await query.answer(" ᴊᴏɪɴ ʀᴇǫᴜᴇꜱᴛ ᴅᴇᴄʟɪɴᴇᴅ!", show_alert=False)
+            await query.answer(" ᴊᴏɪɴ ʀᴇǫᴜᴇꜱᴛ ᴅᴇᴄʟɪɴᴇᴅ!", show_alert=True)
             await query.message.edit_text(f" <b>ᴊᴏɪɴ ʀᴇǫᴜᴇꜱᴛ ꜰᴏʀ <code>{uid}</code> ᴅᴇᴄʟɪɴᴇᴅ ʙʏ {query.from_user.mention}!</b>", parse_mode=enums.ParseMode.HTML)
         except Exception as e:
-            await query.answer(f" {e}", show_alert=False)
+            await query.answer(f" {e}", show_alert=True)
         return
 
 @Client.on_chat_join_request(group=1)
@@ -2885,12 +2885,12 @@ async def hd_extra_pro_group_cmds(client: Client, message: Message):
 async def greact_panel_callback(client: Client, query: CallbackQuery):
     parts = query.data.split("|")
     if len(parts) < 3 or not parts[2].lstrip("-").isdigit():
-        return await query.answer("ɪɴᴠᴀʟɪᴅ ɢʀᴏᴜᴘ!", show_alert=False)
+        return await query.answer("ɪɴᴠᴀʟɪᴅ ɢʀᴏᴜᴘ!", show_alert=True)
     action = parts[1]
     chat_id = int(parts[2])
     uid = query.from_user.id if query.from_user else 0
     if not await is_user_group_or_global_admin(client, chat_id, uid):
-        return await query.answer("ɢʀᴏᴜᴘ ᴀᴅᴍɪɴꜱ ᴏɴʟʏ!", show_alert=False)
+        return await query.answer("ɢʀᴏᴜᴘ ᴀᴅᴍɪɴꜱ ᴏɴʟʏ!", show_alert=True)
     cfg = await db.get_helpdesk_config(chat_id)
     if action == "toggle":
         curr = str(cfg.get("auto_react_emoji") or "").strip()

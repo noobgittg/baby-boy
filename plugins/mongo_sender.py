@@ -2584,7 +2584,7 @@ async def handle_callback_query(client: Client, cb: CallbackQuery):
 
     if len(parts) < 3:
         try:
-            await cb.answer(to_small_caps("Invalid callback"), show_alert=False)
+            await cb.answer(to_small_caps("Invalid callback"), show_alert=True)
         except QueryIdInvalid:
             pass
         return
@@ -2594,7 +2594,7 @@ async def handle_callback_query(client: Client, cb: CallbackQuery):
 
     if is_admin_section(h) and not is_admin(user_id):
         try:
-            await cb.answer(ADMIN_ONLY_MSG, show_alert=False)
+            await cb.answer(ADMIN_ONLY_MSG, show_alert=True)
         except QueryIdInvalid:
             pass
         return
@@ -2603,7 +2603,7 @@ async def handle_callback_query(client: Client, cb: CallbackQuery):
         uri, db_name, display, is_raw = _ses_get(h)
     except Exception as e:
         try:
-            await cb.answer(str(e), show_alert=False)
+            await cb.answer(str(e), show_alert=True)
         except QueryIdInvalid:
             pass
         return
@@ -2780,7 +2780,7 @@ async def handle_callback_query(client: Client, cb: CallbackQuery):
         elif action == "PG":
             latency = await measure_ping(uri)
             try:
-                await cb.answer(f"⚡ Ping: {latency} ms", show_alert=False)
+                await cb.answer(f"⚡ Ping: {latency} ms", show_alert=True)
             except QueryIdInvalid:
                 pass
 
@@ -2809,7 +2809,7 @@ async def handle_callback_query(client: Client, cb: CallbackQuery):
                         empty.append(c)
             if not empty:
                 try:
-                    await cb.answer(to_small_caps("No empty collections found!"), show_alert=False)
+                    await cb.answer(to_small_caps("No empty collections found!"), show_alert=True)
                 except QueryIdInvalid:
                     pass
                 return
@@ -2822,7 +2822,7 @@ async def handle_callback_query(client: Client, cb: CallbackQuery):
 
         elif action == "DE":
             try:
-                await cb.answer(to_small_caps("Confirm Deletion"), show_alert=False)
+                await cb.answer(to_small_caps("Confirm Deletion"), show_alert=True)
             except QueryIdInvalid:
                 pass
             if ch == "ALL":
@@ -2870,12 +2870,12 @@ async def handle_callback_query(client: Client, cb: CallbackQuery):
         elif action == "DD":
             if not is_admin(user_id):
                 try:
-                    await cb.answer(ADMIN_ONLY_MSG, show_alert=False)
+                    await cb.answer(ADMIN_ONLY_MSG, show_alert=True)
                 except QueryIdInvalid:
                     pass
                 return
             try:
-                await cb.answer(to_small_caps("Confirm Drop All"), show_alert=False)
+                await cb.answer(to_small_caps("Confirm Drop All"), show_alert=True)
             except QueryIdInvalid:
                 pass
             text = f"💥 <b>{to_small_caps('Confirm Dropping All Databases on')} {display}</b>"
@@ -2885,7 +2885,7 @@ async def handle_callback_query(client: Client, cb: CallbackQuery):
         elif action == "DX":
             if not is_admin(user_id):
                 try:
-                    await cb.answer(ADMIN_ONLY_MSG, show_alert=False)
+                    await cb.answer(ADMIN_ONLY_MSG, show_alert=True)
                 except QueryIdInvalid:
                     pass
                 return
@@ -2903,12 +2903,12 @@ async def handle_callback_query(client: Client, cb: CallbackQuery):
         elif action == "CW":
             if not is_admin(user_id):
                 try:
-                    await cb.answer(ADMIN_ONLY_MSG, show_alert=False)
+                    await cb.answer(ADMIN_ONLY_MSG, show_alert=True)
                 except QueryIdInvalid:
                     pass
                 return
             try:
-                await cb.answer(to_small_caps("Confirm Clear Whole URL"), show_alert=False)
+                await cb.answer(to_small_caps("Confirm Clear Whole URL"), show_alert=True)
             except QueryIdInvalid:
                 pass
             text = f"🖊️ <b>{to_small_caps('Confirm clearing all collections on')} {display}</b>"
@@ -2918,7 +2918,7 @@ async def handle_callback_query(client: Client, cb: CallbackQuery):
         elif action == "CX":
             if not is_admin(user_id):
                 try:
-                    await cb.answer(ADMIN_ONLY_MSG, show_alert=False)
+                    await cb.answer(ADMIN_ONLY_MSG, show_alert=True)
                 except QueryIdInvalid:
                     pass
                 return
@@ -2936,12 +2936,12 @@ async def handle_callback_query(client: Client, cb: CallbackQuery):
 
         else:
             try:
-                await cb.answer(to_small_caps("Unknown action"), show_alert=False)
+                await cb.answer(to_small_caps("Unknown action"), show_alert=True)
             except QueryIdInvalid:
                 pass
     except Exception as e:
         try:
-            await cb.answer(f"❌ {str(e)[:150]}", show_alert=False)
+            await cb.answer(f"❌ {str(e)[:150]}", show_alert=True)
         except Exception:
             await safe_edit_message(cb.message, f"❌ {to_small_caps('Error')}: {html.escape(str(e))}", build_back_button(h))
 
@@ -3463,7 +3463,7 @@ async def handle_mongo_callback(client: Client, query: CallbackQuery):
         or parts[2] != job.token
     ):
         try:
-            return await query.answer(f"⛔ {_sc('this /mongo session is invalid or belongs to another admin.')}", show_alert=False)
+            return await query.answer(f"⛔ {_sc('this /mongo session is invalid or belongs to another admin.')}", show_alert=True)
         except QueryIdInvalid:
             return
 
@@ -3486,13 +3486,13 @@ async def handle_mongo_callback(client: Client, query: CallbackQuery):
             job.stop.set()
             await _emit_log(client, "stop_requested", job=job, user_id=query.from_user.id)
         try:
-            return await query.answer(f"🛑 {_sc('stopping job after current file...')}", show_alert=False)
+            return await query.answer(f"🛑 {_sc('stopping job after current file...')}", show_alert=True)
         except QueryIdInvalid:
             return
 
     if job.phase != "awaiting confirmation" or _time.monotonic() - job.created >= 600:
         try:
-            return await query.answer(f"⏳ {_sc('preview expired or already started. run /mongo again.')}", show_alert=False)
+            return await query.answer(f"⏳ {_sc('preview expired or already started. run /mongo again.')}", show_alert=True)
         except QueryIdInvalid:
             return
 

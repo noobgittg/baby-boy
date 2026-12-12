@@ -158,7 +158,7 @@ async def compress_command_handler(client, message):
 @Client.on_callback_query(filters.regex(r"^compress_menu_(\d+)"))
 async def compress_menu_callback(client, query):
     mid=int(query.matches[0].group(1)); orig=await client.get_messages(query.message.chat.id,mid)
-    if not orig or not orig.media: return await query.answer(to_smallcaps("media not found!"),show_alert=False)
+    if not orig or not orig.media: return await query.answer(to_smallcaps("media not found!"),show_alert=True)
     await query.answer(" FFMPEG COMPRESSOR"); await show_compression_menu(orig,query.message,is_callback=True)
 
 async def show_compression_menu(media_msg, target_msg, is_callback=False, custom_target_mb=None):
@@ -219,7 +219,7 @@ async def custom_compress_callback_handler(client, query):
     action=query.matches[0].group(1); mid=int(query.matches[0].group(2)); a1=query.matches[0].group(3); a2=query.matches[0].group(4); a3=query.matches[0].group(5)
     uid=query.from_user.id if query.from_user else query.message.chat.id
     orig_msg=await client.get_messages(query.message.chat.id,mid)
-    if not orig_msg or not orig_msg.media: return await query.answer(to_smallcaps("original media not found!"),show_alert=False)
+    if not orig_msg or not orig_msg.media: return await query.answer(to_smallcaps("original media not found!"),show_alert=True)
     media=extract_message_media(orig_msg)[0]; orig=int(getattr(media,"file_size",0) or 0); dur=int(getattr(media,"duration",0) or 0)
     cfg=await _get_or_init_custom_comp_cfg(uid,mid,orig,dur)
     if action=="open": await query.answer(" CUSTOM ULTRA-FAST COMPRESSOR"); return await show_custom_compress_menu(orig_msg,query.message,uid,is_callback=True)
@@ -273,7 +273,7 @@ async def execute_compression(client, query):
     if is_target: target_mb=min(1900.0,float(query.matches[0].group(3))); scale_h=0; crf=28; preset="hyper"
     else: scale_h=int(query.matches[0].group(3)); crf=int(query.matches[0].group(4)); preset=query.matches[0].group(5); target_mb=None
     orig_msg=await client.get_messages(query.message.chat.id,mid)
-    if not orig_msg or not orig_msg.media: return await query.answer(to_smallcaps("original media not found!"),show_alert=False)
+    if not orig_msg or not orig_msg.media: return await query.answer(to_smallcaps("original media not found!"),show_alert=True)
     await query.answer(" STARTING FFMPEG COMPRESSION...")
     cancel=InlineKeyboardMarkup([[InlineKeyboardButton(f"❌ {to_smallcaps('cancel compression')}",callback_data="cancel_op")]])
     status=await safe_edit_text(query.message,f"⏳ <b>{to_smallcaps('initializing ffmpeg compression workflow...')}</b>",reply_markup=cancel)
@@ -650,12 +650,12 @@ async def task_management_callback(client, query):
     uid=query.from_user.id if query.from_user else 0; action=query.matches[0].group(1); payload=query.matches[0].group(2)
     if action=="del":
         doc=await task_repo.get_task(payload)
-        if not doc: return await query.answer(to_smallcaps("task already removed!"),show_alert=False)
-        if int(doc.get("user_id") or 0)!=uid and uid not in Config.ADMINS: return await query.answer(to_smallcaps("unauthorized!"),show_alert=False)
+        if not doc: return await query.answer(to_smallcaps("task already removed!"),show_alert=True)
+        if int(doc.get("user_id") or 0)!=uid and uid not in Config.ADMINS: return await query.answer(to_smallcaps("unauthorized!"),show_alert=True)
         await _delete_single_task_safely(payload); await query.answer(to_smallcaps("task deleted!"))
     else:
         if payload=="global":
-            if uid not in Config.ADMINS: return await query.answer(to_smallcaps("admins only!"),show_alert=False)
+            if uid not in Config.ADMINS: return await query.answer(to_smallcaps("admins only!"),show_alert=True)
             deleted=await task_repo.clear_tasks(user_id=None,statuses=["completed","failed","cancelled","skipped"])
         else: deleted=await task_repo.clear_tasks(user_id=uid,statuses=["completed","failed","cancelled","skipped"])
         for d in deleted: _safe_cleanup_task_workdir(d.get("work_dir"))
