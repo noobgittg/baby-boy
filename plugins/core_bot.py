@@ -4,7 +4,7 @@ import functools
 import importlib
 import traceback
 from pathlib import Path
-from typing import Union
+from typing import Any, Union
 try:
     import pyromod
 except ImportError:
@@ -840,7 +840,7 @@ class MMWProBot(Client):
         text, changed, rollback = self._prepare_animated_text_kwargs(text, kwargs, "entities")
         try:
             return await self._rpc_with_floodwait_sleep(
-                lambda: super(Bot, self).send_message(chat_id, text, *args, **kwargs),
+                lambda: super(MMWProBot, self).send_message(chat_id, text, *args, **kwargs),
                 "send_message",
                 chat_id=chat_id,
             )
@@ -849,7 +849,7 @@ class MMWProBot(Client):
                 from plugins.custom_emoji_system import restore_message_fallback
                 orig_text = restore_message_fallback(kwargs, rollback)
                 return await self._rpc_with_floodwait_sleep(
-                    lambda: super(Bot, self).send_message(chat_id, orig_text, *args, **kwargs),
+                    lambda: super(MMWProBot, self).send_message(chat_id, orig_text, *args, **kwargs),
                     "send_message",
                     chat_id=chat_id,
                 )
@@ -859,7 +859,7 @@ class MMWProBot(Client):
         text, changed, rollback = self._prepare_animated_text_kwargs(text, kwargs, "entities")
         try:
             return await self._rpc_with_floodwait_sleep(
-                lambda: super(Bot, self).edit_message_text(chat_id, message_id, text, *args, **kwargs),
+                lambda: super(MMWProBot, self).edit_message_text(chat_id, message_id, text, *args, **kwargs),
                 "edit_message_text",
                 chat_id=chat_id,
             )
@@ -868,7 +868,7 @@ class MMWProBot(Client):
                 from plugins.custom_emoji_system import restore_message_fallback
                 orig_text = restore_message_fallback(kwargs, rollback)
                 return await self._rpc_with_floodwait_sleep(
-                    lambda: super(Bot, self).edit_message_text(chat_id, message_id, orig_text, *args, **kwargs),
+                    lambda: super(MMWProBot, self).edit_message_text(chat_id, message_id, orig_text, *args, **kwargs),
                     "edit_message_text",
                     chat_id=chat_id,
                 )
@@ -878,7 +878,7 @@ class MMWProBot(Client):
         caption, changed, rollback = self._prepare_animated_text_kwargs(caption, kwargs, "caption_entities")
         try:
             return await self._rpc_with_floodwait_sleep(
-                lambda: super(Bot, self).edit_message_caption(chat_id, message_id, caption, *args, **kwargs),
+                lambda: super(MMWProBot, self).edit_message_caption(chat_id, message_id, caption, *args, **kwargs),
                 "edit_message_caption",
                 chat_id=chat_id,
             )
@@ -887,7 +887,7 @@ class MMWProBot(Client):
                 from plugins.custom_emoji_system import restore_message_fallback
                 orig_cap = restore_message_fallback(kwargs, rollback)
                 return await self._rpc_with_floodwait_sleep(
-                    lambda: super(Bot, self).edit_message_caption(chat_id, message_id, orig_cap, *args, **kwargs),
+                    lambda: super(MMWProBot, self).edit_message_caption(chat_id, message_id, orig_cap, *args, **kwargs),
                     "edit_message_caption",
                     chat_id=chat_id,
                 )
@@ -897,7 +897,7 @@ class MMWProBot(Client):
         caption, changed, rollback = self._prepare_animated_text_kwargs(caption, kwargs, "caption_entities")
         try:
             return await self._rpc_with_floodwait_sleep(
-                lambda: super(Bot, self).send_photo(chat_id, photo, caption, *args, **kwargs),
+                lambda: super(MMWProBot, self).send_photo(chat_id, photo, caption, *args, **kwargs),
                 "send_photo",
                 chat_id=chat_id,
             )
@@ -906,7 +906,7 @@ class MMWProBot(Client):
                 from plugins.custom_emoji_system import restore_message_fallback
                 orig_cap = restore_message_fallback(kwargs, rollback)
                 return await self._rpc_with_floodwait_sleep(
-                    lambda: super(Bot, self).send_photo(chat_id, photo, orig_cap, *args, **kwargs),
+                    lambda: super(MMWProBot, self).send_photo(chat_id, photo, orig_cap, *args, **kwargs),
                     "send_photo",
                     chat_id=chat_id,
                 )
@@ -916,7 +916,7 @@ class MMWProBot(Client):
         caption, changed, rollback = self._prepare_animated_text_kwargs(caption, kwargs, "caption_entities")
         try:
             return await self._rpc_with_floodwait_sleep(
-                lambda: super(Bot, self).send_video(chat_id, video, caption, *args, **kwargs),
+                lambda: super(MMWProBot, self).send_video(chat_id, video, caption, *args, **kwargs),
                 "send_video",
                 chat_id=chat_id,
             )
@@ -925,7 +925,7 @@ class MMWProBot(Client):
                 from plugins.custom_emoji_system import restore_message_fallback
                 orig_cap = restore_message_fallback(kwargs, rollback)
                 return await self._rpc_with_floodwait_sleep(
-                    lambda: super(Bot, self).send_video(chat_id, video, orig_cap, *args, **kwargs),
+                    lambda: super(MMWProBot, self).send_video(chat_id, video, orig_cap, *args, **kwargs),
                     "send_video",
                     chat_id=chat_id,
                 )
@@ -941,7 +941,7 @@ class MMWProBot(Client):
                 kwargs["caption"] = new_cap
         try:
             return await self._rpc_with_floodwait_sleep(
-                lambda: super(Bot, self).send_document(chat_id, document, *args, **kwargs),
+                lambda: super(MMWProBot, self).send_document(chat_id, document, *args, **kwargs),
                 "send_document",
                 chat_id=chat_id,
             )
@@ -950,7 +950,7 @@ class MMWProBot(Client):
                 from plugins.custom_emoji_system import restore_message_fallback
                 kwargs["caption"] = restore_message_fallback(kwargs, rollback)
                 return await self._rpc_with_floodwait_sleep(
-                    lambda: super(Bot, self).send_document(chat_id, document, *args, **kwargs),
+                    lambda: super(MMWProBot, self).send_document(chat_id, document, *args, **kwargs),
                     "send_document",
                     chat_id=chat_id,
                 )
@@ -960,7 +960,7 @@ class MMWProBot(Client):
         caption, changed, rollback = self._prepare_animated_text_kwargs(caption, kwargs, "caption_entities")
         try:
             return await self._rpc_with_floodwait_sleep(
-                lambda: super(Bot, self).send_audio(chat_id, audio, caption, *args, **kwargs),
+                lambda: super(MMWProBot, self).send_audio(chat_id, audio, caption, *args, **kwargs),
                 "send_audio",
                 chat_id=chat_id,
             )
@@ -969,7 +969,7 @@ class MMWProBot(Client):
                 from plugins.custom_emoji_system import restore_message_fallback
                 orig_cap = restore_message_fallback(kwargs, rollback)
                 return await self._rpc_with_floodwait_sleep(
-                    lambda: super(Bot, self).send_audio(chat_id, audio, orig_cap, *args, **kwargs),
+                    lambda: super(MMWProBot, self).send_audio(chat_id, audio, orig_cap, *args, **kwargs),
                     "send_audio",
                     chat_id=chat_id,
                 )
@@ -979,7 +979,7 @@ class MMWProBot(Client):
         caption, changed, rollback = self._prepare_animated_text_kwargs(caption, kwargs, "caption_entities")
         try:
             return await self._rpc_with_floodwait_sleep(
-                lambda: super(Bot, self).send_animation(chat_id, animation, caption, *args, **kwargs),
+                lambda: super(MMWProBot, self).send_animation(chat_id, animation, caption, *args, **kwargs),
                 "send_animation",
                 chat_id=chat_id,
             )
@@ -988,7 +988,7 @@ class MMWProBot(Client):
                 from plugins.custom_emoji_system import restore_message_fallback
                 orig_cap = restore_message_fallback(kwargs, rollback)
                 return await self._rpc_with_floodwait_sleep(
-                    lambda: super(Bot, self).send_animation(chat_id, animation, orig_cap, *args, **kwargs),
+                    lambda: super(MMWProBot, self).send_animation(chat_id, animation, orig_cap, *args, **kwargs),
                     "send_animation",
                     chat_id=chat_id,
                 )
@@ -996,28 +996,28 @@ class MMWProBot(Client):
 
     async def copy_message(self, chat_id, from_chat_id, message_id, *args, **kwargs):
         return await self._rpc_with_floodwait_sleep(
-            lambda: super(Bot, self).copy_message(chat_id, from_chat_id, message_id, *args, **kwargs),
+            lambda: super(MMWProBot, self).copy_message(chat_id, from_chat_id, message_id, *args, **kwargs),
             "copy_message",
             chat_id=chat_id,
         )
 
     async def delete_messages(self, chat_id, message_ids, *args, **kwargs):
         return await self._rpc_with_floodwait_sleep(
-            lambda: super(Bot, self).delete_messages(chat_id, message_ids, *args, **kwargs),
+            lambda: super(MMWProBot, self).delete_messages(chat_id, message_ids, *args, **kwargs),
             "delete_messages",
             chat_id=chat_id,
         )
 
     async def ban_chat_member(self, chat_id, user_id, *args, **kwargs):
         return await self._rpc_with_floodwait_sleep(
-            lambda: super(Bot, self).ban_chat_member(chat_id, user_id, *args, **kwargs),
+            lambda: super(MMWProBot, self).ban_chat_member(chat_id, user_id, *args, **kwargs),
             "ban_chat_member",
             chat_id=chat_id,
         )
 
     async def unban_chat_member(self, chat_id, user_id, *args, **kwargs):
         return await self._rpc_with_floodwait_sleep(
-            lambda: super(Bot, self).unban_chat_member(chat_id, user_id, *args, **kwargs),
+            lambda: super(MMWProBot, self).unban_chat_member(chat_id, user_id, *args, **kwargs),
             "unban_chat_member",
             chat_id=chat_id,
         )

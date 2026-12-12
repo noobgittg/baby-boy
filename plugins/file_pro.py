@@ -1,3 +1,4 @@
+import asyncio
 from pyrogram.errors import FloodWait
 from plugins.core_utils import pro_floodwait_sleep
 from info import COMMAND_PREFIXES
