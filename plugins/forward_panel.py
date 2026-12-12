@@ -6,6 +6,7 @@ import re
 import secrets
 import sys
 import time
+import uuid
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional, Set, Tuple, Union
 
@@ -37,6 +38,7 @@ from plugins.core_utils import (
     parse_custom_buttons,
     pro_floodwait_sleep,
     remove_urls_from_text,
+    render_progress_bar,
     replace_usernames_in_text,
     safe_answer_callback,
     safe_edit_text,
@@ -111,8 +113,12 @@ class ForwardJob:
     deleted: int = 0
     duplicate: int = 0
     filtered: int = 0
+    blacklist_filtered: int = 0
+    size_filtered: int = 0
     failed: int = 0
     status: str = "running"
+    worker_name: str = "MainBot"
+    worker_state: str = "Starting..."
     started_at: float = field(default_factory=time.monotonic)
     last_update: float = field(default_factory=time.monotonic)
     cancel_event: asyncio.Event = field(default_factory=asyncio.Event)
@@ -561,25 +567,44 @@ def _build_proghost_panel(user_id: int) -> Tuple[str, InlineKeyboardMarkup]:
     return text, InlineKeyboardMarkup(rows)
 
 def _format_progress_text(job: ForwardJob) -> str:
-    total = max(1, job.last_msg_id - job.skip_count)
+    total_to_process = max(1, job.last_msg_id - job.skip_count)
+    total_all = max(total_to_process, job.last_msg_id)
     done = job.fetched
-    pct = min(100.0, (done / total) * 100.0)
+    remaining = max(0, total_to_process - done)
+    pct = min(100.0, (done / total_to_process) * 100.0)
     elapsed = max(0.5, time.monotonic() - job.started_at)
-    speed = done / elapsed
-    eta_s = (max(0, total - done) / speed) if speed > 0 else 0
-    bar = make_progress_bar(pct)
+    speed_s = done / elapsed if done > 0 else 0.0
+    speed_str = f"{speed_s * 60:.1f} msg/min" if speed_s > 0 else "calculating... msg/min"
+    eta_str = get_readable_time(remaining / speed_s) if speed_s > 0 else "calculating..."
+    bar = render_progress_bar(pct, width=10)
+    footer_lbl = {
+        "running": "PROGRESSING",
+        "completed": "COMPLETED",
+        "cancelled": "CANCELLED",
+        "failed": "FAILED",
+    }.get(job.status, str(job.status).upper())
     return (
-        f"🚀 <b>{to_smallcaps('ultra forward progress')}</b> — <code>{to_smallcaps(job.status)}</code>\n\n"
-        f"<blockquote>"
-        f"• 📤 <b>{to_smallcaps('source')}</b> : <code>{html.escape(job.source_title)}</code>\n"
-        f"• 📥 <b>{to_smallcaps('target')}</b> : <code>{html.escape(job.target_title)}</code>\n"
-        f"• 📊 <b>{to_smallcaps('progress')}</b> : <code>{bar}</code> <b>{pct:.1f}%</b>\n"
-        f"• ✅ <b>{to_smallcaps('forwarded')}</b> : <code>{job.forwarded:,}</code> / <code>{total:,}</code>\n"
-        f"• 🔁 <b>{to_smallcaps('duplicate')}</b> : <code>{job.duplicate:,}</code> | 🎛️ <b>{to_smallcaps('filtered')}</b> : <code>{job.filtered:,}</code>\n"
-        f"• 🗑️ <b>{to_smallcaps('deleted')}</b> : <code>{job.deleted:,}</code> | ❌ <b>{to_smallcaps('failed')}</b> : <code>{job.failed:,}</code>\n"
-        f"• ⚡ <b>{to_smallcaps('speed')}</b> : <code>{speed * 60:.0f} msg/min</code> (~<code>{int(speed * 86400):,}/24h</code>)\n"
-        f"• ⏳ <b>{to_smallcaps('eta')}</b> : <code>{get_readable_time(eta_s)}</code>"
-        f"</blockquote>{format_watermark_html()}"
+        f"╔═══ ❰ <b>{to_smallcaps('forward status')}</b> ❱ ═══✦\n"
+        f"╟──» <code>{bar}</code> <b>{pct:.1f}%</b>\n"
+        f"║\n"
+        f"╟──» 📄 <b>{to_smallcaps('fetched')}:</b> <code>{job.skip_count + done:,}</code>\n"
+        f"╟──» ✉️ <b>{to_smallcaps('forwarded')}:</b> <code>{job.forwarded:,}</code>\n"
+        f"╟──» 📤 <b>{to_smallcaps('remaining')}:</b> <code>{remaining:,}</code>\n"
+        f"╟──» 📕 <b>{to_smallcaps('total msg')}:</b> <code>{total_all:,}</code>\n"
+        f"╟──» 👥 <b>{to_smallcaps('duplicates')}:</b> <code>{job.duplicate:,}</code>\n"
+        f"╟──» 🗑️ <b>{to_smallcaps('deleted')}:</b> <code>{job.deleted:,}</code>\n"
+        f"╟──» 📩 <b>{to_smallcaps('skipped')}:</b> <code>{job.skip_count:,}</code>\n"
+        f"╟──» 🎯 <b>{to_smallcaps('filtered')}:</b> <code>{job.filtered:,}</code>\n"
+        f"╟──» 🚫 <b>{to_smallcaps('blacklist')}:</b> <code>{job.blacklist_filtered:,}</code>\n"
+        f"╟──» 🔧 <b>{to_smallcaps('size filter')}:</b> <code>{job.size_filtered:,}</code>\n"
+        f"║\n"
+        f"╟──» 📊 <b>{to_smallcaps('bot status')}</b>\n"
+        f"╟──» 🧰 <code>{html.escape(job.worker_name)}</code>: <code>{html.escape(job.worker_state)}</code>\n"
+        f"║\n"
+        f"╟──» 📈 <b>{to_smallcaps('speed')}:</b> <code>{speed_str}</code>\n"
+        f"╟──» ⏳ <b>{to_smallcaps('eta')}:</b> <code>{eta_str}</code>\n"
+        f"╟──» ⏱ <b>{to_smallcaps('elapsed')}:</b> <code>{get_readable_time(elapsed)}</code>\n"
+        f"╚═══ ❰ <b>{to_smallcaps(footer_lbl)}</b> ❱ ═══✦{format_watermark_html()}"
     )
 
 def _progress_markup(job: ForwardJob) -> InlineKeyboardMarkup:
@@ -601,19 +626,71 @@ def _progress_markup(job: ForwardJob) -> InlineKeyboardMarkup:
         [styled_button(f"🛑 {to_smallcaps('cancel')}", callback_data=f"fwdp{FWDP_SEP}cancel_job{FWDP_SEP}{job.job_id}", style="danger")],
     ])
 
+async def _update_stage_msg(bot: Client, job: ForwardJob, stage_lines: List[str]):
+    try:
+        await bot.edit_message_text(
+            chat_id=job.status_chat_id,
+            message_id=job.status_msg_id,
+            text="\n".join(stage_lines) + format_watermark_html(),
+            parse_mode=enums.ParseMode.HTML,
+            reply_markup=_progress_markup(job),
+            link_preview_options=make_link_preview_options(True),
+        )
+    except Exception:
+        pass
+
 async def _run_forward_job(bot: Client, job: ForwardJob):
     user_id = job.user_id
-    bot_doc = await get_user_bots(user_id)
     worker: Optional[Client] = None
     own_worker = False
     seen_uids: Set[str] = set()
+    stages = [f"🚀 <b>{to_smallcaps('starting forward')}...</b>"]
     try:
+        await _update_stage_msg(bot, job, stages)
+        await get_fwd_settings(user_id)
+        stages.append(f"✅ {to_smallcaps('settings loaded')}")
+        await _update_stage_msg(bot, job, stages)
+
+        stages.append(f"🔗 {to_smallcaps('connecting bots...')}")
+        await _update_stage_msg(bot, job, stages)
+        bot_doc = await get_user_bots(user_id)
         if bot_doc:
             worker = await _create_worker_client(bot_doc, f"fwd_{user_id}")
-            await asyncio.wait_for(worker.start(), timeout=30)
+            await asyncio.wait_for(worker.start(), timeout=90)
             own_worker = True
+            me_w = await worker.get_me()
+            job.worker_name = getattr(me_w, "username", None) or getattr(me_w, "first_name", "WorkerBot")
         else:
             worker = bot
+            me_w = getattr(bot, "me", None) or await bot.get_me()
+            job.worker_name = getattr(me_w, "username", None) or getattr(me_w, "first_name", "MainBot")
+
+        stages.append(f"🔍 {to_smallcaps('checking channel access...')}")
+        await _update_stage_msg(bot, job, stages)
+        try:
+            await asyncio.wait_for(worker.get_chat(job.source_id), timeout=45)
+        except Exception:
+            pass
+        try:
+            await asyncio.wait_for(worker.get_chat(job.target_id), timeout=45)
+        except Exception:
+            pass
+
+        stages.append(f"⚡ {to_smallcaps('starting forward')}")
+        job.worker_state = "Running ⚡"
+        job.started_at = time.monotonic()
+        await _update_stage_msg(bot, job, stages)
+        try:
+            await bot.edit_message_text(
+                chat_id=job.status_chat_id,
+                message_id=job.status_msg_id,
+                text=_format_progress_text(job),
+                parse_mode=enums.ParseMode.HTML,
+                reply_markup=_progress_markup(job),
+                link_preview_options=make_link_preview_options(True),
+            )
+        except Exception:
+            pass
 
         start_id = max(1, job.skip_count + 1)
         end_id = max(start_id, job.last_msg_id)
@@ -625,9 +702,9 @@ async def _run_forward_job(bot: Client, job: ForwardJob):
                 break
             batch_ids = list(range(batch_start, min(end_id + 1, batch_start + batch_size)))
             msgs = None
-            for _attempt in range(3):
+            for _attempt in range(5):
                 try:
-                    msgs = await asyncio.wait_for(worker.get_messages(job.source_id, batch_ids), timeout=25)
+                    msgs = await asyncio.wait_for(worker.get_messages(job.source_id, batch_ids), timeout=120)
                     break
                 except FloodWait as fw:
                     await pro_floodwait_sleep(int(_flood_wait_seconds(fw)) + 1, "fwd_batch")
@@ -656,8 +733,13 @@ async def _run_forward_job(bot: Client, job: ForwardJob):
                         continue
                     ok, reason = _passes_live_filters(msg, live_cfg_batch, seen_uids)
                     if not ok:
-                        if reason == "duplicate":
+                        r_low = str(reason or "").lower()
+                        if r_low == "duplicate":
                             job.duplicate += 1
+                        elif "keyword" in r_low or "black" in r_low:
+                            job.blacklist_filtered += 1
+                        elif "size" in r_low:
+                            job.size_filtered += 1
                         else:
                             job.filtered += 1
                         continue
@@ -670,7 +752,7 @@ async def _run_forward_job(bot: Client, job: ForwardJob):
                     sub_ids = eligible_ids[chunk_i:chunk_i + 20]
                     protect_flag = bool(live_cfg_now.get("protect", False))
                     sent_chunk = False
-                    for _try in range(3):
+                    for _try in range(5):
                         try:
                             await asyncio.wait_for(
                                 worker.forward_messages(
@@ -679,7 +761,7 @@ async def _run_forward_job(bot: Client, job: ForwardJob):
                                     message_ids=sub_ids,
                                     protect_content=protect_flag,
                                 ),
-                                timeout=30,
+                                timeout=120,
                             )
                             sent_chunk = True
                             job.forwarded += len(sub_ids)
@@ -726,14 +808,19 @@ async def _run_forward_job(bot: Client, job: ForwardJob):
                 live_cfg = await get_fwd_settings(user_id)
                 ok, reason = _passes_live_filters(msg, live_cfg, seen_uids)
                 if not ok:
-                    if reason == "duplicate":
+                    r_low = str(reason or "").lower()
+                    if r_low == "duplicate":
                         job.duplicate += 1
+                    elif "keyword" in r_low or "black" in r_low:
+                        job.blacklist_filtered += 1
+                    elif "size" in r_low:
+                        job.size_filtered += 1
                     else:
                         job.filtered += 1
                     continue
 
                 sent = False
-                for _try in range(3):
+                for _try in range(5):
                     try:
                         protect_flag = bool(live_cfg.get("protect", False))
                         if live_cfg.get("forward_tag"):
@@ -744,7 +831,7 @@ async def _run_forward_job(bot: Client, job: ForwardJob):
                                     message_ids=msg.id,
                                     protect_content=protect_flag,
                                 ),
-                                timeout=25,
+                                timeout=120,
                             )
                         else:
                             new_cap, markup = _build_processed_caption(msg, live_cfg)
@@ -762,12 +849,12 @@ async def _run_forward_job(bot: Client, job: ForwardJob):
                                         protect_content=protect_flag,
                                         link_preview_options=make_link_preview_options(True),
                                     ),
-                                    timeout=25,
+                                    timeout=120,
                                 )
                             else:
                                 await asyncio.wait_for(
                                     msg.copy(chat_id=job.target_id, **copy_kwargs),
-                                    timeout=25,
+                                    timeout=120,
                                 )
                         sent = True
                         job.forwarded += 1
@@ -1259,10 +1346,11 @@ async def fwdp_callback_router(client: Client, query: CallbackQuery):
         return await safe_reply_text(query.message, f"📤 <b>{to_smallcaps('send source last message')}</b>\n\n<blockquote>{to_smallcaps('forward the last message from source channel or send its t.me link. send /cancel to abort.')}</blockquote>{format_watermark_html()}", parse_mode=enums.ParseMode.HTML)
 
     if action == "confirm_fwd":
-        st = _USER_STATES.pop(uid, None)
+        st = _USER_STATES.get(uid)
         if not st or st.get("step") != "fwd_confirm":
             return await safe_answer_callback(query, to_smallcaps("session expired!"))
         if arg != "yes":
+            _USER_STATES.pop(uid, None)
             await safe_answer_callback(query, to_smallcaps("cancelled"))
             return await safe_edit_text(query.message, f"❌ <b>{to_smallcaps('forwarding cancelled.')}</b>", parse_mode=enums.ParseMode.HTML)
         tgt_id = int(st["target_id"])
@@ -1284,8 +1372,12 @@ async def fwdp_callback_router(client: Client, query: CallbackQuery):
         _FWD_JOBS[job_id] = job
         _ACTIVE_FWD_LOCKS[uid] = job_id
         _TARGET_CHAT_LOCKS[tgt_id] = job_id
+        _USER_STATES.pop(uid, None)
         await safe_answer_callback(query, to_smallcaps("forwarding started!"))
-        await safe_edit_text(query.message, _format_progress_text(job), parse_mode=enums.ParseMode.HTML, reply_markup=_progress_markup(job))
+        try:
+            await safe_edit_text(query.message, _format_progress_text(job), parse_mode=enums.ParseMode.HTML, reply_markup=_progress_markup(job))
+        except Exception:
+            pass
         job.worker_task = spawn_mega_task(_run_forward_job(client, job), name=f"fwdp_{job_id}")
         return
 

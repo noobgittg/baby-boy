@@ -580,14 +580,14 @@ async def hub_pro_callback(client: Client, query: CallbackQuery):
 
     if act == "uptime":
         up = await get_bot_uptime()
-        await query.answer(f"⏱️ {_sc('uptime')}: {up}", show_alert=False)
+        await query.answer(f"⏱️ {_sc('uptime')}: {up}", show_alert=True)
         return
 
     if act == "modsummary":
         if query.message.chat.type == enums.ChatType.PRIVATE:
-            return await query.answer(f"ℹ️ {_sc('group/channel only')}", show_alert=False)
+            return await query.answer(f"ℹ️ {_sc('group/channel only')}", show_alert=True)
         if not await is_chat_or_global_admin(client, query.message.chat.id, uid):
-            return await query.answer(f"🚫 {_sc('admins only!')}", show_alert=False)
+            return await query.answer(f"🚫 {_sc('admins only!')}", show_alert=True)
         await query.answer()
         txt = await _build_modsummary_text(client, query.message.chat.id, query.message.chat.title or "Chat")
         markup = InlineKeyboardMarkup([
@@ -602,7 +602,7 @@ async def hub_pro_callback(client: Client, query: CallbackQuery):
 
     if act == "pininfo":
         if query.message.chat.type == enums.ChatType.PRIVATE:
-            return await query.answer(f"ℹ️ {_sc('group/channel only')}", show_alert=False)
+            return await query.answer(f"ℹ️ {_sc('group/channel only')}", show_alert=True)
         await query.answer()
         chat_obj = await client.get_chat(query.message.chat.id)
         pinned = getattr(chat_obj, "pinned_message", None)
@@ -633,26 +633,26 @@ async def hub_pro_callback(client: Client, query: CallbackQuery):
 
     if act == "unpin":
         if query.message.chat.type == enums.ChatType.PRIVATE:
-            return await query.answer(f"ℹ️ {_sc('group/channel only')}", show_alert=False)
+            return await query.answer(f"ℹ️ {_sc('group/channel only')}", show_alert=True)
         if not await is_chat_or_global_admin(client, query.message.chat.id, uid):
-            return await query.answer(f"🚫 {_sc('admins only!')}", show_alert=False)
+            return await query.answer(f"🚫 {_sc('admins only!')}", show_alert=True)
         try:
             chat_obj = await client.get_chat(query.message.chat.id)
             pinned = getattr(chat_obj, "pinned_message", None)
             if pinned:
                 await execute_with_floodwait(pinned.unpin)
-                await query.answer(f"🔓 {_sc('unpinned!')}", show_alert=False)
+                await query.answer(f"🔓 {_sc('unpinned!')}", show_alert=True)
             else:
-                await query.answer(f"ℹ️ {_sc('nothing pinned')}", show_alert=False)
+                await query.answer(f"ℹ️ {_sc('nothing pinned')}", show_alert=True)
         except Exception as e:
-            await query.answer(f"⚠️ {e}", show_alert=False)
+            await query.answer(f"⚠️ {e}", show_alert=True)
         return
 
 @Client.on_callback_query(filters.regex(r"^bug_act#"))
 async def bug_act_callback(client: Client, query: CallbackQuery):
     uid = query.from_user.id if query.from_user else 0
     if not is_admin_sync(uid):
-        return await query.answer(f"🚫 {_sc('bot admins only!')}", show_alert=False)
+        return await query.answer(f"🚫 {_sc('bot admins only!')}", show_alert=True)
 
     act = query.data.split("#", 1)[1]
     if act == "close":
@@ -675,18 +675,18 @@ async def bug_act_callback(client: Client, query: CallbackQuery):
 
     if act == "gc":
         collected = gc.collect()
-        await query.answer(f"🗑️ {_sc('gc freed')}: {collected} {_sc('objects')}", show_alert=False)
+        await query.answer(f"🗑️ {_sc('gc freed')}: {collected} {_sc('objects')}", show_alert=True)
         await safe_edit_message(query.message, await _render_sysperf_text(), reply_markup=_build_sysperf_markup(), parse_mode=enums.ParseMode.HTML)
         return
 
     if act == "digest":
         ok = await flush_bug_reports_to_log_channel(client, force=True)
-        await query.answer(f"📤 {_sc('digest sent') if ok else _sc('nothing pending / no log channel')}", show_alert=False)
+        await query.answer(f"📤 {_sc('digest sent') if ok else _sc('nothing pending / no log channel')}", show_alert=True)
         return
 
     if act == "clear":
         cleared = clear_bug_reports()
-        await query.answer(f"🧹 {_sc('cleared')} {cleared} {_sc('errors')}", show_alert=False)
+        await query.answer(f"🧹 {_sc('cleared')} {cleared} {_sc('errors')}", show_alert=True)
         await safe_edit_message(query.message, _render_buglog_text(), reply_markup=_build_buglog_markup(), parse_mode=enums.ParseMode.HTML)
         return
 
@@ -702,7 +702,7 @@ async def bug_act_callback(client: Client, query: CallbackQuery):
                 for it in rep.get("items", [])
             )
         if not content.strip():
-            return await query.answer(f"✅ {_sc('no errors logged yet!')}", show_alert=False)
+            return await query.answer(f"✅ {_sc('no errors logged yet!')}", show_alert=True)
         await query.answer(f"📥 {_sc('sending error log...')}")
         bio = io.BytesIO(content.encode("utf-8"))
         bio.name = "errors_bugs_redacted.txt"

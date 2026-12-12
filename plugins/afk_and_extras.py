@@ -290,7 +290,7 @@ async def clean_zombies_cb(client: Client, query: CallbackQuery):
     chat_id = query.message.chat.id if query.message else 0
     uid = query.from_user.id if query.from_user else 0
     if not await is_chat_or_global_admin(client, chat_id, user_id=uid):
-        return await query.answer(" ᴀᴅᴍɪɴꜱ ᴏɴʟʏ!", show_alert=False)
+        return await query.answer(" ᴀᴅᴍɪɴꜱ ᴏɴʟʏ!", show_alert=True)
 
     await query.answer(" ᴄʟᴇᴀɴɪɴɢ ᴢᴏᴍʙɪᴇꜱ...")
     kicked = 0

@@ -1154,7 +1154,8 @@ async def run_rename_workflow(
                 )
                 if (not dl_res or not os.path.exists(dl_res)) and not os.path.exists(download_path):
                     try:
-                        refreshed_m = await client.get_messages(chat_id, original_msg_id)
+                        _orig_mid = getattr(original_msg, 'id', None)
+                        refreshed_m = await client.get_messages(chat_id, _orig_mid) if _orig_mid else None
                         if refreshed_m and not getattr(refreshed_m, "empty", False):
                             original_msg = refreshed_m
                             dl_res = await download_media_with_auth_recovery(

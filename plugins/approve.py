@@ -90,7 +90,7 @@ async def approve_toggle_callback(client: Client, query: CallbackQuery):
     chat_id = int(query.matches[0].group(1))
     uid = query.from_user.id if query.from_user else 0
     if chat_id < 0 and not await is_chat_or_global_admin(client, chat_id, user_id=uid):
-        return await query.answer(to_smallcaps("only chat administrators can change auto-accept!"), show_alert=False)
+        return await query.answer(to_smallcaps("only chat administrators can change auto-accept!"), show_alert=True)
     chat_doc = await chat_repo.get_or_create_chat(chat_id, getattr(query.message.chat, "title", None) or "Chat", str(getattr(query.message.chat, "type", "private")))
     new_state = not bool(chat_doc.get("auto_approve_joins", True))
     await chat_repo.update_chat(chat_id, {"auto_approve_joins": new_state})

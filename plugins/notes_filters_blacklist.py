@@ -379,21 +379,21 @@ async def notes_filters_cb(client: Client, query: CallbackQuery):
         pg = int(act.split("|", 1)[1]) if act.split("|", 1)[1].isdigit() else 0
         fltrs = await db.get_all_filters(chat_id)
         if not fltrs:
-            return await query.answer("ℹ ɴᴏ ꜰɪʟᴛᴇʀꜱ!", show_alert=False)
+            return await query.answer("ℹ ɴᴏ ꜰɪʟᴛᴇʀꜱ!", show_alert=True)
         text, kb = _render_filters_page(chat_id, sorted(fltrs.keys()), page=pg)
         await query.answer(f" Page {pg + 1}")
         return await safe_edit_message(query.message, text, reply_markup=kb, parse_mode=enums.ParseMode.HTML)
 
     if not await is_chat_or_global_admin(client, chat_id, user_id=uid):
-        return await query.answer(" ᴀᴅᴍɪɴꜱ ᴏɴʟʏ!", show_alert=False)
+        return await query.answer(" ᴀᴅᴍɪɴꜱ ᴏɴʟʏ!", show_alert=True)
 
     if prefix == "notes" and act == "clearall_ok":
         cnt = await db.delete_all_notes(chat_id)
-        await query.answer(f" ᴅᴇʟᴇᴛᴇᴅ {cnt} ɴᴏᴛᴇꜱ!", show_alert=False)
+        await query.answer(f" ᴅᴇʟᴇᴛᴇᴅ {cnt} ɴᴏᴛᴇꜱ!", show_alert=True)
         await safe_edit_message(query.message, f" <b>ᴅᴇʟᴇᴛᴇᴅ ᴀʟʟ <code>{cnt}</code> ɴᴏᴛᴇꜱ ɪɴ ᴛʜɪꜱ ᴄʜᴀᴛ!</b>", parse_mode=enums.ParseMode.HTML)
     elif prefix == "fltr" and act == "stopall_ok":
         cnt = await db.delete_all_filters(chat_id)
-        await query.answer(f" ꜱᴛᴏᴘᴘᴇᴅ {cnt} ꜰɪʟᴛᴇʀꜱ!", show_alert=False)
+        await query.answer(f" ꜱᴛᴏᴘᴘᴇᴅ {cnt} ꜰɪʟᴛᴇʀꜱ!", show_alert=True)
         await safe_edit_message(query.message, f" <b>ꜱᴛᴏᴘᴘᴇᴅ ᴀʟʟ <code>{cnt}</code> ᴀᴜᴛᴏ-ꜰɪʟᴛᴇʀꜱ ɪɴ ᴛʜɪꜱ ᴄʜᴀᴛ!</b>", parse_mode=enums.ParseMode.HTML)
 
 @Client.on_message((filters.group | filters.channel) & filters.incoming & ~filters.service, group=5)

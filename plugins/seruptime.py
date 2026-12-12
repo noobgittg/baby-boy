@@ -2179,7 +2179,7 @@ async def upad_admin_callback_handler(client: Client, query: CallbackQuery):
     user_id = query.from_user.id if query.from_user else None
 
     if not is_authorized_admin(user_id):
-        return await query.answer(" Access Denied: Administrators Only!", show_alert=False)
+        return await query.answer(" Access Denied: Administrators Only!", show_alert=True)
 
     data = query.data
     parts = data.split("#")
@@ -2350,7 +2350,7 @@ async def upad_admin_callback_handler(client: Client, query: CallbackQuery):
         q_val = int(parts[2]) if len(parts) > 2 and parts[2].isdigit() else MAX_MONITORS_PER_USER
         back_page = int(parts[3]) if len(parts) > 3 and parts[3].isdigit() else 0
         await save_user_meta(target_uid, {"max_monitors": q_val})
-        await query.answer(f" Quota updated to {q_val}!", show_alert=False)
+        await query.answer(f" Quota updated to {q_val}!", show_alert=True)
         text, markup = await build_upad_user_detail_view(target_uid, back_page=back_page)
         await query.message.edit_text(text, reply_markup=markup, parse_mode=enums.ParseMode.HTML, link_preview_options=make_link_preview_options(True))
         return
@@ -2359,7 +2359,7 @@ async def upad_admin_callback_handler(client: Client, query: CallbackQuery):
         target_uid = int(parts[1]) if len(parts) > 1 and parts[1].lstrip("-").isdigit() else 0
         back_page = int(parts[2]) if len(parts) > 2 and parts[2].isdigit() else 0
         if is_authorized_admin(target_uid):
-            return await query.answer(" Cannot ban or restrict another Administrator!", show_alert=False)
+            return await query.answer(" Cannot ban or restrict another Administrator!", show_alert=True)
 
         meta = await get_or_create_user_meta(target_uid)
         currently_banned = bool(meta.get("uptime_disabled", False)) or (target_uid in getattr(temp, "BANNED_USERS", []))
@@ -2394,7 +2394,7 @@ async def upad_admin_callback_handler(client: Client, query: CallbackQuery):
 
         await query.answer(
             " User restricted & monitors paused!" if new_ban_state else " User access restored & monitors resumed!",
-            show_alert=False,
+            show_alert=True,
         )
         text, markup = await build_upad_user_detail_view(target_uid, back_page=back_page)
         await query.message.edit_text(text, reply_markup=markup, parse_mode=enums.ParseMode.HTML, link_preview_options=make_link_preview_options(True))
@@ -2405,7 +2405,7 @@ async def upad_admin_callback_handler(client: Client, query: CallbackQuery):
         back_page = int(parts[2]) if len(parts) > 2 and parts[2].isdigit() else 0
         u_mons = get_user_monitors(target_uid)
         if not u_mons:
-            return await query.answer(" User has no monitors to ping!", show_alert=False)
+            return await query.answer(" User has no monitors to ping!", show_alert=True)
         await query.answer(f" Pinging {len(u_mons)} monitor(s)...")
         await asyncio.gather(*(execute_monitor_check(m["monitor_id"]) for m in u_mons), return_exceptions=True)
         text, markup = await build_upad_user_detail_view(target_uid, back_page=back_page)
@@ -2420,7 +2420,7 @@ async def upad_admin_callback_handler(client: Client, query: CallbackQuery):
         back_page = int(parts[2]) if len(parts) > 2 and parts[2].isdigit() else 0
         u_mons = get_user_monitors(target_uid)
         if not u_mons:
-            return await query.answer(" User has no monitors!", show_alert=False)
+            return await query.answer(" User has no monitors!", show_alert=True)
         any_enabled = any(m.get("enabled", True) for m in u_mons)
         for doc in u_mons:
             mid = doc["monitor_id"]
@@ -2434,7 +2434,7 @@ async def upad_admin_callback_handler(client: Client, query: CallbackQuery):
                 doc["status"] = "UNKNOWN"
                 await save_monitor_doc(doc)
                 start_monitor_worker(mid)
-        await query.answer("⏸ All user monitors paused!" if any_enabled else "▶ All user monitors resumed!", show_alert=False)
+        await query.answer("⏸ All user monitors paused!" if any_enabled else "▶ All user monitors resumed!", show_alert=True)
         text, markup = await build_upad_user_detail_view(target_uid, back_page=back_page)
         try:
             await query.message.edit_text(text, reply_markup=markup, parse_mode=enums.ParseMode.HTML, link_preview_options=make_link_preview_options(True))
@@ -2484,12 +2484,12 @@ async def upad_admin_callback_handler(client: Client, query: CallbackQuery):
                         await users_db.delete_user(target_uid)
                     except Exception:
                         pass
-            await query.answer(f" Purged User {target_uid} & {len(u_mons)} monitors!", show_alert=False)
+            await query.answer(f" Purged User {target_uid} & {len(u_mons)} monitors!", show_alert=True)
             text, markup = await build_upad_users_list_view(page=back_page, flt="all")
             await query.message.edit_text(text, reply_markup=markup, parse_mode=enums.ParseMode.HTML, link_preview_options=make_link_preview_options(True))
             return
 
-        await query.answer(f" Deleted {len(u_mons)} monitors for User {target_uid}!", show_alert=False)
+        await query.answer(f" Deleted {len(u_mons)} monitors for User {target_uid}!", show_alert=True)
         text, markup = await build_upad_user_detail_view(target_uid, back_page=back_page)
         await query.message.edit_text(text, reply_markup=markup, parse_mode=enums.ParseMode.HTML, link_preview_options=make_link_preview_options(True))
         return
@@ -2516,7 +2516,7 @@ async def upad_admin_callback_handler(client: Client, query: CallbackQuery):
     if action == "upad_ping_global":
         all_mons = [m for m in MONITORS_STORE.values() if m.get("enabled", True)]
         if not all_mons:
-            return await query.answer(" No active monitors to ping!", show_alert=False)
+            return await query.answer(" No active monitors to ping!", show_alert=True)
         await query.answer(f" Pinging all {len(all_mons)} active monitors...")
         await asyncio.gather(*(execute_monitor_check(m["monitor_id"]) for m in all_mons), return_exceptions=True)
         text, markup = await build_upad_dashboard_view()
@@ -2530,7 +2530,7 @@ async def upad_admin_callback_handler(client: Client, query: CallbackQuery):
         enable_target = action == "upad_resume_all"
         all_mons = list(MONITORS_STORE.values())
         if not all_mons:
-            return await query.answer(" No monitors found!", show_alert=False)
+            return await query.answer(" No monitors found!", show_alert=True)
         for doc in all_mons:
             mid = doc["monitor_id"]
             doc["enabled"] = enable_target
@@ -2544,7 +2544,7 @@ async def upad_admin_callback_handler(client: Client, query: CallbackQuery):
                 start_monitor_worker(mid)
         await query.answer(
             f"▶ Resumed all {len(all_mons)} monitors!" if enable_target else f"⏸ Paused all {len(all_mons)} monitors!",
-            show_alert=False,
+            show_alert=True,
         )
         text, markup = await build_upad_dashboard_view()
         try:
@@ -2556,7 +2556,7 @@ async def upad_admin_callback_handler(client: Client, query: CallbackQuery):
     if action == "upad_export_global":
         all_mons = list(MONITORS_STORE.values())
         if not all_mons:
-            return await query.answer(" No monitors to export!", show_alert=False)
+            return await query.answer(" No monitors to export!", show_alert=True)
         await query.answer(" Exporting global JSON backup...")
         bio = make_monitor_json_bytes(all_mons, filename=f"global_uptime_backup_{int(time.time())}.json")
         await query.message.reply_document(
@@ -2618,7 +2618,7 @@ async def upad_admin_callback_handler(client: Client, query: CallbackQuery):
             stop_monitor_worker(mid)
             await delete_monitor_doc(mid)
 
-        await query.answer(f" Deleted {len(to_delete)} monitor(s)!", show_alert=False)
+        await query.answer(f" Deleted {len(to_delete)} monitor(s)!", show_alert=True)
         text, markup = await build_upad_dashboard_view()
         await query.message.edit_text(text, reply_markup=markup, parse_mode=enums.ParseMode.HTML, link_preview_options=make_link_preview_options(True))
         return
@@ -2630,7 +2630,7 @@ def _can_manage_monitor(user_id: int, doc: Dict[str, Any]) -> bool:
 async def uptime_callback_handler(client: Client, query: CallbackQuery):
     await _ensure_engine_ready(client)
     if not query.from_user:
-        return await query.answer(" Invalid user", show_alert=False)
+        return await query.answer(" Invalid user", show_alert=True)
 
     user_id = query.from_user.id
     data = query.data
@@ -2733,7 +2733,7 @@ async def uptime_callback_handler(client: Client, query: CallbackQuery):
         page = int(page_str) if page_str.isdigit() else 0
         monitors = get_user_monitors(user_id)
         if not monitors:
-            return await query.answer(" No monitors to ping!", show_alert=False)
+            return await query.answer(" No monitors to ping!", show_alert=True)
         await query.answer(f" Pinging {len(monitors)} site(s)...")
         await asyncio.gather(*(execute_monitor_check(m["monitor_id"]) for m in monitors), return_exceptions=True)
         text, markup = build_listup_view(user_id, page=page)
@@ -2751,7 +2751,7 @@ async def uptime_callback_handler(client: Client, query: CallbackQuery):
     if data == "up_export_all":
         monitors = get_user_monitors(user_id)
         if not monitors:
-            return await query.answer(" No monitors to export!", show_alert=False)
+            return await query.answer(" No monitors to export!", show_alert=True)
         await query.answer(" Exporting JSON...")
         bio = make_monitor_json_bytes(monitors, filename=f"uptime_monitors_{user_id}.json")
         await query.message.reply_document(
@@ -2764,7 +2764,7 @@ async def uptime_callback_handler(client: Client, query: CallbackQuery):
     if data == "up_clear_ask":
         monitors = get_user_monitors(user_id)
         if not monitors:
-            return await query.answer(" Nothing to clear!", show_alert=False)
+            return await query.answer(" Nothing to clear!", show_alert=True)
         await query.answer(" Confirm clear all")
         await query.message.edit_text(
             f" <b>Confirm Delete All Monitors?</b>\n\n"
@@ -2785,7 +2785,7 @@ async def uptime_callback_handler(client: Client, query: CallbackQuery):
             mid = doc["monitor_id"]
             stop_monitor_worker(mid)
             await delete_monitor_doc(mid)
-        await query.answer(f" Deleted {len(monitors)} monitors!", show_alert=False)
+        await query.answer(f" Deleted {len(monitors)} monitors!", show_alert=True)
         text, markup = build_listup_view(user_id, page=0)
         await query.message.edit_text(text, reply_markup=markup, parse_mode=enums.ParseMode.HTML)
         return
@@ -2797,15 +2797,15 @@ async def uptime_callback_handler(client: Client, query: CallbackQuery):
     ctx = parts[3] if len(parts) > 3 else "user"
 
     if ctx != "user" and not is_authorized_admin(user_id):
-        return await query.answer(" Access Denied: Administrators only!", show_alert=False)
+        return await query.answer(" Access Denied: Administrators only!", show_alert=True)
 
     admin_origin = ctx if ctx != "user" else None
 
     doc = MONITORS_STORE.get(mid)
     if not doc:
-        return await query.answer(" Monitor not found or already deleted.", show_alert=False)
+        return await query.answer(" Monitor not found or already deleted.", show_alert=True)
     if not _can_manage_monitor(user_id, doc):
-        return await query.answer(" You can only manage your own monitors!", show_alert=False)
+        return await query.answer(" You can only manage your own monitors!", show_alert=True)
 
     if action == "up_view":
         USER_WIZARD.pop(user_id, None)
@@ -3025,7 +3025,7 @@ async def uptime_callback_handler(client: Client, query: CallbackQuery):
         owner_uid = int(doc.get("user_id", user_id))
         stop_monitor_worker(mid)
         await delete_monitor_doc(mid)
-        await query.answer(f" Removed {name_del}!", show_alert=False)
+        await query.answer(f" Removed {name_del}!", show_alert=True)
 
         if admin_origin:
             if admin_origin.startswith("umons_"):

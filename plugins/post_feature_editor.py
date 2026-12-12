@@ -530,39 +530,39 @@ async def postedit_callback_router(client: Client, query: CallbackQuery):
     if action in ("inspect", "rebrand", "addwmbtn", "delbtns", "pin", "clone") and len(parts) >= 4:
         cid, mid = int(parts[2]), int(parts[3])
         if not await is_chat_or_global_admin(client, cid, user_id=uid):
-            return await query.answer(" ᴀᴅᴍɪɴꜱ / ᴏᴡɴᴇʀ ᴏɴʟʏ!", show_alert=False)
+            return await query.answer(" ᴀᴅᴍɪɴꜱ / ᴏᴡɴᴇʀ ᴏɴʟʏ!", show_alert=True)
         try:
             target_msg = await client.get_messages(cid, mid)
         except Exception as e:
-            return await query.answer(f" {e}", show_alert=False)
+            return await query.answer(f" {e}", show_alert=True)
         if not target_msg or target_msg.empty:
-            return await query.answer(" ᴍᴇꜱꜱᴀɢᴇ ɴᴏ ʟᴏɴɢᴇʀ ᴇxɪꜱᴛꜱ!", show_alert=False)
+            return await query.answer(" ᴍᴇꜱꜱᴀɢᴇ ɴᴏ ʟᴏɴɢᴇʀ ᴇxɪꜱᴛꜱ!", show_alert=True)
 
         if action == "rebrand":
             orig_txt = target_msg.text or target_msg.caption or ""
             rep = f"@{Config.WATERMARK_URL.rstrip('/').split('/')[-1]}"
             new_txt = _HANDLE_OR_TME_RE.sub(rep, orig_txt) if orig_txt else f" {Config.WATERMARK}"
             await _apply_in_place_edit(target_msg, html.escape(new_txt), target_msg.reply_markup)
-            await query.answer(" ʀᴇʙʀᴀɴᴅᴇᴅ @ʟɪɴᴋꜱ!", show_alert=False)
+            await query.answer(" ʀᴇʙʀᴀɴᴅᴇᴅ @ʟɪɴᴋꜱ!", show_alert=True)
         elif action == "addwmbtn":
             kb = _build_custom_url_keyboard(f" {Config.WATERMARK} | {Config.WATERMARK_URL}", existing_markup=target_msg.reply_markup, append=True)
             await _apply_in_place_edit(target_msg, None, kb, keep_existing_text=True)
-            await query.answer(" ʙʀᴀɴᴅ ʙᴜᴛᴛᴏɴ ᴀᴅᴅᴇᴅ!", show_alert=False)
+            await query.answer(" ʙʀᴀɴᴅ ʙᴜᴛᴛᴏɴ ᴀᴅᴅᴇᴅ!", show_alert=True)
         elif action == "delbtns":
             await _apply_in_place_edit(target_msg, None, None, keep_existing_text=True)
-            await query.answer(" ʙᴜᴛᴛᴏɴꜱ ʀᴇᴍᴏᴠᴇᴅ!", show_alert=False)
+            await query.answer(" ʙᴜᴛᴛᴏɴꜱ ʀᴇᴍᴏᴠᴇᴅ!", show_alert=True)
         elif action == "pin":
             try:
                 await client.pin_chat_message(cid, mid, disable_notification=True)
-                await query.answer(" ᴘᴏꜱᴛ ᴘɪɴɴᴇᴅ!", show_alert=False)
+                await query.answer(" ᴘᴏꜱᴛ ᴘɪɴɴᴇᴅ!", show_alert=True)
             except Exception as e:
-                return await query.answer(f" {e}", show_alert=False)
+                return await query.answer(f" {e}", show_alert=True)
         elif action == "clone":
             try:
                 await target_msg.copy(chat_id=query.message.chat.id)
-                await query.answer(" ᴘᴏꜱᴛ ᴄʟᴏɴᴇᴅ ᴡɪᴛʜᴏᴜᴛ ᴛᴀɢ!", show_alert=False)
+                await query.answer(" ᴘᴏꜱᴛ ᴄʟᴏɴᴇᴅ ᴡɪᴛʜᴏᴜᴛ ᴛᴀɢ!", show_alert=True)
             except Exception as e:
-                return await query.answer(f" {e}", show_alert=False)
+                return await query.answer(f" {e}", show_alert=True)
         else:
             await query.answer(" ʀᴇꜰʀᴇꜱʜᴇᴅ")
 
@@ -573,13 +573,13 @@ async def postedit_callback_router(client: Client, query: CallbackQuery):
     if action == "fmt" and len(parts) >= 5:
         style, cid, mid = parts[2], int(parts[3]), int(parts[4])
         if not await is_chat_or_global_admin(client, cid, user_id=uid):
-            return await query.answer(" ᴀᴅᴍɪɴꜱ / ᴏᴡɴᴇʀ ᴏɴʟʏ!", show_alert=False)
+            return await query.answer(" ᴀᴅᴍɪɴꜱ / ᴏᴡɴᴇʀ ᴏɴʟʏ!", show_alert=True)
         target_msg = await client.get_messages(cid, mid)
         if not target_msg or target_msg.empty:
-            return await query.answer(" ᴍᴇꜱꜱᴀɢᴇ ɴᴏᴛ ꜰᴏᴜɴᴅ!", show_alert=False)
+            return await query.answer(" ᴍᴇꜱꜱᴀɢᴇ ɴᴏᴛ ꜰᴏᴜɴᴅ!", show_alert=True)
         raw_txt = target_msg.text or target_msg.caption or ""
         if not raw_txt:
-            return await query.answer(" ᴘᴏꜱᴛ ʜᴀꜱ ɴᴏ ᴛᴇxᴛ/ᴄᴀᴘᴛɪᴏɴ!", show_alert=False)
+            return await query.answer(" ᴘᴏꜱᴛ ʜᴀꜱ ɴᴏ ᴛᴇxᴛ/ᴄᴀᴘᴛɪᴏɴ!", show_alert=True)
 
         if style == "smallcaps":
             styled = html.escape(to_smallcaps(raw_txt))
@@ -711,7 +711,7 @@ async def gfeat_callback_router(client: Client, query: CallbackQuery):
         if query.message and query.message.chat.type in (enums.ChatType.GROUP, enums.ChatType.SUPERGROUP):
             cid = query.message.chat.id
             if not await is_chat_or_global_admin(client, cid, user_id=uid):
-                return await query.answer(" ɢʀᴏᴜᴘ ᴀᴅᴍɪɴꜱ/ᴏᴡɴᴇʀ ᴏʀ ʙᴏᴛ ᴀᴅᴍɪɴꜱ ᴏɴʟʏ!", show_alert=False)
+                return await query.answer(" ɢʀᴏᴜᴘ ᴀᴅᴍɪɴꜱ/ᴏᴡɴᴇʀ ᴏʀ ʙᴏᴛ ᴀᴅᴍɪɴꜱ ᴏɴʟʏ!", show_alert=True)
             await query.answer(" ɢʀᴏᴜᴘ ꜰᴇᴀᴛᴜʀᴇ ᴇᴅɪᴛᴏʀ")
             text, kb = await build_group_feature_editor_view(cid, query.message.chat.title or "")
             return await safe_edit_message(query.message, text, reply_markup=kb, parse_mode=enums.ParseMode.HTML)
@@ -746,11 +746,11 @@ async def gfeat_callback_router(client: Client, query: CallbackQuery):
         return await safe_edit_message(query.message, guide_txt, reply_markup=guide_kb, parse_mode=enums.ParseMode.HTML)
 
     if len(parts) < 3 or not parts[2].lstrip("-").isdigit():
-        return await query.answer(" ɪɴᴠᴀʟɪᴅ ɢʀᴏᴜᴘ!", show_alert=False)
+        return await query.answer(" ɪɴᴠᴀʟɪᴅ ɢʀᴏᴜᴘ!", show_alert=True)
 
     cid = int(parts[2])
     if not await is_chat_or_global_admin(client, cid, user_id=uid):
-        return await query.answer(" ɢʀᴏᴜᴘ ᴀᴅᴍɪɴꜱ/ᴏᴡɴᴇʀ ᴏʀ ʙᴏᴛ ᴀᴅᴍɪɴꜱ ᴏɴʟʏ!", show_alert=False)
+        return await query.answer(" ɢʀᴏᴜᴘ ᴀᴅᴍɪɴꜱ/ᴏᴡɴᴇʀ ᴏʀ ʙᴏᴛ ᴀᴅᴍɪɴꜱ ᴏɴʟʏ!", show_alert=True)
 
     cfg = await db.get_helpdesk_config(cid)
 
@@ -1102,17 +1102,17 @@ async def cfeat_callback_router(client: Client, query: CallbackQuery):
             text, kb = await build_channel_help_view(client, uid, "home")
             return await safe_edit_message(query.message, text, reply_markup=kb, parse_mode=enums.ParseMode.HTML)
         if not await is_chat_or_global_admin(client, conn_id, user_id=uid):
-            return await query.answer(" ᴄʜᴀɴɴᴇʟ ᴀᴅᴍɪɴ/ᴏᴡɴᴇʀ ᴏʀ ʙᴏᴛ ᴀᴅᴍɪɴꜱ ᴏɴʟʏ!", show_alert=False)
+            return await query.answer(" ᴄʜᴀɴɴᴇʟ ᴀᴅᴍɪɴ/ᴏᴡɴᴇʀ ᴏʀ ʙᴏᴛ ᴀᴅᴍɪɴꜱ ᴏɴʟʏ!", show_alert=True)
         await query.answer(" ᴄʜᴀɴɴᴇʟ ꜰᴇᴀᴛᴜʀᴇ ᴇᴅɪᴛᴏʀ")
         text, kb = await build_channel_feature_editor_view(conn_id)
         return await safe_edit_message(query.message, text, reply_markup=kb, parse_mode=enums.ParseMode.HTML)
 
     if len(parts) < 3 or not parts[2].lstrip("-").isdigit():
-        return await query.answer(" ɪɴᴠᴀʟɪᴅ ᴄʜᴀɴɴᴇʟ!", show_alert=False)
+        return await query.answer(" ɪɴᴠᴀʟɪᴅ ᴄʜᴀɴɴᴇʟ!", show_alert=True)
 
     cid = int(parts[2])
     if not await is_chat_or_global_admin(client, cid, user_id=uid):
-        return await query.answer(" ᴄʜᴀɴɴᴇʟ ᴀᴅᴍɪɴ/ᴏᴡɴᴇʀ ᴏʀ ʙᴏᴛ ᴀᴅᴍɪɴꜱ ᴏɴʟʏ!", show_alert=False)
+        return await query.answer(" ᴄʜᴀɴɴᴇʟ ᴀᴅᴍɪɴ/ᴏᴡɴᴇʀ ᴏʀ ʙᴏᴛ ᴀᴅᴍɪɴꜱ ᴏɴʟʏ!", show_alert=True)
 
     cfg = await db.get_channel_config(cid)
 
@@ -1158,7 +1158,7 @@ async def cfeat_callback_router(client: Client, query: CallbackQuery):
                 "button_url": Config.WATERMARK_URL,
             },
         )
-        await query.answer(" ᴘʀᴏ ᴡᴀᴛᴇʀᴍᴀʀᴋ + 4-ᴘʟᴀʏᴇʀ ꜱᴛʀᴇᴀᴍ ᴘʀᴇꜱᴇᴛ ᴀᴘᴘʟɪᴇᴅ!", show_alert=False)
+        await query.answer(" ᴘʀᴏ ᴡᴀᴛᴇʀᴍᴀʀᴋ + 4-ᴘʟᴀʏᴇʀ ꜱᴛʀᴇᴀᴍ ᴘʀᴇꜱᴇᴛ ᴀᴘᴘʟɪᴇᴅ!", show_alert=True)
     else:
         await query.answer(" ᴄʜᴀɴɴᴇʟ ꜰᴇᴀᴛᴜʀᴇ ᴇᴅɪᴛᴏʀ")
 

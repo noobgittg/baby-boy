@@ -959,7 +959,7 @@ async def shift_callback_handler(client: Client, query: CallbackQuery):
     uid = query.from_user.id if query.from_user else 0
     parts = str(query.data or "").split(SHIFT_SEP)
     if len(parts) < 3:
-        return await safe_answer_callback(query, "Invalid shift action.", show_alert=False)
+        return await safe_answer_callback(query, "Invalid shift action.", show_alert=True)
 
     action, job_id = parts[1], parts[2]
     job = SHIFT_JOBS.get(job_id)
@@ -974,10 +974,10 @@ async def shift_callback_handler(client: Client, query: CallbackQuery):
         return
 
     if not job:
-        return await safe_answer_callback(query, "Shift session expired. Run /forward again.", show_alert=False)
+        return await safe_answer_callback(query, "Shift session expired. Run /forward again.", show_alert=True)
 
     if uid != job.owner_id and not is_admin_sync(uid):
-        return await safe_answer_callback(query, "Only the job owner or bot admins can control this task.", show_alert=False)
+        return await safe_answer_callback(query, "Only the job owner or bot admins can control this task.", show_alert=True)
 
     if action == "cancel":
         job.stop_event.set()
@@ -1007,12 +1007,12 @@ async def shift_callback_handler(client: Client, query: CallbackQuery):
 
     if action == "start":
         if job.phase != "ready":
-            return await safe_answer_callback(query, "Job already started.", show_alert=False)
+            return await safe_answer_callback(query, "Job already started.", show_alert=True)
         existing_id = USER_ACTIVE_SHIFT.get(job.owner_id)
         if existing_id and existing_id != job_id and existing_id in SHIFT_JOBS:
             ex = SHIFT_JOBS[existing_id]
             if ex.phase in ("scanning", "running", "paused", "stopping"):
-                return await safe_answer_callback(query, "Another forward job is already running!", show_alert=False)
+                return await safe_answer_callback(query, "Another forward job is already running!", show_alert=True)
         USER_ACTIVE_SHIFT[job.owner_id] = job_id
         await safe_answer_callback(query, "🚀 Forwarding started!")
         job.worker_task = spawn_mega_task(_run_shift_worker(client, query.message, job), name=f"shift-{job_id}")
@@ -1041,7 +1041,7 @@ async def shift_callback_handler(client: Client, query: CallbackQuery):
         job.stop_event.set()
         job.pause_event.set()
         log_action("shift_stop", user_id=uid, chat_id=job.source_id, status="ok", detail=f"job={job_id}")
-        await safe_answer_callback(query, "🛑 Stopping forward job...", show_alert=False)
+        await safe_answer_callback(query, "🛑 Stopping forward job...", show_alert=True)
         txt, kb = _render_shift_card(job)
         await safe_edit_message(query.message, txt, reply_markup=kb, parse_mode=enums.ParseMode.HTML)
         return

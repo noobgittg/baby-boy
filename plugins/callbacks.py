@@ -513,5 +513,5 @@ async def settings_actions(client: Client, query: CallbackQuery):
                 "auto_delete_time": 0,
             },
         )
-        await query.answer(to_smallcaps("all settings reset!"), show_alert=False)
+        await query.answer(to_smallcaps("all settings reset!"), show_alert=True)
         await render_settings_menu(query.message, user, is_edit=True)

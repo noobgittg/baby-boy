@@ -171,7 +171,7 @@ async def del_caption_handler(client: Client, message: Message):
 @Client.on_callback_query(filters.regex(r"^caption_reset_cb$"))
 async def caption_reset_callback(client: Client, query: CallbackQuery):
     await user_repo.update_user(query.from_user.id, {"custom_caption": None, "captions_list": []})
-    await query.answer(to_smallcaps("captions reset!"), show_alert=False)
+    await query.answer(to_smallcaps("captions reset!"), show_alert=True)
     await safe_edit_text(query.message,
         f"🗑️ <b>{to_smallcaps('captions reset')}</b>\n\n"
         f"✅ <b>{to_smallcaps('all your custom captions have been reset to default.')}</b>"

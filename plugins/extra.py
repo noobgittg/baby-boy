@@ -109,7 +109,7 @@ async def mediainfo_callback_entry(client: Client, query: CallbackQuery):
     msg_id = int(query.matches[0].group(1))
     original = await client.get_messages(query.message.chat.id, msg_id)
     if not original or not original.media:
-        return await query.answer(to_smallcaps("media not found!"), show_alert=False)
+        return await query.answer(to_smallcaps("media not found!"), show_alert=True)
     await query.answer()
     await generate_mediainfo_response(client, original, query.message)
 
@@ -340,7 +340,7 @@ async def user_vault_callback_handler(client: Client, query: CallbackQuery):
         fid = act.split("_", 1)[1]
         fdoc = await file_repo.get_file(fid)
         if not fdoc:
-            return await query.answer(" ꜰɪʟᴇ ɴᴏᴛ ꜰᴏᴜɴᴅ ᴏʀ ʀᴇᴠᴏᴋᴇᴅ!", show_alert=False)
+            return await query.answer(" ꜰɪʟᴇ ɴᴏᴛ ꜰᴏᴜɴᴅ ᴏʀ ʀᴇᴠᴏᴋᴇᴅ!", show_alert=True)
         await query.answer(" ꜱᴇɴᴅɪɴɢ ꜰɪʟᴇ ᴛᴏ ʏᴏᴜʀ ᴄʜᴀᴛ...")
         try:
             src_msg = await client.get_messages(int(fdoc["chat_id"]), int(fdoc["message_id"]))
@@ -349,7 +349,7 @@ async def user_vault_callback_handler(client: Client, query: CallbackQuery):
                 return
         except Exception as exc:
             pass
-        return await query.answer(" ᴏʀɪɢɪɴᴀʟ ᴍᴇᴅɪᴀ ᴜɴᴀᴠᴀɪʟᴀʙʟᴇ ɪɴ ꜱᴛᴏʀᴀɢᴇ.", show_alert=False)
+        return await query.answer(" ᴏʀɪɢɪɴᴀʟ ᴍᴇᴅɪᴀ ᴜɴᴀᴠᴀɪʟᴀʙʟᴇ ɪɴ ꜱᴛᴏʀᴀɢᴇ.", show_alert=True)
 
     if act.startswith("del_"):
         rem = act[4:]
@@ -365,7 +365,7 @@ async def user_vault_callback_handler(client: Client, query: CallbackQuery):
     if act == "export":
         files = await file_repo.get_user_files(uid, skip=0, limit=250)
         if not files:
-            return await query.answer("ℹ ɴᴏ ꜰɪʟᴇꜱ ᴛᴏ ᴇxᴘᴏʀᴛ!", show_alert=False)
+            return await query.answer("ℹ ɴᴏ ꜰɪʟᴇꜱ ᴛᴏ ᴇxᴘᴏʀᴛ!", show_alert=True)
         await query.answer(" ᴇxᴘᴏʀᴛɪɴɢ ʟɪɴᴋꜱ...")
         lines = [f"# MMW BOTZ — Private Cloud Vault Export (User {uid})", ""]
         for i, f in enumerate(files, 1):
@@ -402,7 +402,7 @@ async def user_vault_callback_handler(client: Client, query: CallbackQuery):
 
     if act == "clear_do":
         removed = await file_repo.clear_user_files(uid)
-        await query.answer(f" ᴄʟᴇᴀʀᴇᴅ {removed} ꜰɪʟᴇꜱ!", show_alert=False)
+        await query.answer(f" ᴄʟᴇᴀʀᴇᴅ {removed} ꜰɪʟᴇꜱ!", show_alert=True)
         return await render_user_vault_view(client, query.message, uid, page=0, is_edit=True)
 
 async def render_user_dashboard_view(target_msg: Message, user_id: int, first_name: str = "User", is_edit: bool = True):
@@ -490,7 +490,7 @@ async def user_dashboard_cb_handler(client: Client, query: CallbackQuery):
         await query.answer(f" ʀᴇꜱᴏʟᴜᴛɪᴏɴ ꜱᴇᴛ ᴛᴏ {val.upper()}!")
     elif kind == "dash" and val == "cancel_all":
         cancelled = await task_manager.cancel_user_tasks(uid)
-        await query.answer(f" ᴄᴀɴᴄᴇʟʟᴇᴅ {cancelled} ᴀᴄᴛɪᴠᴇ ᴛᴀꜱᴋ(s)!", show_alert=False)
+        await query.answer(f" ᴄᴀɴᴄᴇʟʟᴇᴅ {cancelled} ᴀᴄᴛɪᴠᴇ ᴛᴀꜱᴋ(s)!", show_alert=True)
     else:
         await query.answer(" ᴘʀᴇꜱᴇᴛ & ᴛᴀꜱᴋ ꜱᴛᴜᴅɪᴏ")
 

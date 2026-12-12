@@ -859,16 +859,16 @@ async def extramanager_channel_listener(client: Client, message: Message):
 async def extramanager_callback(client: Client, query: CallbackQuery):
     parts = query.data.split(XMGR_SEP)
     if len(parts) < 4:
-        return await query.answer(" Invalid action", show_alert=False)
+        return await query.answer(" Invalid action", show_alert=True)
     action, raw_cid, arg = parts[1], parts[2], parts[3]
     try:
         cid = int(raw_cid)
     except ValueError:
-        return await query.answer(" Invalid channel ID", show_alert=False)
+        return await query.answer(" Invalid channel ID", show_alert=True)
 
     uid = query.from_user.id if query.from_user else 0
     if not await _is_channel_admin(client, cid, uid):
-        return await query.answer(" ᴄʜᴀɴɴᴇʟ ᴀᴅᴍɪɴꜱ ᴏɴʟʏ", show_alert=False)
+        return await query.answer(" ᴄʜᴀɴɴᴇʟ ᴀᴅᴍɪɴꜱ ᴏɴʟʏ", show_alert=True)
 
     from plugins.core_utils import log_action
     log_action("extramanager_cb", user_id=query.from_user.id if query.from_user else 0, chat_id=cid, detail=f"action={action}")
@@ -897,7 +897,7 @@ async def extramanager_callback(client: Client, query: CallbackQuery):
     if action == "cat":
         cat_key, page_s = (arg.split(":", 1) + ["0"])[:2]
         if cat_key not in XMGR_CATEGORIES:
-            return await query.answer(" Unknown category", show_alert=False)
+            return await query.answer(" Unknown category", show_alert=True)
         await query.answer(XMGR_CATEGORIES[cat_key][0])
         text, markup = _render_category_panel(cid, cat_key, int(page_s or 0), cfg)
         return await safe_edit_message(query.message, text, reply_markup=markup, parse_mode=enums.ParseMode.HTML)
@@ -905,7 +905,7 @@ async def extramanager_callback(client: Client, query: CallbackQuery):
     if action == "tog":
         fkey, page_s = (arg.split(":", 1) + ["0"])[:2]
         if fkey not in XMGR_ALL_FEATURES:
-            return await query.answer(" Unknown feature", show_alert=False)
+            return await query.answer(" Unknown feature", show_alert=True)
         cat_key, flabel, _ = XMGR_ALL_FEATURES[fkey]
         cfg["features"][fkey] = not bool(cfg["features"].get(fkey, False))
         await save_channel_xmgr_config(cid, cfg)
@@ -917,7 +917,7 @@ async def extramanager_callback(client: Client, query: CallbackQuery):
     if action in ("caton", "catoff"):
         cat_key, page_s = (arg.split(":", 1) + ["0"])[:2]
         if cat_key not in XMGR_CATEGORIES:
-            return await query.answer(" Unknown category", show_alert=False)
+            return await query.answer(" Unknown category", show_alert=True)
         new_val = action == "caton"
         for fkey, _, _ in XMGR_CATEGORIES[cat_key][2]:
             cfg["features"][fkey] = new_val

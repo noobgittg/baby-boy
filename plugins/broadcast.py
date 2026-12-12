@@ -20,13 +20,13 @@ def _cancel_kb(bcast_id: int) -> InlineKeyboardMarkup:
 @Client.on_callback_query(filters.regex(r"^bcast_cancel#(\d+)$"))
 async def cancel_broadcast_cb(client: Client, query: CallbackQuery):
     if not query.from_user or not is_admin_sync(query.from_user.id):
-        return await query.answer(" ᴀᴅᴍɪɴꜱ ᴏɴʟʏ!", show_alert=False)
+        return await query.answer(" ᴀᴅᴍɪɴꜱ ᴏɴʟʏ!", show_alert=True)
     bid = int(query.matches[0].group(1))
     if bid in _ACTIVE_BROADCASTS:
         _ACTIVE_BROADCASTS[bid] = False
-        await query.answer(" ᴄᴀɴᴄᴇʟʟɪɴɢ ʙʀᴏᴀᴅᴄᴀꜱᴛ...", show_alert=False)
+        await query.answer(" ᴄᴀɴᴄᴇʟʟɪɴɢ ʙʀᴏᴀᴅᴄᴀꜱᴛ...", show_alert=True)
     else:
-        await query.answer("ℹ ʙʀᴏᴀᴅᴄᴀꜱᴛ ᴀʟʀᴇᴀᴅʏ ꜰɪɴɪꜱʜᴇᴅ.", show_alert=False)
+        await query.answer("ℹ ʙʀᴏᴀᴅᴄᴀꜱᴛ ᴀʟʀᴇᴀᴅʏ ꜰɪɴɪꜱʜᴇᴅ.", show_alert=True)
 
 @Client.on_message(filters.command("cancel_broadcast", prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def cancel_broadcast_cmd(bot: Client, message: Message):

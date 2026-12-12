@@ -66,7 +66,7 @@ async def file_pro_menu_callback(client: Client, query: CallbackQuery):
     msg_id = int(query.matches[0].group(1))
     original_msg = await client.get_messages(query.message.chat.id, msg_id)
     if not original_msg or not original_msg.media:
-        return await query.answer(to_smallcaps("media no longer exists!"), show_alert=False)
+        return await query.answer(to_smallcaps("media no longer exists!"), show_alert=True)
     await query.answer()
     await show_file_pro_menu(original_msg, query.message, is_callback=True)
 
@@ -126,7 +126,7 @@ async def pro_mediainfo_callback(client: Client, query: CallbackQuery):
     msg_id = int(query.matches[0].group(1))
     original = await client.get_messages(query.message.chat.id, msg_id)
     if not original or not original.media:
-        return await query.answer(to_smallcaps("media not found!"), show_alert=False)
+        return await query.answer(to_smallcaps("media not found!"), show_alert=True)
     await query.answer(" ᴇxᴛʀᴀᴄᴛɪɴɢ ᴍᴇᴅɪᴀɪɴꜰᴏ...")
     status = await safe_edit_text(query.message, f" <b>{to_smallcaps('generating detailed mediainfo...')}</b>")
 
@@ -260,7 +260,7 @@ async def pro_extaudio_callback(client: Client, query: CallbackQuery):
     msg_id = int(query.matches[0].group(1))
     original = await client.get_messages(query.message.chat.id, msg_id)
     if not original or not original.media:
-        return await query.answer(to_smallcaps("media not found!"), show_alert=False)
+        return await query.answer(to_smallcaps("media not found!"), show_alert=True)
     await query.answer(" ᴇxᴛʀᴀᴄᴛɪɴɢ ᴀᴜᴅɪᴏ ᴛʀᴀᴄᴋꜱ...")
     await run_extract_all_audio(client, original, query.message, is_callback=True)
 
@@ -356,7 +356,7 @@ async def pro_extsub_callback(client: Client, query: CallbackQuery):
     msg_id = int(query.matches[0].group(1))
     original = await client.get_messages(query.message.chat.id, msg_id)
     if not original or not original.media:
-        return await query.answer(to_smallcaps("media not found!"), show_alert=False)
+        return await query.answer(to_smallcaps("media not found!"), show_alert=True)
     await run_extract_all_sub(client, original, query.message, is_callback=True)
 
 async def run_extract_all_sub(client: Client, media_msg: Message, target_msg: Message, is_callback: bool = False):
@@ -879,7 +879,7 @@ async def pro_ss_callback(client: Client, query: CallbackQuery):
     msg_id = int(query.matches[0].group(1))
     original = await client.get_messages(query.message.chat.id, msg_id)
     if not original or not original.media:
-        return await query.answer(to_smallcaps("media not found!"), show_alert=False)
+        return await query.answer(to_smallcaps("media not found!"), show_alert=True)
     await query.answer(" ɢᴇɴᴇʀᴀᴛɪɴɢ ꜱᴄʀᴇᴇɴꜱʜᴏᴛꜱ...")
     await _run_screenshots_job(client, original, query.message, is_callback=True)
 
@@ -959,7 +959,7 @@ async def pro_extra_ops_callback(client: Client, query: CallbackQuery):
     msg_id = int(query.matches[0].group(2))
     original = await client.get_messages(query.message.chat.id, msg_id)
     if not original or not original.media:
-        return await query.answer(to_smallcaps("media not found!"), show_alert=False)
+        return await query.answer(to_smallcaps("media not found!"), show_alert=True)
     await query.answer(f" ꜱᴛᴀʀᴛɪɴɢ {mode.upper()}...")
     await _run_sample_or_mute_or_remux(client, original, query.message, mode=mode, is_callback=True)
 
@@ -1056,7 +1056,7 @@ async def code_pro_callback_router(client: Client, query: CallbackQuery):
     msg_id = int(query.matches[0].group(2))
     original = await client.get_messages(query.message.chat.id, msg_id)
     if not original or not original.document:
-        return await query.answer(to_smallcaps("code file not found!"), show_alert=False)
+        return await query.answer(to_smallcaps("code file not found!"), show_alert=True)
     if action == "menu":
         await query.answer(" ᴄᴏᴅᴇ ᴘʀᴏ ꜱᴛᴜᴅɪᴏ")
         return await show_code_pro_menu(original, query.message, is_callback=True)

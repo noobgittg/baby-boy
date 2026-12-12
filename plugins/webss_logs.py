@@ -561,14 +561,14 @@ async def handle_logs_cmds(client: Client, message: Message):
 @Client.on_callback_query(filters.regex(r"^logs_act#"))
 async def logs_action_cb(client: Client, query: CallbackQuery):
     if not query.from_user or not is_admin_sync(query.from_user.id):
-        return await query.answer(" ᴀᴅᴍɪɴꜱ ᴏɴʟʏ!", show_alert=False)
+        return await query.answer(" ᴀᴅᴍɪɴꜱ ᴏɴʟʏ!", show_alert=True)
 
     act = query.data.split("#", 1)[1]
 
     if act == "download":
         has_file = os.path.isfile(LOG_FILE_PATH) and os.path.getsize(LOG_FILE_PATH) > 0
         if not has_file and not MEMORY_LOGS:
-            return await query.answer("ℹ ʟᴏɢ ꜰɪʟᴇ ɪꜱ ᴇᴍᴘᴛʏ!", show_alert=False)
+            return await query.answer("ℹ ʟᴏɢ ꜰɪʟᴇ ɪꜱ ᴇᴍᴘᴛʏ!", show_alert=True)
 
         await query.answer(" ꜱᴇɴᴅɪɴɢ ꜰᴜʟʟ ʟᴏɢ ꜰɪʟᴇ...")
         if has_file:
@@ -610,7 +610,7 @@ async def logs_action_cb(client: Client, query: CallbackQuery):
                 parse_mode=enums.ParseMode.HTML,
             )
         else:
-            await query.answer(" ᴘᴀꜱᴛᴇ ꜱᴇʀᴠɪᴄᴇ ᴜɴᴀᴠᴀɪʟᴀʙʟᴇ; ᴜꜱᴇ ᴅᴏᴡɴʟᴏᴀᴅ ʙᴜᴛᴛᴏɴ.", show_alert=False)
+            await query.answer(" ᴘᴀꜱᴛᴇ ꜱᴇʀᴠɪᴄᴇ ᴜɴᴀᴠᴀɪʟᴀʙʟᴇ; ᴜꜱᴇ ᴅᴏᴡɴʟᴏᴀᴅ ʙᴜᴛᴛᴏɴ.", show_alert=True)
 
     elif act == "stats":
         await query.answer(" ʟᴏɢ & ꜰʟᴏᴏᴅᴡᴀɪᴛ ꜱᴛᴀᴛꜱ")
@@ -678,7 +678,7 @@ async def logs_action_cb(client: Client, query: CallbackQuery):
             with open(LOG_FILE_PATH, "w", encoding="utf-8") as f:
                 f.write("")
             MEMORY_LOGS.clear()
-            await query.answer(" ʟᴏɢꜱ ᴄʟᴇᴀʀᴇᴅ!", show_alert=False)
+            await query.answer(" ʟᴏɢꜱ ᴄʟᴇᴀʀᴇᴅ!", show_alert=True)
             await safe_edit_message(
                 query.message,
                 " <b>ʟᴏɢꜱ ᴄʟᴇᴀʀᴇᴅ ꜱᴜᴄᴄᴇꜱꜱꜰᴜʟʟʏ!</b> ",
@@ -691,7 +691,7 @@ async def logs_action_cb(client: Client, query: CallbackQuery):
                 parse_mode=enums.ParseMode.HTML,
             )
         except Exception as e:
-            await query.answer(f" ᴇʀʀᴏʀ: {e}", show_alert=False)
+            await query.answer(f" ᴇʀʀᴏʀ: {e}", show_alert=True)
 
     elif act == "close":
         await query.answer(" ᴄʟᴏꜱᴇᴅ")
@@ -700,4 +700,4 @@ async def logs_action_cb(client: Client, query: CallbackQuery):
         except Exception:
             pass
     else:
-        await query.answer(" ᴜɴᴋɴᴏᴡɴ ʟᴏɢ ᴀᴄᴛɪᴏɴ", show_alert=False)
+        await query.answer(" ᴜɴᴋɴᴏᴡɴ ʟᴏɢ ᴀᴄᴛɪᴏɴ", show_alert=True)

@@ -474,7 +474,7 @@ async def autoforward_callback_router(client: Client, query: CallbackQuery):
 
     if action == "clear":
         cnt = await db.clear_user_autoforwards(uid)
-        await query.answer(f" ᴄʟᴇᴀʀᴇᴅ {cnt} ʀᴏᴜᴛᴇꜱ!", show_alert=False)
+        await query.answer(f" ᴄʟᴇᴀʀᴇᴅ {cnt} ʀᴏᴜᴛᴇꜱ!", show_alert=True)
         text, markup = await build_autoforward_panel(uid)
         await safe_edit_message(query.message, text, reply_markup=markup, parse_mode=enums.ParseMode.HTML)
         return
@@ -483,13 +483,13 @@ async def autoforward_callback_router(client: Client, query: CallbackQuery):
         rid = parts[2]
         rule = await db.get_autoforward_rule(rid)
         if not rule:
-            return await query.answer(" ʀᴏᴜᴛᴇ ɴᴏᴛ ꜰᴏᴜɴᴅ!", show_alert=False)
+            return await query.answer(" ʀᴏᴜᴛᴇ ɴᴏᴛ ꜰᴏᴜɴᴅ!", show_alert=True)
         if rule.get("user_id") != uid and not is_admin_sync(uid):
-            return await query.answer(" ᴀᴄᴄᴇꜱs ᴅᴇɴɪᴇᴅ!", show_alert=False)
+            return await query.answer(" ᴀᴄᴄᴇꜱs ᴅᴇɴɪᴇᴅ!", show_alert=True)
 
         if action == "del":
             await db.remove_autoforward_rule(rid)
-            await query.answer(" ʀᴏᴜᴛᴇ ᴅᴇʟᴇᴛᴇᴅ!", show_alert=False)
+            await query.answer(" ʀᴏᴜᴛᴇ ᴅᴇʟᴇᴛᴇᴅ!", show_alert=True)
             text, markup = await build_autoforward_panel(uid)
             await safe_edit_message(query.message, text, reply_markup=markup, parse_mode=enums.ParseMode.HTML)
             return

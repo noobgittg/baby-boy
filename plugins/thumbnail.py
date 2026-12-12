@@ -137,7 +137,7 @@ async def del_thumb_handler(client: Client, message: Message):
 @Client.on_callback_query(filters.regex(r"^thumb_del_cb$"))
 async def thumb_del_callback(client: Client, query: CallbackQuery):
     await user_repo.update_user(query.from_user.id, {"thumb_id": None})
-    await query.answer(to_smallcaps("thumbnail deleted!"), show_alert=False)
+    await query.answer(to_smallcaps("thumbnail deleted!"), show_alert=True)
     buttons = InlineKeyboardMarkup([
         [
             InlineKeyboardButton(f"🔙 {to_smallcaps('back to settings')}", callback_data="nav_settings"),

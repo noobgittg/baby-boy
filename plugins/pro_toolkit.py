@@ -637,7 +637,7 @@ async def pro_toolkit_callbacks(client: Client, query: CallbackQuery):
     if action == "myq":
         target_uid = int(parts[2]) if len(parts) > 2 and parts[2].isdigit() else uid
         if target_uid != uid and not _is_bot_admin(uid):
-            await query.answer(to_smallcaps("Not your queue."), show_alert=False)
+            await query.answer(to_smallcaps("Not your queue."), show_alert=True)
             return
         text, kb = await _render_user_queue(target_uid)
         await safe_edit_text(query.message, text, reply_markup=kb)
@@ -647,13 +647,13 @@ async def pro_toolkit_callbacks(client: Client, query: CallbackQuery):
     if action == "qlink":
         msg_id = int(parts[2]) if len(parts) > 2 and parts[2].isdigit() else 0
         if not msg_id:
-            await query.answer(to_smallcaps("Invalid media reference"), show_alert=False)
+            await query.answer(to_smallcaps("Invalid media reference"), show_alert=True)
             return
         try:
             target = await execute_with_floodwait(client.get_messages, query.message.chat.id, msg_id)
             media, fname, fsize, mime, _ = extract_message_media(target)
             if not media:
-                await query.answer(to_smallcaps("Media no longer accessible"), show_alert=False)
+                await query.answer(to_smallcaps("Media no longer accessible"), show_alert=True)
                 return
             fid = secrets.token_urlsafe(10)
             await file_repo.save_file(
@@ -675,12 +675,12 @@ async def pro_toolkit_callbacks(client: Client, query: CallbackQuery):
             )
             await query.answer(to_smallcaps("Links generated"))
         except Exception as e:
-            await query.answer(f"Error: {str(e)[:120]}", show_alert=False)
+            await query.answer(f"Error: {str(e)[:120]}", show_alert=True)
         return
 
     if action == "syshealth":
         if not _is_bot_admin(uid):
-            await query.answer(to_smallcaps("Admin only"), show_alert=False)
+            await query.answer(to_smallcaps("Admin only"), show_alert=True)
             return
         sub = parts[2] if len(parts) > 2 else "refresh"
         if sub == "clearcache":
@@ -706,7 +706,7 @@ async def pro_toolkit_callbacks(client: Client, query: CallbackQuery):
 
     if action == "taskq":
         if not _is_bot_admin(uid):
-            await query.answer(to_smallcaps("Admin only"), show_alert=False)
+            await query.answer(to_smallcaps("Admin only"), show_alert=True)
             return
         text, kb = await _render_global_taskqueue()
         await safe_edit_text(query.message, text, reply_markup=kb)
@@ -715,24 +715,24 @@ async def pro_toolkit_callbacks(client: Client, query: CallbackQuery):
 
     if action == "toggleban":
         if not _is_bot_admin(uid):
-            await query.answer(to_smallcaps("Admin only"), show_alert=False)
+            await query.answer(to_smallcaps("Admin only"), show_alert=True)
             return
         target_uid = int(parts[2]) if len(parts) > 2 and parts[2].lstrip("-").isdigit() else 0
         if not target_uid or _is_bot_admin(target_uid):
-            await query.answer(to_smallcaps("Cannot ban an admin"), show_alert=False)
+            await query.answer(to_smallcaps("Cannot ban an admin"), show_alert=True)
             return
         udoc = await user_repo.get_user(target_uid) if hasattr(user_repo, "get_user") else {}
         new_ban = not bool((udoc or {}).get("is_banned", False))
         await user_repo.update_user(target_uid, {"is_banned": new_ban})
         log_action("admin_toggle_ban", user_id=uid, status="ok", detail=f"target={target_uid} banned={new_ban}")
-        await query.answer(to_smallcaps("User banned" if new_ban else "User unbanned"), show_alert=False)
+        await query.answer(to_smallcaps("User banned" if new_ban else "User unbanned"), show_alert=True)
         return
 
     if action in ("audit", "lockview", "lock", "inv", "annpin", "anndel"):
         chat_id = int(parts[2]) if len(parts) > 2 and parts[2].lstrip("-").isdigit() else query.message.chat.id
         ok, _ = await _is_chat_admin_or_owner(client, chat_id, uid)
         if not ok:
-            await query.answer(to_smallcaps("Chat admin or owner required"), show_alert=False)
+            await query.answer(to_smallcaps("Chat admin or owner required"), show_alert=True)
             return
 
         if action == "audit":
@@ -767,7 +767,7 @@ async def pro_toolkit_callbacks(client: Client, query: CallbackQuery):
                 log_action("chatlock_update", user_id=uid, chat_id=chat_id, status="ok", detail=f"toggle={key}")
                 await query.answer(to_smallcaps("Permissions updated"))
             except Exception as e:
-                await query.answer(f"Failed: {str(e)[:120]}", show_alert=False)
+                await query.answer(f"Failed: {str(e)[:120]}", show_alert=True)
             return
 
         if action == "inv":
@@ -794,7 +794,7 @@ async def pro_toolkit_callbacks(client: Client, query: CallbackQuery):
                 log_action("newinvite_created", user_id=uid, chat_id=chat_id, status="ok", detail=f"preset={preset}")
                 await query.answer(to_smallcaps("Invite link created"))
             except Exception as e:
-                await query.answer(f"Failed: {str(e)[:120]}", show_alert=False)
+                await query.answer(f"Failed: {str(e)[:120]}", show_alert=True)
             return
 
         if action == "annpin":
@@ -802,7 +802,7 @@ async def pro_toolkit_callbacks(client: Client, query: CallbackQuery):
                 await execute_with_floodwait(client.pin_chat_message, chat_id=chat_id, message_id=query.message.id, disable_notification=False)
                 await query.answer(to_smallcaps("Announcement pinned"))
             except Exception as e:
-                await query.answer(f"Pin failed: {str(e)[:120]}", show_alert=False)
+                await query.answer(f"Pin failed: {str(e)[:120]}", show_alert=True)
             return
 
         if action == "anndel":
@@ -810,5 +810,5 @@ async def pro_toolkit_callbacks(client: Client, query: CallbackQuery):
                 await query.message.delete()
                 await query.answer(to_smallcaps("Deleted"))
             except Exception as e:
-                await query.answer(f"Delete failed: {str(e)[:120]}", show_alert=False)
+                await query.answer(f"Delete failed: {str(e)[:120]}", show_alert=True)
             return
