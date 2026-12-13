@@ -1,4 +1,5 @@
 import asyncio
+import csv
 import html
 import io
 import json
@@ -11,6 +12,7 @@ import sysconfig
 import tempfile
 import time
 import uuid
+import xml.etree.ElementTree as ET
 from html.parser import HTMLParser
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -53,6 +55,9 @@ _SAFE_ENV_KEYS = (
     "NODE_PATH",
     "GOPATH",
     "GOROOT",
+    "CARGO_HOME",
+    "RUSTUP_HOME",
+    "JAVA_HOME",
 )
 
 _EXT_TO_LANG = {
@@ -61,17 +66,30 @@ _EXT_TO_LANG = {
     ".html": "html",
     ".htm": "html",
     ".css": "html",
+    ".md": "md",
+    ".markdown": "md",
     ".js": "js",
     ".mjs": "js",
     ".cjs": "js",
+    ".ts": "ts",
+    ".mts": "ts",
     ".sh": "sh",
     ".bash": "sh",
     ".json": "json",
+    ".xml": "xml",
+    ".csv": "csv",
     ".sql": "sql",
     ".c": "c",
     ".cpp": "cpp",
     ".cc": "cpp",
     ".cxx": "cpp",
+    ".go": "go",
+    ".rs": "rs",
+    ".java": "java",
+    ".php": "php",
+    ".rb": "rb",
+    ".pl": "pl",
+    ".lua": "lua",
 }
 
 _LANG_ALIASES = {
@@ -83,19 +101,37 @@ _LANG_ALIASES = {
     "htm": "html",
     "web": "html",
     "css": "html",
+    "md": "md",
+    "markdown": "md",
     "javascript": "js",
     "node": "js",
     "nodejs": "js",
     "js": "js",
+    "typescript": "ts",
+    "ts": "ts",
     "bash": "sh",
     "shell": "sh",
     "sh": "sh",
     "json": "json",
+    "xml": "xml",
+    "csv": "csv",
     "sql": "sql",
     "sqlite": "sql",
+    "sqlite3": "sql",
     "c": "c",
     "cpp": "cpp",
     "c++": "cpp",
+    "go": "go",
+    "golang": "go",
+    "rust": "rs",
+    "rs": "rs",
+    "java": "java",
+    "php": "php",
+    "ruby": "rb",
+    "rb": "rb",
+    "perl": "pl",
+    "pl": "pl",
+    "lua": "lua",
 }
 
 
@@ -161,6 +197,49 @@ def _extract_html_text(doc: str) -> Tuple[str, str]:
     return parser.get_title(), parser.get_visible_text()
 
 
+def _markdown_to_simple_html(md_text: str) -> str:
+    lines = (md_text or "").splitlines()
+    out: List[str] = []
+    in_code = False
+    for raw in lines:
+        if raw.strip().startswith("```"):
+            if not in_code:
+                in_code = True
+                out.append("<pre><code>")
+            else:
+                in_code = False
+                out.append("</code></pre>")
+            continue
+        if in_code:
+            out.append(html.escape(raw))
+            continue
+        stripped = raw.strip()
+        if not stripped:
+            continue
+        if stripped.startswith("### "):
+            out.append(f"<h3>{html.escape(stripped[4:])}</h3>")
+        elif stripped.startswith("## "):
+            out.append(f"<h2>{html.escape(stripped[3:])}</h2>")
+        elif stripped.startswith("# "):
+            out.append(f"<h1>{html.escape(stripped[2:])}</h1>")
+        elif stripped.startswith(("- ", "* ")):
+            out.append(f"<li>{html.escape(stripped[2:])}</li>")
+        else:
+            out.append(f"<p>{html.escape(stripped)}</p>")
+    if in_code:
+        out.append("</code></pre>")
+    body = "\n".join(out)
+    return (
+        "<!DOCTYPE html><html><head><meta charset='utf-8'>"
+        "<meta name='viewport' content='width=device-width,initial-scale=1'>"
+        "<title>Markdown Preview</title>"
+        "<style>body{font-family:system-ui,sans-serif;max-width:860px;margin:32px auto;padding:0 20px;"
+        "background:#0f172a;color:#e2e8f0;line-height:1.6}pre{background:#1e293b;padding:14px;"
+        "border-radius:10px;overflow:auto}h1,h2,h3{color:#38bdf8}</style></head>"
+        f"<body>{body}</body></html>"
+    )
+
+
 def _is_bot_admin(user_id: int) -> bool:
     uid = int(user_id or 0)
     if not uid:
@@ -222,19 +301,29 @@ def _detect_language(code: str, hint: str = "") -> str:
     low = (code or "").strip().lower()
     if low.startswith(("<!doctype html", "<html", "<head", "<body", "<div", "<style", "<script", "<h1", "<p", "<section", "<main")):
         return "html"
+    if low.startswith("<?php"):
+        return "php"
+    if low.startswith("<?xml"):
+        return "xml"
     if (low.startswith("{") and low.endswith("}")) or (low.startswith("[") and low.endswith("]")):
         try:
             json.loads(code)
             return "json"
         except Exception:
             pass
-    if any(k in low for k in ("console.log(", "function ", "const ", "let ", "=>")):
-        if "def " not in low and "import " not in low:
-            return "js"
+    if "package main" in low and "func main(" in low:
+        return "go"
+    if "fn main(" in low and ("println!" in low or "let " in low):
+        return "rs"
+    if "public static void main" in low:
+        return "java"
     if any(k in low for k in ("#include <iostream>", "std::cout")):
         return "cpp"
     if "#include <stdio.h>" in low:
         return "c"
+    if any(k in low for k in ("console.log(", "function ", "const ", "let ", "=>")):
+        if "def " not in low and "import " not in low:
+            return "js"
     if any(low.startswith(k) for k in ("select ", "create table", "insert into", "with ")):
         return "sql"
     return "py"
@@ -294,6 +383,7 @@ def _build_safe_subprocess_env(cwd: str, runtime_bin: str = "") -> Dict[str, str
     env["LANG"] = env.get("LANG", "C.UTF-8")
     env["HOME"] = cwd
     env["TMPDIR"] = cwd
+    env["GOCACHE"] = os.path.join(cwd, ".gocache")
     return env
 
 
@@ -301,6 +391,48 @@ def _resolve_python_binary() -> str:
     if sys.executable and os.path.isfile(sys.executable):
         return sys.executable
     return shutil.which("python3") or shutil.which("python") or "python3"
+
+
+def _resolve_node_binary() -> Optional[str]:
+    node_bin = shutil.which("node") or shutil.which("nodejs")
+    if node_bin and os.path.isfile(node_bin):
+        return node_bin
+    try:
+        import nodejs_wheel
+        pkg_dir = os.path.dirname(nodejs_wheel.__file__)
+        for rel in (("bin", "node"), ("node.exe",), ("bin", "node.exe")):
+            cand = os.path.join(pkg_dir, *rel)
+            if os.path.isfile(cand):
+                return cand
+    except Exception:
+        pass
+    for fallback in ("/usr/local/bin/node", "/usr/bin/node", "/workspace/.heroku/node/bin/node"):
+        if os.path.isfile(fallback):
+            return fallback
+    return None
+
+
+def _run_js_with_quickjs(code: str) -> Optional[Tuple[int, str, str]]:
+    try:
+        import quickjs
+    except Exception:
+        return None
+    ctx = quickjs.Context()
+    wrapper = (
+        "var __mmw_out = [];\n"
+        "var console = {\n"
+        "  log: function(){ __mmw_out.push(Array.prototype.slice.call(arguments).map(function(x){ return typeof x === 'object' ? JSON.stringify(x) : String(x); }).join(' ')); },\n"
+        "  error: function(){ __mmw_out.push('[ERR] ' + Array.prototype.slice.call(arguments).join(' ')); },\n"
+        "  warn: function(){ __mmw_out.push('[WARN] ' + Array.prototype.slice.call(arguments).join(' ')); }\n"
+        "};\n"
+        + code
+        + "\n__mmw_out.join('\\n');"
+    )
+    try:
+        res = ctx.eval(wrapper)
+        return 0, str(res or ""), ""
+    except Exception as exc:
+        return 1, "", str(exc)
 
 
 async def _exec_subprocess(cmd: list, cwd: str, timeout_s: int) -> Tuple[int, str, str, float]:
@@ -368,6 +500,58 @@ async def execute_code_snippet(lang: str, code: str, user_id: int, timeout_s: in
                 "preview_url": "",
             }
 
+    if lang == "xml":
+        try:
+            root = ET.fromstring(code.strip())
+            if hasattr(ET, "indent"):
+                ET.indent(root, space="  ")
+            formatted = ET.tostring(root, encoding="unicode")
+            return {
+                "lang": "xml",
+                "ok": True,
+                "code": 0,
+                "stdout": f"Valid XML (root: <{root.tag}>)\n{formatted}",
+                "stderr": "",
+                "elapsed": round(time.monotonic() - t0, 3),
+                "preview_url": "",
+            }
+        except Exception as exc:
+            return {
+                "lang": "xml",
+                "ok": False,
+                "code": 1,
+                "stdout": "",
+                "stderr": f"XMLParseError: {exc}",
+                "elapsed": round(time.monotonic() - t0, 3),
+                "preview_url": "",
+            }
+
+    if lang == "csv":
+        try:
+            rows = list(csv.reader(io.StringIO(code.strip())))
+            if not rows:
+                return {"lang": "csv", "ok": True, "code": 0, "stdout": "Empty CSV (0 rows).", "stderr": "", "elapsed": round(time.monotonic() - t0, 3), "preview_url": ""}
+            lines = [" | ".join(r) for r in rows[:40]]
+            return {
+                "lang": "csv",
+                "ok": True,
+                "code": 0,
+                "stdout": f"Valid CSV ({len(rows)} rows)\n" + "\n".join(lines),
+                "stderr": "",
+                "elapsed": round(time.monotonic() - t0, 3),
+                "preview_url": "",
+            }
+        except Exception as exc:
+            return {
+                "lang": "csv",
+                "ok": False,
+                "code": 1,
+                "stdout": "",
+                "stderr": f"CSVError: {exc}",
+                "elapsed": round(time.monotonic() - t0, 3),
+                "preview_url": "",
+            }
+
     if lang == "sql":
         try:
             conn = sqlite3.connect(":memory:")
@@ -405,6 +589,23 @@ async def execute_code_snippet(lang: str, code: str, user_id: int, timeout_s: in
                 "elapsed": round(time.monotonic() - t0, 3),
                 "preview_url": "",
             }
+
+    if lang == "md":
+        doc = _markdown_to_simple_html(code)
+        preview_url = ""
+        if html_preview:
+            token = store_html_preview(doc)
+            preview_url = _build_preview_url(token)
+        _, visible_text = _extract_html_text(doc)
+        return {
+            "lang": "md",
+            "ok": True,
+            "code": 0,
+            "stdout": visible_text or code.strip(),
+            "stderr": "",
+            "elapsed": round(time.monotonic() - t0, 3),
+            "preview_url": preview_url,
+        }
 
     if lang == "html":
         doc = code.strip()
@@ -457,22 +658,58 @@ async def execute_code_snippet(lang: str, code: str, user_id: int, timeout_s: in
             if rc == 127 and "libpython" in err.lower():
                 alt_py = shutil.which("python3") or py_bin
                 rc, out, err, elapsed = await _exec_subprocess([alt_py, fpath], tmpdir, timeout_s)
+
         elif lang == "js":
-            node_bin = shutil.which("node")
-            if not node_bin:
-                return {"lang": "js", "ok": False, "code": 127, "stdout": "", "stderr": "Node.js runtime is not installed on this server.", "elapsed": 0.0, "preview_url": ""}
-            fpath = os.path.join(tmpdir, "main.js")
+            node_bin = _resolve_node_binary()
+            if node_bin:
+                fpath = os.path.join(tmpdir, "main.js")
+                with open(fpath, "w", encoding="utf-8") as fh:
+                    fh.write(code)
+                rc, out, err, elapsed = await _exec_subprocess([node_bin, fpath], tmpdir, timeout_s)
+            else:
+                qjs_res = _run_js_with_quickjs(code)
+                if qjs_res is not None:
+                    rc, out, err = qjs_res
+                    elapsed = round(time.monotonic() - t0, 3)
+                else:
+                    return {
+                        "lang": "js",
+                        "ok": False,
+                        "code": 127,
+                        "stdout": "",
+                        "stderr": "Node.js runtime is not installed. Add 'nodejs-wheel-binaries' to requirements.txt or 'nodejs' to Dockerfile.",
+                        "elapsed": 0.0,
+                        "preview_url": "",
+                    }
+
+        elif lang == "ts":
+            fpath = os.path.join(tmpdir, "main.ts")
             with open(fpath, "w", encoding="utf-8") as fh:
                 fh.write(code)
-            rc, out, err, elapsed = await _exec_subprocess([node_bin, fpath], tmpdir, timeout_s)
+            tsx_bin = shutil.which("tsx") or shutil.which("ts-node")
+            deno_bin = shutil.which("deno")
+            bun_bin = shutil.which("bun")
+            node_bin = _resolve_node_binary()
+            if tsx_bin:
+                rc, out, err, elapsed = await _exec_subprocess([tsx_bin, fpath], tmpdir, timeout_s)
+            elif bun_bin:
+                rc, out, err, elapsed = await _exec_subprocess([bun_bin, "run", fpath], tmpdir, timeout_s)
+            elif deno_bin:
+                rc, out, err, elapsed = await _exec_subprocess([deno_bin, "run", fpath], tmpdir, timeout_s)
+            elif node_bin:
+                rc, out, err, elapsed = await _exec_subprocess([node_bin, "--experimental-strip-types", fpath], tmpdir, timeout_s)
+            else:
+                return {"lang": "ts", "ok": False, "code": 127, "stdout": "", "stderr": "TypeScript runtime (Node 22+ / tsx / bun / deno) is not installed on this server.", "elapsed": 0.0, "preview_url": ""}
+
         elif lang == "sh":
             bash_bin = shutil.which("bash") or "/bin/sh"
             fpath = os.path.join(tmpdir, "main.sh")
             with open(fpath, "w", encoding="utf-8") as fh:
                 fh.write(code)
             rc, out, err, elapsed = await _exec_subprocess([bash_bin, fpath], tmpdir, timeout_s)
+
         elif lang in ("c", "cpp"):
-            comp = shutil.which("g++" if lang == "cpp" else "gcc")
+            comp = shutil.which("g++" if lang == "cpp" else "gcc") or shutil.which("clang++" if lang == "cpp" else "clang")
             if not comp:
                 return {"lang": lang, "ok": False, "code": 127, "stdout": "", "stderr": f"Compiler ({'g++' if lang == 'cpp' else 'gcc'}) is not installed on this server.", "elapsed": 0.0, "preview_url": ""}
             src_f = os.path.join(tmpdir, f"main.{lang}")
@@ -484,6 +721,83 @@ async def execute_code_snippet(lang: str, code: str, user_id: int, timeout_s: in
                 return {"lang": lang, "ok": False, "code": crc, "stdout": "", "stderr": cerr or "Compilation failed.", "elapsed": c_el, "preview_url": ""}
             rc, out, err, r_el = await _exec_subprocess([bin_f], tmpdir, timeout_s)
             elapsed = round(c_el + r_el, 3)
+
+        elif lang == "go":
+            go_bin = shutil.which("go")
+            if not go_bin:
+                return {"lang": "go", "ok": False, "code": 127, "stdout": "", "stderr": "Go runtime is not installed on this server.", "elapsed": 0.0, "preview_url": ""}
+            fpath = os.path.join(tmpdir, "main.go")
+            with open(fpath, "w", encoding="utf-8") as fh:
+                fh.write(code)
+            rc, out, err, elapsed = await _exec_subprocess([go_bin, "run", fpath], tmpdir, timeout_s)
+
+        elif lang == "rs":
+            rustc_bin = shutil.which("rustc")
+            if not rustc_bin:
+                return {"lang": "rs", "ok": False, "code": 127, "stdout": "", "stderr": "Rust compiler (rustc) is not installed on this server.", "elapsed": 0.0, "preview_url": ""}
+            src_f = os.path.join(tmpdir, "main.rs")
+            bin_f = os.path.join(tmpdir, "main.out")
+            with open(src_f, "w", encoding="utf-8") as fh:
+                fh.write(code)
+            crc, _, cerr, c_el = await _exec_subprocess([rustc_bin, src_f, "-o", bin_f], tmpdir, timeout_s)
+            if crc != 0:
+                return {"lang": "rs", "ok": False, "code": crc, "stdout": "", "stderr": cerr or "Rust compilation failed.", "elapsed": c_el, "preview_url": ""}
+            rc, out, err, r_el = await _exec_subprocess([bin_f], tmpdir, timeout_s)
+            elapsed = round(c_el + r_el, 3)
+
+        elif lang == "java":
+            javac_bin = shutil.which("javac")
+            java_bin = shutil.which("java")
+            if not javac_bin or not java_bin:
+                return {"lang": "java", "ok": False, "code": 127, "stdout": "", "stderr": "Java JDK (javac/java) is not installed on this server.", "elapsed": 0.0, "preview_url": ""}
+            cls_match = re.search(r"public\s+class\s+([A-Za-z_][A-Za-z0-9_]*)", code)
+            cls_name = cls_match.group(1) if cls_match else "Main"
+            src_f = os.path.join(tmpdir, f"{cls_name}.java")
+            with open(src_f, "w", encoding="utf-8") as fh:
+                fh.write(code)
+            crc, _, cerr, c_el = await _exec_subprocess([javac_bin, src_f], tmpdir, timeout_s)
+            if crc != 0:
+                return {"lang": "java", "ok": False, "code": crc, "stdout": "", "stderr": cerr or "Java compilation failed.", "elapsed": c_el, "preview_url": ""}
+            rc, out, err, r_el = await _exec_subprocess([java_bin, "-cp", tmpdir, cls_name], tmpdir, timeout_s)
+            elapsed = round(c_el + r_el, 3)
+
+        elif lang == "php":
+            php_bin = shutil.which("php")
+            if not php_bin:
+                return {"lang": "php", "ok": False, "code": 127, "stdout": "", "stderr": "PHP runtime is not installed on this server.", "elapsed": 0.0, "preview_url": ""}
+            fpath = os.path.join(tmpdir, "main.php")
+            src = code if "<?php" in code.lower() else f"<?php\n{code}\n"
+            with open(fpath, "w", encoding="utf-8") as fh:
+                fh.write(src)
+            rc, out, err, elapsed = await _exec_subprocess([php_bin, fpath], tmpdir, timeout_s)
+
+        elif lang == "rb":
+            rb_bin = shutil.which("ruby")
+            if not rb_bin:
+                return {"lang": "rb", "ok": False, "code": 127, "stdout": "", "stderr": "Ruby runtime is not installed on this server.", "elapsed": 0.0, "preview_url": ""}
+            fpath = os.path.join(tmpdir, "main.rb")
+            with open(fpath, "w", encoding="utf-8") as fh:
+                fh.write(code)
+            rc, out, err, elapsed = await _exec_subprocess([rb_bin, fpath], tmpdir, timeout_s)
+
+        elif lang == "pl":
+            pl_bin = shutil.which("perl")
+            if not pl_bin:
+                return {"lang": "pl", "ok": False, "code": 127, "stdout": "", "stderr": "Perl runtime is not installed on this server.", "elapsed": 0.0, "preview_url": ""}
+            fpath = os.path.join(tmpdir, "main.pl")
+            with open(fpath, "w", encoding="utf-8") as fh:
+                fh.write(code)
+            rc, out, err, elapsed = await _exec_subprocess([pl_bin, fpath], tmpdir, timeout_s)
+
+        elif lang == "lua":
+            lua_bin = shutil.which("lua") or shutil.which("luajit")
+            if not lua_bin:
+                return {"lang": "lua", "ok": False, "code": 127, "stdout": "", "stderr": "Lua runtime is not installed on this server.", "elapsed": 0.0, "preview_url": ""}
+            fpath = os.path.join(tmpdir, "main.lua")
+            with open(fpath, "w", encoding="utf-8") as fh:
+                fh.write(code)
+            rc, out, err, elapsed = await _exec_subprocess([lua_bin, fpath], tmpdir, timeout_s)
+
         else:
             return {"lang": lang, "ok": False, "code": 2, "stdout": "", "stderr": f"Unsupported language: {lang}", "elapsed": 0.0, "preview_url": ""}
 
@@ -647,7 +961,7 @@ async def runner_hub_cmd(client: Client, message: Message):
     await safe_reply_text(message, text, reply_markup=kb, parse_mode=enums.ParseMode.HTML)
 
 
-@Client.on_message(filters.command(["run", "exec", "py", "html", "js", "sql"], prefixes=COMMAND_PREFIXES))
+@Client.on_message(filters.command(["run", "exec", "py", "html", "js", "ts", "sql", "json", "xml", "csv", "md", "go", "php", "rb", "lua", "java", "cpp"], prefixes=COMMAND_PREFIXES))
 async def run_code_cmd(client: Client, message: Message):
     uid = message.from_user.id if message.from_user else 0
     if not _is_runner_allowed(uid):
@@ -763,12 +1077,12 @@ async def runner_callback_router(client: Client, query: CallbackQuery):
         txt = (
             f"📚 <b>{to_smallcaps('supported languages & usage')}</b>\n"
             f"━━━━━━━━━━━━━━━━━━━━━━\n"
-            f"• 🐍 <b>Python 3:</b> <code>/run py print('Hi')</code> or <code>.py</code> file\n"
-            f"• 🌐 <b>HTML/CSS/JS:</b> <code>/run html &lt;h1&gt;Hi&lt;/h1&gt;</code> or <code>.html</code> file (live Web Viewer!)\n"
-            f"• 📜 <b>JavaScript (Node):</b> <code>/run js console.log(1+1)</code> or <code>.js</code> file\n"
-            f"• 🗄️ <b>SQL (SQLite):</b> <code>/run sql SELECT 42;</code> or <code>.sql</code> file\n"
-            f"• 📋 <b>JSON Validator:</b> <code>/run json {{\"ok\": true}}</code> or <code>.json</code> file\n"
-            f"• ⚙️ <b>C / C++:</b> <code>.c</code> / <code>.cpp</code> file (when gcc/g++ available)\n"
+            f"• 🐍 <b>Python 3:</b> <code>/run py print('Hi')</code> or <code>.py</code>\n"
+            f"• 🌐 <b>HTML/CSS/Markdown:</b> <code>/run html</code>, <code>/run md</code> (live Web Viewer!)\n"
+            f"• 📜 <b>JavaScript / TypeScript:</b> <code>/run js</code>, <code>/run ts</code>\n"
+            f"• 🗄️ <b>SQL / JSON / XML / CSV:</b> <code>/run sql</code>, <code>/run json</code>, <code>/run xml</code>, <code>/run csv</code>\n"
+            f"• ⚙️ <b>Compiled:</b> <code>C</code>, <code>C++</code>, <code>Go</code>, <code>Rust</code>, <code>Java</code>\n"
+            f"• 🔧 <b>Scripting:</b> <code>PHP</code>, <code>Ruby</code>, <code>Perl</code>, <code>Lua</code>\n"
             f"• 🖥️ <b>Bash/Shell:</b> <code>/run sh ls -la</code> (ADMINS only)\n\n"
             f"💡 {to_smallcaps('enable auto-run mode to send any code file or fenced code block directly!')}"
         )
