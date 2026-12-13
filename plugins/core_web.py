@@ -2074,19 +2074,33 @@ def create_app(bot_instance=None) -> FastAPI:
 
     fastapi_app.add_middleware(PureASGICacheHeadersMiddleware)
 
-    @pages_router.get("/preview/{token}")
-    async def runner_html_preview(token: str):
+    @pages_router.api_route("/preview/{token}", methods=["GET", "HEAD"])
+    @pages_router.api_route("/webviewer/{token}", methods=["GET", "HEAD"])
+    async def runner_html_preview(token: str, request: Request):
         try:
             from plugins.runner_help import get_html_preview
             doc = get_html_preview(token)
         except Exception:
             doc = None
         if not doc:
-            return HTMLResponse(
-                "<!DOCTYPE html><html><body style='font-family:sans-serif;padding:40px;background:#0f172a;color:#f8fafc'><h2>Preview Expired or Not Found</h2></body></html>",
-                status_code=404,
+            expired_html = (
+                "<!DOCTYPE html><html><head><meta charset='utf-8'>"
+                "<meta name='viewport' content='width=device-width,initial-scale=1'>"
+                "<title>Web Viewer - Expired</title></head>"
+                "<body style='font-family:system-ui,sans-serif;padding:48px;background:#0f172a;color:#f8fafc;text-align:center'>"
+                "<h2>Web Viewer Preview Expired or Not Found</h2>"
+                "<p style='color:#94a3b8'>Run your HTML code again in the bot to generate a fresh live preview link.</p>"
+                "</body></html>"
             )
-        return HTMLResponse(doc, headers={"Cache-Control": "no-store"})
+            return HTMLResponse(expired_html, status_code=404, headers={"Cache-Control": "no-store"})
+        headers = {
+            "Cache-Control": "no-store, no-cache, must-revalidate",
+            "X-Content-Type-Options": "nosniff",
+            "X-Frame-Options": "SAMEORIGIN",
+        }
+        if request.method == "HEAD":
+            return Response(status_code=200, media_type="text/html; charset=utf-8", headers=headers)
+        return HTMLResponse(doc, status_code=200, headers=headers)
 
     fastapi_app.include_router(pages_router)
     fastapi_app.include_router(stream_router)

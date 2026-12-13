@@ -1,4 +1,5 @@
 import datetime
+import html
 import inspect
 import os
 import platform
@@ -67,9 +68,7 @@ def _build_external_player_buttons(fid: str, file_name: str = "media") -> List[L
     base = Config.BASE_URL.rstrip("/")
     watch_url = f"{base}/watch/{fid}"
     dl_url = f"{base}/dl/{fid}?raw=1"
-    stream_url = f"{base}/dl/{fid}?stream=1"
-    mx_url = f"intent:{stream_url}#Intent;package=com.mxtech.videoplayer.ad;S.title={file_name[:40]};end"
-    vlc_url = f"vlc://{stream_url}"
+    stream_url = f"{base}/stream/{fid}"
     return [
         [
             InlineKeyboardButton(f"▶ {to_smallcaps('Watch Online')}", url=watch_url),
@@ -234,9 +233,13 @@ async def _render_syshealth() -> Tuple[str, InlineKeyboardMarkup]:
     chunk_info = "N/A"
     try:
         from plugins.core_web import STREAM_CHUNK_CACHE
-        c_bytes = getattr(STREAM_CHUNK_CACHE, "_total_bytes", 0)
-        c_items = len(getattr(STREAM_CHUNK_CACHE, "_store", {}))
-        chunk_info = f"{c_items} items ({humanbytes(c_bytes)})"
+        if hasattr(STREAM_CHUNK_CACHE, "stats"):
+            sc = STREAM_CHUNK_CACHE.stats()
+            chunk_info = f"{sc.get('items', 0)} items ({sc.get('used_mb', 0.0)}/{sc.get('max_mb', 0.0)} MB, {sc.get('hit_ratio_percent', 0.0)}% hit)"
+        else:
+            c_bytes = getattr(STREAM_CHUNK_CACHE, "_total_bytes", 0)
+            c_items = len(getattr(STREAM_CHUNK_CACHE, "_store", {}))
+            chunk_info = f"{c_items} items ({humanbytes(c_bytes)})"
     except Exception:
         pass
 
@@ -261,6 +264,10 @@ async def _render_syshealth() -> Tuple[str, InlineKeyboardMarkup]:
         [
             InlineKeyboardButton(f"💾 {to_smallcaps('Checkpoint Tasks')}", callback_data="ptk|syshealth|checkpoint"),
             InlineKeyboardButton(f"📋 {to_smallcaps('All Tasks')}", callback_data="ptk|taskq|refresh"),
+        ],
+        [
+            InlineKeyboardButton(f"♻️ {to_smallcaps('Admin Recovery Hub')}", callback_data="task_rec#report"),
+            InlineKeyboardButton(f"👥 {to_smallcaps('Select User')}", callback_data="task_rec#users#0"),
         ],
     ])
     return text, kb
@@ -311,6 +318,10 @@ async def _render_global_taskqueue() -> Tuple[str, InlineKeyboardMarkup]:
             InlineKeyboardButton(f"💾 {to_smallcaps('Checkpoint All')}", callback_data="ptk|syshealth|checkpoint"),
         ],
         [
+            InlineKeyboardButton(f"♻️ {to_smallcaps('Recovery Hub')}", callback_data="task_rec#report"),
+            InlineKeyboardButton(f"👥 {to_smallcaps('Select User')}", callback_data="task_rec#users#0"),
+        ],
+        [
             InlineKeyboardButton(f"🩺 {to_smallcaps('System Health')}", callback_data="ptk|syshealth|refresh"),
         ],
     ])
@@ -325,6 +336,41 @@ async def admin_taskqueue_cmd(client: Client, message: Message):
     text, kb = await _render_global_taskqueue()
     log_action("taskqueue", user_id=uid, chat_id=message.chat.id, status="ok")
     await safe_reply_text(message, text, reply_markup=kb)
+
+async def _render_userlookup_card(target_uid: int) -> Tuple[str, InlineKeyboardMarkup]:
+    udoc = await user_repo.get_user(target_uid) if hasattr(user_repo, "get_user") else None
+    if not udoc:
+        return "", InlineKeyboardMarkup([])
+    ban_info = udoc.get("ban_status") if isinstance(udoc.get("ban_status"), dict) else {}
+    banned = bool(udoc.get("is_banned", False) or udoc.get("banned", False) or ban_info.get("is_banned", False))
+    name = html.escape(str(udoc.get("first_name") or udoc.get("name") or "Unknown"))
+    uname_raw = str(udoc.get("username") or "").lstrip("@")
+    uname = f"@{html.escape(uname_raw)}" if uname_raw else "None"
+    autostream = bool(udoc.get("auto_stream", False))
+
+    text = (
+        f"👤 <b>{to_smallcaps('Admin User Lookup')}</b>\n\n"
+        f"• <b>{to_smallcaps('User ID')}</b> : <code>{target_uid}</code>\n"
+        f"• <b>{to_smallcaps('Name')}</b> : <code>{name}</code>\n"
+        f"• <b>{to_smallcaps('Username')}</b> : <code>{uname}</code>\n"
+        f"• <b>{to_smallcaps('Banned')}</b> : {_fmt_bool(banned)}\n"
+        f"• <b>{to_smallcaps('Auto-Stream')}</b> : {_fmt_bool(autostream)}"
+        f"{format_watermark()}"
+    )
+    kb = InlineKeyboardMarkup([
+        [
+            InlineKeyboardButton(f"🛠 {to_smallcaps('Open User Panel')}", callback_data=f"upannel#{target_uid}#home"),
+            InlineKeyboardButton(
+                f"🔓 {to_smallcaps('Unban')}" if banned else f"🚫 {to_smallcaps('Ban')}",
+                callback_data=f"ptk|toggleban|{target_uid}",
+            ),
+        ],
+        [
+            InlineKeyboardButton(f"♻️ {to_smallcaps('User Tasks')}", callback_data=f"task_rec#uview#{target_uid}"),
+            InlineKeyboardButton(f"🔄 {to_smallcaps('Refresh')}", callback_data=f"ptk|ulookup|{target_uid}"),
+        ],
+    ])
+    return text, kb
 
 @Client.on_message(filters.command(["userlookup"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def userlookup_cmd(client: Client, message: Message):
@@ -351,34 +397,10 @@ async def userlookup_cmd(client: Client, message: Message):
         await safe_reply_text(message, f"ℹ️ <b>{to_smallcaps('Usage: /userlookup <user_id or @username> (or reply to a user).')}</b>")
         return
 
-    udoc = await user_repo.get_user(target_uid) if hasattr(user_repo, "get_user") else None
-    if not udoc:
+    text, kb = await _render_userlookup_card(target_uid)
+    if not text:
         await safe_reply_text(message, f"⚠️ <b>{to_smallcaps('User record not found in database for ID')}</b> <code>{target_uid}</code>.")
         return
-
-    name = udoc.get("first_name") or udoc.get("name") or "Unknown"
-    uname = udoc.get("username") or "None"
-    banned = bool(udoc.get("is_banned", False) or udoc.get("banned", False))
-    autostream = bool(udoc.get("auto_stream", False))
-
-    text = (
-        f"👤 <b>{to_smallcaps('Admin User Lookup')}</b>\n\n"
-        f"• <b>{to_smallcaps('User ID')}</b> : <code>{target_uid}</code>\n"
-        f"• <b>{to_smallcaps('Name')}</b> : <code>{name}</code>\n"
-        f"• <b>{to_smallcaps('Username')}</b> : <code>@{uname}</code>\n"
-        f"• <b>{to_smallcaps('Banned')}</b> : {_fmt_bool(banned)}\n"
-        f"• <b>{to_smallcaps('Auto-Stream')}</b> : {_fmt_bool(autostream)}"
-        f"{format_watermark()}"
-    )
-    kb = InlineKeyboardMarkup([
-        [
-            InlineKeyboardButton(f"🛠 {to_smallcaps('Open User Panel')}", callback_data=f"upannel#{target_uid}#home"),
-            InlineKeyboardButton(
-                f"🔓 {to_smallcaps('Unban')}" if banned else f"🚫 {to_smallcaps('Ban')}",
-                callback_data=f"ptk|toggleban|{target_uid}",
-            ),
-        ],
-    ])
     log_action("userlookup", user_id=uid, chat_id=message.chat.id, status="ok", detail=f"target={target_uid}")
     await safe_reply_text(message, text, reply_markup=kb)
 
@@ -713,6 +735,19 @@ async def pro_toolkit_callbacks(client: Client, query: CallbackQuery):
         await query.answer(to_smallcaps("Task queue refreshed"))
         return
 
+    if action == "ulookup":
+        if not _is_bot_admin(uid):
+            await query.answer(to_smallcaps("Admin only"), show_alert=True)
+            return
+        target_uid = int(parts[2]) if len(parts) > 2 and parts[2].lstrip("-").isdigit() else 0
+        text, kb = await _render_userlookup_card(target_uid)
+        if not text:
+            await query.answer(to_smallcaps("User not found"), show_alert=True)
+            return
+        await safe_edit_text(query.message, text, reply_markup=kb)
+        await query.answer(to_smallcaps("User profile refreshed"))
+        return
+
     if action == "toggleban":
         if not _is_bot_admin(uid):
             await query.answer(to_smallcaps("Admin only"), show_alert=True)
@@ -722,9 +757,19 @@ async def pro_toolkit_callbacks(client: Client, query: CallbackQuery):
             await query.answer(to_smallcaps("Cannot ban an admin"), show_alert=True)
             return
         udoc = await user_repo.get_user(target_uid) if hasattr(user_repo, "get_user") else {}
-        new_ban = not bool((udoc or {}).get("is_banned", False))
-        await user_repo.update_user(target_uid, {"is_banned": new_ban})
+        ban_info = (udoc or {}).get("ban_status") if isinstance((udoc or {}).get("ban_status"), dict) else {}
+        was_banned = bool((udoc or {}).get("is_banned", False) or (udoc or {}).get("banned", False) or ban_info.get("is_banned", False))
+        new_ban = not was_banned
+        if new_ban and hasattr(user_repo, "ban_user"):
+            await user_repo.ban_user(target_uid, ban_reason="Banned by admin via userlookup")
+        elif (not new_ban) and hasattr(user_repo, "unban_user"):
+            await user_repo.unban_user(target_uid)
+        else:
+            await user_repo.update_user(target_uid, {"is_banned": new_ban})
         log_action("admin_toggle_ban", user_id=uid, status="ok", detail=f"target={target_uid} banned={new_ban}")
+        text, kb = await _render_userlookup_card(target_uid)
+        if text:
+            await safe_edit_text(query.message, text, reply_markup=kb)
         await query.answer(to_smallcaps("User banned" if new_ban else "User unbanned"), show_alert=True)
         return
 

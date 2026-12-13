@@ -397,7 +397,7 @@ async def task_recovery_report_cmd(client, message):
     await safe_reply_text(message, format_task_execution_report_text(report), reply_markup=_build_recovery_keyboard(uid, is_admin=is_admin))
 
 
-@Client.on_message(filters.private & filters.text & filters.incoming & ~filters.command(COMMAND_PREFIXES), group=-2)
+@Client.on_message(filters.private & filters.text & filters.incoming & ~filters.regex(r"^[/.!]"), group=-2)
 async def _admin_recovery_search_reply_handler(client, message):
     if not message.from_user:
         return

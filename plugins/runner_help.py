@@ -6,13 +6,16 @@ import os
 import re
 import shutil
 import sqlite3
+import sys
+import sysconfig
 import tempfile
 import time
 import uuid
-from typing import Any, Dict, Optional, Tuple
+from html.parser import HTMLParser
+from typing import Any, Dict, List, Optional, Tuple
 
 from pyrogram import Client, enums, filters
-from pyrogram.types import CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup, Message
+from pyrogram.types import CallbackQuery, InlineKeyboardMarkup, Message
 
 from config import Config
 from info import ADMINS, COMMAND_PREFIXES
@@ -32,6 +35,25 @@ _MAX_PREVIEWS = 120
 _PREVIEW_TTL_S = 1800.0
 
 _FENCE_RE = re.compile(r"```([A-Za-z0-9_+-]*)\s*\n([\s\S]*?)```", re.MULTILINE)
+
+_SAFE_ENV_KEYS = (
+    "PATH",
+    "LD_LIBRARY_PATH",
+    "DYLD_LIBRARY_PATH",
+    "PYTHONHOME",
+    "VIRTUAL_ENV",
+    "CONDA_PREFIX",
+    "LANG",
+    "LC_ALL",
+    "LC_CTYPE",
+    "TERM",
+    "TZ",
+    "SSL_CERT_FILE",
+    "SSL_CERT_DIR",
+    "NODE_PATH",
+    "GOPATH",
+    "GOROOT",
+)
 
 _EXT_TO_LANG = {
     ".py": "py",
@@ -77,6 +99,75 @@ _LANG_ALIASES = {
 }
 
 
+class _HTMLTextExtractor(HTMLParser):
+    _SKIP_TAGS = {"script", "style", "noscript", "template"}
+    _BLOCK_TAGS = {
+        "p", "div", "br", "hr", "li", "tr", "td", "th",
+        "h1", "h2", "h3", "h4", "h5", "h6", "section",
+        "article", "header", "footer", "main", "aside", "blockquote", "pre",
+    }
+
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self._skip_depth = 0
+        self._in_title = False
+        self.title_parts: List[str] = []
+        self.text_parts: List[str] = []
+
+    def handle_starttag(self, tag: str, attrs: list) -> None:
+        t = tag.lower()
+        if t in self._SKIP_TAGS:
+            self._skip_depth += 1
+        elif t == "title":
+            self._in_title = True
+        elif t in self._BLOCK_TAGS and self._skip_depth == 0:
+            self.text_parts.append("\n")
+
+    def handle_endtag(self, tag: str) -> None:
+        t = tag.lower()
+        if t in self._SKIP_TAGS and self._skip_depth > 0:
+            self._skip_depth -= 1
+        elif t == "title":
+            self._in_title = False
+        elif t in self._BLOCK_TAGS and self._skip_depth == 0:
+            self.text_parts.append("\n")
+
+    def handle_data(self, data: str) -> None:
+        if not data:
+            return
+        if self._in_title:
+            self.title_parts.append(data)
+            return
+        if self._skip_depth == 0:
+            self.text_parts.append(data)
+
+    def get_title(self) -> str:
+        return re.sub(r"\s+", " ", "".join(self.title_parts)).strip()
+
+    def get_visible_text(self) -> str:
+        raw = "".join(self.text_parts)
+        lines = [re.sub(r"[ \t]+", " ", ln).strip() for ln in raw.splitlines()]
+        cleaned = [ln for ln in lines if ln]
+        return "\n".join(cleaned)
+
+
+def _extract_html_text(doc: str) -> Tuple[str, str]:
+    parser = _HTMLTextExtractor()
+    try:
+        parser.feed(doc)
+        parser.close()
+    except Exception:
+        return "", ""
+    return parser.get_title(), parser.get_visible_text()
+
+
+def _is_bot_admin(user_id: int) -> bool:
+    uid = int(user_id or 0)
+    if not uid:
+        return False
+    return uid in ADMINS or uid in getattr(Config, "ADMINS", []) or uid == int(getattr(Config, "OWNER_ID", 0) or 0)
+
+
 def get_runner_prefs(user_id: int) -> Dict[str, Any]:
     uid = int(user_id or 0)
     prefs = _RUNNER_PREFS.get(uid)
@@ -119,7 +210,7 @@ def get_html_preview(token: str) -> Optional[str]:
 
 
 def _is_runner_allowed(user_id: int) -> bool:
-    if int(user_id or 0) in ADMINS:
+    if _is_bot_admin(user_id):
         return True
     return bool(getattr(Config, "CODE_RUNNER_PUBLIC", True))
 
@@ -129,7 +220,7 @@ def _detect_language(code: str, hint: str = "") -> str:
     if h:
         return h
     low = (code or "").strip().lower()
-    if low.startswith(("<!doctype html", "<html", "<head", "<body", "<div", "<style", "<script", "<h1", "<p")):
+    if low.startswith(("<!doctype html", "<html", "<head", "<body", "<div", "<style", "<script", "<h1", "<p", "<section", "<main")):
         return "html"
     if (low.startswith("{") and low.endswith("}")) or (low.startswith("[") and low.endswith("]")):
         try:
@@ -150,7 +241,12 @@ def _detect_language(code: str, hint: str = "") -> str:
 
 
 def _build_preview_url(token: str) -> str:
-    base = str(getattr(Config, "URL", "") or getattr(Config, "WEB_URL", "") or "").strip().rstrip("/")
+    base = str(
+        getattr(Config, "BASE_URL", "")
+        or getattr(Config, "URL", "")
+        or getattr(Config, "WEB_URL", "")
+        or ""
+    ).strip().rstrip("/")
     if not base:
         return ""
     if not base.startswith(("http://", "https://")):
@@ -158,14 +254,65 @@ def _build_preview_url(token: str) -> str:
     return f"{base}/preview/{token}"
 
 
+def _build_safe_subprocess_env(cwd: str, runtime_bin: str = "") -> Dict[str, str]:
+    env: Dict[str, str] = {}
+    for key in _SAFE_ENV_KEYS:
+        val = os.environ.get(key)
+        if val:
+            env[key] = val
+
+    if "PATH" not in env:
+        env["PATH"] = "/usr/local/bin:/usr/bin:/bin"
+
+    lib_candidates: List[str] = []
+    for cfg_key in ("LIBDIR", "LIBPL"):
+        cfg_val = sysconfig.get_config_var(cfg_key)
+        if cfg_val:
+            lib_candidates.append(str(cfg_val))
+
+    for binary in (sys.executable, runtime_bin):
+        if binary:
+            resolved = os.path.realpath(binary)
+            prefix = os.path.dirname(os.path.dirname(resolved))
+            lib_candidates.append(os.path.join(prefix, "lib"))
+            raw_prefix = os.path.dirname(os.path.dirname(binary))
+            lib_candidates.append(os.path.join(raw_prefix, "lib"))
+
+    lib_candidates.append("/workspace/.heroku/python/lib")
+
+    existing_ld = [p for p in env.get("LD_LIBRARY_PATH", "").split(":") if p]
+    merged_ld: List[str] = []
+    for path in lib_candidates + existing_ld:
+        if path and path not in merged_ld and os.path.isdir(path):
+            merged_ld.append(path)
+    if merged_ld:
+        env["LD_LIBRARY_PATH"] = ":".join(merged_ld)
+
+    env["PYTHONUNBUFFERED"] = "1"
+    env["PYTHONDONTWRITEBYTECODE"] = "1"
+    env["PYTHONIOENCODING"] = "utf-8"
+    env["LANG"] = env.get("LANG", "C.UTF-8")
+    env["HOME"] = cwd
+    env["TMPDIR"] = cwd
+    return env
+
+
+def _resolve_python_binary() -> str:
+    if sys.executable and os.path.isfile(sys.executable):
+        return sys.executable
+    return shutil.which("python3") or shutil.which("python") or "python3"
+
+
 async def _exec_subprocess(cmd: list, cwd: str, timeout_s: int) -> Tuple[int, str, str, float]:
     t0 = time.monotonic()
+    runtime_bin = str(cmd[0]) if cmd else ""
+    safe_env = _build_safe_subprocess_env(cwd, runtime_bin=runtime_bin)
     proc = await asyncio.create_subprocess_exec(
         *cmd,
         cwd=cwd,
         stdout=asyncio.subprocess.PIPE,
         stderr=asyncio.subprocess.PIPE,
-        env={"PATH": os.environ.get("PATH", "/usr/bin:/bin"), "PYTHONUNBUFFERED": "1", "LANG": "C.UTF-8"},
+        env=safe_env,
     )
     try:
         out_b, err_b = await asyncio.wait_for(proc.communicate(), timeout=max(2, int(timeout_s)))
@@ -186,7 +333,7 @@ async def execute_code_snippet(lang: str, code: str, user_id: int, timeout_s: in
     lang = _detect_language(code, lang)
     t0 = time.monotonic()
 
-    if lang == "sh" and int(user_id or 0) not in ADMINS:
+    if lang == "sh" and not _is_bot_admin(user_id):
         return {
             "lang": "sh",
             "ok": False,
@@ -262,25 +409,38 @@ async def execute_code_snippet(lang: str, code: str, user_id: int, timeout_s: in
     if lang == "html":
         doc = code.strip()
         if "<html" not in doc.lower():
-            doc = f"<!DOCTYPE html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'></head><body>{doc}</body></html>"
+            doc = (
+                "<!DOCTYPE html><html><head><meta charset='utf-8'>"
+                "<meta name='viewport' content='width=device-width,initial-scale=1'>"
+                "</head><body>" + doc + "</body></html>"
+            )
         preview_url = ""
         if html_preview:
             token = store_html_preview(doc)
             preview_url = _build_preview_url(token)
+
+        title, visible_text = _extract_html_text(doc)
         tag_count = len(re.findall(r"<[a-zA-Z][^>]*>", doc))
         script_count = len(re.findall(r"<script\b", doc, re.I))
         style_count = len(re.findall(r"<style\b", doc, re.I))
-        summary = (
-            f"HTML Ready | Size: {len(doc)} bytes | Tags: {tag_count} | "
-            f"Styles: {style_count} | Scripts: {script_count}"
+
+        out_lines: List[str] = []
+        if title:
+            out_lines.append(f"Title: {title}")
+        if visible_text:
+            out_lines.append(visible_text)
+        else:
+            out_lines.append("(Rendered visual HTML element with no plain text content)")
+        out_lines.append("")
+        out_lines.append(
+            f"HTML Info: {len(doc)} bytes | Tags: {tag_count} | Styles: {style_count} | Scripts: {script_count}"
         )
-        if preview_url:
-            summary += f"\nLive Preview URL: {preview_url}"
+
         return {
             "lang": "html",
             "ok": True,
             "code": 0,
-            "stdout": summary,
+            "stdout": "\n".join(out_lines),
             "stderr": "",
             "elapsed": round(time.monotonic() - t0, 3),
             "preview_url": preview_url,
@@ -292,8 +452,11 @@ async def execute_code_snippet(lang: str, code: str, user_id: int, timeout_s: in
             fpath = os.path.join(tmpdir, "main.py")
             with open(fpath, "w", encoding="utf-8") as fh:
                 fh.write(code)
-            py_bin = shutil.which("python3") or "python3"
+            py_bin = _resolve_python_binary()
             rc, out, err, elapsed = await _exec_subprocess([py_bin, "-I", fpath], tmpdir, timeout_s)
+            if rc == 127 and "libpython" in err.lower():
+                alt_py = shutil.which("python3") or py_bin
+                rc, out, err, elapsed = await _exec_subprocess([alt_py, fpath], tmpdir, timeout_s)
         elif lang == "js":
             node_bin = shutil.which("node")
             if not node_bin:
@@ -357,7 +520,7 @@ def build_runner_hub_view(user_id: int) -> Tuple[str, InlineKeyboardMarkup]:
         f"• 🤖 <b>{to_smallcaps('auto-run mode')}:</b> {auto_badge}\n"
         f"• ⏱️ <b>{to_smallcaps('timeout')}:</b> <code>{tout}s</code>\n"
         f"• ⚠️ <b>{to_smallcaps('show stderr')}:</b> {err_badge}\n"
-        f"• 🌐 <b>{to_smallcaps('html live preview')}:</b> {html_badge}\n"
+        f"• 🌐 <b>{to_smallcaps('html web viewer')}:</b> {html_badge}\n"
         f"• 📦 <b>{to_smallcaps('active previews')}:</b> <code>{len(_HTML_PREVIEWS)}</code>"
     )
     kb = InlineKeyboardMarkup([
@@ -367,7 +530,7 @@ def build_runner_hub_view(user_id: int) -> Tuple[str, InlineKeyboardMarkup]:
         ],
         [
             styled_button(f"⚠️ {to_smallcaps('stderr')}: {'ᴏɴ' if prefs['show_stderr'] else 'ᴏꜰꜰ'}", callback_data="runner|toggle_stderr", style="success" if prefs["show_stderr"] else "danger"),
-            styled_button(f"🌐 {to_smallcaps('html preview')}: {'ᴏɴ' if prefs['html_preview'] else 'ᴏꜰꜰ'}", callback_data="runner|toggle_html", style="success" if prefs["html_preview"] else "danger"),
+            styled_button(f"🌐 {to_smallcaps('web viewer')}: {'ᴏɴ' if prefs['html_preview'] else 'ᴏꜰꜰ'}", callback_data="runner|toggle_html", style="success" if prefs["html_preview"] else "danger"),
         ],
         [
             styled_button(f"🐍 {to_smallcaps('test python')}", callback_data="runner|demo_py", style="success"),
@@ -402,9 +565,15 @@ async def _send_execution_result(client: Client, target_msg: Message, res: Dict[
     if not stdout and not stderr:
         parts.append(f"\n<i>({to_smallcaps('no output produced')})</i>")
 
+    if res.get("ok"):
+        parts.append(f"\n✨ <b>{to_smallcaps('code is correct and ready to execute')}</b>")
+    if preview_url:
+        safe_url = html.escape(preview_url, quote=True)
+        parts.append(f"🌐 <b>{to_smallcaps('web viewer')}:</b> <a href=\"{safe_url}\">{safe_url}</a>")
+
     rows = []
     if preview_url:
-        rows.append([styled_button(f"🌐 {to_smallcaps('open live html preview')}", url=preview_url, style="success")])
+        rows.append([styled_button(f"🌐 {to_smallcaps('open web viewer')}", url=preview_url, style="success")])
     rows.append([
         styled_button(f"💻 {to_smallcaps('runner hub')}", callback_data="runner|home", style="primary"),
         styled_button(f"❌ {to_smallcaps('close')}", callback_data="close_data", style="danger"),
@@ -501,7 +670,7 @@ async def run_code_cmd(client: Client, message: Message):
     await _send_execution_result(client, message, res, show_stderr=prefs["show_stderr"])
 
 
-@Client.on_message(filters.private & (filters.text | filters.document) & ~filters.command(list(COMMAND_PREFIXES)), group=6)
+@Client.on_message(filters.private & (filters.text | filters.document) & ~filters.regex(r"^[/.!]"), group=6)
 async def auto_runner_listener(client: Client, message: Message):
     uid = message.from_user.id if message.from_user else 0
     if not uid or not _is_runner_allowed(uid):
@@ -525,7 +694,7 @@ async def auto_runner_listener(client: Client, message: Message):
         code = raw_b.decode("utf-8", errors="replace")
     elif message.text:
         txt = message.text.strip()
-        if txt.startswith("/"):
+        if txt.startswith(("/", ".", "!")):
             return
         m = _FENCE_RE.search(txt)
         if m:
@@ -578,7 +747,7 @@ async def runner_callback_router(client: Client, query: CallbackQuery):
 
     if action == "toggle_html":
         prefs["html_preview"] = not prefs["html_preview"]
-        await safe_answer_callback(query, f"🌐 HTML Live Preview: {'ON' if prefs['html_preview'] else 'OFF'}", show_alert=True)
+        await safe_answer_callback(query, f"🌐 HTML Web Viewer: {'ON' if prefs['html_preview'] else 'OFF'}", show_alert=True)
         text, kb = build_runner_hub_view(uid)
         return await safe_edit_message(query.message, text, reply_markup=kb, parse_mode=enums.ParseMode.HTML)
 
@@ -595,7 +764,7 @@ async def runner_callback_router(client: Client, query: CallbackQuery):
             f"📚 <b>{to_smallcaps('supported languages & usage')}</b>\n"
             f"━━━━━━━━━━━━━━━━━━━━━━\n"
             f"• 🐍 <b>Python 3:</b> <code>/run py print('Hi')</code> or <code>.py</code> file\n"
-            f"• 🌐 <b>HTML/CSS/JS:</b> <code>/run html &lt;h1&gt;Hi&lt;/h1&gt;</code> or <code>.html</code> file (live URL preview!)\n"
+            f"• 🌐 <b>HTML/CSS/JS:</b> <code>/run html &lt;h1&gt;Hi&lt;/h1&gt;</code> or <code>.html</code> file (live Web Viewer!)\n"
             f"• 📜 <b>JavaScript (Node):</b> <code>/run js console.log(1+1)</code> or <code>.js</code> file\n"
             f"• 🗄️ <b>SQL (SQLite):</b> <code>/run sql SELECT 42;</code> or <code>.sql</code> file\n"
             f"• 📋 <b>JSON Validator:</b> <code>/run json {{\"ok\": true}}</code> or <code>.json</code> file\n"
@@ -611,7 +780,7 @@ async def runner_callback_router(client: Client, query: CallbackQuery):
 
     if action == "demo_py":
         await safe_answer_callback(query, "🐍 Running Python demo...", show_alert=True)
-        res = await execute_code_snippet("py", "import platform\nprint('MMW Pro Runner Active!')\nprint('Python:', platform.python_version())\nprint('Sum 1..10 =', sum(range(1, 11)))", uid, timeout_s=prefs["timeout"])
+        res = await execute_code_snippet("py", "import math, platform\nprint('MMW Pro Runner Active!')\nprint('Python:', platform.python_version())\nprint('Pi =', math.pi)", uid, timeout_s=prefs["timeout"])
         return await _send_execution_result(client, query.message, res, show_stderr=prefs["show_stderr"])
 
     if action == "demo_js":
@@ -620,7 +789,7 @@ async def runner_callback_router(client: Client, query: CallbackQuery):
         return await _send_execution_result(client, query.message, res, show_stderr=prefs["show_stderr"])
 
     if action == "demo_html":
-        await safe_answer_callback(query, "🌐 Generating HTML live preview...", show_alert=True)
+        await safe_answer_callback(query, "🌐 Generating HTML Web Viewer...", show_alert=True)
         demo_html = "<div style='font-family:sans-serif;padding:32px;background:#0f172a;color:#f8fafc;border-radius:16px'><h1>🚀 MMW BOTZ Live HTML Runner</h1><p>Instant live preview rendered directly from your bot server.</p></div>"
         res = await execute_code_snippet("html", demo_html, uid, timeout_s=prefs["timeout"], html_preview=True)
         return await _send_execution_result(client, query.message, res, show_stderr=prefs["show_stderr"])
