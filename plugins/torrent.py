@@ -1,5 +1,6 @@
 import asyncio
 import html
+import math
 import os
 import secrets
 import shutil
@@ -10,9 +11,14 @@ from pyrogram import Client, enums, filters
 from pyrogram.errors import FloodWait
 from pyrogram.types import CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup, Message
 
+try:
+    from pyrogram.types import ReplyParameters
+except ImportError:
+    ReplyParameters = None
+
 from config import Config
 from info import COMMAND_PREFIXES
-from plugins.core_services import get_media_attributes, resolve_thumbnail
+from plugins.core_services import FFMPEG_BIN, get_media_attributes, resolve_thumbnail
 from plugins.core_utils import (
     clean_temp_files,
     execute_with_floodwait,
@@ -35,7 +41,10 @@ try:
 except ImportError:
     lt = None
 
-MAX_TG_UPLOAD_BYTES = 12000 * 1024 * 1024
+TG_PART_SIZE_BYTES = 1900 * 1024 * 1024
+TG_HARD_PART_LIMIT = 1980 * 1024 * 1024
+TG_RETRY_PART_BYTES = 1800 * 1024 * 1024
+SPLIT_IO_CHUNK_BYTES = 4 * 1024 * 1024
 TORRENT_METADATA_TIMEOUT_SEC = 120
 TORRENT_STALL_TIMEOUT_SEC = 240
 TORRENT_POLL_INTERVAL_SEC = 2.0
@@ -58,6 +67,25 @@ _ACTIVE_TORRENT_TASKS: Dict[str, Dict[str, Any]] = {}
 _TORRENT_SEMAPHORE = asyncio.Semaphore(max(1, min(4, int(getattr(Config, "MAX_CONCURRENT_TASKS", 4) or 4))))
 _LT_SESSION: Any = None
 _LT_SESSION_LOCK = asyncio.Lock()
+
+
+def _make_reply_kwargs(reply_to_id: Optional[int]) -> Dict[str, Any]:
+    if not reply_to_id:
+        return {}
+    if ReplyParameters is not None:
+        return {"reply_parameters": ReplyParameters(message_id=int(reply_to_id))}
+    return {"reply_to_message_id": int(reply_to_id)}
+
+
+def _is_size_limit_error(err: BaseException) -> bool:
+    msg = str(err or "").lower()
+    return (
+        "bigger than" in msg
+        or "2000 mib" in msg
+        or "4000 mib" in msg
+        or "file_parts_invalid" in msg
+        or "entity_too_large" in msg
+    )
 
 
 def _is_torrent_document(msg: Optional[Message]) -> bool:
@@ -144,7 +172,8 @@ def _remove_torrent_sync(ses: Any, handle: Any) -> None:
 
 def _collect_downloaded_files(root_dir: str) -> List[str]:
     found: List[str] = []
-    for dirpath, _, filenames in os.walk(root_dir):
+    for dirpath, dirnames, filenames in os.walk(root_dir):
+        dirnames[:] = [d for d in dirnames if not d.startswith("_split_parts")]
         for fn in sorted(filenames):
             if fn.endswith(".torrent") or fn.startswith(".pad"):
                 continue
@@ -185,6 +214,110 @@ def _build_cancel_markup(task_id: str) -> InlineKeyboardMarkup:
             )
         ]
     ])
+
+
+def _split_binary_parts_sync(file_path: str, out_dir: str, part_size_bytes: int = TG_PART_SIZE_BYTES) -> List[str]:
+    os.makedirs(out_dir, exist_ok=True)
+    base_name = sanitize_filename(os.path.basename(file_path))
+    safe_part_bytes = max(1024, min(int(part_size_bytes), TG_HARD_PART_LIMIT))
+    parts: List[str] = []
+    part_idx = 1
+    with open(file_path, "rb") as src:
+        while True:
+            remaining = safe_part_bytes
+            chunk = src.read(min(SPLIT_IO_CHUNK_BYTES, remaining))
+            if not chunk:
+                break
+            part_path = os.path.join(out_dir, f"{base_name}.{part_idx:03d}")
+            with open(part_path, "wb") as dst:
+                while chunk:
+                    dst.write(chunk)
+                    remaining -= len(chunk)
+                    if remaining <= 0:
+                        break
+                    chunk = src.read(min(SPLIT_IO_CHUNK_BYTES, remaining))
+            parts.append(part_path)
+            part_idx += 1
+    return parts
+
+
+async def _split_video_lossless(
+    file_path: str,
+    out_dir: str,
+    part_size_bytes: int = TG_PART_SIZE_BYTES,
+) -> List[str]:
+    ffmpeg_bin = FFMPEG_BIN if shutil.which(str(FFMPEG_BIN or "")) else shutil.which("ffmpeg")
+    if not ffmpeg_bin:
+        return []
+    file_size = os.path.getsize(file_path)
+    attrs = await get_media_attributes(file_path)
+    duration = int(getattr(attrs, "duration", 0) or (attrs.get("duration", 0) if isinstance(attrs, dict) else 0) or 0)
+    if duration <= 10 or file_size <= part_size_bytes:
+        return []
+
+    os.makedirs(out_dir, exist_ok=True)
+    stem, ext = os.path.splitext(sanitize_filename(os.path.basename(file_path)))
+    ext = ext.lower() or ".mkv"
+    safe_target = int(min(part_size_bytes, TG_HARD_PART_LIMIT) * 0.88)
+    est_parts = max(2, int(math.ceil(file_size / float(safe_target))))
+    seg_time = max(30, int(duration // est_parts))
+    pattern = os.path.join(out_dir, f"{stem}.Part%02d{ext}")
+
+    cmd = [
+        ffmpeg_bin,
+        "-hide_banner",
+        "-loglevel", "error",
+        "-y",
+        "-i", file_path,
+        "-c", "copy",
+        "-map", "0",
+        "-f", "segment",
+        "-segment_time", str(seg_time),
+        "-segment_start_number", "1",
+        "-reset_timestamps", "1",
+        pattern,
+    ]
+    proc = await asyncio.create_subprocess_exec(
+        *cmd,
+        stdout=asyncio.subprocess.DEVNULL,
+        stderr=asyncio.subprocess.PIPE,
+    )
+    _, stderr_bytes = await proc.communicate()
+    if proc.returncode != 0:
+        logger.warning("Lossless video split failed (%s), using binary parts", stderr_bytes.decode("utf-8", errors="ignore")[:160])
+        clean_temp_files(out_dir)
+        return []
+
+    produced = sorted(
+        os.path.join(out_dir, fn)
+        for fn in os.listdir(out_dir)
+        if fn.startswith(f"{stem}.Part") and os.path.isfile(os.path.join(out_dir, fn))
+    )
+    if not produced or any(os.path.getsize(p) <= 0 or os.path.getsize(p) > TG_HARD_PART_LIMIT for p in produced):
+        clean_temp_files(out_dir)
+        return []
+    return produced
+
+
+async def _prepare_upload_parts(
+    file_path: str,
+    split_root: str,
+    part_size_bytes: int = TG_PART_SIZE_BYTES,
+) -> Tuple[List[str], bool]:
+    file_size = os.path.getsize(file_path)
+    hard_cap = min(int(part_size_bytes), TG_HARD_PART_LIMIT)
+    if file_size <= hard_cap:
+        return [file_path], False
+
+    ext = os.path.splitext(file_path)[1].lower()
+    part_dir = os.path.join(split_root, f"parts_{secrets.token_hex(4)}")
+    if ext in VIDEO_EXTENSIONS:
+        video_parts = await _split_video_lossless(file_path, part_dir, part_size_bytes=hard_cap)
+        if video_parts:
+            return video_parts, True
+
+    binary_parts = await asyncio.to_thread(_split_binary_parts_sync, file_path, part_dir, hard_cap)
+    return binary_parts, True
 
 
 async def _run_aria2_fallback(
@@ -336,26 +469,30 @@ async def _download_with_libtorrent(
         await asyncio.to_thread(_remove_torrent_sync, ses, handle)
 
 
-async def _upload_original_file(
+async def _upload_single_path(
     client: Client,
     chat_id: int,
     reply_to_id: int,
     file_path: str,
     status_msg: Message,
-    index: int,
-    total_files: int,
+    label_index: str,
+    part_label: str = "",
 ) -> bool:
     file_name = sanitize_filename(os.path.basename(file_path))
     file_size = os.path.getsize(file_path)
+    if file_size > TG_HARD_PART_LIMIT:
+        raise ValueError(f"File exceeds safe Telegram chunk size ({file_size} bytes)")
     ext = os.path.splitext(file_name)[1].lower()
+    part_line = f" │ 🧩 <b>{to_smallcaps('part')}</b> : <code>{part_label}</code>" if part_label else ""
     caption = (
         f"📁 <b><code>{html.escape(file_name)}</code></b>\n"
         f"💾 <b>{to_smallcaps('size')}</b> : <code>{humanbytes(file_size)}</code> │ "
-        f"📦 <b>{to_smallcaps('file')}</b> : <code>{index}/{total_files}</code>"
+        f"📦 <b>{to_smallcaps('file')}</b> : <code>{label_index}</code>{part_line}"
         f"{format_watermark()}"
     )
-    ud_type = f"📤 {to_smallcaps('uploading')} ({index}/{total_files}) : {file_name[:32]}"
+    ud_type = f"📤 {to_smallcaps('uploading')} ({label_index}) : {file_name[:32]}"
     start_ts = time.time()
+    reply_kw = _make_reply_kwargs(reply_to_id)
 
     if ext in VIDEO_EXTENSIONS:
         duration, width, height = 0, 0, 0
@@ -366,6 +503,10 @@ async def _upload_original_file(
                 duration = int(attrs.get("duration", 0) or 0)
                 width = int(attrs.get("width", 0) or 0)
                 height = int(attrs.get("height", 0) or 0)
+            elif attrs is not None and hasattr(attrs, "duration"):
+                duration = int(getattr(attrs, "duration", 0) or 0)
+                width = int(getattr(attrs, "width", 0) or 0)
+                height = int(getattr(attrs, "height", 0) or 0)
             elif isinstance(attrs, (tuple, list)) and len(attrs) >= 3:
                 duration, width, height = int(attrs[0] or 0), int(attrs[1] or 0), int(attrs[2] or 0)
         except Exception:
@@ -387,12 +528,14 @@ async def _upload_original_file(
                 height=height,
                 thumb=thumb_path,
                 supports_streaming=True,
-                reply_to_message_id=reply_to_id,
                 progress=progress_for_pyrogram,
                 progress_args=(ud_type, status_msg, start_ts),
+                **reply_kw,
             )
             return True
         except Exception as vid_err:
+            if _is_size_limit_error(vid_err):
+                raise
             logger.warning("send_video fallback to document for %s: %s", file_name, vid_err)
         finally:
             if thumb_path and os.path.isfile(thumb_path):
@@ -407,12 +550,14 @@ async def _upload_original_file(
                 caption=caption,
                 parse_mode=enums.ParseMode.HTML,
                 file_name=file_name,
-                reply_to_message_id=reply_to_id,
                 progress=progress_for_pyrogram,
                 progress_args=(ud_type, status_msg, start_ts),
+                **reply_kw,
             )
             return True
         except Exception as aud_err:
+            if _is_size_limit_error(aud_err):
+                raise
             logger.warning("send_audio fallback to document for %s: %s", file_name, aud_err)
 
     await safe_send_document(
@@ -422,11 +567,113 @@ async def _upload_original_file(
         caption=caption,
         parse_mode=enums.ParseMode.HTML,
         file_name=file_name,
-        reply_to_message_id=reply_to_id,
         progress=progress_for_pyrogram,
         progress_args=(ud_type, status_msg, start_ts),
+        **reply_kw,
     )
     return True
+
+
+async def _upload_original_file(
+    client: Client,
+    chat_id: int,
+    reply_to_id: int,
+    file_path: str,
+    status_msg: Message,
+    index: int,
+    total_files: int,
+    split_root: str,
+    cancel_event: asyncio.Event,
+    part_size_bytes: int = TG_PART_SIZE_BYTES,
+) -> int:
+    file_size = os.path.getsize(file_path)
+    fname = os.path.basename(file_path)
+    if file_size > min(int(part_size_bytes), TG_HARD_PART_LIMIT):
+        await safe_edit_text(
+            status_msg,
+            f"✂️ <b>{to_smallcaps('preparing large file for telegram upload')}</b>\n\n"
+            f"📁 <b>{to_smallcaps('file')}</b> : <code>{html.escape(fname[:80])}</code>\n"
+            f"💾 <b>{to_smallcaps('size')}</b> : <code>{humanbytes(file_size)}</code>\n"
+            f"⚙️ <b>{to_smallcaps('mode')}</b> : <code>{to_smallcaps('lossless auto-split')}</code>"
+            f"{format_watermark()}",
+            parse_mode=enums.ParseMode.HTML,
+        )
+
+    parts, is_split = await _prepare_upload_parts(file_path, split_root, part_size_bytes=part_size_bytes)
+    uploaded_parts = 0
+    total_parts = len(parts)
+    try:
+        for p_idx, p_path in enumerate(parts, 1):
+            if cancel_event.is_set():
+                break
+            p_name = os.path.basename(p_path)
+            p_size = os.path.getsize(p_path)
+            part_label = f"{p_idx}/{total_parts}" if is_split else ""
+            await safe_edit_text(
+                status_msg,
+                f"📤 <b>{to_smallcaps('uploading original file')} ({index}/{total_files})</b>\n\n"
+                f"📁 <b>{to_smallcaps('file')}</b> : <code>{html.escape(p_name[:80])}</code>\n"
+                f"💾 <b>{to_smallcaps('size')}</b> : <code>{humanbytes(p_size)}</code>"
+                + (f"\n🧩 <b>{to_smallcaps('part')}</b> : <code>{part_label}</code>" if is_split else "")
+                + format_watermark(),
+                parse_mode=enums.ParseMode.HTML,
+            )
+            try:
+                await _upload_single_path(
+                    client=client,
+                    chat_id=chat_id,
+                    reply_to_id=reply_to_id,
+                    file_path=p_path,
+                    status_msg=status_msg,
+                    label_index=f"{index}/{total_files}",
+                    part_label=part_label,
+                )
+                uploaded_parts += 1
+            except FloodWait as fw:
+                await asyncio.sleep(max(1, int(getattr(fw, "value", 1) or 1)))
+                await _upload_single_path(
+                    client=client,
+                    chat_id=chat_id,
+                    reply_to_id=reply_to_id,
+                    file_path=p_path,
+                    status_msg=status_msg,
+                    label_index=f"{index}/{total_files}",
+                    part_label=part_label,
+                )
+                uploaded_parts += 1
+            except Exception as size_err:
+                if _is_size_limit_error(size_err) and p_size > 1024 * 1024:
+                    smaller_chunk = min(TG_RETRY_PART_BYTES, max(500 * 1024 * 1024, p_size // 2))
+                    sub_dir = os.path.join(split_root, f"retry_{secrets.token_hex(4)}")
+                    sub_parts = await asyncio.to_thread(_split_binary_parts_sync, p_path, sub_dir, smaller_chunk)
+                    try:
+                        for sp_idx, sp_path in enumerate(sub_parts, 1):
+                            if cancel_event.is_set():
+                                break
+                            await _upload_single_path(
+                                client=client,
+                                chat_id=chat_id,
+                                reply_to_id=reply_to_id,
+                                file_path=sp_path,
+                                status_msg=status_msg,
+                                label_index=f"{index}/{total_files}",
+                                part_label=f"{sp_idx}/{len(sub_parts)}",
+                            )
+                            uploaded_parts += 1
+                            clean_temp_files(sp_path)
+                    finally:
+                        clean_temp_files(sub_dir)
+                else:
+                    raise
+            finally:
+                if is_split and os.path.isfile(p_path):
+                    clean_temp_files(p_path)
+    finally:
+        if is_split and parts:
+            parent_part_dir = os.path.dirname(parts[0])
+            if parent_part_dir and parent_part_dir.startswith(split_root):
+                clean_temp_files(parent_part_dir)
+    return uploaded_parts
 
 
 @Client.on_callback_query(filters.regex(r"^tor_cancel\|([A-Za-z0-9_-]+)$"))
@@ -462,7 +709,7 @@ async def torrent_to_file_handler(client: Client, message: Message):
             f"📥 <b>{to_smallcaps('torrent to original file downloader')}</b>\n\n"
             f"• <b>{to_smallcaps('usage')}</b> : {to_smallcaps('reply to any')} <code>.torrent</code> {to_smallcaps('file with')} <code>/torrent</code> {to_smallcaps('or')} <code>/leech</code>\n"
             f"• <b>{to_smallcaps('magnet')}</b> : <code>/torrent magnet:?xt=...</code>\n"
-            f"• <b>{to_smallcaps('output')}</b> : {to_smallcaps('downloads and uploads original')} <code>.mkv, .mp4, .mp3, .avi</code> {to_smallcaps('and other files')}"
+            f"• <b>{to_smallcaps('output')}</b> : {to_smallcaps('downloads and uploads original')} <code>.mkv, .mp4, .mp3, .avi</code> {to_smallcaps('and any-size files')}"
             f"{format_watermark()}",
             parse_mode=enums.ParseMode.HTML,
         )
@@ -478,6 +725,7 @@ async def torrent_to_file_handler(client: Client, message: Message):
 
     task_id = secrets.token_hex(6)
     work_dir = os.path.join(Config.DOWNLOAD_DIR, f"torrent_{task_id}")
+    split_dir = os.path.join(work_dir, "_split_parts")
     os.makedirs(work_dir, exist_ok=True)
     cancel_event = asyncio.Event()
     _ACTIVE_TORRENT_TASKS[task_id] = {
@@ -562,28 +810,16 @@ async def torrent_to_file_handler(client: Client, message: Message):
                 )
                 return
 
-            uploaded_count = 0
-            skipped_oversize: List[str] = []
+            uploaded_files = 0
+            uploaded_parts_total = 0
             reply_anchor = replied.id if replied else message.id
 
             for idx, fpath in enumerate(files, 1):
                 if cancel_event.is_set():
                     break
-                fsize = os.path.getsize(fpath)
                 fname = os.path.basename(fpath)
-                if fsize > MAX_TG_UPLOAD_BYTES:
-                    skipped_oversize.append(f"{fname} ({humanbytes(fsize)})")
-                    continue
-                await safe_edit_text(
-                    status_msg,
-                    f"📤 <b>{to_smallcaps('uploading original file')} ({idx}/{len(files)})</b>\n\n"
-                    f"📁 <b>{to_smallcaps('file')}</b> : <code>{html.escape(fname[:80])}</code>\n"
-                    f"💾 <b>{to_smallcaps('size')}</b> : <code>{humanbytes(fsize)}</code>"
-                    f"{format_watermark()}",
-                    parse_mode=enums.ParseMode.HTML,
-                )
                 try:
-                    await _upload_original_file(
+                    sent_parts = await _upload_original_file(
                         client=client,
                         chat_id=chat_id,
                         reply_to_id=reply_anchor,
@@ -591,20 +827,12 @@ async def torrent_to_file_handler(client: Client, message: Message):
                         status_msg=status_msg,
                         index=idx,
                         total_files=len(files),
+                        split_root=split_dir,
+                        cancel_event=cancel_event,
                     )
-                    uploaded_count += 1
-                except FloodWait as fw:
-                    await asyncio.sleep(max(1, int(getattr(fw, "value", 1) or 1)))
-                    await _upload_original_file(
-                        client=client,
-                        chat_id=chat_id,
-                        reply_to_id=reply_anchor,
-                        file_path=fpath,
-                        status_msg=status_msg,
-                        index=idx,
-                        total_files=len(files),
-                    )
-                    uploaded_count += 1
+                    if sent_parts > 0:
+                        uploaded_files += 1
+                        uploaded_parts_total += sent_parts
                 except Exception as up_err:
                     logger.exception("Torrent upload failed for %s: %s", fname, up_err)
 
@@ -612,12 +840,11 @@ async def torrent_to_file_handler(client: Client, message: Message):
                 f"✅ <b>{to_smallcaps('torrent completed!')}</b>",
                 "",
                 f"📁 <b>{to_smallcaps('torrent')}</b> : <code>{html.escape(torrent_name[:80])}</code>",
-                f"📤 <b>{to_smallcaps('uploaded')}</b> : <code>{uploaded_count}/{len(files)}</code>",
+                f"📤 <b>{to_smallcaps('files uploaded')}</b> : <code>{uploaded_files}/{len(files)}</code>",
             ]
-            if skipped_oversize:
-                skipped_preview = ", ".join(html.escape(x) for x in skipped_oversize[:5])
+            if uploaded_parts_total > uploaded_files:
                 summary_lines.append(
-                    f"⚠️ <b>{to_smallcaps('skipped (>2gb telegram limit)')}</b> : <code>{skipped_preview}</code>"
+                    f"🧩 <b>{to_smallcaps('total parts sent')}</b> : <code>{uploaded_parts_total}</code>"
                 )
             await safe_edit_text(
                 status_msg,
@@ -629,7 +856,7 @@ async def torrent_to_file_handler(client: Client, message: Message):
                 user_id=user_id,
                 chat_id=chat_id,
                 status="ok",
-                detail=f"{torrent_name} uploaded={uploaded_count}/{len(files)}",
+                detail=f"{torrent_name} files={uploaded_files}/{len(files)} parts={uploaded_parts_total}",
             )
     except Exception as exc:
         logger.exception("Torrent handler error: %s", exc)
