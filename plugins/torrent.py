@@ -2,12 +2,14 @@ import asyncio
 import html
 import math
 import os
+import re
 import secrets
 import shutil
 import time
+import zipfile
 from typing import Any, Dict, List, Optional, Tuple
 
-from pyrogram import Client, enums, filters
+from pyrogram import Client, ContinuePropagation, StopPropagation, enums, filters
 from pyrogram.errors import FloodWait
 from pyrogram.types import CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup, Message
 
@@ -44,6 +46,7 @@ except ImportError:
 TG_PART_SIZE_BYTES = 1900 * 1024 * 1024
 TG_HARD_PART_LIMIT = 1980 * 1024 * 1024
 TG_RETRY_PART_BYTES = 1800 * 1024 * 1024
+ADDER_COMPRESS_TARGET_BYTES = 1880 * 1024 * 1024
 SPLIT_IO_CHUNK_BYTES = 4 * 1024 * 1024
 TORRENT_METADATA_TIMEOUT_SEC = 120
 TORRENT_STALL_TIMEOUT_SEC = 240
@@ -64,6 +67,7 @@ JUNK_EXTENSIONS = {
 }
 
 _ACTIVE_TORRENT_TASKS: Dict[str, Dict[str, Any]] = {}
+_ADDER_SESSIONS: Dict[Tuple[int, int], Dict[str, Any]] = {}
 _TORRENT_SEMAPHORE = asyncio.Semaphore(max(1, min(4, int(getattr(Config, "MAX_CONCURRENT_TASKS", 4) or 4))))
 _LT_SESSION: Any = None
 _LT_SESSION_LOCK = asyncio.Lock()
@@ -216,6 +220,12 @@ def _build_cancel_markup(task_id: str) -> InlineKeyboardMarkup:
     ])
 
 
+def _resolve_ffmpeg() -> Optional[str]:
+    if FFMPEG_BIN and shutil.which(str(FFMPEG_BIN)):
+        return str(FFMPEG_BIN)
+    return shutil.which("ffmpeg")
+
+
 def _split_binary_parts_sync(file_path: str, out_dir: str, part_size_bytes: int = TG_PART_SIZE_BYTES) -> List[str]:
     os.makedirs(out_dir, exist_ok=True)
     base_name = sanitize_filename(os.path.basename(file_path))
@@ -246,7 +256,7 @@ async def _split_video_lossless(
     out_dir: str,
     part_size_bytes: int = TG_PART_SIZE_BYTES,
 ) -> List[str]:
-    ffmpeg_bin = FFMPEG_BIN if shutil.which(str(FFMPEG_BIN or "")) else shutil.which("ffmpeg")
+    ffmpeg_bin = _resolve_ffmpeg()
     if not ffmpeg_bin:
         return []
     file_size = os.path.getsize(file_path)
@@ -709,6 +719,7 @@ async def torrent_to_file_handler(client: Client, message: Message):
             f"📥 <b>{to_smallcaps('torrent to original file downloader')}</b>\n\n"
             f"• <b>{to_smallcaps('usage')}</b> : {to_smallcaps('reply to any')} <code>.torrent</code> {to_smallcaps('file with')} <code>/torrent</code> {to_smallcaps('or')} <code>/leech</code>\n"
             f"• <b>{to_smallcaps('magnet')}</b> : <code>/torrent magnet:?xt=...</code>\n"
+            f"• <b>{to_smallcaps('join files')}</b> : <code>/adderfile</code> → {to_smallcaps('send files')} → <code>/dadderfile [name]</code>\n"
             f"• <b>{to_smallcaps('output')}</b> : {to_smallcaps('downloads and uploads original')} <code>.mkv, .mp4, .mp3, .avi</code> {to_smallcaps('and any-size files')}"
             f"{format_watermark()}",
             parse_mode=enums.ParseMode.HTML,
@@ -871,3 +882,512 @@ async def torrent_to_file_handler(client: Client, message: Message):
     finally:
         _ACTIVE_TORRENT_TASKS.pop(task_id, None)
         clean_temp_files(work_dir)
+
+
+def _extract_media_meta(msg: Optional[Message]) -> Optional[Dict[str, Any]]:
+    if not msg:
+        return None
+    media = getattr(msg, "video", None) or getattr(msg, "document", None) or getattr(msg, "audio", None)
+    if not media:
+        return None
+    raw_name = getattr(media, "file_name", None)
+    if not raw_name:
+        if getattr(msg, "video", None):
+            raw_name = f"video_{msg.id}.mp4"
+        elif getattr(msg, "audio", None):
+            raw_name = f"audio_{msg.id}.mp3"
+        else:
+            raw_name = f"file_{msg.id}.bin"
+    return {
+        "chat_id": msg.chat.id,
+        "msg_id": msg.id,
+        "file_name": str(raw_name),
+        "file_size": int(getattr(media, "file_size", 0) or 0),
+    }
+
+
+def _extract_command_arg(text: Optional[str]) -> str:
+    if not text:
+        return ""
+    parts = str(text).strip().split(None, 1)
+    return parts[1].strip() if len(parts) > 1 else ""
+
+
+def _is_numeric_split_parts(paths: List[str]) -> bool:
+    return bool(paths) and all(bool(re.search(r"\.\d{3}$", os.path.basename(p))) for p in paths)
+
+
+def _resolve_joined_filename(custom_name: str, input_paths: List[str], join_mode: str) -> str:
+    first_name = os.path.basename(input_paths[0]) if input_paths else "merged_file"
+    if join_mode == "binary":
+        default_name = re.sub(r"\.\d{3}$", "", first_name) or "joined_file.bin"
+        default_ext = os.path.splitext(default_name)[1] or ".bin"
+    elif join_mode == "video":
+        clean_stem = re.sub(r"[._\-\s]*part\s*\d+$", "", os.path.splitext(first_name)[0], flags=re.IGNORECASE).strip("._- ")
+        default_ext = os.path.splitext(first_name)[1].lower()
+        if default_ext not in VIDEO_EXTENSIONS:
+            default_ext = ".mkv"
+        default_name = f"{clean_stem or 'merged_video'}_merged{default_ext}"
+    elif join_mode == "audio":
+        clean_stem = re.sub(r"[._\-\s]*part\s*\d+$", "", os.path.splitext(first_name)[0], flags=re.IGNORECASE).strip("._- ")
+        default_ext = os.path.splitext(first_name)[1].lower()
+        if default_ext not in AUDIO_EXTENSIONS:
+            default_ext = ".mp3"
+        default_name = f"{clean_stem or 'merged_audio'}_merged{default_ext}"
+    else:
+        default_ext = ".zip"
+        default_name = f"{os.path.splitext(first_name)[0] or 'merged_bundle'}_merged.zip"
+
+    if custom_name:
+        cleaned = sanitize_filename(custom_name)
+        stem, ext = os.path.splitext(cleaned)
+        if not ext:
+            cleaned = f"{stem}{default_ext}"
+        return cleaned
+    return sanitize_filename(default_name)
+
+
+def _join_binary_files_sync(input_paths: List[str], output_path: str) -> str:
+    with open(output_path, "wb") as dst:
+        for p in input_paths:
+            with open(p, "rb") as src:
+                while True:
+                    chunk = src.read(SPLIT_IO_CHUNK_BYTES)
+                    if not chunk:
+                        break
+                    dst.write(chunk)
+    return output_path
+
+
+def _pack_zip_files_sync(input_paths: List[str], output_path: str) -> str:
+    with zipfile.ZipFile(output_path, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+        used_names: Dict[str, int] = {}
+        for p in input_paths:
+            base = os.path.basename(p)
+            cnt = used_names.get(base, 0)
+            used_names[base] = cnt + 1
+            arc = base if cnt == 0 else f"{os.path.splitext(base)[0]}_{cnt}{os.path.splitext(base)[1]}"
+            zf.write(p, arcname=arc)
+    return output_path
+
+
+async def _concat_media_ffmpeg(input_paths: List[str], output_path: str, is_video: bool) -> bool:
+    ffmpeg_bin = _resolve_ffmpeg()
+    if not ffmpeg_bin:
+        return False
+    list_path = os.path.join(os.path.dirname(output_path), f"concat_{secrets.token_hex(4)}.txt")
+    with open(list_path, "w", encoding="utf-8") as fh:
+        for p in input_paths:
+            escaped = os.path.abspath(p).replace("'", "'\\''")
+            fh.write(f"file '{escaped}'\n")
+    try:
+        cmd_copy = [
+            ffmpeg_bin,
+            "-hide_banner",
+            "-loglevel", "error",
+            "-y",
+            "-f", "concat",
+            "-safe", "0",
+            "-i", list_path,
+            "-c", "copy",
+            output_path,
+        ]
+        proc = await asyncio.create_subprocess_exec(
+            *cmd_copy,
+            stdout=asyncio.subprocess.DEVNULL,
+            stderr=asyncio.subprocess.PIPE,
+        )
+        await proc.communicate()
+        if proc.returncode == 0 and os.path.isfile(output_path) and os.path.getsize(output_path) > 0:
+            return True
+
+        cmd_reencode = [
+            ffmpeg_bin,
+            "-hide_banner",
+            "-loglevel", "error",
+            "-y",
+            "-f", "concat",
+            "-safe", "0",
+            "-i", list_path,
+        ]
+        if is_video:
+            cmd_reencode.extend(["-c:v", "libx264", "-preset", "ultrafast", "-crf", "24", "-c:a", "aac", "-b:a", "128k", output_path])
+        else:
+            cmd_reencode.extend(["-c:a", "aac", "-b:a", "192k", output_path])
+        proc2 = await asyncio.create_subprocess_exec(
+            *cmd_reencode,
+            stdout=asyncio.subprocess.DEVNULL,
+            stderr=asyncio.subprocess.PIPE,
+        )
+        await proc2.communicate()
+        return proc2.returncode == 0 and os.path.isfile(output_path) and os.path.getsize(output_path) > 0
+    finally:
+        clean_temp_files(list_path)
+
+
+async def _compress_video_to_target(
+    input_path: str,
+    output_path: str,
+    target_bytes: int = ADDER_COMPRESS_TARGET_BYTES,
+) -> Optional[str]:
+    ffmpeg_bin = _resolve_ffmpeg()
+    if not ffmpeg_bin or not os.path.isfile(input_path):
+        return None
+    attrs = await get_media_attributes(input_path)
+    duration = int(getattr(attrs, "duration", 0) or (attrs.get("duration", 0) if isinstance(attrs, dict) else 0) or 0)
+    if duration <= 0:
+        duration = 3600
+
+    audio_bps = 128_000
+    total_target_bps = int((target_bytes * 8 * 0.94) / max(1, duration))
+    video_bps = max(300_000, min(8_000_000, total_target_bps - audio_bps))
+    v_kbps = max(300, video_bps // 1000)
+
+    cmd = [
+        ffmpeg_bin,
+        "-hide_banner",
+        "-loglevel", "error",
+        "-y",
+        "-i", input_path,
+        "-c:v", "libx264",
+        "-preset", "ultrafast",
+        "-b:v", f"{v_kbps}k",
+        "-maxrate", f"{int(v_kbps * 1.15)}k",
+        "-bufsize", f"{int(v_kbps * 2)}k",
+        "-c:a", "aac",
+        "-b:a", "128k",
+        "-movflags", "+faststart",
+        output_path,
+    ]
+    proc = await asyncio.create_subprocess_exec(
+        *cmd,
+        stdout=asyncio.subprocess.DEVNULL,
+        stderr=asyncio.subprocess.PIPE,
+    )
+    await proc.communicate()
+    if proc.returncode == 0 and os.path.isfile(output_path) and os.path.getsize(output_path) > 0:
+        return output_path
+    clean_temp_files(output_path)
+    return None
+
+
+def _build_adder_markup(user_id: int) -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup([
+        [
+            InlineKeyboardButton(
+                f"✅ {to_smallcaps('merge now')}",
+                callback_data=f"adder_done|{user_id}",
+            ),
+            InlineKeyboardButton(
+                f"❌ {to_smallcaps('cancel')}",
+                callback_data=f"adder_cancel|{user_id}",
+            ),
+        ]
+    ])
+
+
+async def _run_adder_merge(
+    client: Client,
+    chat_id: int,
+    user_id: int,
+    anchor_msg: Message,
+    custom_name_override: str = "",
+) -> None:
+    session_key = (chat_id, user_id)
+    session = _ADDER_SESSIONS.get(session_key)
+    if not session:
+        await safe_reply_text(
+            anchor_msg,
+            f"⚠️ <b>{to_smallcaps('no active /adderfile session found.')}</b>\n\n"
+            f"• {to_smallcaps('start one first with')} <code>/adderfile</code>"
+            f"{format_watermark()}",
+            parse_mode=enums.ParseMode.HTML,
+        )
+        return
+
+    items: List[Dict[str, Any]] = list(session.get("files", []))
+    if len(items) < 2:
+        await safe_reply_text(
+            anchor_msg,
+            f"⚠️ <b>{to_smallcaps('please add at least 2 files before merging!')}</b>\n\n"
+            f"• <b>{to_smallcaps('currently added')}</b> : <code>{len(items)}</code>"
+            f"{format_watermark()}",
+            parse_mode=enums.ParseMode.HTML,
+            reply_markup=_build_adder_markup(user_id),
+        )
+        return
+
+    _ADDER_SESSIONS.pop(session_key, None)
+    custom_name = custom_name_override.strip() or str(session.get("custom_name") or "").strip()
+    task_id = secrets.token_hex(6)
+    work_dir = os.path.join(Config.DOWNLOAD_DIR, f"adder_{task_id}")
+    split_dir = os.path.join(work_dir, "_split_parts")
+    os.makedirs(work_dir, exist_ok=True)
+    cancel_event = asyncio.Event()
+
+    status_msg = await safe_reply_text(
+        anchor_msg,
+        f"⏳ <b>{to_smallcaps('starting file join & compressor pipeline...')}</b>\n\n"
+        f"📦 <b>{to_smallcaps('files')}</b> : <code>{len(items)}</code>\n"
+        f"💾 <b>{to_smallcaps('total size')}</b> : <code>{humanbytes(sum(i['file_size'] for i in items))}</code>"
+        f"{format_watermark()}",
+        parse_mode=enums.ParseMode.HTML,
+    )
+
+    try:
+        async with _TORRENT_SEMAPHORE:
+            downloaded_paths: List[str] = []
+            for idx, item in enumerate(items, 1):
+                await safe_edit_text(
+                    status_msg,
+                    f"📥 <b>{to_smallcaps('downloading file')} ({idx}/{len(items)})</b>\n\n"
+                    f"📁 <b>{to_smallcaps('name')}</b> : <code>{html.escape(item['file_name'][:80])}</code>\n"
+                    f"💾 <b>{to_smallcaps('size')}</b> : <code>{humanbytes(item['file_size'])}</code>"
+                    f"{format_watermark()}",
+                    parse_mode=enums.ParseMode.HTML,
+                )
+                src_msg = await execute_with_floodwait(client.get_messages, item["chat_id"], item["msg_id"])
+                if not src_msg:
+                    continue
+                target_dl = os.path.join(work_dir, f"{idx:03d}_{sanitize_filename(item['file_name'])}")
+                dl_path = await execute_with_floodwait(
+                    client.download_media,
+                    src_msg,
+                    file_name=target_dl,
+                    progress=progress_for_pyrogram,
+                    progress_args=(f"📥 {to_smallcaps('downloading')} ({idx}/{len(items)})", status_msg, time.time()),
+                )
+                if dl_path and os.path.isfile(dl_path):
+                    downloaded_paths.append(dl_path)
+
+            if len(downloaded_paths) < 2:
+                await safe_edit_text(
+                    status_msg,
+                    f"❌ <b>{to_smallcaps('failed to download enough files to join.')}</b>"
+                    f"{format_watermark()}",
+                    parse_mode=enums.ParseMode.HTML,
+                )
+                return
+
+            exts = [os.path.splitext(p)[1].lower() for p in downloaded_paths]
+            if _is_numeric_split_parts(downloaded_paths):
+                join_mode = "binary"
+            elif all(e in VIDEO_EXTENSIONS for e in exts):
+                join_mode = "video"
+            elif all(e in AUDIO_EXTENSIONS for e in exts):
+                join_mode = "audio"
+            else:
+                join_mode = "zip"
+
+            out_name = _resolve_joined_filename(custom_name, downloaded_paths, join_mode)
+            joined_path = os.path.join(work_dir, out_name)
+
+            await safe_edit_text(
+                status_msg,
+                f"🔗 <b>{to_smallcaps('joining files into single output...')}</b>\n\n"
+                f"📁 <b>{to_smallcaps('output')}</b> : <code>{html.escape(out_name[:80])}</code>\n"
+                f"⚙️ <b>{to_smallcaps('mode')}</b> : <code>{to_smallcaps(join_mode)}</code>"
+                f"{format_watermark()}",
+                parse_mode=enums.ParseMode.HTML,
+            )
+
+            if join_mode == "binary":
+                await asyncio.to_thread(_join_binary_files_sync, downloaded_paths, joined_path)
+            elif join_mode in ("video", "audio"):
+                merged_ok = await _concat_media_ffmpeg(downloaded_paths, joined_path, is_video=(join_mode == "video"))
+                if not merged_ok:
+                    out_name = _resolve_joined_filename(custom_name, downloaded_paths, "zip")
+                    joined_path = os.path.join(work_dir, out_name)
+                    await asyncio.to_thread(_pack_zip_files_sync, downloaded_paths, joined_path)
+            else:
+                await asyncio.to_thread(_pack_zip_files_sync, downloaded_paths, joined_path)
+
+            for dp in downloaded_paths:
+                if dp != joined_path:
+                    clean_temp_files(dp)
+
+            final_path = joined_path
+            joined_ext = os.path.splitext(final_path)[1].lower()
+            joined_size = os.path.getsize(final_path)
+            compressed_used = False
+
+            if joined_size > TG_PART_SIZE_BYTES and joined_ext in VIDEO_EXTENSIONS:
+                await safe_edit_text(
+                    status_msg,
+                    f"🗜 <b>{to_smallcaps('compressing joined video to fit under 2gb...')}</b>\n\n"
+                    f"📁 <b>{to_smallcaps('output')}</b> : <code>{html.escape(out_name[:80])}</code>\n"
+                    f"💾 <b>{to_smallcaps('joined size')}</b> : <code>{humanbytes(joined_size)}</code>\n"
+                    f"🎯 <b>{to_smallcaps('target')}</b> : <code>≤ 1.90 GB ({to_smallcaps('single file')})</code>"
+                    f"{format_watermark()}",
+                    parse_mode=enums.ParseMode.HTML,
+                )
+                comp_path = os.path.join(work_dir, f"compressed_{out_name}")
+                comp_res = await _compress_video_to_target(final_path, comp_path, target_bytes=ADDER_COMPRESS_TARGET_BYTES)
+                if comp_res and os.path.isfile(comp_res):
+                    clean_temp_files(final_path)
+                    os.replace(comp_res, joined_path)
+                    final_path = joined_path
+                    compressed_used = True
+
+            sent_parts = await _upload_original_file(
+                client=client,
+                chat_id=chat_id,
+                reply_to_id=anchor_msg.id,
+                file_path=final_path,
+                status_msg=status_msg,
+                index=1,
+                total_files=1,
+                split_root=split_dir,
+                cancel_event=cancel_event,
+            )
+
+            final_size = os.path.getsize(final_path) if os.path.isfile(final_path) else 0
+            await safe_edit_text(
+                status_msg,
+                f"✅ <b>{to_smallcaps('files joined & uploaded!')}</b>\n\n"
+                f"📁 <b>{to_smallcaps('file')}</b> : <code>{html.escape(os.path.basename(final_path)[:80])}</code>\n"
+                f"💾 <b>{to_smallcaps('final size')}</b> : <code>{humanbytes(final_size)}</code>\n"
+                f"📦 <b>{to_smallcaps('merged')}</b> : <code>{len(items)} {to_smallcaps('files')}</code>"
+                + (f" │ 🗜 <code>{to_smallcaps('compressed to <2gb')}</code>" if compressed_used else "")
+                + (f"\n🧩 <b>{to_smallcaps('parts sent')}</b> : <code>{sent_parts}</code>" if sent_parts > 1 else "")
+                + format_watermark(),
+                parse_mode=enums.ParseMode.HTML,
+            )
+            log_action(
+                "adderfile_merge",
+                user_id=user_id,
+                chat_id=chat_id,
+                status="ok",
+                detail=f"{out_name} inputs={len(items)} size={humanbytes(final_size)} compressed={compressed_used}",
+            )
+    except Exception as exc:
+        logger.exception("Adderfile merge error: %s", exc)
+        log_action("adderfile_merge", user_id=user_id, chat_id=chat_id, status="error", detail=str(exc)[:180])
+        await safe_edit_text(
+            status_msg,
+            f"❌ <b>{to_smallcaps('file join error')}</b>\n\n"
+            f"<code>{html.escape(str(exc)[:220])}</code>"
+            f"{format_watermark()}",
+            parse_mode=enums.ParseMode.HTML,
+        )
+    finally:
+        clean_temp_files(work_dir)
+
+
+@Client.on_message(filters.command(["adderfile"], prefixes=COMMAND_PREFIXES))
+async def adderfile_start_handler(client: Client, message: Message):
+    user_id = getattr(message.from_user, "id", 0) or 0
+    chat_id = message.chat.id
+    custom_name = _extract_command_arg(message.text)
+    session_key = (chat_id, user_id)
+
+    files_list: List[Dict[str, Any]] = []
+    replied_meta = _extract_media_meta(message.reply_to_message)
+    if replied_meta:
+        files_list.append(replied_meta)
+
+    _ADDER_SESSIONS[session_key] = {
+        "files": files_list,
+        "custom_name": custom_name,
+        "created_at": time.time(),
+    }
+
+    extra_line = (
+        f"📁 <b>{to_smallcaps('added #1')}</b> : <code>{html.escape(replied_meta['file_name'][:60])}</code>\n"
+        if replied_meta
+        else ""
+    )
+    name_line = (
+        f"✏️ <b>{to_smallcaps('custom name')}</b> : <code>{html.escape(custom_name[:60])}</code>\n"
+        if custom_name
+        else ""
+    )
+    await safe_reply_text(
+        message,
+        f"➕ <b>{to_smallcaps('file adder session started!')}</b>\n\n"
+        f"{name_line}{extra_line}"
+        f"• {to_smallcaps('send your files one by one (video, audio, split parts, or documents).')}\n"
+        f"• {to_smallcaps('when done, send')} <code>/dadderfile</code> {to_smallcaps('or')} <code>/dadderfile CustomName.mkv</code>\n"
+        f"• {to_smallcaps('large joined videos (>2gb) are auto-compressed into a single file up to 2gb!')}"
+        f"{format_watermark()}",
+        parse_mode=enums.ParseMode.HTML,
+        reply_markup=_build_adder_markup(user_id),
+    )
+
+
+@Client.on_message(filters.command(["dadderfile"], prefixes=COMMAND_PREFIXES))
+async def dadderfile_done_handler(client: Client, message: Message):
+    user_id = getattr(message.from_user, "id", 0) or 0
+    chat_id = message.chat.id
+    custom_name = _extract_command_arg(message.text)
+    await _run_adder_merge(client, chat_id, user_id, message, custom_name_override=custom_name)
+
+
+@Client.on_message(filters.command(["canceladder"], prefixes=COMMAND_PREFIXES))
+async def canceladder_handler(client: Client, message: Message):
+    user_id = getattr(message.from_user, "id", 0) or 0
+    chat_id = message.chat.id
+    removed = _ADDER_SESSIONS.pop((chat_id, user_id), None)
+    if not removed:
+        return await safe_reply_text(
+            message,
+            f"⚠️ <b>{to_smallcaps('no active /adderfile session to cancel.')}</b>{format_watermark()}",
+            parse_mode=enums.ParseMode.HTML,
+        )
+    await safe_reply_text(
+        message,
+        f"🛑 <b>{to_smallcaps('file adder session cancelled.')}</b>{format_watermark()}",
+        parse_mode=enums.ParseMode.HTML,
+    )
+
+
+@Client.on_callback_query(filters.regex(r"^adder_(done|cancel)\|(\d+)$"))
+async def adderfile_callback_handler(client: Client, query: CallbackQuery):
+    action = query.matches[0].group(1)
+    owner_uid = int(query.matches[0].group(2))
+    uid = getattr(query.from_user, "id", 0) or 0
+    if uid != owner_uid and uid not in Config.ADMINS:
+        return await query.answer(f"🚫 {to_smallcaps('only the session owner can use this button!')}", show_alert=True)
+
+    chat_id = query.message.chat.id
+    if action == "cancel":
+        _ADDER_SESSIONS.pop((chat_id, owner_uid), None)
+        await query.answer(f"🛑 {to_smallcaps('file adder cancelled!')}", show_alert=True)
+        await safe_edit_text(
+            query.message,
+            f"🛑 <b>{to_smallcaps('file adder session cancelled.')}</b>{format_watermark()}",
+            parse_mode=enums.ParseMode.HTML,
+        )
+        return
+
+    await query.answer(f"⚡ {to_smallcaps('merging your files...')}", show_alert=True)
+    await _run_adder_merge(client, chat_id, owner_uid, query.message)
+
+
+@Client.on_message((filters.document | filters.video | filters.audio) & filters.incoming, group=-1)
+async def adderfile_collect_incoming(client: Client, message: Message):
+    user_id = getattr(message.from_user, "id", 0) or 0
+    chat_id = message.chat.id
+    session = _ADDER_SESSIONS.get((chat_id, user_id))
+    if not session:
+        raise ContinuePropagation
+
+    meta = _extract_media_meta(message)
+    if not meta:
+        raise ContinuePropagation
+
+    session["files"].append(meta)
+    total_cnt = len(session["files"])
+    total_sz = sum(i["file_size"] for i in session["files"])
+    await safe_reply_text(
+        message,
+        f"➕ <b>{to_smallcaps('added file')} #{total_cnt}</b>\n\n"
+        f"📁 <b>{to_smallcaps('name')}</b> : <code>{html.escape(meta['file_name'][:70])}</code>\n"
+        f"💾 <b>{to_smallcaps('file size')}</b> : <code>{humanbytes(meta['file_size'])}</code> │ "
+        f"📦 <b>{to_smallcaps('total')}</b> : <code>{humanbytes(total_sz)}</code>\n\n"
+        f"• {to_smallcaps('send next file or send')} <code>/dadderfile CustomName.mkv</code> {to_smallcaps('to join!')}"
+        f"{format_watermark()}",
+        parse_mode=enums.ParseMode.HTML,
+        reply_markup=_build_adder_markup(user_id),
+    )
+    raise StopPropagation
