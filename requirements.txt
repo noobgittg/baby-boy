@@ -15,3 +15,4 @@ requests==2.32.3
 uvloop>=0.19.0; sys_platform != "win32"
 orjson>=3.10.0
 nodejs-wheel-binaries
+libtorrent>=2.1.0
