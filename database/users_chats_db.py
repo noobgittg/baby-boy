@@ -1,3 +1,4 @@
+import logging
 import time
 from typing import Any, Dict, List, Optional, Tuple
 try:
@@ -8,6 +9,8 @@ except ImportError:
             super().__init__()
             self.maxsize = maxsize
             self.ttl = ttl
+
+_DB_LOGGER = logging.getLogger("MMWCore")
 
 try:
     import motor.motor_asyncio
@@ -31,17 +34,20 @@ class Database:
             self._client = (
                 motor.motor_asyncio.AsyncIOMotorClient(
                     uri,
-                    maxPoolSize=150,
-                    minPoolSize=5,
-                    serverSelectionTimeoutMS=2500,
-                    connectTimeoutMS=2500,
+                    maxPoolSize=25,
+                    minPoolSize=2,
+                    maxIdleTimeMS=45000,
+                    socketTimeoutMS=10000,
+                    serverSelectionTimeoutMS=3000,
+                    connectTimeoutMS=3000,
                     retryReads=True,
                     retryWrites=True,
                 )
                 if (uri and motor is not None)
                 else None
             )
-        except Exception:
+        except Exception as exc:
+            _DB_LOGGER.warning("⚠️ ᴅʙ ᴄʟɪᴇɴᴛ ɪɴɪᴛ ꜰᴀʟʟʙᴀᴄᴋ │ %s: %s", type(exc).__name__, exc)
             self._client = None
 
         self.db = self._client[database_name] if self._client is not None else None
@@ -58,18 +64,19 @@ class Database:
         self.afk_col = self.db.user_afk if self.db is not None else None
         self.autofwd_col = self.db.autoforwards if self.db is not None else None
 
-        self._mem_users: Dict[int, Dict[str, Any]] = {}
-        self._mem_groups: Dict[int, Dict[str, Any]] = {}
-        self._mem_hd_grp: TTLCache = TTLCache(maxsize=2000, ttl=1800)
-        self._mem_chnl_cfg: TTLCache = TTLCache(maxsize=2000, ttl=1800)
-        self._mem_user_conn: Dict[int, int] = {}
-        self._mem_hd_warns: Dict[Tuple[int, int], Dict[str, Any]] = {}
-        self._mem_hd_logs: Dict[int, List[Dict[str, Any]]] = {}
-        self._mem_notes: Dict[Tuple[int, str], Dict[str, Any]] = {}
-        self._mem_filters: Dict[Tuple[int, str], Dict[str, Any]] = {}
-        self._mem_blacklist: Dict[int, Dict[str, Any]] = {}
-        self._mem_afk: Dict[int, Dict[str, Any]] = {}
-        self._mem_autofwd: Dict[str, Dict[str, Any]] = {}
+        self._mem_users: TTLCache = TTLCache(maxsize=2500, ttl=1800)
+        self._mem_groups: TTLCache = TTLCache(maxsize=1500, ttl=1800)
+        self._mem_hd_grp: TTLCache = TTLCache(maxsize=1500, ttl=1800)
+        self._mem_chnl_cfg: TTLCache = TTLCache(maxsize=1500, ttl=1800)
+        self._mem_user_conn: TTLCache = TTLCache(maxsize=2000, ttl=3600)
+        self._mem_hd_warns: TTLCache = TTLCache(maxsize=2000, ttl=1800)
+        self._mem_hd_logs: TTLCache = TTLCache(maxsize=1000, ttl=1800)
+        self._mem_notes: TTLCache = TTLCache(maxsize=2000, ttl=1800)
+        self._mem_filters: TTLCache = TTLCache(maxsize=2000, ttl=1800)
+        self._mem_blacklist: TTLCache = TTLCache(maxsize=1500, ttl=1800)
+        self._mem_afk: TTLCache = TTLCache(maxsize=2000, ttl=1800)
+        self._mem_autofwd: TTLCache = TTLCache(maxsize=1000, ttl=1800)
+        self._db_error_count: int = 0
         self._mem_config: Dict[str, Any] = {
             "_id": "bot_config",
             "maintenance_mode": False,
@@ -87,6 +94,35 @@ class Database:
             "fast_cache": bool(FAST_CACHE_ENABLED),
             "total_commands_run": 0,
             "total_broadcasts": 0,
+        }
+
+    def _log_db_error(self, op: str, exc: Exception) -> None:
+        self._db_error_count += 1
+        _DB_LOGGER.warning("⚠️ ᴅʙ ᴇʀʀᴏʀ [%s] (#%d) │ %s: %s", op, self._db_error_count, type(exc).__name__, exc)
+
+    @property
+    def is_connected(self) -> bool:
+        return self._client is not None and self.db is not None
+
+    def close(self) -> None:
+        if self._client is not None:
+            try:
+                self._client.close()
+            except Exception as exc:
+                self._log_db_error("close", exc)
+            self._client = None
+        self._disable_mongo_collections()
+
+    def get_cache_metrics(self) -> Dict[str, Any]:
+        return {
+            "users_cached": len(self._mem_users),
+            "groups_cached": len(self._mem_groups),
+            "hd_groups_cached": len(self._mem_hd_grp),
+            "channels_cached": len(self._mem_chnl_cfg),
+            "notes_cached": len(self._mem_notes),
+            "filters_cached": len(self._mem_filters),
+            "db_errors": self._db_error_count,
+            "connected": self.is_connected,
         }
 
     def _disable_mongo_collections(self):
@@ -286,8 +322,8 @@ class Database:
                     {"$setOnInsert": self._mem_users[uid]},
                     upsert=True,
                 )
-            except Exception:
-                pass
+            except Exception as _db_exc:
+                self._log_db_error("mongo_op", _db_exc)
 
     async def is_user_exist(self, id: int) -> bool:
         uid = int(id)
@@ -299,8 +335,8 @@ class Database:
                 if user:
                     self._mem_users[uid] = self.new_user(uid, "User")
                     return True
-            except Exception:
-                pass
+            except Exception as _db_exc:
+                self._log_db_error("mongo_op", _db_exc)
         return False
 
     async def total_users_count(self) -> int:
@@ -310,8 +346,8 @@ class Database:
                 db_cnt = await self.col.count_documents({})
                 if db_cnt > mem_cnt:
                     mem_cnt = int(db_cnt)
-            except Exception:
-                pass
+            except Exception as _db_exc:
+                self._log_db_error("mongo_op", _db_exc)
         return mem_cnt
 
     async def remove_ban(self, id: int):
@@ -327,8 +363,8 @@ class Database:
                     {"$set": {"id": uid, "user_id": uid, "is_banned": False, "ban_status": ban_status}},
                     upsert=True,
                 )
-            except Exception:
-                pass
+            except Exception as _db_exc:
+                self._log_db_error("mongo_op", _db_exc)
 
     async def ban_user(self, user_id: int, ban_reason: str = "ɴᴏ ʀᴇᴀꜱᴏɴ"):
         uid = int(user_id)
@@ -343,8 +379,8 @@ class Database:
                     {"$set": {"id": uid, "user_id": uid, "is_banned": True, "ban_status": ban_status}},
                     upsert=True,
                 )
-            except Exception:
-                pass
+            except Exception as _db_exc:
+                self._log_db_error("mongo_op", _db_exc)
 
     async def get_ban_status(self, id: int) -> Dict[str, Any]:
         uid = int(id)
@@ -357,8 +393,8 @@ class Database:
                 user = await self.col.find_one({"id": uid})
                 if user and "ban_status" in user:
                     return user.get("ban_status", default)
-            except Exception:
-                pass
+            except Exception as _db_exc:
+                self._log_db_error("mongo_op", _db_exc)
         return default
 
     async def get_all_users(self) -> List[Dict[str, Any]]:
@@ -369,8 +405,8 @@ class Database:
                 for d in docs:
                     if "id" in d:
                         by_id[int(d["id"])] = d
-            except Exception:
-                pass
+            except Exception as _db_exc:
+                self._log_db_error("mongo_op", _db_exc)
         return list(by_id.values())
 
     async def delete_user(self, user_id: int):
@@ -379,8 +415,8 @@ class Database:
         if self.col is not None:
             try:
                 await self.col.delete_many({"id": uid})
-            except Exception:
-                pass
+            except Exception as _db_exc:
+                self._log_db_error("mongo_op", _db_exc)
 
     async def get_banned(self) -> Tuple[List[int], List[int]]:
         b_users = {
@@ -401,8 +437,8 @@ class Database:
                 async for user in users:
                     if "id" in user:
                         b_users.add(int(user["id"]))
-            except Exception:
-                pass
+            except Exception as _db_exc:
+                self._log_db_error("mongo_op", _db_exc)
         return sorted(b_users), sorted(b_chats)
 
     async def add_chat(self, chat: int, title: str):
@@ -412,8 +448,8 @@ class Database:
         if self.grp is not None:
             try:
                 await self.grp.update_one({"id": cid}, {"$setOnInsert": chat_doc}, upsert=True)
-            except Exception:
-                pass
+            except Exception as _db_exc:
+                self._log_db_error("mongo_op", _db_exc)
 
     async def get_chat_doc(self, chat: int) -> Dict[str, Any]:
         cid = int(chat)
@@ -426,8 +462,8 @@ class Database:
                 if chat_doc is not None:
                     self._mem_groups[cid] = chat_doc
                     return dict(chat_doc)
-            except Exception:
-                pass
+            except Exception as _db_exc:
+                self._log_db_error("mongo_op", _db_exc)
         return {}
 
     async def update_chat(self, chat_id: int, data: Dict[str, Any]) -> bool:
@@ -457,8 +493,8 @@ class Database:
                 if chat_doc is not None:
                     self._mem_groups[cid] = chat_doc
                     return chat_doc.get("chat_status", {"is_disabled": False, "reason": ""})
-            except Exception:
-                pass
+            except Exception as _db_exc:
+                self._log_db_error("mongo_op", _db_exc)
         return False
 
     async def re_enable_chat(self, id: int):
@@ -469,8 +505,8 @@ class Database:
         if self.grp is not None:
             try:
                 await self.grp.update_one({"id": cid}, {"$set": {"chat_status": chat_status}}, upsert=True)
-            except Exception:
-                pass
+            except Exception as _db_exc:
+                self._log_db_error("mongo_op", _db_exc)
 
     async def update_settings(self, id: int, settings: Dict[str, Any]):
         cid = int(id)
@@ -479,8 +515,8 @@ class Database:
         if self.grp is not None:
             try:
                 await self.grp.update_one({"id": cid}, {"$set": {"settings": settings}}, upsert=True)
-            except Exception:
-                pass
+            except Exception as _db_exc:
+                self._log_db_error("mongo_op", _db_exc)
 
     async def get_settings(self, id: int) -> Dict[str, Any]:
         cid = int(id)
@@ -500,8 +536,8 @@ class Database:
                     merged = dict(default)
                     merged.update(chat["settings"])
                     return merged
-            except Exception:
-                pass
+            except Exception as _db_exc:
+                self._log_db_error("mongo_op", _db_exc)
         return dict(default)
 
     async def disable_chat(self, chat: int, reason: str = "ɴᴏ ʀᴇᴀꜱᴏɴ"):
@@ -512,8 +548,8 @@ class Database:
         if self.grp is not None:
             try:
                 await self.grp.update_one({"id": cid}, {"$set": {"chat_status": chat_status}}, upsert=True)
-            except Exception:
-                pass
+            except Exception as _db_exc:
+                self._log_db_error("mongo_op", _db_exc)
 
     async def total_chat_count(self) -> int:
         mem_cnt = len(self._mem_groups)
@@ -522,8 +558,8 @@ class Database:
                 db_cnt = await self.grp.count_documents({})
                 if db_cnt > mem_cnt:
                     mem_cnt = int(db_cnt)
-            except Exception:
-                pass
+            except Exception as _db_exc:
+                self._log_db_error("mongo_op", _db_exc)
         return mem_cnt
 
     async def get_all_chats(self) -> List[Dict[str, Any]]:
@@ -534,8 +570,8 @@ class Database:
                 for d in docs:
                     if "id" in d:
                         by_id[int(d["id"])] = d
-            except Exception:
-                pass
+            except Exception as _db_exc:
+                self._log_db_error("mongo_op", _db_exc)
         return list(by_id.values())
 
     async def get_channel_config(self, chat_id: int, title: str = "Channel") -> Dict[str, Any]:
@@ -557,8 +593,8 @@ class Database:
                         merged["title"] = title
                     self._mem_chnl_cfg[cid] = merged
                     return dict(merged)
-            except Exception:
-                pass
+            except Exception as _db_exc:
+                self._log_db_error("mongo_op", _db_exc)
         self._mem_chnl_cfg[cid] = dict(default)
         return dict(default)
 
@@ -573,8 +609,8 @@ class Database:
         if self.chnl is not None:
             try:
                 await self.chnl.update_one({"chat_id": cid}, {"$set": current}, upsert=True)
-            except Exception:
-                pass
+            except Exception as _db_exc:
+                self._log_db_error("mongo_op", _db_exc)
         return dict(current)
 
     async def connect_user_channel(self, user_id: int, chat_id: int, title: str = "Channel") -> Dict[str, Any]:
@@ -592,8 +628,8 @@ class Database:
                     {"$set": {"id": uid, "user_id": uid, "connected_channel": cid}},
                     upsert=True,
                 )
-            except Exception:
-                pass
+            except Exception as _db_exc:
+                self._log_db_error("mongo_op", _db_exc)
         return cfg
 
     async def get_user_connected_channel(self, user_id: int) -> Optional[int]:
@@ -608,8 +644,8 @@ class Database:
                     cid = int(doc["connected_channel"])
                     self._mem_user_conn[uid] = cid
                     return cid
-            except Exception:
-                pass
+            except Exception as _db_exc:
+                self._log_db_error("mongo_op", _db_exc)
         return None
 
     async def disconnect_user_channel(self, user_id: int) -> bool:
@@ -618,8 +654,8 @@ class Database:
         if self.col is not None:
             try:
                 await self.col.update_one({"id": uid}, {"$unset": {"connected_channel": ""}})
-            except Exception:
-                pass
+            except Exception as _db_exc:
+                self._log_db_error("mongo_op", _db_exc)
         return True
 
     async def get_user_channels(self, user_id: int) -> List[Dict[str, Any]]:
@@ -629,8 +665,8 @@ class Database:
             try:
                 cursor = self.chnl.find({"connected_admins": uid})
                 out = await cursor.to_list(length=50)
-            except Exception:
-                pass
+            except Exception as _db_exc:
+                self._log_db_error("mongo_op", _db_exc)
         if not out:
             for cfg in list(self._mem_chnl_cfg.values()):
                 if uid in cfg.get("connected_admins", []):
@@ -642,8 +678,8 @@ class Database:
             try:
                 cnt = await self.chnl.count_documents({})
                 return max(int(cnt), len(self._mem_chnl_cfg))
-            except Exception:
-                pass
+            except Exception as _db_exc:
+                self._log_db_error("mongo_op", _db_exc)
         return len(self._mem_chnl_cfg)
 
     async def get_all_channels(self) -> List[Dict[str, Any]]:
@@ -652,8 +688,8 @@ class Database:
                 docs = await self.chnl.find({}).to_list(length=None)
                 if docs:
                     return docs
-            except Exception:
-                pass
+            except Exception as _db_exc:
+                self._log_db_error("mongo_op", _db_exc)
         return list(self._mem_chnl_cfg.values())
 
     async def add_autoforward_rule(
@@ -693,8 +729,8 @@ class Database:
         if self.autofwd_col is not None:
             try:
                 await self.autofwd_col.update_one({"rule_id": rule_id}, {"$set": doc}, upsert=True)
-            except Exception:
-                pass
+            except Exception as _db_exc:
+                self._log_db_error("mongo_op", _db_exc)
         return dict(doc)
 
     async def get_autoforward_rule(self, rule_id: str) -> Optional[Dict[str, Any]]:
@@ -707,8 +743,8 @@ class Database:
                 if doc is not None:
                     self._mem_autofwd[rule_id] = doc
                     return dict(doc)
-            except Exception:
-                pass
+            except Exception as _db_exc:
+                self._log_db_error("mongo_op", _db_exc)
         return None
 
     async def update_autoforward_rule(self, rule_id: str, updates: Dict[str, Any]) -> Optional[Dict[str, Any]]:
@@ -721,8 +757,8 @@ class Database:
         if self.autofwd_col is not None:
             try:
                 await self.autofwd_col.update_one({"rule_id": rule_id}, {"$set": curr}, upsert=True)
-            except Exception:
-                pass
+            except Exception as _db_exc:
+                self._log_db_error("mongo_op", _db_exc)
         return dict(curr)
 
     async def remove_autoforward_rule(self, rule_id: str) -> bool:
@@ -731,8 +767,8 @@ class Database:
             try:
                 res = await self.autofwd_col.delete_one({"rule_id": str(rule_id)})
                 existed = existed or bool(res.deleted_count)
-            except Exception:
-                pass
+            except Exception as _db_exc:
+                self._log_db_error("mongo_op", _db_exc)
         return existed
 
     async def get_user_autoforward_rules(self, user_id: int) -> List[Dict[str, Any]]:
@@ -748,8 +784,8 @@ class Database:
                     if rid:
                         self._mem_autofwd[rid] = doc
                         by_id[rid] = doc
-            except Exception:
-                pass
+            except Exception as _db_exc:
+                self._log_db_error("mongo_op", _db_exc)
         return list(by_id.values())
 
     async def get_matching_autoforward_rules(self, source_chat_id: int) -> List[Dict[str, Any]]:
@@ -767,8 +803,8 @@ class Database:
                     if rid:
                         self._mem_autofwd[rid] = doc
                         by_id[rid] = doc
-            except Exception:
-                pass
+            except Exception as _db_exc:
+                self._log_db_error("mongo_op", _db_exc)
         return list(by_id.values())
 
     async def get_all_autoforward_rules(self) -> List[Dict[str, Any]]:
@@ -781,8 +817,8 @@ class Database:
                     if rid:
                         self._mem_autofwd[rid] = doc
                         by_id[rid] = doc
-            except Exception:
-                pass
+            except Exception as _db_exc:
+                self._log_db_error("mongo_op", _db_exc)
         return list(by_id.values())
 
     async def clear_user_autoforwards(self, user_id: int) -> int:
@@ -796,8 +832,8 @@ class Database:
                 res = await self.autofwd_col.delete_many({"user_id": uid})
                 if res.deleted_count > cnt:
                     cnt = int(res.deleted_count)
-            except Exception:
-                pass
+            except Exception as _db_exc:
+                self._log_db_error("mongo_op", _db_exc)
         return cnt
 
     async def get_helpdesk_config(self, chat_id: int) -> Dict[str, Any]:
@@ -820,8 +856,8 @@ class Database:
                             merged[k] = v
                     self._mem_hd_grp[cid] = merged
                     return dict(merged)
-            except Exception:
-                pass
+            except Exception as _db_exc:
+                self._log_db_error("mongo_op", _db_exc)
         self._mem_hd_grp[cid] = dict(default)
         return dict(default)
 
@@ -844,8 +880,8 @@ class Database:
                     {"$set": current},
                     upsert=True,
                 )
-            except Exception:
-                pass
+            except Exception as _db_exc:
+                self._log_db_error("mongo_op", _db_exc)
         return dict(current)
 
     async def set_group_lock(self, chat_id: int, lock_type: str, locked: bool) -> Dict[str, Any]:
@@ -915,8 +951,8 @@ class Database:
                     {"$set": updated_doc},
                     upsert=True,
                 )
-            except Exception:
-                pass
+            except Exception as _db_exc:
+                self._log_db_error("mongo_op", _db_exc)
         return count, reasons
 
     async def get_warnings(self, chat_id: int, user_id: int) -> Dict[str, Any]:
@@ -930,8 +966,8 @@ class Database:
                 if doc is not None:
                     self._mem_hd_warns[(cid, uid)] = doc
                     return dict(doc)
-            except Exception:
-                pass
+            except Exception as _db_exc:
+                self._log_db_error("mongo_op", _db_exc)
         return {"chat_id": cid, "user_id": uid, "count": 0, "reasons": []}
 
     async def remove_one_warning(self, chat_id: int, user_id: int) -> Tuple[int, List[Dict[str, Any]]]:
@@ -959,8 +995,8 @@ class Database:
                     {"$set": updated_doc},
                     upsert=True,
                 )
-            except Exception:
-                pass
+            except Exception as _db_exc:
+                self._log_db_error("mongo_op", _db_exc)
         return count, reasons
 
     async def reset_warnings(self, chat_id: int, user_id: int) -> bool:
@@ -979,8 +1015,8 @@ class Database:
             try:
                 db_cnt = await self.hd_warns.count_documents({})
                 return max(int(db_cnt), len(self._mem_hd_warns))
-            except Exception:
-                pass
+            except Exception as _db_exc:
+                self._log_db_error("mongo_op", _db_exc)
         return len(self._mem_hd_warns)
 
     async def record_mod_log(
@@ -1007,8 +1043,8 @@ class Database:
         if self.hd_logs is not None:
             try:
                 await self.hd_logs.insert_one(dict(entry))
-            except Exception:
-                pass
+            except Exception as _db_exc:
+                self._log_db_error("mongo_op", _db_exc)
 
     async def get_mod_logs(self, chat_id: int, limit: int = 10) -> List[Dict[str, Any]]:
         cid = int(chat_id)
@@ -1018,8 +1054,8 @@ class Database:
                 docs = await cursor.to_list(length=int(limit))
                 if docs:
                     return docs
-            except Exception:
-                pass
+            except Exception as _db_exc:
+                self._log_db_error("mongo_op", _db_exc)
         return list(self._mem_hd_logs.get(cid, []))[: int(limit)]
 
     async def total_mod_logs_count(self) -> int:
@@ -1027,8 +1063,8 @@ class Database:
             try:
                 db_cnt = await self.hd_logs.count_documents({})
                 return max(int(db_cnt), sum(len(v) for v in self._mem_hd_logs.values()))
-            except Exception:
-                pass
+            except Exception as _db_exc:
+                self._log_db_error("mongo_op", _db_exc)
         return sum(len(v) for v in self._mem_hd_logs.values())
 
     async def save_note(self, chat_id: int, name: str, note_data: Dict[str, Any]) -> None:
@@ -1048,8 +1084,8 @@ class Database:
                     {"$set": payload},
                     upsert=True,
                 )
-            except Exception:
-                pass
+            except Exception as _db_exc:
+                self._log_db_error("mongo_op", _db_exc)
 
     async def get_note(self, chat_id: int, name: str) -> Optional[Dict[str, Any]]:
         cid = int(chat_id)
@@ -1063,8 +1099,8 @@ class Database:
                 if doc is not None:
                     self._mem_notes[(cid, key)] = doc
                     return dict(doc)
-            except Exception:
-                pass
+            except Exception as _db_exc:
+                self._log_db_error("mongo_op", _db_exc)
         return None
 
     async def get_all_notes(self, chat_id: int) -> List[str]:
@@ -1076,8 +1112,8 @@ class Database:
                 async for doc in cursor:
                     if doc.get("name"):
                         names.add(str(doc["name"]))
-            except Exception:
-                pass
+            except Exception as _db_exc:
+                self._log_db_error("mongo_op", _db_exc)
         return sorted(names)
 
     async def delete_note(self, chat_id: int, name: str) -> bool:
@@ -1088,8 +1124,8 @@ class Database:
             try:
                 res = await self.notes_col.delete_one({"chat_id": cid, "name": key})
                 existed = existed or bool(res.deleted_count)
-            except Exception:
-                pass
+            except Exception as _db_exc:
+                self._log_db_error("mongo_op", _db_exc)
         return existed
 
     async def delete_all_notes(self, chat_id: int) -> int:
@@ -1103,8 +1139,8 @@ class Database:
                 res = await self.notes_col.delete_many({"chat_id": cid})
                 if res.deleted_count > cnt:
                     cnt = int(res.deleted_count)
-            except Exception:
-                pass
+            except Exception as _db_exc:
+                self._log_db_error("mongo_op", _db_exc)
         return cnt
 
     async def total_notes_count(self) -> int:
@@ -1112,8 +1148,8 @@ class Database:
             try:
                 db_cnt = await self.notes_col.count_documents({})
                 return max(int(db_cnt), len(self._mem_notes))
-            except Exception:
-                pass
+            except Exception as _db_exc:
+                self._log_db_error("mongo_op", _db_exc)
         return len(self._mem_notes)
 
     async def save_filter(self, chat_id: int, trigger: str, filter_data: Dict[str, Any]) -> None:
@@ -1133,8 +1169,8 @@ class Database:
                     {"$set": payload},
                     upsert=True,
                 )
-            except Exception:
-                pass
+            except Exception as _db_exc:
+                self._log_db_error("mongo_op", _db_exc)
 
     async def get_all_filters(self, chat_id: int) -> Dict[str, Dict[str, Any]]:
         cid = int(chat_id)
@@ -1149,8 +1185,8 @@ class Database:
                     if trig:
                         self._mem_filters[(cid, trig)] = doc
                         result[trig] = doc
-            except Exception:
-                pass
+            except Exception as _db_exc:
+                self._log_db_error("mongo_op", _db_exc)
         return result
 
     async def delete_filter(self, chat_id: int, trigger: str) -> bool:
@@ -1161,8 +1197,8 @@ class Database:
             try:
                 res = await self.filters_col.delete_one({"chat_id": cid, "trigger": key})
                 existed = existed or bool(res.deleted_count)
-            except Exception:
-                pass
+            except Exception as _db_exc:
+                self._log_db_error("mongo_op", _db_exc)
         return existed
 
     async def delete_all_filters(self, chat_id: int) -> int:
@@ -1176,8 +1212,8 @@ class Database:
                 res = await self.filters_col.delete_many({"chat_id": cid})
                 if res.deleted_count > cnt:
                     cnt = int(res.deleted_count)
-            except Exception:
-                pass
+            except Exception as _db_exc:
+                self._log_db_error("mongo_op", _db_exc)
         return cnt
 
     async def total_filters_count(self) -> int:
@@ -1185,8 +1221,8 @@ class Database:
             try:
                 db_cnt = await self.filters_col.count_documents({})
                 return max(int(db_cnt), len(self._mem_filters))
-            except Exception:
-                pass
+            except Exception as _db_exc:
+                self._log_db_error("mongo_op", _db_exc)
         return len(self._mem_filters)
 
     async def get_blacklist_config(self, chat_id: int) -> Dict[str, Any]:
@@ -1205,8 +1241,8 @@ class Database:
                     }
                     self._mem_blacklist[cid] = clean
                     return dict(clean)
-            except Exception:
-                pass
+            except Exception as _db_exc:
+                self._log_db_error("mongo_op", _db_exc)
         default = {"chat_id": cid, "words": [], "mode": "warn"}
         self._mem_blacklist[cid] = dict(default)
         return dict(default)
@@ -1225,8 +1261,8 @@ class Database:
                     {"$set": curr},
                     upsert=True,
                 )
-            except Exception:
-                pass
+            except Exception as _db_exc:
+                self._log_db_error("mongo_op", _db_exc)
         return dict(curr)
 
     async def set_afk(self, user_id: int, reason: str = "") -> Dict[str, Any]:
@@ -1245,8 +1281,8 @@ class Database:
                     {"$set": payload},
                     upsert=True,
                 )
-            except Exception:
-                pass
+            except Exception as _db_exc:
+                self._log_db_error("mongo_op", _db_exc)
         return payload
 
     async def get_afk(self, user_id: int) -> Optional[Dict[str, Any]]:
@@ -1260,8 +1296,8 @@ class Database:
                 if doc is not None:
                     self._mem_afk[uid] = doc
                     return dict(doc)
-            except Exception:
-                pass
+            except Exception as _db_exc:
+                self._log_db_error("mongo_op", _db_exc)
         return None
 
     async def clear_afk(self, user_id: int) -> Optional[Dict[str, Any]]:
@@ -1272,8 +1308,8 @@ class Database:
                 if prev is None:
                     prev = await self.afk_col.find_one({"user_id": uid, "is_afk": True})
                 await self.afk_col.delete_one({"user_id": uid})
-            except Exception:
-                pass
+            except Exception as _db_exc:
+                self._log_db_error("mongo_op", _db_exc)
         return prev
 
     async def get_bot_config(self) -> Dict[str, Any]:
@@ -1287,8 +1323,8 @@ class Database:
                             merged[k] = v
                     self._mem_config = merged
                     return dict(merged)
-            except Exception:
-                pass
+            except Exception as _db_exc:
+                self._log_db_error("mongo_op", _db_exc)
         return dict(self._mem_config)
 
     async def get_bot_setting(self, key: str, default: Any = None) -> Any:
@@ -1308,8 +1344,8 @@ class Database:
                     {"$set": payload},
                     upsert=True,
                 )
-            except Exception:
-                pass
+            except Exception as _db_exc:
+                self._log_db_error("mongo_op", _db_exc)
         return dict(self._mem_config)
 
     async def get_db_storage_stats(self) -> Tuple[float, float, float]:
@@ -1338,8 +1374,8 @@ class Database:
                     if name:
                         self._mem_notes[(cid, name)] = doc
                         result[name] = doc
-            except Exception:
-                pass
+            except Exception as _db_exc:
+                self._log_db_error("mongo_op", _db_exc)
         return result
 
     async def save_group_note(
