@@ -1,22 +1,30 @@
 services:
   bot:
     build: .
-    restart: always
+    restart: unless-stopped
     env_file:
-      - .env
+      - path: .env
+        required: false
     environment:
       MONGO_URI: mongodb://mongo:27017
       PORT: "8080"
+      LOG_LEVEL: INFO
     ports:
       - "8080:8080"
     volumes:
       - ./downloads:/app/downloads
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8080/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
     depends_on:
       - mongo
 
   mongo:
-    image: mongo:latest
-    restart: always
+    image: mongo:7
+    restart: unless-stopped
     ports:
       - "27017:27017"
     volumes:

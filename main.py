@@ -8,14 +8,15 @@ def _install_fast_event_loop():
         try:
             import uvloop
             uvloop.install()
-        except Exception:
-            pass
+        except Exception as exc:
+            logging.getLogger("MMW_PRO").debug("uvloop unavailable: %s", exc)
 
 _install_fast_event_loop()
 
 import aiohttp
 from config import Config
 from utils import auto_clean_expired_cache_job
+from database.users_chats_db import db as legacy_db
 from plugins.core_utils import (
     logger, to_smallcaps, task_manager, log_action,
     install_global_exception_hooks,
@@ -37,25 +38,27 @@ from plugins.compressor import (
     checkpoint_active_tasks_before_shutdown,
 )
 
-# ─── keep-alive (unlimited services, URL/ + URL/health, 0.02s) ───
 _DEFAULT_KA_URLS = [
     "https://moderate-paulie-mmwgoku-46260985.koyeb.app",
     "https://estimated-bellanca-mmwbotz-524cb510.koyeb.app",
 ]
 _env_ka = [u.strip() for u in os.environ.get("KEEP_ALIVE_URLS", "").split(",") if u.strip()]
-_base_ka = (os.environ.get("BASE_URL") or os.environ.get("PUBLIC_URL")
-            or os.environ.get("KOYEB_PUBLIC_DOMAIN") or "").strip().rstrip("/")
+_base_ka = (
+    os.environ.get("BASE_URL")
+    or os.environ.get("PUBLIC_URL")
+    or os.environ.get("KOYEB_PUBLIC_DOMAIN")
+    or ""
+).strip().rstrip("/")
 if _base_ka:
     _env_ka.append(_base_ka)
 RAW_KA_URLS = _env_ka or _DEFAULT_KA_URLS
 
-KA_INTERVAL = float(os.environ.get("KEEP_ALIVE_INTERVAL", "5"))
-KA_TIMEOUT  = float(os.environ.get("KEEP_ALIVE_TIMEOUT",  "15"))
+KA_INTERVAL = float(os.environ.get("KEEP_ALIVE_INTERVAL", "45"))
+KA_TIMEOUT = float(os.environ.get("KEEP_ALIVE_TIMEOUT", "12"))
 KA_LOCAL_HEALTH = f"http://127.0.0.1:{int(os.environ.get('PORT', '8080'))}/health"
 
 
 def _expand_ka_urls(urls):
-    """For each base url, add both `/` and `/health` (unlimited)."""
     out = []
     for raw in urls:
         u = (raw or "").strip()
@@ -73,19 +76,21 @@ def _expand_ka_urls(urls):
 
 
 async def keep_alive_urls(urls=None, interval=None):
-    base  = _expand_ka_urls(urls if urls is not None else RAW_KA_URLS)
+    base = _expand_ka_urls(urls if urls is not None else RAW_KA_URLS)
     clean = list(dict.fromkeys(base + [KA_LOCAL_HEALTH]))
     if not clean:
-        logger.warning("⚠️ ɴᴏ ᴋᴇᴇᴘ-ᴀʟɪᴠᴇ ᴜʀʟs ᴄᴏɴғɪɢᴜʀᴇᴅ")
+        logger.warning("⚠️ ɴᴏ ᴋᴇᴇᴘ-ᴀʟɪᴠᴇ ᴜʀʟs ᴄᴏɴꜰɪɢᴜʀᴇᴅ")
         return
 
-    interval = max(0.001, float(interval if interval is not None else KA_INTERVAL))
-    logger.info(f"🌐 ᴋᴇᴇᴘ-ᴀʟɪᴠᴇ ᴀᴄᴛɪᴠᴇ │ ᴜʀʟs: {len(clean)} │ ⏱️ {interval}s")
+    interval = max(10.0, float(interval if interval is not None else KA_INTERVAL))
+    logger.info("🌐 ᴋᴇᴇᴘ-ᴀʟɪᴠᴇ ᴀᴄᴛɪᴠᴇ │ ᴜʀʟs=%d │ ⏱️ %.1fs", len(clean), interval)
 
-    timeout = aiohttp.ClientTimeout(total=KA_TIMEOUT, connect=0.5, sock_read=0.8)
+    timeout = aiohttp.ClientTimeout(total=KA_TIMEOUT, connect=3.0, sock_read=5.0)
     connector = aiohttp.TCPConnector(
-        limit=200, ttl_dns_cache=600,
-        keepalive_timeout=60, enable_cleanup_closed=True,
+        limit=16,
+        ttl_dns_cache=600,
+        keepalive_timeout=45,
+        enable_cleanup_closed=True,
     )
     inflight = {}
 
@@ -93,51 +98,63 @@ async def keep_alive_urls(urls=None, interval=None):
         try:
             async with session.get(url, allow_redirects=True) as r:
                 await r.read()
-        except Exception:
-            pass
+                if r.status >= 500:
+                    logger.warning("⚠️ ᴋᴇᴇᴘ-ᴀʟɪᴠᴇ ʜᴛᴛᴘ %d │ %s", r.status, url)
+        except Exception as exc:
+            logger.debug("🌐 ᴋᴇᴇᴘ-ᴀʟɪᴠᴇ ᴘɪɴɢ sᴋɪᴘ │ %s │ %s", url, type(exc).__name__)
 
     try:
         async with aiohttp.ClientSession(
-            timeout=timeout, connector=connector,
-            headers={"User-Agent": "MMW-KeepAlive/4.0"},
+            timeout=timeout,
+            connector=connector,
+            headers={"User-Agent": "MMW-KeepAlive/4.1"},
         ) as session:
             while True:
                 for url in clean:
                     t = inflight.get(url)
                     if t and not t.done():
-                        continue            # 🚫 skip — still running
+                        continue
                     inflight[url] = asyncio.create_task(_ping(session, url))
                 await asyncio.sleep(interval)
                 inflight = {k: v for k, v in inflight.items() if not v.done()}
     except asyncio.CancelledError:
+        for t in inflight.values():
+            if not t.done():
+                t.cancel()
         logger.info("🛑 ᴋᴇᴇᴘ-ᴀʟɪᴠᴇ sᴛᴏᴘᴘᴇᴅ")
         raise
     except Exception:
-        logger.exception("❌ ᴋᴇᴇᴘ-ᴀʟɪᴠᴇ ᴇʀʀ")
+        logger.exception("❌ ᴋᴇᴇᴘ-ᴀʟɪᴠᴇ ᴄʀᴀsʜ")
 
 
 async def start_bot_and_services(bot: MMWProBot, service_tasks=None):
     service_tasks = service_tasks if service_tasks is not None else []
+    logger.info("🚀 ᴍᴍᴡ ʙᴏᴛᴢ™ ʙᴏᴏᴛ │ %s", Config.summary())
 
     try:
         await mongo.connect()
         logger.info("🗄️ ᴍᴏɴɢᴏ ᴄᴏɴɴᴇᴄᴛᴇᴅ ✅")
     except Exception as e:
-        logger.exception("❌ ᴍᴏɴɢᴏ ᴄᴏɴɴ ғᴀɪʟ: %s", e)
+        logger.exception("❌ ᴍᴏɴɢᴏ ᴄᴏɴɴ ꜰᴀɪʟ: %s", e)
+
+    try:
+        await legacy_db.ensure_indexes()
+    except Exception as e:
+        logger.warning("⚠️ ʟᴇɢᴀᴄʏ ᴅʙ ɪɴᴅᴇx sᴋɪᴘ: %s", e)
 
     if not Config.BOT_TOKEN:
-        logger.error("❌ ʙᴏᴛ_ᴛᴏᴋᴇɴ ᴍɪssɪɴɢ │ sᴋɪᴘ sᴛᴀʀᴛ")
+        logger.error("❌ ʙᴏᴛ_ᴛᴏᴋᴇɴ ᴍɪssɪɴɢ │ sᴋɪᴘ ᴛᴇʟᴇɢʀᴀᴍ sᴛᴀʀᴛ (ᴡᴇʙ ʜᴇᴀʟᴛʜ ᴏɴʟʏ)")
         return
 
     try:
         await bot.start()
-        logger.info("✅ ʙᴏᴛ sᴛᴀʀᴛᴇᴅ")
+        logger.info("✅ ᴛᴇʟᴇɢʀᴀᴍ ʙᴏᴛ sᴛᴀʀᴛᴇᴅ │ ᴍᴍᴡ ʙᴏᴛᴢ™ ᴏɴʟɪɴᴇ")
 
         if os.path.exists(RESTART_MARKER_FILE):
             try:
                 os.remove(RESTART_MARKER_FILE)
-            except Exception:
-                pass
+            except OSError as exc:
+                logger.warning("⚠️ ʀᴇsᴛᴀʀᴛ ᴍᴀʀᴋᴇʀ ᴄʟᴇᴀɴᴜᴘ ꜰᴀɪʟ: %s", exc)
             await send_restart_notification(bot)
 
         service_tasks.extend([
@@ -160,13 +177,17 @@ async def start_bot_and_services(bot: MMWProBot, service_tasks=None):
             asyncio.create_task(run_bug_digest_worker(bot, interval=120), name="mmw-bug-digest"),
         ])
         log_action(
-            "bot_startup", status="ok",
-            detail=f"keepalive={Config.KEEPALIVE_INTERVAL}s "
-                   f"weekly_restart={Config.RESTART_INTERVAL}s "
-                   f"max_tasks={Config.MAX_CONCURRENT_TASKS}",
+            "bot_startup",
+            status="ok",
+            detail=(
+                f"keepalive={Config.KEEPALIVE_INTERVAL}s "
+                f"weekly_restart={Config.RESTART_INTERVAL}s "
+                f"max_tasks={Config.MAX_CONCURRENT_TASKS} "
+                f"workers={Config.WORKERS}"
+            ),
         )
     except Exception as e:
-        logger.exception("❌ ʙᴏᴛ sᴛᴀʀᴛ ғᴀɪʟ: %s", e)
+        logger.exception("❌ ʙᴏᴛ sᴛᴀʀᴛ ꜰᴀɪʟ: %s", e)
 
 
 async def main():
@@ -177,18 +198,20 @@ async def main():
 
     service_tasks = []
     startup_task = asyncio.create_task(
-        start_bot_and_services(bot, service_tasks), name="mmw-startup",
+        start_bot_and_services(bot, service_tasks),
+        name="mmw-startup",
     )
 
     try:
         await server.serve()
     finally:
+        logger.info("🛑 ᴍᴍᴡ ʙᴏᴛᴢ™ sʜᴜᴛᴅᴏᴡɴ sᴛᴀʀᴛᴇᴅ")
         setattr(bot, "_stopping", True)
         try:
             await checkpoint_active_tasks_before_shutdown("server_shutdown")
             await task_manager.cancel_all_background_tasks()
-        except Exception:
-            pass
+        except Exception as exc:
+            logger.warning("⚠️ sʜᴜᴛᴅᴏᴡɴ ᴄʜᴇᴄᴋᴘᴏɪɴᴛ ᴇʀʀ: %s", exc)
         startup_task.cancel()
         await asyncio.gather(startup_task, return_exceptions=True)
         for task in service_tasks:
@@ -197,12 +220,17 @@ async def main():
             await asyncio.gather(*service_tasks, return_exceptions=True)
         try:
             await bot.stop()
-        except Exception:
-            pass
+        except Exception as exc:
+            logger.debug("🛑 ʙᴏᴛ sᴛᴏᴘ ɴᴏᴛᴇ: %s", exc)
         try:
             await mongo.close()
-        except Exception:
-            pass
+        except Exception as exc:
+            logger.debug("🗄️ ᴍᴏɴɢᴏ ᴄʟᴏsᴇ ɴᴏᴛᴇ: %s", exc)
+        try:
+            legacy_db.close()
+        except Exception as exc:
+            logger.debug("🗄️ ʟᴇɢᴀᴄʏ ᴅʙ ᴄʟᴏsᴇ ɴᴏᴛᴇ: %s", exc)
+        logger.info("✅ ᴍᴍᴡ ʙᴏᴛᴢ™ sʜᴜᴛᴅᴏᴡɴ ᴄᴏᴍᴘʟᴇᴛᴇ")
 
 
 if __name__ == "__main__":

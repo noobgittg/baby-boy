@@ -72,12 +72,18 @@ class Config:
     PORT: int = _parse_int("PORT", 8080, minimum=1, maximum=65535)
     BIND_ADDRESS: str = _clean_env("BIND_ADDRESS", "0.0.0.0") or "0.0.0.0"
 
+    LOG_LEVEL: str = (_clean_env("LOG_LEVEL", "INFO") or "INFO").upper()
+    KOYEB_PUBLIC_DOMAIN: str = _clean_env("KOYEB_PUBLIC_DOMAIN", "")
     koyeb_app = _clean_env("KOYEB_APP_NAME", "")
     render_url = _clean_env("RENDER_EXTERNAL_URL", "")
     default_base = (
         render_url.rstrip("/")
         if render_url
-        else (f"https://{koyeb_app}.koyeb.app" if koyeb_app else f"http://127.0.0.1:{PORT}")
+        else (
+            (f"https://{KOYEB_PUBLIC_DOMAIN}" if not KOYEB_PUBLIC_DOMAIN.startswith(("http://", "https://")) else KOYEB_PUBLIC_DOMAIN).rstrip("/")
+            if KOYEB_PUBLIC_DOMAIN
+            else (f"https://{koyeb_app}.koyeb.app" if koyeb_app else f"http://127.0.0.1:{PORT}")
+        )
     )
     BASE_URL: str = _clean_env("BASE_URL", _clean_env("URL", default_base)).rstrip("/")
 
@@ -94,34 +100,34 @@ class Config:
     MAIN_CHANNEL: str = _clean_env("MAIN_CHANNEL", "https://t.me/mallumovieworldmain1")
 
     CACHE_TTL: int = _parse_int("CACHE_TTL", 1800, minimum=10)
-    CACHE_MAX_ENTRIES: int = _parse_int("CACHE_MAX_ENTRIES", 12000, minimum=100)
+    CACHE_MAX_ENTRIES: int = _parse_int("CACHE_MAX_ENTRIES", 4000, minimum=100)
     CACHE_CLEANUP_INTERVAL: int = _parse_int("CACHE_CLEANUP_INTERVAL", 300, minimum=30)
     LARGE_FILE_THRESHOLD_BYTES: int = _parse_int("LARGE_FILE_THRESHOLD_BYTES", 2 * 1024 * 1024 * 1024, minimum=1024 * 1024)
     STREAM_CHUNK_SIZE: int = _parse_int("STREAM_CHUNK_SIZE", 1024 * 1024, minimum=512 * 1024)
-    STREAM_SPEED_LIMIT_MBPS: int = _parse_int("STREAM_SPEED_LIMIT_MBPS", 250, minimum=1)
-    STREAM_BUFFER_CHUNKS: int = _parse_int("STREAM_BUFFER_CHUNKS", 64, minimum=4)
+    STREAM_SPEED_LIMIT_MBPS: int = _parse_int("STREAM_SPEED_LIMIT_MBPS", 0, minimum=0)
+    STREAM_BUFFER_CHUNKS: int = _parse_int("STREAM_BUFFER_CHUNKS", 16, minimum=4)
 
     DEFAULT_AUTO_DELETE: int = _parse_int("AUTO_DELETE_TIME", 0, minimum=0)
     FORCE_SUB_CHANNEL: str = _clean_env("FORCE_SUB_CHANNEL", _clean_env("FORCE_SUB", ""))
-    WORKERS: int = _parse_int("WORKERS", 64, minimum=4, maximum=128)
-    TG_TRANSMISSION_WORKERS: int = _parse_int("TG_TRANSMISSION_WORKERS", 32, minimum=8, maximum=64)
+    WORKERS: int = _parse_int("WORKERS", 24, minimum=4, maximum=128)
+    TG_TRANSMISSION_WORKERS: int = _parse_int("TG_TRANSMISSION_WORKERS", 16, minimum=4, maximum=64)
     MAX_CONCURRENT_TRANSMISSIONS: int = TG_TRANSMISSION_WORKERS
-    IO_BUFFER_BYTES: int = _parse_int("IO_BUFFER_BYTES", 8 * 1024 * 1024, minimum=1024 * 1024)
-    STREAM_PREFETCH_CHUNKS: int = _parse_int("STREAM_PREFETCH_CHUNKS", 16, minimum=4, maximum=32)
+    IO_BUFFER_BYTES: int = _parse_int("IO_BUFFER_BYTES", 2 * 1024 * 1024, minimum=512 * 1024)
+    STREAM_PREFETCH_CHUNKS: int = _parse_int("STREAM_PREFETCH_CHUNKS", 4, minimum=2, maximum=32)
     TRANSFER_TARGET_MBPS: float = _parse_float("TRANSFER_TARGET_MBPS", 12.0, minimum=1.0)
-    MAX_CONCURRENT_TASKS: int = _parse_int("MAX_CONCURRENT_TASKS", 8, minimum=1, maximum=32)
+    MAX_CONCURRENT_TASKS: int = _parse_int("MAX_CONCURRENT_TASKS", 0, minimum=0)
     _default_ffmpeg_jobs = max(2, min(8, (os.cpu_count() or 2) * 2))
     FFMPEG_PARALLEL_JOBS: int = _parse_int("FFMPEG_PARALLEL_JOBS", _default_ffmpeg_jobs, minimum=1, maximum=32)
     KEEPALIVE_INTERVAL: int = _parse_int("KEEPALIVE_INTERVAL", 120, minimum=30)
     RESTART_INTERVAL: int = _parse_int("RESTART_INTERVAL", 604800, minimum=3600)
-    STREAM_CACHE_MAX_ITEMS: int = _parse_int("STREAM_CACHE_MAX_ITEMS", 64, minimum=8, maximum=256)
-    STREAM_CACHE_MAX_BYTES: int = _parse_int("STREAM_CACHE_MAX_BYTES", 64 * 1024 * 1024, minimum=8 * 1024 * 1024)
+    STREAM_CACHE_MAX_ITEMS: int = _parse_int("STREAM_CACHE_MAX_ITEMS", 32, minimum=8, maximum=256)
+    STREAM_CACHE_MAX_BYTES: int = _parse_int("STREAM_CACHE_MAX_BYTES", 24 * 1024 * 1024, minimum=8 * 1024 * 1024)
 
     GLOBAL_RPC_RATE_PER_SEC: float = _parse_float("GLOBAL_RPC_RATE_PER_SEC", 25.0, minimum=1.0)
     PER_CHAT_RPC_RATE_PER_SEC: float = _parse_float("PER_CHAT_RPC_RATE_PER_SEC", 3.0, minimum=0.5)
     PER_CHAT_EDIT_INTERVAL_SEC: float = _parse_float("PER_CHAT_EDIT_INTERVAL_SEC", 3.5, minimum=3.0)
     PROGRESS_EDIT_MIN_INTERVAL_SEC: float = _parse_float("PROGRESS_EDIT_MIN_INTERVAL_SEC", 4.0, minimum=3.0)
-    FLOODWAIT_MAX_SLEEP_SEC: int = _parse_int("FLOODWAIT_MAX_SLEEP_SEC", 180, minimum=10, maximum=3600)
+    FLOODWAIT_MAX_SLEEP_SEC: int = _parse_int("FLOODWAIT_MAX_SLEEP_SEC", 20, minimum=5, maximum=300)
     ADAPTIVE_SLEEP_ENABLED: bool = _clean_env("ADAPTIVE_SLEEP_ENABLED", "false").lower() in ("true", "1", "yes", "on")
 
     TASK_RECOVERY_ENABLED: bool = _clean_env("TASK_RECOVERY_ENABLED", "true").lower() in ("true", "1", "yes", "on")
@@ -257,3 +263,12 @@ class Config:
         return mapping
 
     TEXT_EMOJI_MAP: dict = _load_text_emoji_map.__func__()
+
+    @classmethod
+    def summary(cls) -> str:
+        return (
+            f"port={cls.PORT} base={cls.BASE_URL} workers={cls.WORKERS} "
+            f"tx={cls.TG_TRANSMISSION_WORKERS} tasks={'unlimited' if cls.MAX_CONCURRENT_TASKS == 0 else cls.MAX_CONCURRENT_TASKS} speed={'unlimited' if cls.STREAM_SPEED_LIMIT_MBPS == 0 else f'{cls.STREAM_SPEED_LIMIT_MBPS}MB/s'} "
+            f"cache_max={cls.CACHE_MAX_ENTRIES} fw_cap={cls.FLOODWAIT_MAX_SLEEP_SEC}s "
+            f"log_level={cls.LOG_LEVEL}"
+        )
