@@ -286,7 +286,10 @@ async def safe_edit_message(msg: Message, text: str, reply_markup: Optional[Inli
         except MessageNotModified:
             return
         except FloodWait as fw:
-            await asyncio.sleep(max(1, int(getattr(fw, "value", 1))))
+            _fw_wait = max(1, int(getattr(fw, "value", 1) or 1))
+            if _fw_wait > 20:
+                raise
+            await asyncio.sleep(_fw_wait + 0.15)
         except Exception as e:
             return
 
@@ -967,7 +970,10 @@ async def cmd_backuppro(client: Client, message: Message):
                 parse_mode=enums.ParseMode.HTML,
             )
         except FloodWait as fw:
-            await asyncio.sleep(max(1, int(getattr(fw, "value", 1))))
+            _fw_wait = max(1, int(getattr(fw, "value", 1) or 1))
+            if _fw_wait > 20:
+                raise
+            await asyncio.sleep(_fw_wait + 0.15)
             bio.seek(0)
             await client.send_document(
                 message.chat.id,
@@ -1110,7 +1116,10 @@ async def cmd_export(client: Client, message: Message):
                     parse_mode=enums.ParseMode.HTML,
                 )
             except FloodWait as fw:
-                await asyncio.sleep(max(1, int(getattr(fw, "value", 1))))
+                _fw_wait = max(1, int(getattr(fw, "value", 1) or 1))
+                if _fw_wait > 20:
+                    raise
+                await asyncio.sleep(_fw_wait + 0.15)
                 bio.seek(0)
                 await client.send_document(
                     message.chat.id,
@@ -1151,7 +1160,10 @@ async def cmd_exportcsv(client: Client, message: Message):
                 parse_mode=enums.ParseMode.HTML,
             )
         except FloodWait as fw:
-            await asyncio.sleep(max(1, int(getattr(fw, "value", 1))))
+            _fw_wait = max(1, int(getattr(fw, "value", 1) or 1))
+            if _fw_wait > 20:
+                raise
+            await asyncio.sleep(_fw_wait + 0.15)
             bio.seek(0)
             await client.send_document(
                 message.chat.id,
@@ -2281,7 +2293,10 @@ async def cmd_exportindexes(client: Client, message: Message):
                 parse_mode=enums.ParseMode.HTML,
             )
         except FloodWait as fw:
-            await asyncio.sleep(max(1, int(getattr(fw, "value", 1))))
+            _fw_wait = max(1, int(getattr(fw, "value", 1) or 1))
+            if _fw_wait > 20:
+                raise
+            await asyncio.sleep(_fw_wait + 0.15)
             bio.seek(0)
             await client.send_document(
                 message.chat.id,
@@ -2653,7 +2668,10 @@ async def handle_callback_query(client: Client, cb: CallbackQuery):
                         parse_mode=enums.ParseMode.HTML,
                     )
                 except FloodWait as fw:
-                    await asyncio.sleep(max(1, int(getattr(fw, "value", 1))))
+                    _fw_wait = max(1, int(getattr(fw, "value", 1) or 1))
+                    if _fw_wait > 20:
+                        raise
+                    await asyncio.sleep(_fw_wait + 0.15)
                     bio.seek(0)
                     await client.send_document(
                         cb.message.chat.id,
@@ -2681,7 +2699,10 @@ async def handle_callback_query(client: Client, cb: CallbackQuery):
                         parse_mode=enums.ParseMode.HTML,
                     )
                 except FloodWait as fw:
-                    await asyncio.sleep(max(1, int(getattr(fw, "value", 1))))
+                    _fw_wait = max(1, int(getattr(fw, "value", 1) or 1))
+                    if _fw_wait > 20:
+                        raise
+                    await asyncio.sleep(_fw_wait + 0.15)
                     bio.seek(0)
                     await client.send_document(
                         cb.message.chat.id,

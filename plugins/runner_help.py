@@ -986,6 +986,9 @@ async def run_code_cmd(client: Client, message: Message):
 
 @Client.on_message(filters.private & (filters.text | filters.document) & ~filters.regex(r"^[/.!]"), group=6)
 async def auto_runner_listener(client: Client, message: Message):
+    from plugins.core_utils import is_torrent_message as _is_tor_msg
+    if _is_tor_msg(message):
+        return
     uid = message.from_user.id if message.from_user else 0
     if not uid or not _is_runner_allowed(uid):
         return

@@ -19,6 +19,8 @@ except ImportError:
     ReplyParameters = None
 
 from config import Config
+from plugins.core_db import task_repo, new_task_dict
+from plugins.core_utils import task_manager
 from info import COMMAND_PREFIXES
 from plugins.core_services import FFMPEG_BIN, get_media_attributes, resolve_thumbnail
 from plugins.core_utils import (
@@ -68,7 +70,8 @@ JUNK_EXTENSIONS = {
 
 _ACTIVE_TORRENT_TASKS: Dict[str, Dict[str, Any]] = {}
 _ADDER_SESSIONS: Dict[Tuple[int, int], Dict[str, Any]] = {}
-_TORRENT_SEMAPHORE = asyncio.Semaphore(max(1, min(4, int(getattr(Config, "MAX_CONCURRENT_TASKS", 4) or 4))))
+_tor_max = int(getattr(Config, "MAX_CONCURRENT_TASKS", 0) or 0)
+_TORRENT_SEMAPHORE = asyncio.Semaphore(_tor_max if _tor_max > 0 else 1024)
 _LT_SESSION: Any = None
 _LT_SESSION_LOCK = asyncio.Lock()
 
@@ -640,7 +643,10 @@ async def _upload_original_file(
                 )
                 uploaded_parts += 1
             except FloodWait as fw:
-                await asyncio.sleep(max(1, int(getattr(fw, "value", 1) or 1)))
+                _fw_wait = max(1, int(getattr(fw, "value", 1) or 1))
+                if _fw_wait > 20:
+                    raise
+                await asyncio.sleep(_fw_wait + 0.15)
                 await _upload_single_path(
                     client=client,
                     chat_id=chat_id,
@@ -696,7 +702,11 @@ async def torrent_cancel_callback(client: Client, query: CallbackQuery):
     if uid != task_info.get("user_id") and uid not in Config.ADMINS:
         return await query.answer(f"🚫 {to_smallcaps('only the task owner or admin can cancel this!')}", show_alert=True)
     task_info["cancel_event"].set()
-    await query.answer(f"🛑 {to_smallcaps('cancelling torrent download...')}", show_alert=True)
+    try:
+        await task_repo.update_task(task_id, {"status": "cancelled", "stage": "cancelled", "last_error": "Cancelled by user"})
+    except Exception as exc:
+        logger.debug("tor_cancel db update note: %s", exc)
+    await query.answer(f"🛑 {to_smallcaps('cancelling task...')}", show_alert=True)
 
 
 @Client.on_message(filters.command(["torrent", "leech", "t2f"], prefixes=COMMAND_PREFIXES))
@@ -708,7 +718,7 @@ async def torrent_to_file_handler(client: Client, message: Message):
     torrent_msg = replied if _is_torrent_document(replied) else (_is_torrent_document(message) and message or None)
     magnet_uri = ""
     if not torrent_msg:
-        if len(message.command) > 1:
+        if len(getattr(message, "command", None) or []) > 1:
             magnet_uri = _extract_magnet_link(message.text)
         if not magnet_uri and replied:
             magnet_uri = _extract_magnet_link(replied.text or replied.caption)
@@ -740,6 +750,7 @@ async def torrent_to_file_handler(client: Client, message: Message):
     os.makedirs(work_dir, exist_ok=True)
     cancel_event = asyncio.Event()
     _ACTIVE_TORRENT_TASKS[task_id] = {
+        "task_type": "torrent",
         "user_id": user_id,
         "chat_id": chat_id,
         "cancel_event": cancel_event,
@@ -754,6 +765,29 @@ async def torrent_to_file_handler(client: Client, message: Message):
         parse_mode=enums.ParseMode.HTML,
         reply_markup=_build_cancel_markup(task_id),
     )
+    _tor_doc_name = getattr(getattr(torrent_msg, "document", None), "file_name", None) or "magnet.torrent"
+    _tor_msg_id = int(getattr(torrent_msg, "id", 0) or getattr(message, "id", 0) or 0)
+    _tor_chat_id = int(getattr(getattr(torrent_msg, "chat", None), "id", 0) or chat_id)
+    try:
+        await task_repo.create_task(new_task_dict(
+            task_id=task_id,
+            task_type="torrent",
+            user_id=user_id,
+            chat_id=chat_id,
+            original_message_id=_tor_msg_id,
+            status_chat_id=chat_id,
+            status_message_id=int(getattr(status_msg, "id", 0) or 0),
+            file_name=str(_tor_doc_name),
+            work_dir=work_dir,
+            params={
+                "magnet_uri": magnet_uri,
+                "torrent_msg_id": int(getattr(torrent_msg, "id", 0) or 0),
+                "torrent_chat_id": _tor_chat_id,
+            },
+        ))
+        await task_repo.update_task(task_id, {"status": "running", "stage": "downloading"})
+    except Exception as _tdb_err:
+        logger.warning("⚠️ ᴛᴏʀʀᴇɴᴛ ᴛᴀsᴋ ᴘᴇʀsɪsᴛ ᴡᴀʀɴ │ %s", _tdb_err)
 
     try:
         async with _TORRENT_SEMAPHORE:
@@ -808,6 +842,14 @@ async def torrent_to_file_handler(client: Client, message: Message):
                     f"{format_watermark()}",
                     parse_mode=enums.ParseMode.HTML,
                 )
+                try:
+                    await task_repo.update_task(task_id, {
+                        "status": "cancelled" if reason == "cancelled" else "failed",
+                        "stage": reason,
+                        "last_error": str(reason),
+                    })
+                except Exception:
+                    pass
                 log_action("torrent_download", user_id=user_id, chat_id=chat_id, status="failed", detail=f"{torrent_name} ({reason})")
                 return
 
@@ -862,6 +904,15 @@ async def torrent_to_file_handler(client: Client, message: Message):
                 "\n".join(summary_lines) + format_watermark(),
                 parse_mode=enums.ParseMode.HTML,
             )
+            try:
+                await task_repo.update_task(task_id, {
+                    "status": "cancelled" if cancel_event.is_set() else "completed",
+                    "stage": "cancelled" if cancel_event.is_set() else "completed",
+                    "progress_pct": 100.0,
+                    "completed_at": float(time.time()),
+                })
+            except Exception:
+                pass
             log_action(
                 "torrent_download",
                 user_id=user_id,
@@ -870,6 +921,10 @@ async def torrent_to_file_handler(client: Client, message: Message):
                 detail=f"{torrent_name} files={uploaded_files}/{len(files)} parts={uploaded_parts_total}",
             )
     except Exception as exc:
+        try:
+            await task_repo.update_task(task_id, {"status": "failed", "stage": "error", "last_error": str(exc)[:220]})
+        except Exception:
+            pass
         logger.exception("Torrent handler error: %s", exc)
         log_action("torrent_download", user_id=user_id, chat_id=chat_id, status="error", detail=str(exc)[:180])
         await safe_edit_text(
@@ -1124,20 +1179,58 @@ async def _run_adder_merge(
     split_dir = os.path.join(work_dir, "_split_parts")
     os.makedirs(work_dir, exist_ok=True)
     cancel_event = asyncio.Event()
+    _ACTIVE_TORRENT_TASKS[task_id] = {
+        "task_type": "adderfile",
+        "user_id": user_id,
+        "chat_id": chat_id,
+        "cancel_event": cancel_event,
+        "started_at": time.time(),
+    }
 
     status_msg = await safe_reply_text(
         anchor_msg,
         f"⏳ <b>{to_smallcaps('starting file join & compressor pipeline...')}</b>\n\n"
         f"📦 <b>{to_smallcaps('files')}</b> : <code>{len(items)}</code>\n"
-        f"💾 <b>{to_smallcaps('total size')}</b> : <code>{humanbytes(sum(i['file_size'] for i in items))}</code>"
+        f"💾 <b>{to_smallcaps('total size')}</b> : <code>{humanbytes(sum(i['file_size'] for i in items))}</code>\n"
+        f"🆔 <b>{to_smallcaps('task id')}</b> : <code>{task_id}</code>"
         f"{format_watermark()}",
         parse_mode=enums.ParseMode.HTML,
+        reply_markup=_build_cancel_markup(task_id),
     )
+    try:
+        await task_repo.create_task(new_task_dict(
+            task_id=task_id,
+            task_type="adderfile",
+            user_id=user_id,
+            chat_id=chat_id,
+            original_message_id=int(getattr(anchor_msg, "id", 0) or 0),
+            status_chat_id=chat_id,
+            status_message_id=int(getattr(status_msg, "id", 0) or 0),
+            file_name=custom_name or "merged_output",
+            file_size=int(sum(i["file_size"] for i in items)),
+            work_dir=work_dir,
+            params={"items": list(items), "custom_name": custom_name},
+        ))
+        await task_repo.update_task(task_id, {"status": "running", "stage": "downloading"})
+    except Exception as _adb_err:
+        logger.warning("⚠️ ᴀᴅᴅᴇʀꜰɪʟᴇ ᴛᴀsᴋ ᴘᴇʀsɪsᴛ ᴡᴀʀɴ │ %s", _adb_err)
 
     try:
         async with _TORRENT_SEMAPHORE:
             downloaded_paths: List[str] = []
             for idx, item in enumerate(items, 1):
+                if cancel_event.is_set():
+                    await safe_edit_text(
+                        status_msg,
+                        f"🛑 <b>{to_smallcaps('file join task cancelled by user.')}</b>"
+                        f"{format_watermark()}",
+                        parse_mode=enums.ParseMode.HTML,
+                    )
+                    try:
+                        await task_repo.update_task(task_id, {"status": "cancelled", "stage": "cancelled"})
+                    except Exception:
+                        pass
+                    return
                 await safe_edit_text(
                     status_msg,
                     f"📥 <b>{to_smallcaps('downloading file')} ({idx}/{len(items)})</b>\n\n"
@@ -1253,6 +1346,15 @@ async def _run_adder_merge(
                 + format_watermark(),
                 parse_mode=enums.ParseMode.HTML,
             )
+            try:
+                await task_repo.update_task(task_id, {
+                    "status": "cancelled" if cancel_event.is_set() else "completed",
+                    "stage": "cancelled" if cancel_event.is_set() else "completed",
+                    "progress_pct": 100.0,
+                    "completed_at": float(time.time()),
+                })
+            except Exception:
+                pass
             log_action(
                 "adderfile_merge",
                 user_id=user_id,
@@ -1261,6 +1363,10 @@ async def _run_adder_merge(
                 detail=f"{out_name} inputs={len(items)} size={humanbytes(final_size)} compressed={compressed_used}",
             )
     except Exception as exc:
+        try:
+            await task_repo.update_task(task_id, {"status": "failed", "stage": "error", "last_error": str(exc)[:220]})
+        except Exception:
+            pass
         logger.exception("Adderfile merge error: %s", exc)
         log_action("adderfile_merge", user_id=user_id, chat_id=chat_id, status="error", detail=str(exc)[:180])
         await safe_edit_text(
@@ -1271,6 +1377,7 @@ async def _run_adder_merge(
             parse_mode=enums.ParseMode.HTML,
         )
     finally:
+        _ACTIVE_TORRENT_TASKS.pop(task_id, None)
         clean_temp_files(work_dir)
 
 
@@ -1366,6 +1473,8 @@ async def adderfile_callback_handler(client: Client, query: CallbackQuery):
 
 @Client.on_message((filters.document | filters.video | filters.audio) & filters.incoming, group=-1)
 async def adderfile_collect_incoming(client: Client, message: Message):
+    if _is_torrent_document(message):
+        return
     user_id = getattr(message.from_user, "id", 0) or 0
     chat_id = message.chat.id
     session = _ADDER_SESSIONS.get((chat_id, user_id))
@@ -1391,3 +1500,167 @@ async def adderfile_collect_incoming(client: Client, message: Message):
         reply_markup=_build_adder_markup(user_id),
     )
     raise StopPropagation
+
+
+@Client.on_message(filters.private & filters.document & filters.incoming, group=0)
+async def auto_torrent_file_handler(client: Client, message: Message):
+    if not _is_torrent_document(message):
+        return
+    uid = getattr(getattr(message, "from_user", None), "id", 0) or 0
+    fname = getattr(getattr(message, "document", None), "file_name", "") or "file.torrent"
+    logger.info("🧲 ᴀᴜᴛᴏ-ᴛᴏʀʀᴇɴᴛ ᴅᴇᴛᴇᴄᴛᴇᴅ │ user=%s │ file=%s", uid, fname)
+    try:
+        await torrent_to_file_handler(client, message)
+    finally:
+        try:
+            message.stop_propagation()
+        except Exception:
+            pass
+
+
+async def stop_user_torrent_tasks(user_id: int, task_id: str = "") -> int:
+    stopped = 0
+    target_tid = str(task_id or "").strip()
+    for tid, info in list(_ACTIVE_TORRENT_TASKS.items()):
+        if target_tid and tid != target_tid:
+            continue
+        if not target_tid and int(info.get("user_id", 0) or 0) != int(user_id) and int(user_id) not in getattr(Config, "ADMINS", []):
+            continue
+        ev = info.get("cancel_event")
+        if ev is not None and not ev.is_set():
+            ev.set()
+        stopped += 1
+        try:
+            await task_repo.update_task(tid, {"status": "cancelled", "stage": "cancelled", "last_error": "Stopped by user"})
+        except Exception:
+            pass
+    if not target_tid:
+        for skey in [k for k in list(_ADDER_SESSIONS.keys()) if int(k[1]) == int(user_id)]:
+            _ADDER_SESSIONS.pop(skey, None)
+            stopped += 1
+    return stopped
+
+
+async def checkpoint_torrent_tasks_before_shutdown(reason: str = "restart") -> int:
+    count = 0
+    for tid, info in list(_ACTIVE_TORRENT_TASKS.items()):
+        ev = info.get("cancel_event")
+        if ev is not None and not ev.is_set():
+            ev.set()
+        try:
+            await task_repo.update_task(tid, {
+                "status": "interrupted",
+                "stage": str(info.get("task_type") or "torrent"),
+                "last_error": f"Interrupted by {reason}; queued for recovery",
+            })
+            count += 1
+        except Exception as exc:
+            logger.warning("⚠️ ᴛᴏʀʀᴇɴᴛ ᴄʜᴇᴄᴋᴘᴏɪɴᴛ ᴡᴀʀɴ │ %s │ %s", tid, exc)
+    return count
+
+
+async def recover_torrent_task(bot: Any, doc: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    tid = str(doc.get("task_id", ""))
+    uid = int(doc.get("user_id", 0) or 0)
+    chat_id = int(doc.get("chat_id", 0) or uid)
+    params = dict(doc.get("params") or {})
+    magnet_uri = str(params.get("magnet_uri") or "").strip()
+    tor_chat = int(params.get("torrent_chat_id", 0) or chat_id)
+    tor_mid = int(params.get("torrent_msg_id", 0) or doc.get("original_message_id", 0) or 0)
+    if not bot or not getattr(bot, "is_connected", False) or not chat_id:
+        return None
+    await task_repo.update_task(tid, {
+        "status": "running",
+        "recovered": True,
+        "recovery_count": int(doc.get("recovery_count", 0) or 0) + 1,
+        "stage": "recovering",
+    })
+    src_msg = None
+    if tor_mid:
+        try:
+            src_msg = await bot.get_messages(tor_chat, tor_mid)
+        except Exception as exc:
+            logger.warning("⚠️ ᴛᴏʀʀᴇɴᴛ ʀᴇᴄᴏᴠᴇʀ ꜰᴇᴛᴄʜ ᴡᴀʀɴ │ %s │ %s", tid, exc)
+    if src_msg and _is_torrent_document(src_msg):
+        await torrent_to_file_handler(bot, src_msg)
+        await task_repo.update_task(tid, {"status": "completed", "stage": "recovered_dispatched", "completed_at": float(time.time())})
+        return await task_repo.get_task(tid)
+    if magnet_uri:
+        try:
+            note = await bot.send_message(
+                chat_id,
+                f"🔄 <b>{to_smallcaps('recovering interrupted magnet torrent task...')}</b>\n"
+                f"🆔 <code>{tid}</code>{format_watermark()}",
+                parse_mode=enums.ParseMode.HTML,
+            )
+            note.text = f"/torrent {magnet_uri}"
+            note.command = ["torrent", magnet_uri]
+            note.from_user = type("U", (), {"id": uid})()
+            await torrent_to_file_handler(bot, note)
+            await task_repo.update_task(tid, {"status": "completed", "stage": "recovered_dispatched", "completed_at": float(time.time())})
+            return await task_repo.get_task(tid)
+        except Exception as exc:
+            await task_repo.update_task(tid, {"status": "failed", "stage": "recovery_error", "last_error": str(exc)[:200]})
+            return await task_repo.get_task(tid)
+    await task_repo.update_task(tid, {"status": "failed", "stage": "recovery_source_missing", "last_error": "Original torrent source unavailable"})
+    return await task_repo.get_task(tid)
+
+
+async def recover_adderfile_task(bot: Any, doc: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    tid = str(doc.get("task_id", ""))
+    uid = int(doc.get("user_id", 0) or 0)
+    chat_id = int(doc.get("chat_id", 0) or uid)
+    params = dict(doc.get("params") or {})
+    items = list(params.get("items") or [])
+    custom_name = str(params.get("custom_name") or "").strip()
+    if not bot or not getattr(bot, "is_connected", False) or not chat_id or len(items) < 2:
+        await task_repo.update_task(tid, {"status": "failed", "stage": "recovery_source_missing", "last_error": "Adderfile items unavailable"})
+        return await task_repo.get_task(tid)
+    await task_repo.update_task(tid, {
+        "status": "running",
+        "recovered": True,
+        "recovery_count": int(doc.get("recovery_count", 0) or 0) + 1,
+        "stage": "recovering",
+    })
+    try:
+        anchor = await bot.send_message(
+            chat_id,
+            f"🔄 <b>{to_smallcaps('recovering interrupted file join task...')}</b>\n"
+            f"🆔 <code>{tid}</code> │ 📦 <code>{len(items)}</code> {to_smallcaps('files')}{format_watermark()}",
+            parse_mode=enums.ParseMode.HTML,
+        )
+        _ADDER_SESSIONS[(chat_id, uid)] = {
+            "items": items,
+            "custom_name": custom_name,
+            "created_at": time.time(),
+        }
+        await _run_adder_merge(bot, anchor, chat_id, uid, custom_name_override=custom_name)
+        await task_repo.update_task(tid, {"status": "completed", "stage": "recovered_dispatched", "completed_at": float(time.time())})
+    except Exception as exc:
+        await task_repo.update_task(tid, {"status": "failed", "stage": "recovery_error", "last_error": str(exc)[:200]})
+    return await task_repo.get_task(tid)
+
+
+@Client.on_message(filters.command(["stoptorrent", "stoptask"], prefixes=COMMAND_PREFIXES))
+async def stop_torrent_or_task_handler(client: Client, message: Message):
+    uid = getattr(getattr(message, "from_user", None), "id", 0) or 0
+    arg_tid = _extract_command_arg(message.text)
+    tor_stopped = await stop_user_torrent_tasks(uid, task_id=arg_tid)
+    mgr_stopped = 0 if arg_tid else await task_manager.cancel_user_tasks(uid)
+    total = tor_stopped + mgr_stopped
+    if total > 0:
+        await safe_reply_text(
+            message,
+            f"🛑 <b>{to_smallcaps('tasks stopped successfully!')}</b>\n\n"
+            f"• 🧲 <b>{to_smallcaps('torrent / join tasks')}</b> : <code>{tor_stopped}</code>\n"
+            f"• ⚙️ <b>{to_smallcaps('media / background tasks')}</b> : <code>{mgr_stopped}</code>"
+            f"{format_watermark()}",
+            parse_mode=enums.ParseMode.HTML,
+        )
+    else:
+        await safe_reply_text(
+            message,
+            f"ℹ️ <b>{to_smallcaps('no active torrent or media tasks found to stop.')}</b>"
+            f"{format_watermark()}",
+            parse_mode=enums.ParseMode.HTML,
+        )

@@ -288,7 +288,7 @@ async def _render_sysperf_text() -> str:
         f"• 🖥️ <b>{_sc('cpu / ram')}:</b> <code>{cpu_str}</code> │ <code>{ram_str}</code>\n"
         f"• 💾 <b>{_sc('database')}:</b> <code>{_sc(db_mode)}</code>\n"
         f"• 🧠 <b>{_sc('ram cache')}:</b> <code>{c_stats.get('cached_keys', 0)}</code> {_sc('keys')} (<code>{c_stats.get('hit_ratio_percent', 100)}%</code>)\n"
-        f"• 🔄 <b>{_sc('tasks')}:</b> <code>{task_manager.active_count}</code> / <code>{Config.MAX_CONCURRENT_TASKS}</code> │ "
+        f"• 🔄 <b>{_sc('tasks')}:</b> <code>{task_manager.active_count}</code> / <code>{'∞' if int(getattr(Config, 'MAX_CONCURRENT_TASKS', 0) or 0) == 0 else Config.MAX_CONCURRENT_TASKS}</code> │ "
         f"{_sc('recovered')}: <code>{rec.get('recovered_tasks', 0)}</code>\n"
         f"• 🛡️ <b>{_sc('floodwait coalesced')}:</b> <code>{fw.get('coalesced_progress_edits', 0)}</code> │ "
         f"<b>{_sc('events')}:</b> <code>{fw.get('total_events', 0)}</code>"

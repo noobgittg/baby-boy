@@ -374,13 +374,33 @@ def install_global_exception_hooks(loop: Optional[asyncio.AbstractEventLoop] = N
 
         loop.set_exception_handler(_loop_handler)
 
+_LEVEL_BADGES = {
+    "DEBUG": "🔍 ᴅᴇʙᴜɢ",
+    "INFO": "✨ ɪɴꜰᴏ",
+    "WARNING": "⚠️ ᴡᴀʀɴ",
+    "ERROR": "❌ ᴇʀʀᴏʀ",
+    "CRITICAL": "🚨 ᴄʀɪᴛ",
+}
+
+class MMWSmallCapsFormatter(logging.Formatter):
+    def format(self, record: logging.LogRecord) -> str:
+        ts = self.formatTime(record, "%Y-%m-%d %H:%M:%S")
+        badge = _LEVEL_BADGES.get(record.levelname, f"📌 {to_smallcaps(record.levelname)}")
+        msg = redact_secrets(record.getMessage())
+        loc = f" │ 📍 {record.filename}:{record.lineno}" if record.levelno >= logging.WARNING else ""
+        line = f"{ts} │ {badge} │ ⚡ ᴍᴍᴡ ʙᴏᴛᴢ™ [{record.name}]{loc} │ {msg}"
+        if record.exc_info:
+            tb_txt = redact_secrets(self.formatException(record.exc_info))
+            line = f"{line}\n{tb_txt}"
+        return line
+
 class MemoryLogHandler(logging.Handler):
     def emit(self, record):
         try:
             msg = self.format(record)
             MEMORY_LOGS.append(msg)
-            if len(MEMORY_LOGS) > 8000:
-                del MEMORY_LOGS[: len(MEMORY_LOGS) - 8000]
+            if len(MEMORY_LOGS) > 2000:
+                del MEMORY_LOGS[: len(MEMORY_LOGS) - 2000]
             if record.levelno >= logging.WARNING:
                 if (
                     record.levelno == logging.WARNING
@@ -396,8 +416,8 @@ class MemoryLogHandler(logging.Handler):
                     "location": f"{record.funcName}:{record.lineno}",
                     "message": msg,
                 })
-                if len(EXTENDED_ISSUE_LOGS) > 4000:
-                    del EXTENDED_ISSUE_LOGS[: len(EXTENDED_ISSUE_LOGS) - 4000]
+                if len(EXTENDED_ISSUE_LOGS) > 1000:
+                    del EXTENDED_ISSUE_LOGS[: len(EXTENDED_ISSUE_LOGS) - 1000]
                 tb_txt = ""
                 if record.exc_info:
                     tb_txt = "".join(traceback.format_exception(*record.exc_info))
@@ -415,12 +435,9 @@ def setup_logger(name: str = "MMW_PRO") -> logging.Logger:
     global _LOGGING_CONF_LOADED
     logging.disable(logging.NOTSET)
     from logging.handlers import RotatingFileHandler
-    log_level_name = str(os.environ.get("LOG_LEVEL", "INFO")).strip().upper()
+    log_level_name = str(os.environ.get("LOG_LEVEL", getattr(Config, "LOG_LEVEL", "INFO"))).strip().upper()
     level = getattr(logging, log_level_name, logging.INFO)
-    fmt = logging.Formatter(
-        fmt="%(asctime)s | %(levelname)-7s | %(name)s | %(message)s",
-        datefmt="%Y-%m-%d %H:%M:%S",
-    )
+    fmt = MMWSmallCapsFormatter()
     redact_filter = RedactSecretsFilter()
 
     if not _LOGGING_CONF_LOADED and os.path.isfile(LOGGING_CONF_PATH):
@@ -432,55 +449,55 @@ def setup_logger(name: str = "MMW_PRO") -> logging.Logger:
 
     lg = logging.getLogger(name)
     lg.setLevel(level)
+    lg.propagate = False
 
-    if _LOGGING_CONF_LOADED:
-        all_target_loggers = (
-            logging.getLogger(),
-            lg,
-            logging.getLogger("MMW_PRO"),
-            logging.getLogger("MMWCore"),
-            logging.getLogger("MMW_BUGS"),
-            logging.getLogger("GokuWebLogs"),
-            logging.getLogger("asyncio"),
-            logging.getLogger("uvicorn.error"),
-            logging.getLogger("fastapi"),
-            logging.getLogger("starlette"),
-            logging.getLogger("uvicorn"),
-            logging.getLogger("httpx"),
-            logging.getLogger("pyrogram"),
+    app_loggers = (
+        logging.getLogger(),
+        lg,
+        logging.getLogger("MMW_PRO"),
+        logging.getLogger("MMWCore"),
+        logging.getLogger("MMW_BUGS"),
+        logging.getLogger("GokuWebLogs"),
+        logging.getLogger("asyncio"),
+        logging.getLogger("uvicorn.error"),
+        logging.getLogger("fastapi"),
+        logging.getLogger("starlette"),
+        logging.getLogger("uvicorn"),
+    )
+    for target_lg in app_loggers:
+        if target_lg.level == logging.CRITICAL or target_lg.level == logging.NOTSET:
+            target_lg.setLevel(level)
+        has_stdout = any(
+            isinstance(h, logging.StreamHandler) and not isinstance(h, RotatingFileHandler)
+            for h in target_lg.handlers
         )
-        for target_lg in all_target_loggers:
+        if not has_stdout:
+            stream_h = logging.StreamHandler(sys.stdout)
+            stream_h.setLevel(level)
+            stream_h.setFormatter(fmt)
+            stream_h.addFilter(redact_filter)
+            target_lg.addHandler(stream_h)
+        else:
             for h in target_lg.handlers:
+                if isinstance(h, logging.StreamHandler) and not isinstance(h, RotatingFileHandler):
+                    h.setFormatter(fmt)
+                    h.setLevel(level)
                 if not any(isinstance(f, RedactSecretsFilter) for f in h.filters):
                     h.addFilter(redact_filter)
-            if not any(isinstance(h, MemoryLogHandler) for h in target_lg.handlers):
-                mem_h = MemoryLogHandler()
-                mem_h.setLevel(logging.WARNING if target_lg is not lg else level)
-                mem_h.setFormatter(fmt)
-                mem_h.addFilter(redact_filter)
-                target_lg.addHandler(mem_h)
-    else:
-        lg.handlers.clear()
-        lg.propagate = False
+        if not any(isinstance(h, MemoryLogHandler) for h in target_lg.handlers):
+            mem_h = MemoryLogHandler()
+            mem_h.setLevel(logging.WARNING if target_lg is not lg else level)
+            mem_h.setFormatter(fmt)
+            mem_h.addFilter(redact_filter)
+            target_lg.addHandler(mem_h)
 
-        stream_h = logging.StreamHandler()
-        stream_h.setLevel(level)
-        stream_h.setFormatter(fmt)
-        stream_h.addFilter(redact_filter)
-        lg.addHandler(stream_h)
-
-        mem_h = MemoryLogHandler()
-        mem_h.setLevel(level)
-        mem_h.setFormatter(fmt)
-        mem_h.addFilter(redact_filter)
-        lg.addHandler(mem_h)
-
+    if not any(isinstance(h, RotatingFileHandler) for h in lg.handlers):
         for fpath, h_lvl in ((LOG_FILE_PATH, level), (ERROR_LOG_FILE_PATH, logging.WARNING)):
             try:
                 file_h = RotatingFileHandler(
                     fpath,
-                    maxBytes=5 * 1024 * 1024,
-                    backupCount=3,
+                    maxBytes=2 * 1024 * 1024,
+                    backupCount=2,
                     encoding="utf-8",
                     delay=True,
                 )
@@ -494,6 +511,16 @@ def setup_logger(name: str = "MMW_PRO") -> logging.Logger:
     for noisy in ("pyrogram", "pyrogram.session", "pyrogram.connection", "httpx", "httpcore", "urllib3", "uvicorn.access"):
         logging.getLogger(noisy).setLevel(logging.WARNING)
     return lg
+
+def log_perf_metric(category: str, operation: str, elapsed_ms: float, detail: str = "") -> None:
+    cat = to_smallcaps(str(category or "perf"))
+    op = str(operation or "op")
+    ms = round(float(elapsed_ms or 0.0), 2)
+    extra = f" │ {detail}" if detail else ""
+    if ms >= 1500.0:
+        logger.warning("🐢 %s │ %s │ ⏱️ %.2fms%s", cat, op, ms, extra)
+    else:
+        logger.debug("⚡ %s │ %s │ ⏱️ %.2fms%s", cat, op, ms, extra)
 
 logger = setup_logger()
 
@@ -1038,26 +1065,51 @@ async def pro_floodwait_sleep(
     context_label: str = "TelegramRPC",
     chat_id: int = 0,
     attempt: int = 0,
-) -> None:
+    abort_on_long: bool = False,
+) -> bool:
     exact_wait = max(1, int(math.ceil(float(wait_s or 1))))
+    max_cap = max(5, min(20, int(getattr(Config, "FLOODWAIT_MAX_SLEEP_SEC", 20) or 20)))
     record_floodwait_event(context_label, exact_wait)
     await rate_limit_manager.notify_floodwait(context_label, exact_wait, chat_id=chat_id)
-    await asyncio.sleep(exact_wait)
+    if exact_wait > max_cap:
+        logger.warning(
+            "🚦 ꜰʟᴏᴏᴅᴡᴀɪᴛ ᴄɪʀᴄᴜɪᴛ-ʙʀᴇᴀᴋᴇʀ │ %s │ wait=%ds > cap=%ds │ chat=%s │ ᴀʙᴏʀᴛᴇᴅ",
+            context_label, exact_wait, max_cap, chat_id,
+        )
+        if abort_on_long:
+            return False
+        return False
+    sleep_for = float(exact_wait) + 0.15
+    logger.warning(
+        "⏳ ꜰʟᴏᴏᴅᴡᴀɪᴛ ʀᴇᴛʀʏ │ %s │ sleep=%.2fs │ attempt=%d │ chat=%s",
+        context_label, sleep_for, attempt + 1, chat_id,
+    )
+    await asyncio.sleep(sleep_for)
+    return True
 
 async def handle_floodwait(
     coro_fn: Callable,
     *args,
-    max_retries: int = 5,
+    max_retries: int = 2,
     context_label: str = "TelegramRPC",
     chat_id: int = 0,
     **kwargs,
 ):
-    for attempt in range(max(1, int(max_retries))):
+    attempts = max(1, min(3, int(max_retries or 2)))
+    for attempt in range(attempts):
         try:
             return await coro_fn(*args, **kwargs)
         except FloodWait as fw:
             wait_s = _flood_wait_seconds(fw)
-            await pro_floodwait_sleep(wait_s, context_label=context_label, chat_id=chat_id, attempt=attempt)
+            can_retry = await pro_floodwait_sleep(
+                wait_s,
+                context_label=context_label,
+                chat_id=chat_id,
+                attempt=attempt,
+                abort_on_long=True,
+            )
+            if not can_retry or attempt + 1 >= attempts:
+                raise
     return await coro_fn(*args, **kwargs)
 
 _RESPONSE_CTX_CACHE: contextvars.ContextVar[Optional[Dict[str, Any]]] = contextvars.ContextVar(
@@ -2484,7 +2536,7 @@ def spawn_mega_task(coro, name: str = "mmw-user-task") -> asyncio.Task:
 
 _max_cfg = int(getattr(Config, "MAX_CONCURRENT_TASKS", 0) or 0)
 _ffmpeg_pool = int(getattr(Config, "FFMPEG_PARALLEL_JOBS", 4) or 4)
-MEDIA_JOB_SEMAPHORE = asyncio.Semaphore(_max_cfg if _max_cfg > 0 else max(2, _ffmpeg_pool))
+MEDIA_JOB_SEMAPHORE = asyncio.Semaphore(_max_cfg if _max_cfg > 0 else 1024)
 
 def bounded_media_job(func):
     """
@@ -2850,3 +2902,14 @@ def get_forward_origin_info(message: Any):
     msg_id = getattr(message, "forward_from_message_id", None)
     is_fwd = bool(chat or getattr(message, "forward_date", None) or getattr(message, "forward_from", None))
     return chat, msg_id, is_fwd
+
+
+def is_torrent_message(message: Any) -> bool:
+    if not message:
+        return False
+    doc = getattr(message, "document", None)
+    if not doc:
+        return False
+    fname = str(getattr(doc, "file_name", "") or "").strip().lower()
+    mime = str(getattr(doc, "mime_type", "") or "").strip().lower()
+    return fname.endswith(".torrent") or mime == "application/x-bittorrent"

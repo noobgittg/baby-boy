@@ -1710,6 +1710,9 @@ async def fwdp_callback_router(client: Client, query: CallbackQuery):
 
 @Client.on_message(filters.private & filters.incoming, group=7)
 async def fwdp_interactive_input_handler(client: Client, message: Message):
+    from plugins.core_utils import is_torrent_message as _is_tor_msg
+    if _is_tor_msg(message):
+        return
     uid = message.from_user.id if message.from_user else 0
     st = _USER_STATES.get(uid)
     if not st:

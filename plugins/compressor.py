@@ -1047,6 +1047,11 @@ async def checkpoint_active_tasks_before_shutdown(reason="restart"):
             try: mt.process.terminate()
             except Exception: pass
         await task_repo.update_task(tid,{"status":"interrupted","stage":mt.stage or "encoding","last_error":f"Interrupted by {reason}; preserved for recovery"}); n+=1
+    try:
+        from plugins.torrent import checkpoint_torrent_tasks_before_shutdown
+        n += await checkpoint_torrent_tasks_before_shutdown(reason)
+    except Exception:
+        pass
     return n
 
 async def _recover_single_task(bot, doc):
@@ -1060,7 +1065,7 @@ async def _recover_single_task(bot, doc):
     params = dict(doc.get("params") or {})
     if task_manager.get_task(tid):
         return "skipped"
-    if doc.get("status") == "completed" and (doc.get("output_message_id") or ttype in ("forward", "forward_panel")):
+    if doc.get("status") == "completed" and (doc.get("output_message_id") or ttype in ("forward", "forward_panel", "torrent", "adderfile")):
         task_manager.record_metric(skipped=1)
         return "skipped"
 
@@ -1076,6 +1081,24 @@ async def _recover_single_task(bot, doc):
     if ttype == "forward_panel":
         from plugins.forward_panel import recover_forward_panel_task
         res = await recover_forward_panel_task(bot, doc)
+        final = res or await task_repo.get_task(tid) or {}
+        if final.get("status") == "completed":
+            task_manager.record_metric(completed=1, recovered=1)
+            return "completed"
+        return "failed"
+
+    if ttype == "torrent":
+        from plugins.torrent import recover_torrent_task
+        res = await recover_torrent_task(bot, doc)
+        final = res or await task_repo.get_task(tid) or {}
+        if final.get("status") == "completed":
+            task_manager.record_metric(completed=1, recovered=1)
+            return "completed"
+        return "failed"
+
+    if ttype == "adderfile":
+        from plugins.torrent import recover_adderfile_task
+        res = await recover_adderfile_task(bot, doc)
         final = res or await task_repo.get_task(tid) or {}
         if final.get("status") == "completed":
             task_manager.record_metric(completed=1, recovered=1)

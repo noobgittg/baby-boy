@@ -3,6 +3,7 @@ from pyrogram import Client, filters
 from pyrogram.types import Message, CallbackQuery, InlineKeyboardMarkup, InlineKeyboardButton
 from plugins.core_utils import cache, task_manager, to_smallcaps, format_watermark
 from plugins.session import cleanup_sess_client
+from plugins.torrent import stop_user_torrent_tasks
 from utils import safe_edit_message
 
 @Client.on_message(filters.private & filters.command("cancel", prefixes=COMMAND_PREFIXES))
@@ -14,7 +15,7 @@ async def cancel_command_handler(client: Client, message: Message):
     await cache.delete(f"waiting_trim_{user_id}")
     await cache.delete(f"waiting_custom_comp_{user_id}")
     await cleanup_sess_client(user_id)
-    cancelled_tasks = await task_manager.cancel_user_tasks(user_id)
+    cancelled_tasks = await task_manager.cancel_user_tasks(user_id) + await stop_user_torrent_tasks(user_id)
 
     btn = [[
         InlineKeyboardButton(f"🔙 {to_smallcaps('back to home')}", callback_data="nav_home"),
@@ -39,6 +40,7 @@ async def cancel_callback_handler(client: Client, query: CallbackQuery):
     await cache.delete(f"waiting_custom_comp_{user_id}")
     await cleanup_sess_client(user_id)
     await task_manager.cancel_user_tasks(user_id)
+    await stop_user_torrent_tasks(user_id)
     await query.answer(to_smallcaps("cancelled!"), show_alert=True)
 
     btn = [[

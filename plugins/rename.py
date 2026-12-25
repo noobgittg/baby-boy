@@ -397,6 +397,9 @@ async def back_to_media_cb(client: Client, query: CallbackQuery):
 
 @Client.on_message(filters.private & (filters.document | filters.video | filters.audio | filters.animation | filters.voice | filters.video_note))
 async def incoming_file_entry(client: Client, message: Message):
+    from plugins.core_utils import is_torrent_message as _is_tor_msg
+    if _is_tor_msg(message):
+        return
     user = message.from_user
     uid = user.id if user else 0
     if user and await user_repo.is_banned(uid):

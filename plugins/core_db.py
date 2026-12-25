@@ -5,7 +5,7 @@ import time
 import asyncio
 from typing import Optional, Dict, Any, List
 from config import Config
-from plugins.core_utils import cache
+from plugins.core_utils import cache, logger
 
 try:
     from motor.motor_asyncio import AsyncIOMotorClient
@@ -384,12 +384,15 @@ class MongoManager:
             await task_repo.load_journal_into_db()
             return
         try:
+            t0 = time.monotonic()
             self.client = AsyncIOMotorClient(
                 Config.MONGO_URI,
-                maxPoolSize=100,
-                minPoolSize=5,
-                serverSelectionTimeoutMS=2500,
-                connectTimeoutMS=2500,
+                maxPoolSize=25,
+                minPoolSize=2,
+                maxIdleTimeMS=45000,
+                socketTimeoutMS=10000,
+                serverSelectionTimeoutMS=3000,
+                connectTimeoutMS=3000,
                 retryReads=True,
                 retryWrites=True,
             )
@@ -397,7 +400,9 @@ class MongoManager:
             self.db = self.client[Config.DATABASE_NAME]
             self._connected = True
             await self._init_indexes()
-        except Exception:
+            logger.info("🗄️ ᴍᴏɴɢᴏ ᴘᴏᴏʟ ʀᴇᴀᴅʏ │ ⏱️ %.1fms │ pool=2..25", (time.monotonic() - t0) * 1000.0)
+        except Exception as exc:
+            logger.warning("⚠️ ᴍᴏɴɢᴏ ꜰᴀʟʟʙᴀᴄᴋ ᴛᴏ ɪɴ-ᴍᴇᴍᴏʀʏ │ %s: %s", type(exc).__name__, exc)
             self._connected = False
             self.db = None
         await task_repo.load_journal_into_db()
@@ -419,8 +424,8 @@ class MongoManager:
             await self.db.tasks.create_index("idempotency_key")
             await self.db.tasks.create_index([("status", 1), ("updated_at", 1)])
             await self.db.tasks.create_index("user_id")
-        except Exception:
-            pass
+        except Exception as exc:
+            logger.warning("⚠️ ᴍᴏɴɢᴏ ɪɴᴅᴇx ɪɴɪᴛ ᴡᴀʀɴ │ %s: %s", type(exc).__name__, exc)
 
     @property
     def is_connected(self) -> bool:

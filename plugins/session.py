@@ -407,7 +407,10 @@ async def approval_command_handler(client: Client, message: Message):
                 await user_cli.approve_chat_join_request(target_chat_id, req_uid)
                 approved += 1
             except FloodWait as fw:
-                await asyncio.sleep(float(getattr(fw, "value", 5) or 5))
+                _fw_wait = float(getattr(fw, "value", 5) or 5)
+                if _fw_wait > 20.0:
+                    raise
+                await asyncio.sleep(_fw_wait + 0.15)
                 try:
                     await user_cli.approve_chat_join_request(target_chat_id, req_uid)
                     approved += 1

@@ -252,7 +252,7 @@ async def _render_syshealth() -> Tuple[str, InlineKeyboardMarkup]:
         f"• <b>{to_smallcaps('Database')}</b> : <code>{db_mode}</code>\n"
         f"• <b>{to_smallcaps('Memory Cache')}</b> : <code>{c_stats.get('cached_keys', 0)}</code> keys (<code>{c_stats.get('hit_ratio_percent', 100)}%</code> hit)\n"
         f"• <b>{to_smallcaps('Stream Cache')}</b> : <code>{chunk_info}</code>\n"
-        f"• <b>{to_smallcaps('Active Tasks')}</b> : <code>{task_manager.active_count}</code> / <code>{Config.MAX_CONCURRENT_TASKS}</code>\n"
+        f"• <b>{to_smallcaps('Active Tasks')}</b> : <code>{task_manager.active_count}</code> / <code>{'∞' if int(getattr(Config, 'MAX_CONCURRENT_TASKS', 0) or 0) == 0 else Config.MAX_CONCURRENT_TASKS}</code>\n"
         f"• <b>{to_smallcaps('FloodWait Events')}</b> : <code>{FLOODWAIT_STATS.get('total_events', 0)}</code> (<code>{FLOODWAIT_STATS.get('total_slept_seconds', 0)}s</code>)"
         f"{format_watermark()}"
     )

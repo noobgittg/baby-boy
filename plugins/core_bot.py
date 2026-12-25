@@ -111,9 +111,9 @@ class MMWProBot(Client):
             api_hash=Config.API_HASH,
             bot_token=Config.BOT_TOKEN,
             in_memory=True,
-            workers=max(32, int(getattr(Config, "WORKERS", 64) or 64)),
+            workers=max(8, int(getattr(Config, "WORKERS", 24) or 24)),
             sleep_threshold=0,
-            max_concurrent_transmissions=max(16, int(getattr(Config, "TG_TRANSMISSION_WORKERS", 16) or 16)),
+            max_concurrent_transmissions=max(4, int(getattr(Config, "TG_TRANSMISSION_WORKERS", 16) or 16)),
             plugins=dict(root="plugins")
         )
         self._dc_auth_lock = asyncio.Lock()
@@ -205,6 +205,7 @@ class MMWProBot(Client):
                 try:
                     return await super().download_media(*args, **kwargs)
                 except FloodWait as e:
+                    if int(getattr(e, "value", 1) or 1) > int(getattr(Config, "FLOODWAIT_MAX_SLEEP_SEC", 20) or 20): raise
                     await asyncio.sleep(max(1, int(getattr(e, "value", 1) or 1)))
             return await super().download_media(*args, **kwargs)
         finally:
@@ -335,6 +336,7 @@ class MMWProBot(Client):
                 try:
                     return await super().save_file(*args, **kwargs)
                 except FloodWait as e:
+                    if int(getattr(e, "value", 1) or 1) > int(getattr(Config, "FLOODWAIT_MAX_SLEEP_SEC", 20) or 20): raise
                     await asyncio.sleep(max(1, int(getattr(e, "value", 1) or 1)))
             return await super().save_file(*args, **kwargs)
         finally:
@@ -407,6 +409,7 @@ class MMWProBot(Client):
                 except asyncio.CancelledError:
                     raise
                 except FloodWait as e:
+                    if int(getattr(e, "value", 1) or 1) > int(getattr(Config, "FLOODWAIT_MAX_SLEEP_SEC", 20) or 20): raise
                     await asyncio.sleep(max(1, int(getattr(e, "value", 1) or 1)))
                     if not yielded_any and attempt < 1:
                         continue

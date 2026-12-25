@@ -62,7 +62,7 @@ FIRST_FRAME_SLICE = 64 * 1024
 STREAM_READAHEAD_CHUNKS = 4 if _IS_LOW_RAM_HOST else 6
 STREAM_PREFETCH_CHUNKS = STREAM_READAHEAD_CHUNKS
 LOCAL_READ_CHUNK = 1024 * 1024 if _IS_LOW_RAM_HOST else 2 * 1024 * 1024
-MAX_CONCURRENT_STREAMS = 32 if _IS_LOW_RAM_HOST else 64
+MAX_CONCURRENT_STREAMS = 128
 AUTO_CACHE_CLEAR_INTERVAL = 30.0
 MAX_LOCK_ENTRIES = 512
 
@@ -257,12 +257,12 @@ class StreamChunkLRUCache:
 
 
 STREAM_CHUNK_CACHE = StreamChunkLRUCache(
-    max_edge_items=24 if _IS_LOW_RAM_HOST else 48,
-    max_edge_bytes=(24 if _IS_LOW_RAM_HOST else 48) * 1024 * 1024,
-    edge_ttl=600.0,
-    max_roll_items=32 if _IS_LOW_RAM_HOST else 96,
-    max_roll_bytes=(32 if _IS_LOW_RAM_HOST else 96) * 1024 * 1024,
-    roll_ttl=180.0,
+    max_edge_items=16 if _IS_LOW_RAM_HOST else 40,
+    max_edge_bytes=(12 if _IS_LOW_RAM_HOST else 36) * 1024 * 1024,
+    edge_ttl=480.0,
+    max_roll_items=16 if _IS_LOW_RAM_HOST else 64,
+    max_roll_bytes=(12 if _IS_LOW_RAM_HOST else 48) * 1024 * 1024,
+    roll_ttl=150.0,
 )
 
 _L1_META_CACHE: OrderedDict[str, Tuple[Any, float]] = OrderedDict()
@@ -1404,11 +1404,22 @@ async def alive_text_check(request: Request):
 async def health_check(request: Request):
     if request.method == "HEAD":
         return Response(status_code=200, headers={"Cache-Control": "no-store"})
+    rss_mb = 0.0
+    try:
+        import psutil as _ps_h
+        rss_mb = round(_ps_h.Process(os.getpid()).memory_info().rss / (1024 * 1024), 1)
+    except Exception:
+        rss_mb = 0.0
+    cstats = cache.stats() if hasattr(cache, "stats") else {}
     return _json_resp(
         {
             "status": "ok",
             "bot": Config.BOT_NAME,
             "uptime_s": round(max(0.0, time.time() - getattr(request.app.state, "start_time", time.time())), 1),
+            "ram_mb": rss_mb,
+            "low_ram_mode": _IS_LOW_RAM_HOST,
+            "cache_hit_pct": cstats.get("hit_ratio_percent", cstats.get("hit_rate", 0.0)),
+            "stream_cache": STREAM_CHUNK_CACHE.stats() if hasattr(STREAM_CHUNK_CACHE, "stats") else {},
         },
         headers={"Cache-Control": "no-store"},
     )
