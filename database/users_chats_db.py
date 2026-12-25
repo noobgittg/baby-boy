@@ -77,6 +77,8 @@ class Database:
         self._mem_afk: TTLCache = TTLCache(maxsize=2000, ttl=1800)
         self._mem_autofwd: TTLCache = TTLCache(maxsize=1000, ttl=1800)
         self._db_error_count: int = 0
+        self._cache_hits: int = 0
+        self._cache_misses: int = 0
         self._mem_config: Dict[str, Any] = {
             "_id": "bot_config",
             "maintenance_mode": False,
@@ -114,6 +116,8 @@ class Database:
         self._disable_mongo_collections()
 
     def get_cache_metrics(self) -> Dict[str, Any]:
+        total_req = self._cache_hits + self._cache_misses
+        hit_pct = round((self._cache_hits / total_req) * 100.0, 1) if total_req > 0 else 100.0
         return {
             "users_cached": len(self._mem_users),
             "groups_cached": len(self._mem_groups),
@@ -121,6 +125,9 @@ class Database:
             "channels_cached": len(self._mem_chnl_cfg),
             "notes_cached": len(self._mem_notes),
             "filters_cached": len(self._mem_filters),
+            "cache_hits": self._cache_hits,
+            "cache_misses": self._cache_misses,
+            "hit_ratio_percent": hit_pct,
             "db_errors": self._db_error_count,
             "connected": self.is_connected,
         }
