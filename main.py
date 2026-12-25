@@ -49,8 +49,8 @@ if _base_ka:
     _env_ka.append(_base_ka)
 RAW_KA_URLS = _env_ka or _DEFAULT_KA_URLS
 
-KA_INTERVAL = float(os.environ.get("KEEP_ALIVE_INTERVAL", "0.02"))
-KA_TIMEOUT  = float(os.environ.get("KEEP_ALIVE_TIMEOUT",  "1.0"))
+KA_INTERVAL = float(os.environ.get("KEEP_ALIVE_INTERVAL", "5"))
+KA_TIMEOUT  = float(os.environ.get("KEEP_ALIVE_TIMEOUT",  "15"))
 KA_LOCAL_HEALTH = f"http://127.0.0.1:{int(os.environ.get('PORT', '8080'))}/health"
 
 
