@@ -260,7 +260,7 @@ async def list_filters_cmd(client: Client, message: Message):
         parse_mode=enums.ParseMode.HTML,
     )
 
-@Client.on_message(filters.command(["stop"], prefixes=COMMAND_PREFIXES))
+@Client.on_message((filters.group | filters.channel) & filters.command(["stop"], prefixes=COMMAND_PREFIXES))
 async def stop_filter_cmd(client: Client, message: Message):
     """Remove a specific custom auto-filter."""
     ok, _, _, _ = await verify_group_and_permissions(

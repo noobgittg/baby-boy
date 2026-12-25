@@ -440,17 +440,33 @@ async def _emit_shift_log(client: Client, event: str, job: ShiftJob, detail: str
 def _render_shift_card(job: ShiftJob) -> Tuple[str, InlineKeyboardMarkup]:
     src_vis = "🔒 Private" if job.source_is_private else "🌐 Public"
     mode_lbl = "📋 Copy (No Tag)" if job.copy_mode else "⏩ Forward (With Tag)"
-    elapsed = int(time.monotonic() - (job.started_at or job.created_at))
+    elapsed_f = max(0.001, time.monotonic() - (job.started_at or job.created_at))
+    elapsed = int(elapsed_f)
     elapsed_str = get_readable_time(elapsed)
 
     pct = 0.0
+    done_units = 0
+    total_units = 0
     if job.phase == "completed":
         pct = 100.0
+        done_units = job.forwarded + job.failed
+        total_units = done_units
     elif job.engine_mode == "user_session" and job.phase in ("running", "paused", "stopping"):
-        total_send = max(1, job.matched - job.skipped_offset)
-        pct = min(100.0, ((job.forwarded + job.failed) / total_send) * 100.0)
+        total_units = max(1, job.matched - job.skipped_offset)
+        done_units = job.forwarded + job.failed
+        pct = min(100.0, (done_units / total_units) * 100.0)
     elif job.total_estimate > 0:
-        pct = min(100.0, (job.scanned / max(1, job.total_estimate)) * 100.0)
+        total_units = max(1, job.total_estimate)
+        done_units = job.scanned
+        pct = min(100.0, (done_units / total_units) * 100.0)
+    rate_ps = (done_units / elapsed_f) if done_units > 0 else 0.0
+    speed_str = f"{rate_ps:.2f} msg/s"
+    if job.phase == "completed":
+        eta_str = "0s"
+    elif rate_ps > 0 and total_units > done_units:
+        eta_str = get_readable_time(int(round((total_units - done_units) / rate_ps)))
+    else:
+        eta_str = "Calculating..."
     bar = make_progress_bar(pct, length=12)
 
     state_icons = {
@@ -479,6 +495,7 @@ def _render_shift_card(job: ShiftJob) -> Tuple[str, InlineKeyboardMarkup]:
         f"• 📊 <b>{to_smallcaps('progress')}:</b> <code>[{bar}] {pct:.1f}%</code>\n"
         f"• 🔎 <b>{to_smallcaps('scanned')}:</b> <code>{job.scanned}</code> │ ✅ <b>{to_smallcaps('forwarded')}:</b> <code>{job.forwarded}</code>\n"
         f"• ⏭ <b>{to_smallcaps('skipped')}:</b> <code>{job.skipped_filter + job.skipped_offset}</code> │ ❌ <b>{to_smallcaps('failed')}:</b> <code>{job.failed}</code>\n"
+        f"• ⚡ <b>{to_smallcaps('speed')}:</b> <code>{speed_str}</code> │ ⏳ <b>{to_smallcaps('eta')}:</b> <code>{eta_str}</code>\n"
         f"• ⏱ <b>{to_smallcaps('elapsed')}:</b> <code>{elapsed_str}</code>"
     )
     if job.last_error:

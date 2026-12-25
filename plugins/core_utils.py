@@ -387,7 +387,7 @@ class MMWSmallCapsFormatter(logging.Formatter):
         ts = self.formatTime(record, "%Y-%m-%d %H:%M:%S")
         badge = _LEVEL_BADGES.get(record.levelname, f"📌 {to_smallcaps(record.levelname)}")
         msg = redact_secrets(record.getMessage())
-        loc = f" │ 📍 {record.filename}:{record.lineno}" if record.levelno >= logging.WARNING else ""
+        loc = f" │ 📍 {record.filename}:{record.funcName}:{record.lineno}" if record.levelno >= logging.WARNING else ""
         line = f"{ts} │ {badge} │ ⚡ ᴍᴍᴡ ʙᴏᴛᴢ™ [{record.name}]{loc} │ {msg}"
         if record.exc_info:
             tb_txt = redact_secrets(self.formatException(record.exc_info))
@@ -2191,7 +2191,9 @@ class ProgressTracker:
             else:
                 speed = float(reported_speed)
         elif rolling_speed > 0:
-            speed = rolling_speed
+            speed = (0.70 * rolling_speed) + (0.30 * avg_speed) if avg_speed > 0 else rolling_speed
+        elif avg_speed > 0:
+            speed = avg_speed
         else:
             speed = self.last_speed
 
@@ -2290,8 +2292,8 @@ async def progress_for_pyrogram(
 
     if total > 0:
         bar = render_progress_bar(percentage, width=10)
-        progress = f"[{bar}] <code>{percentage:.1f}%</code>\n"
-        done_line = f" <b>{to_smallcaps('done')}</b> : <code>{humanbytes(current)} / {humanbytes(total)}</code>\n"
+        progress = f"📊 <code>[{bar}] {percentage:.1f}%</code>\n"
+        done_line = f"💾 <b>{to_smallcaps('done')}</b> : <code>{humanbytes(current)} / {humanbytes(total)}</code>\n"
         if is_done:
             eta_disp = "0s"
         elif eta_sec > 0:
@@ -2302,14 +2304,14 @@ async def progress_for_pyrogram(
             eta_disp = "Calculating..."
         eta_line = f"⏳ <b>{to_smallcaps('eta')}</b> : <code>{eta_disp}</code>\n"
     else:
-        progress = f"[▰▰▰▰▰▱▱▱▱▱] <code>{to_smallcaps('streaming')}</code>\n"
-        done_line = f" <b>{to_smallcaps('transferred')}</b> : <code>{humanbytes(current)}</code>\n"
+        progress = f"📊 <code>[▰▰▰▰▰▱▱▱▱▱] {to_smallcaps('streaming')}</code>\n"
+        done_line = f"💾 <b>{to_smallcaps('transferred')}</b> : <code>{humanbytes(current)}</code>\n"
         eta_line = ""
 
     tmp = (
-        f" <b>{to_smallcaps(ud_type)}</b>...\n\n"
+        f"⚡ <b>{to_smallcaps(ud_type)}</b>...\n\n"
         f"{progress}"
-        f" <b>{to_smallcaps('speed')}</b> : <code>{format_speed_mbps(speed)}</code>\n"
+        f"🚀 <b>{to_smallcaps('speed')}</b> : <code>{format_speed_mbps(speed)}</code>\n"
         f"{done_line}"
         f"⏱ <b>{to_smallcaps('elapsed')}</b> : <code>{time_formatter(seconds=elapsed_sec)}</code>\n"
         f"{eta_line}".rstrip("\n")

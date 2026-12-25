@@ -5,7 +5,7 @@ from info import COMMAND_PREFIXES
 import os
 import time
 import secrets
-from pyrogram import Client, filters
+from pyrogram import Client, ContinuePropagation, filters
 from pyrogram.types import (
     Message,
     InlineKeyboardMarkup,
@@ -830,7 +830,9 @@ async def execute_trim_video(client: Client, reply_msg: Message, video_id: int, 
 @Client.on_message(filters.private & (filters.audio | filters.voice | filters.document), group=-1)
 async def file_pro_force_reply_media_listener(client: Client, message: Message):
     from plugins.core_utils import is_torrent_message as _is_tor_msg
-    if _is_tor_msg(message) or not message.from_user:
+    if _is_tor_msg(message):
+        raise ContinuePropagation
+    if not message.from_user:
         return
     user_id = message.from_user.id
 

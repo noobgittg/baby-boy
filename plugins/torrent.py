@@ -30,8 +30,11 @@ from plugins.core_utils import (
     humanbytes,
     log_action,
     logger,
+    ProgressTracker,
+    format_speed_mbps,
     progress_for_pyrogram,
     render_progress_bar,
+    spawn_mega_task,
     safe_edit_text,
     safe_reply_text,
     safe_send_document,
@@ -124,10 +127,11 @@ def _create_lt_session() -> Any:
         "enable_natpmp": True,
         "announce_to_all_trackers": True,
         "announce_to_all_tiers": True,
-        "connections_limit": 200,
-        "active_downloads": 8,
+        "connections_limit": 250,
+        "active_downloads": 32,
         "active_seeds": 0,
-        "active_limit": 12,
+        "active_limit": 48,
+        "max_queued_disk_bytes": 16 * 1024 * 1024,
         "download_rate_limit": 0,
         "upload_rate_limit": 0,
         "dht_bootstrap_nodes": (
@@ -357,8 +361,19 @@ async def _run_aria2_fallback(
         stdout=asyncio.subprocess.PIPE,
         stderr=asyncio.subprocess.PIPE,
     )
-    start_ts = time.monotonic()
+    tracker = ProgressTracker(total=0.0, initial_processed=0.0, window=8)
     last_edit = 0.0
+    def _dir_bytes() -> int:
+        tot = 0
+        for dp, _, fns in os.walk(save_dir):
+            for f in fns:
+                if f.endswith(".torrent") or f.endswith(".aria2"):
+                    continue
+                try:
+                    tot += os.path.getsize(os.path.join(dp, f))
+                except OSError:
+                    pass
+        return tot
     try:
         while proc.returncode is None:
             if cancel_event.is_set():
@@ -368,14 +383,19 @@ async def _run_aria2_fallback(
                 except asyncio.TimeoutError:
                     proc.kill()
                 return False
-            now = time.monotonic()
-            if now - last_edit >= max(4.0, float(getattr(Config, "PROGRESS_EDIT_MIN_INTERVAL_SEC", 4.0))):
-                elapsed = time_formatter(seconds=int(now - start_ts))
+            cur_bytes = await asyncio.to_thread(_dir_bytes)
+            snap = tracker.update(processed=float(cur_bytes))
+            now = snap["now_mono"]
+            gap = tracker.dynamic_interval(active_jobs=max(1, len(_ACTIVE_TORRENT_TASKS)), is_ffmpeg=False)
+            if now - last_edit >= gap:
+                elapsed = time_formatter(seconds=int(snap["elapsed"]))
                 await safe_edit_text(
                     status_msg,
                     f"⚡ <b>{to_smallcaps('downloading torrent via aria2')}</b>\n\n"
-                    f"⏱ <b>{to_smallcaps('elapsed')}</b> : <code>{elapsed}</code>\n"
-                    f"📦 <b>{to_smallcaps('status')}</b> : <code>{to_smallcaps('fetching files...')}</code>"
+                    f"📊 <b>{to_smallcaps('progress')}</b> : <code>[▰▰▰▰▰▱▱▱▱▱] {to_smallcaps('active')}</code>\n"
+                    f"💾 <b>{to_smallcaps('downloaded')}</b> : <code>{humanbytes(cur_bytes)}</code>\n"
+                    f"⚡ <b>{to_smallcaps('speed')}</b> : <code>{format_speed_mbps(snap['speed'])}</code>\n"
+                    f"⏱ <b>{to_smallcaps('elapsed')}</b> : <code>{elapsed}</code>"
                     f"{format_watermark()}",
                     parse_mode=enums.ParseMode.HTML,
                     reply_markup=_build_cancel_markup(task_id),
@@ -404,6 +424,7 @@ async def _download_with_libtorrent(
 ) -> Tuple[bool, str, str]:
     ses = await _get_lt_session()
     handle = await asyncio.to_thread(_add_torrent_sync, ses, save_dir, torrent_path, magnet_uri)
+    tracker = ProgressTracker(total=0.0, initial_processed=0.0, window=8)
     edit_interval = max(4.0, float(getattr(Config, "PROGRESS_EDIT_MIN_INTERVAL_SEC", 4.0)))
     last_edit = 0.0
     start_mono = time.monotonic()
@@ -458,19 +479,35 @@ async def _download_with_libtorrent(
             if is_finished or (total_wanted > 0 and total_done >= total_wanted and pct >= 99.99):
                 return True, torrent_name, "completed"
 
-            if now - last_edit >= edit_interval:
-                bar = render_progress_bar(pct, width=10)
-                eta_sec = int((total_wanted - total_done) / dl_rate) if (dl_rate > 0 and total_wanted > total_done) else 0
-                eta_str = time_formatter(seconds=eta_sec) if eta_sec > 0 else "—"
+            snap = tracker.update(
+                processed=float(total_done),
+                total=float(total_wanted),
+                reported_speed=dl_rate if dl_rate > 0 else None,
+            )
+            dyn_gap = tracker.dynamic_interval(active_jobs=max(1, len(_ACTIVE_TORRENT_TASKS)), is_ffmpeg=False)
+            if now - last_edit >= max(edit_interval, dyn_gap):
+                pct_disp = snap["percentage"] if total_wanted > 0 else pct
+                bar = render_progress_bar(pct_disp, width=10)
+                smooth_speed = snap["speed"]
+                eta_sec = int(round(snap["eta"]))
+                if pct_disp >= 99.99:
+                    eta_str = "0s"
+                elif eta_sec > 0:
+                    eta_str = time_formatter(seconds=eta_sec)
+                elif smooth_speed > 0 and total_wanted > total_done:
+                    eta_str = "< 1s"
+                else:
+                    eta_str = "Calculating..."
+                elapsed_str = time_formatter(seconds=int(snap["elapsed"]))
                 await safe_edit_text(
                     status_msg,
                     f"📥 <b>{to_smallcaps('downloading torrent')}</b>\n\n"
                     f"📁 <b>{to_smallcaps('name')}</b> : <code>{html.escape(torrent_name[:80])}</code>\n"
-                    f"📊 <b>{to_smallcaps('progress')}</b> : <code>[{bar}] {pct:.1f}%</code>\n"
+                    f"📊 <b>{to_smallcaps('progress')}</b> : <code>[{bar}] {pct_disp:.1f}%</code>\n"
                     f"💾 <b>{to_smallcaps('size')}</b> : <code>{humanbytes(total_done)} / {humanbytes(total_wanted)}</code>\n"
-                    f"⚡ <b>{to_smallcaps('speed')}</b> : <code>{_format_speed_mbps(dl_rate)}</code>\n"
+                    f"⚡ <b>{to_smallcaps('speed')}</b> : <code>{format_speed_mbps(smooth_speed)}</code>\n"
                     f"👥 <b>{to_smallcaps('peers / seeds')}</b> : <code>{peers} / {seeds}</code>\n"
-                    f"⏱ <b>{to_smallcaps('eta')}</b> : <code>{eta_str}</code>"
+                    f"⏱ <b>{to_smallcaps('elapsed')}</b> : <code>{elapsed_str}</code> │ ⏳ <b>{to_smallcaps('eta')}</b> : <code>{eta_str}</code>"
                     f"{format_watermark()}",
                     parse_mode=enums.ParseMode.HTML,
                     reply_markup=_build_cancel_markup(task_id),
@@ -754,6 +791,7 @@ async def torrent_to_file_handler(client: Client, message: Message):
         "user_id": user_id,
         "chat_id": chat_id,
         "cancel_event": cancel_event,
+        "task": asyncio.current_task(),
         "started_at": time.time(),
     }
 
@@ -920,6 +958,16 @@ async def torrent_to_file_handler(client: Client, message: Message):
                 status="ok",
                 detail=f"{torrent_name} files={uploaded_files}/{len(files)} parts={uploaded_parts_total}",
             )
+    except asyncio.CancelledError:
+        try:
+            await task_repo.update_task(task_id, {"status": "cancelled", "stage": "cancelled", "last_error": "Cancelled by user"})
+        except Exception:
+            pass
+        await safe_edit_text(
+            status_msg,
+            f"🛑 <b>{to_smallcaps('torrent task cancelled by user.')}</b>{format_watermark()}",
+            parse_mode=enums.ParseMode.HTML,
+        )
     except Exception as exc:
         try:
             await task_repo.update_task(task_id, {"status": "failed", "stage": "error", "last_error": str(exc)[:220]})
@@ -1184,6 +1232,7 @@ async def _run_adder_merge(
         "user_id": user_id,
         "chat_id": chat_id,
         "cancel_event": cancel_event,
+        "task": asyncio.current_task(),
         "started_at": time.time(),
     }
 
@@ -1474,7 +1523,7 @@ async def adderfile_callback_handler(client: Client, query: CallbackQuery):
 @Client.on_message((filters.document | filters.video | filters.audio) & filters.incoming, group=-1)
 async def adderfile_collect_incoming(client: Client, message: Message):
     if _is_torrent_document(message):
-        return
+        raise ContinuePropagation
     user_id = getattr(message.from_user, "id", 0) or 0
     chat_id = message.chat.id
     session = _ADDER_SESSIONS.get((chat_id, user_id))
@@ -1502,20 +1551,18 @@ async def adderfile_collect_incoming(client: Client, message: Message):
     raise StopPropagation
 
 
-@Client.on_message(filters.private & filters.document & filters.incoming, group=0)
+@Client.on_message(filters.private & filters.document & filters.incoming, group=-1)
 async def auto_torrent_file_handler(client: Client, message: Message):
     if not _is_torrent_document(message):
-        return
+        raise ContinuePropagation
     uid = getattr(getattr(message, "from_user", None), "id", 0) or 0
     fname = getattr(getattr(message, "document", None), "file_name", "") or "file.torrent"
-    logger.info("🧲 ᴀᴜᴛᴏ-ᴛᴏʀʀᴇɴᴛ ᴅᴇᴛᴇᴄᴛᴇᴅ │ user=%s │ file=%s", uid, fname)
-    try:
-        await torrent_to_file_handler(client, message)
-    finally:
-        try:
-            message.stop_propagation()
-        except Exception:
-            pass
+    logger.info("🧲 ᴀᴜᴛᴏ-ᴛᴏʀʀᴇɴᴛ ᴅᴇᴛᴇᴄᴛᴇᴅ │ user=%s │ file=%s │ msg=%s", uid, fname, getattr(message, "id", 0))
+    spawn_mega_task(
+        torrent_to_file_handler(client, message),
+        name=f"mmw-auto-torrent-{uid}-{getattr(message, 'id', 0)}",
+    )
+    raise StopPropagation
 
 
 async def stop_user_torrent_tasks(user_id: int, task_id: str = "") -> int:
@@ -1529,6 +1576,9 @@ async def stop_user_torrent_tasks(user_id: int, task_id: str = "") -> int:
         ev = info.get("cancel_event")
         if ev is not None and not ev.is_set():
             ev.set()
+        t_obj = info.get("task")
+        if t_obj is not None and isinstance(t_obj, asyncio.Task) and not t_obj.done() and t_obj is not asyncio.current_task():
+            t_obj.cancel()
         stopped += 1
         try:
             await task_repo.update_task(tid, {"status": "cancelled", "stage": "cancelled", "last_error": "Stopped by user"})
@@ -1630,11 +1680,11 @@ async def recover_adderfile_task(bot: Any, doc: Dict[str, Any]) -> Optional[Dict
             parse_mode=enums.ParseMode.HTML,
         )
         _ADDER_SESSIONS[(chat_id, uid)] = {
-            "items": items,
+            "files": items,
             "custom_name": custom_name,
             "created_at": time.time(),
         }
-        await _run_adder_merge(bot, anchor, chat_id, uid, custom_name_override=custom_name)
+        await _run_adder_merge(bot, chat_id, uid, anchor, custom_name_override=custom_name)
         await task_repo.update_task(tid, {"status": "completed", "stage": "recovered_dispatched", "completed_at": float(time.time())})
     except Exception as exc:
         await task_repo.update_task(tid, {"status": "failed", "stage": "recovery_error", "last_error": str(exc)[:200]})

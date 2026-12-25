@@ -1431,6 +1431,9 @@ async def index_page(request: Request):
     if request.method == "HEAD":
         return Response(status_code=200, headers={"Content-Type": "text/html; charset=utf-8"})
     stats = await get_cached_home_stats()
+    etag = f'W/"idx-{stats[0]}-{stats[1]}-{stats[2]}"'
+    if request.headers.get("if-none-match") == etag:
+        return Response(status_code=304, headers={"ETag": etag, "Cache-Control": "public, max-age=60, stale-while-revalidate=300"})
     response = _render_template(request, "index.html", {
         "request": request,
         "stats": stats,
@@ -1442,6 +1445,7 @@ async def index_page(request: Request):
         "watermark_url": Config.WATERMARK_URL,
         "bot_name": Config.BOT_NAME,
     })
+    response.headers["ETag"] = etag
     response.headers["Cache-Control"] = "public, max-age=60, stale-while-revalidate=300"
     response.headers["Vary"] = "Accept-Encoding"
     return response
@@ -2085,8 +2089,8 @@ def create_app(bot_instance=None) -> FastAPI:
 
     fastapi_app.add_middleware(PureASGICacheHeadersMiddleware)
 
-    @pages_router.api_route("/preview/{token}", methods=["GET", "HEAD"])
-    @pages_router.api_route("/webviewer/{token}", methods=["GET", "HEAD"])
+    @fastapi_app.api_route("/preview/{token}", methods=["GET", "HEAD"])
+    @fastapi_app.api_route("/webviewer/{token}", methods=["GET", "HEAD"])
     async def runner_html_preview(token: str, request: Request):
         try:
             from plugins.runner_help import get_html_preview

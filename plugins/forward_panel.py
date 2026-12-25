@@ -1240,7 +1240,27 @@ async def stop_fwd_cmd(client: Client, message: Message):
     if uid in _UNEQUIFY_JOBS:
         _UNEQUIFY_JOBS[uid]["cancel"].set()
         return await safe_reply_text(message, f"🛑 <b>{to_smallcaps('stopping unequify task...')}</b>", parse_mode=enums.ParseMode.HTML)
-    await safe_reply_text(message, f"ℹ️ <b>{to_smallcaps('no active forwarding task found.')}</b>", parse_mode=enums.ParseMode.HTML)
+    tor_stopped = 0
+    mgr_stopped = 0
+    try:
+        from plugins.torrent import stop_user_torrent_tasks
+        tor_stopped = await stop_user_torrent_tasks(uid)
+    except Exception:
+        tor_stopped = 0
+    try:
+        from plugins.core_utils import task_manager
+        mgr_stopped = await task_manager.cancel_user_tasks(uid)
+    except Exception:
+        mgr_stopped = 0
+    if tor_stopped + mgr_stopped > 0:
+        return await safe_reply_text(
+            message,
+            f"🛑 <b>{to_smallcaps('active tasks stopped!')}</b>\n"
+            f"• 🧲 <b>{to_smallcaps('torrent / join')}:</b> <code>{tor_stopped}</code>\n"
+            f"• ⚙️ <b>{to_smallcaps('media tasks')}:</b> <code>{mgr_stopped}</code>",
+            parse_mode=enums.ParseMode.HTML,
+        )
+    await safe_reply_text(message, f"ℹ️ <b>{to_smallcaps('no active forwarding or background task found.')}</b>", parse_mode=enums.ParseMode.HTML)
 
 @Client.on_callback_query(filters.regex(r"^fwdp\|"))
 async def fwdp_callback_router(client: Client, query: CallbackQuery):
