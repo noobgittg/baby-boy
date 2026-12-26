@@ -411,43 +411,69 @@ async def render_user_dashboard_view(target_msg: Message, user_id: int, first_na
         file_repo.get_user_files_count(user_id),
     )
     user_tasks = [t for t in task_manager.get_user_tasks(user_id) if not t.is_cancelled]
+    comp_cnt = sum(1 for t in user_tasks if str(getattr(t, "task_type", "")).lower() == "compress")
+    ren_cnt = sum(1 for t in user_tasks if str(getattr(t, "task_type", "")).lower() == "rename")
+    other_cnt = max(0, len(user_tasks) - comp_cnt - ren_cnt)
+    tor_cnt = 0
+    try:
+        from plugins.torrent import _ACTIVE_TORRENT_TASKS, _ADDER_SESSIONS
+        tor_cnt = sum(1 for v in _ACTIVE_TORRENT_TASKS.values() if int(v.get("user_id") or 0) == int(user_id))
+        tor_cnt += sum(1 for k in _ADDER_SESSIONS.keys() if int(k[1]) == int(user_id))
+    except Exception:
+        pass
+    fwd_cnt = 0
+    try:
+        from plugins.forward import SHIFT_JOBS
+        fwd_cnt = sum(1 for j in SHIFT_JOBS.values() if int(getattr(j, "owner_id", 0) or 0) == int(user_id) and j.phase in ("ready", "scanning", "running", "paused"))
+    except Exception:
+        pass
+    fwdp_cnt = 0
+    try:
+        from plugins.forward_panel import _FWD_JOBS, _UNEQUIFY_JOBS
+        fwdp_cnt = sum(1 for j in _FWD_JOBS.values() if int(getattr(j, "user_id", 0) or 0) == int(user_id) and j.status == "running")
+        if user_id in _UNEQUIFY_JOBS:
+            fwdp_cnt += 1
+    except Exception:
+        pass
+    total_active = comp_cnt + ren_cnt + other_cnt + tor_cnt + fwd_cnt + fwdp_cnt
     preset = str(u.get("compression_preset") or "turbo").lower()
     res = str(u.get("resolution") or "720p").lower()
     tpl = u.get("rename_format") or "{prefix}{filename}{suffix}.{ext}"
     prefix = u.get("prefix") or "None"
     suffix = u.get("suffix") or "None"
-    auto_ren = " ON" if u.get("auto_rename") else " OFF"
-    auto_comp = " ON" if u.get("auto_compress") else " OFF"
-    auto_str = " ON" if u.get("auto_stream", False) else " ON-DEMAND"
+    auto_ren = "🟢 ON" if u.get("auto_rename") else "🔴 OFF"
+    auto_comp = "🟢 ON" if u.get("auto_compress") else "🔴 OFF"
+    auto_str = "🟢 ON" if u.get("auto_stream", False) else "⚡ ON-DEMAND"
 
     text = (
-        f" <b>{to_smallcaps('personal media, preset & task studio')}</b>  \n\n"
-        f"•  <b>{to_smallcaps('user')}</b> : <code>{first_name}</code> (<code>{user_id}</code>)\n"
-        f"•  <b>{to_smallcaps('vault files')}</b> : <code>{total_files}</code> │  <b>{to_smallcaps('active tasks')}</b> : <code>{len(user_tasks)}</code>\n"
-        f"•  <b>{to_smallcaps('default ffmpeg preset')}</b> : <code>{preset.upper()}</code> (<code>{res}</code>)\n"
-        f"•  <b>{to_smallcaps('rename format')}</b> : <code>{tpl}</code>\n"
-        f"•  <b>{to_smallcaps('prefix / suffix')}</b> : <code>{prefix}</code> / <code>{suffix}</code>\n"
-        f"•  <b>{to_smallcaps('auto modes')}</b> : <code>Rename: {auto_ren} • Compress: {auto_comp} • Stream: {auto_str}</code>\n\n"
-        f" <b>{to_smallcaps('tap below to switch your default ffmpeg speed preset or resolution:')}</b>"
+        f"🎛 <b>{to_smallcaps('personal media, preset & task studio')}</b>\n\n"
+        f"• 👤 <b>{to_smallcaps('user')}</b> : <code>{first_name}</code> (<code>{user_id}</code>)\n"
+        f"• 📂 <b>{to_smallcaps('vault files')}</b> : <code>{total_files}</code> │ ⚡ <b>{to_smallcaps('active tasks')}</b> : <code>{total_active}</code>\n"
+        f"• 📊 <b>{to_smallcaps('live tasks')}</b> : <code>🧲 {tor_cnt} • 🗜 {comp_cnt} • ✏️ {ren_cnt} • ⏩ {fwd_cnt} • 🚀 {fwdp_cnt}</code>\n"
+        f"• ⚙️ <b>{to_smallcaps('default ffmpeg preset')}</b> : <code>{preset.upper()}</code> (<code>{res}</code>)\n"
+        f"• ✏️ <b>{to_smallcaps('rename format')}</b> : <code>{tpl}</code>\n"
+        f"• 🏷 <b>{to_smallcaps('prefix / suffix')}</b> : <code>{prefix}</code> / <code>{suffix}</code>\n"
+        f"• 🤖 <b>{to_smallcaps('auto modes')}</b> : <code>Rename: {auto_ren} • Compress: {auto_comp} • Stream: {auto_str}</code>\n\n"
+        f"💡 <b>{to_smallcaps('tap below to switch presets or stop all torrent, compress, rename & forward tasks:')}</b>"
         f"{format_watermark()}"
     )
 
     buttons = [
         [
-            InlineKeyboardButton(f"{' ' if preset == 'hyper' else ''} ʜʏᴘᴇʀ", callback_data="pvt_preset#hyper"),
-            InlineKeyboardButton(f"{' ' if preset == 'turbo' else ''} ᴛᴜʀʙᴏ", callback_data="pvt_preset#turbo"),
-            InlineKeyboardButton(f"{' ' if preset == 'superfast' else ''} ꜱᴜᴘᴇʀꜰᴀꜱᴛ", callback_data="pvt_preset#superfast"),
-            InlineKeyboardButton(f"{' ' if preset == 'hevc' else ''} ʜ.265", callback_data="pvt_preset#hevc"),
+            InlineKeyboardButton(f"{'✅ ' if preset == 'hyper' else ''}ʜʏᴘᴇʀ", callback_data="pvt_preset#hyper"),
+            InlineKeyboardButton(f"{'✅ ' if preset == 'turbo' else ''}ᴛᴜʀʙᴏ", callback_data="pvt_preset#turbo"),
+            InlineKeyboardButton(f"{'✅ ' if preset == 'superfast' else ''}ꜱᴜᴘᴇʀꜰᴀꜱᴛ", callback_data="pvt_preset#superfast"),
+            InlineKeyboardButton(f"{'✅ ' if preset == 'hevc' else ''}ʜ.265", callback_data="pvt_preset#hevc"),
         ],
         [
-            InlineKeyboardButton(f"{' ' if res == '360p' else ''}360p", callback_data="pvt_res#360p"),
-            InlineKeyboardButton(f"{' ' if res == '480p' else ''}480p", callback_data="pvt_res#480p"),
-            InlineKeyboardButton(f"{' ' if res == '720p' else ''}720p", callback_data="pvt_res#720p"),
-            InlineKeyboardButton(f"{' ' if res == '1080p' else ''}1080p", callback_data="pvt_res#1080p"),
+            InlineKeyboardButton(f"{'✅ ' if res == '360p' else ''}360p", callback_data="pvt_res#360p"),
+            InlineKeyboardButton(f"{'✅ ' if res == '480p' else ''}480p", callback_data="pvt_res#480p"),
+            InlineKeyboardButton(f"{'✅ ' if res == '720p' else ''}720p", callback_data="pvt_res#720p"),
+            InlineKeyboardButton(f"{'✅ ' if res == '1080p' else ''}1080p", callback_data="pvt_res#1080p"),
         ],
         [
             InlineKeyboardButton(f"📂 {to_smallcaps('open file vault')}", callback_data="pvt_vault#page_0"),
-            InlineKeyboardButton(f"📋 {to_smallcaps('stop my tasks')} ({len(user_tasks)})", callback_data="pvt_dash#cancel_all"),
+            InlineKeyboardButton(f"🛑 {to_smallcaps('stop my tasks')} ({total_active})", callback_data="pvt_dash#cancel_all"),
         ],
         [
             InlineKeyboardButton(f"⚙️ {to_smallcaps('all settings')}", callback_data="nav_settings"),
@@ -490,7 +516,54 @@ async def user_dashboard_cb_handler(client: Client, query: CallbackQuery):
         await query.answer(f" ʀᴇꜱᴏʟᴜᴛɪᴏɴ ꜱᴇᴛ ᴛᴏ {val.upper()}!")
     elif kind == "dash" and val == "cancel_all":
         cancelled = await task_manager.cancel_user_tasks(uid)
-        await query.answer(f" ᴄᴀɴᴄᴇʟʟᴇᴅ {cancelled} ᴀᴄᴛɪᴠᴇ ᴛᴀꜱᴋ(s)!", show_alert=True)
+        try:
+            from plugins.torrent import stop_user_torrent_tasks
+            cancelled += await stop_user_torrent_tasks(uid)
+        except Exception:
+            pass
+        try:
+            from plugins.forward import SHIFT_JOBS, USER_ACTIVE_SHIFT
+            for jid, job in list(SHIFT_JOBS.items()):
+                if int(getattr(job, "owner_id", 0) or 0) == int(uid):
+                    job.stop_event.set()
+                    job.pause_event.set()
+                    job.phase = "stopped"
+                    if job.worker_task and not job.worker_task.done():
+                        job.worker_task.cancel()
+                    SHIFT_JOBS.pop(jid, None)
+                    cancelled += 1
+            USER_ACTIVE_SHIFT.pop(uid, None)
+        except Exception:
+            pass
+        try:
+            from plugins.forward_panel import _FWD_JOBS, _ACTIVE_FWD_LOCKS, _TARGET_CHAT_LOCKS, _UNEQUIFY_JOBS, _USER_STATES
+            for jid, job in list(_FWD_JOBS.items()):
+                if int(getattr(job, "user_id", 0) or 0) == int(uid):
+                    job.cancel_event.set()
+                    job.status = "cancelled"
+                    if job.worker_task and not job.worker_task.done():
+                        job.worker_task.cancel()
+                    _TARGET_CHAT_LOCKS.pop(getattr(job, "target_id", None), None)
+                    _FWD_JOBS.pop(jid, None)
+                    cancelled += 1
+            _ACTIVE_FWD_LOCKS.pop(uid, None)
+            uj = _UNEQUIFY_JOBS.pop(uid, None)
+            if uj and uj.get("cancel"):
+                uj["cancel"].set()
+                cancelled += 1
+            _USER_STATES.pop(uid, None)
+        except Exception:
+            pass
+        try:
+            from plugins.core_db import task_repo
+            pend_st = [
+                "queued", "running", "downloading", "downloaded", "encoding",
+                "encoded", "uploading", "forwarding", "scanning", "interrupted", "retrying",
+            ]
+            cancelled += len(await task_repo.clear_tasks(user_id=uid, statuses=pend_st, mark_cancelled=True))
+        except Exception:
+            pass
+        await query.answer(f"🛑 {to_smallcaps(f'stopped {cancelled} active & pending task(s)!')}", show_alert=True)
     else:
         await query.answer(" ᴘʀᴇꜱᴇᴛ & ᴛᴀꜱᴋ ꜱᴛᴜᴅɪᴏ")
 

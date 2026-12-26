@@ -125,6 +125,7 @@ class ForwardJob:
     cancel_event: asyncio.Event = field(default_factory=asyncio.Event)
     worker_task: Optional[asyncio.Task] = None
     last_error: str = ""
+    progress_tracker: Any = field(default=None, repr=False)
 
     @property
     def total(self) -> int:
@@ -573,10 +574,15 @@ def _format_progress_text(job: ForwardJob) -> str:
     done = job.fetched
     remaining = max(0, total_to_process - done)
     pct = min(100.0, (done / total_to_process) * 100.0)
-    elapsed = max(0.5, time.monotonic() - job.started_at)
-    speed_s = done / elapsed if done > 0 else 0.0
-    speed_str = f"{speed_s * 60:.1f} msg/min" if speed_s > 0 else "calculating... msg/min"
-    eta_str = get_readable_time(remaining / speed_s) if speed_s > 0 else "calculating..."
+    from plugins.core_utils import ProgressTracker
+    if job.progress_tracker is None:
+        job.progress_tracker = ProgressTracker(total=float(total_to_process), initial_processed=0.0, window=10)
+    snap = job.progress_tracker.update(processed=float(done), total=float(total_to_process))
+    elapsed = max(0.5, float(snap.get("elapsed") or (time.monotonic() - job.started_at)))
+    speed_s = float(snap.get("speed") or 0.0)
+    speed_str = f"{speed_s * 60:.1f} msg/min ({speed_s:.2f}/s)" if speed_s > 0 else "calculating..."
+    eta_sec = float(snap.get("eta") or 0.0)
+    eta_str = "0s" if remaining == 0 else (get_readable_time(eta_sec) if eta_sec > 0 else "calculating...")
     bar = render_progress_bar(pct, width=10)
     footer_lbl = {
         "running": "PROGRESSING",
@@ -629,7 +635,11 @@ def _progress_markup(job: ForwardJob) -> InlineKeyboardMarkup:
 
 async def _update_stage_msg(bot: Client, job: ForwardJob, stage_lines: List[str]):
     try:
-        await bot.edit_message_text(
+        from plugins.core_utils import rate_limit_manager
+        if rate_limit_manager.is_in_cooldown(job.status_chat_id):
+            return
+        await execute_with_floodwait(
+            bot.edit_message_text,
             chat_id=job.status_chat_id,
             message_id=job.status_msg_id,
             text="\n".join(stage_lines) + format_watermark_html(),
@@ -1233,34 +1243,77 @@ async def resetall_fwd_cmd(client: Client, message: Message):
 @Client.on_message(filters.private & filters.command(["stopfwd", "stop"], prefixes=COMMAND_PREFIXES))
 async def stop_fwd_cmd(client: Client, message: Message):
     uid = message.from_user.id if message.from_user else 0
-    job_id = _ACTIVE_FWD_LOCKS.get(uid)
-    if job_id and job_id in _FWD_JOBS:
-        _FWD_JOBS[job_id].cancel_event.set()
-        return await safe_reply_text(message, f"🛑 <b>{to_smallcaps('stopping active forward task...')}</b>", parse_mode=enums.ParseMode.HTML)
-    if uid in _UNEQUIFY_JOBS:
-        _UNEQUIFY_JOBS[uid]["cancel"].set()
-        return await safe_reply_text(message, f"🛑 <b>{to_smallcaps('stopping unequify task...')}</b>", parse_mode=enums.ParseMode.HTML)
+    fwdp_stopped = 0
+    for jid, job in list(_FWD_JOBS.items()):
+        if int(getattr(job, "user_id", 0) or 0) == int(uid):
+            job.cancel_event.set()
+            job.status = "cancelled"
+            if job.worker_task and not job.worker_task.done():
+                job.worker_task.cancel()
+            _TARGET_CHAT_LOCKS.pop(getattr(job, "target_id", None), None)
+            _FWD_JOBS.pop(jid, None)
+            fwdp_stopped += 1
+    _ACTIVE_FWD_LOCKS.pop(uid, None)
+    uj = _UNEQUIFY_JOBS.pop(uid, None)
+    if uj and uj.get("cancel"):
+        uj["cancel"].set()
+        fwdp_stopped += 1
+    if _USER_STATES.pop(uid, None) is not None:
+        fwdp_stopped += 1
+
+    fwd_stopped = 0
+    try:
+        from plugins.forward import SHIFT_JOBS, USER_ACTIVE_SHIFT
+        for jid, job in list(SHIFT_JOBS.items()):
+            if int(getattr(job, "owner_id", 0) or 0) == int(uid):
+                job.stop_event.set()
+                job.pause_event.set()
+                job.phase = "stopped"
+                if job.worker_task and not job.worker_task.done():
+                    job.worker_task.cancel()
+                SHIFT_JOBS.pop(jid, None)
+                fwd_stopped += 1
+        USER_ACTIVE_SHIFT.pop(uid, None)
+    except Exception:
+        pass
+
     tor_stopped = 0
-    mgr_stopped = 0
     try:
         from plugins.torrent import stop_user_torrent_tasks
         tor_stopped = await stop_user_torrent_tasks(uid)
     except Exception:
         tor_stopped = 0
+
+    mgr_stopped = 0
     try:
         from plugins.core_utils import task_manager
         mgr_stopped = await task_manager.cancel_user_tasks(uid)
     except Exception:
         mgr_stopped = 0
-    if tor_stopped + mgr_stopped > 0:
+
+    db_stopped = 0
+    try:
+        pend_st = [
+            "queued", "running", "downloading", "downloaded", "encoding",
+            "encoded", "uploading", "forwarding", "scanning", "interrupted", "retrying",
+        ]
+        db_stopped = len(await task_repo.clear_tasks(user_id=uid, statuses=pend_st, mark_cancelled=True))
+    except Exception:
+        pass
+
+    total = fwdp_stopped + fwd_stopped + tor_stopped + mgr_stopped + db_stopped
+    if total > 0:
         return await safe_reply_text(
             message,
-            f"🛑 <b>{to_smallcaps('active tasks stopped!')}</b>\n"
+            f"🛑 <b>{to_smallcaps('all active & pending tasks stopped!')}</b>\n\n"
             f"• 🧲 <b>{to_smallcaps('torrent / join')}:</b> <code>{tor_stopped}</code>\n"
-            f"• ⚙️ <b>{to_smallcaps('media tasks')}:</b> <code>{mgr_stopped}</code>",
+            f"• 🗜 <b>{to_smallcaps('compress / rename')}:</b> <code>{mgr_stopped}</code>\n"
+            f"• ⏩ <b>{to_smallcaps('forward')}:</b> <code>{fwd_stopped}</code> │ 🚀 <b>{to_smallcaps('fwd panel')}:</b> <code>{fwdp_stopped}</code>\n"
+            f"• 📋 <b>{to_smallcaps('pending queue cleared')}:</b> <code>{db_stopped}</code>"
+            f"{format_watermark_html()}",
             parse_mode=enums.ParseMode.HTML,
         )
-    await safe_reply_text(message, f"ℹ️ <b>{to_smallcaps('no active forwarding or background task found.')}</b>", parse_mode=enums.ParseMode.HTML)
+    await safe_reply_text(message, f"ℹ️ <b>{to_smallcaps('no active forwarding, torrent, or media task found.')}</b>{format_watermark_html()}", parse_mode=enums.ParseMode.HTML)
 
 @Client.on_callback_query(filters.regex(r"^fwdp\|"))
 async def fwdp_callback_router(client: Client, query: CallbackQuery):
@@ -1650,8 +1703,18 @@ async def fwdp_callback_router(client: Client, query: CallbackQuery):
         job = _FWD_JOBS.get(arg)
         if job and (job.user_id == uid or is_admin_sync(uid)):
             job.cancel_event.set()
-            return await safe_answer_callback(query, to_smallcaps("cancelling..."))
-        return await safe_answer_callback(query, to_smallcaps("not found"))
+            job.status = "cancelled"
+            if job.worker_task and not job.worker_task.done():
+                job.worker_task.cancel()
+            _ACTIVE_FWD_LOCKS.pop(job.user_id, None)
+            _TARGET_CHAT_LOCKS.pop(job.target_id, None)
+            _FWD_JOBS.pop(arg, None)
+            try:
+                await task_repo.update_task(f"fwdp_{arg}", {"status": "cancelled", "stage": "cancelled", "last_error": "Cancelled by user"})
+            except Exception:
+                pass
+            return await safe_answer_callback(query, f"🛑 {to_smallcaps('forward task cancelled!')}", show_alert=True)
+        return await safe_answer_callback(query, f"⚠️ {to_smallcaps('task already finished or not found!')}", show_alert=True)
 
     if action == "unequify":
         _USER_STATES[uid] = {"step": "unequify_source"}

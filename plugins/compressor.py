@@ -35,6 +35,8 @@ _TASK_TYPE_META: Dict[str, Tuple[str, str]] = {
     "rename": ("✏️", "rename"),
     "forward": ("⏩", "forward"),
     "forward_panel": ("🚀", "fwd panel"),
+    "torrent": ("🧲", "torrent extraction"),
+    "adderfile": ("🔗", "file join"),
 }
 
 
@@ -83,6 +85,10 @@ def _build_recovery_keyboard(user_id: int = 0, is_admin: bool = False, target_ui
                 InlineKeyboardButton(f"🚀 {to_smallcaps('fwd panel')}", callback_data=f"task_rec#urec#{tuid}#forward_panel"),
             ],
             [
+                InlineKeyboardButton(f"🧲 {to_smallcaps('torrent')}", callback_data=f"task_rec#urec#{tuid}#torrent"),
+                InlineKeyboardButton(f"🛑 {to_smallcaps('stop user tasks')}", callback_data=f"task_rec#ustop#{tuid}"),
+            ],
+            [
                 InlineKeyboardButton(f"🎯 {to_smallcaps('select task')}", callback_data=f"task_rec#upick#{tuid}#0"),
                 InlineKeyboardButton(f"🧹 {to_smallcaps('clear finished')}", callback_data=f"task_rec#uclear#{tuid}"),
             ],
@@ -112,6 +118,10 @@ def _build_recovery_keyboard(user_id: int = 0, is_admin: bool = False, target_ui
                 InlineKeyboardButton(f"🚀 {to_smallcaps('fwd panel')}", callback_data="task_rec#type#forward_panel"),
             ],
             [
+                InlineKeyboardButton(f"🧲 {to_smallcaps('torrent')}", callback_data="task_rec#type#torrent"),
+                InlineKeyboardButton(f"🛑 {to_smallcaps('stop my tasks')}", callback_data="task_rec#stop#mine"),
+            ],
+            [
                 InlineKeyboardButton(f"🎯 {to_smallcaps('pick task')}", callback_data="task_rec#pick#0"),
                 InlineKeyboardButton(f"🔄 {to_smallcaps('refresh')}", callback_data="task_rec#report"),
             ],
@@ -134,6 +144,10 @@ def _build_recovery_keyboard(user_id: int = 0, is_admin: bool = False, target_ui
         [
             InlineKeyboardButton(f"⏩ {to_smallcaps('forward')}", callback_data="task_rec#type#forward"),
             InlineKeyboardButton(f"🚀 {to_smallcaps('fwd panel')}", callback_data="task_rec#type#forward_panel"),
+        ],
+        [
+            InlineKeyboardButton(f"🧲 {to_smallcaps('torrent')}", callback_data="task_rec#type#torrent"),
+            InlineKeyboardButton(f"🛑 {to_smallcaps('stop my tasks')}", callback_data="task_rec#stop#mine"),
         ],
         [
             InlineKeyboardButton(f"🎯 {to_smallcaps('select my task')}", callback_data="task_rec#pick#0"),
@@ -467,11 +481,77 @@ async def task_recovery_callback(client, query):
         icon, tlabel = _TASK_TYPE_META[ttype]
         await query.answer(to_smallcaps(f"recovering {tlabel} tasks..."), show_alert=True)
         await safe_edit_text(query.message, f"{icon} <b>{to_smallcaps(f'recovering {tlabel} tasks...')}</b>", reply_markup=_build_recovery_keyboard(uid, is_admin=is_admin))
+        req_types = ["torrent", "adderfile"] if ttype == "torrent" else [ttype]
         async def _bg_type():
-            rep = await recover_and_complete_pending_tasks(client, trigger_source=f"callback_type_{ttype}", user_id=target_scope, task_types=[ttype])
+            rep = await recover_and_complete_pending_tasks(client, trigger_source=f"callback_type_{ttype}", user_id=target_scope, task_types=req_types)
             await safe_edit_text(query.message, format_task_execution_report_text(rep), reply_markup=_build_recovery_keyboard(uid, is_admin=is_admin))
         spawn_mega_task(_bg_type(), name=f"recover-type-{ttype}-{query.id}")
         return
+
+    if act in ("stop", "ustop"):
+        if act == "ustop":
+            if not is_admin or len(parts) < 2 or not parts[1].isdigit():
+                return await query.answer(to_smallcaps("bot admins only!"), show_alert=True)
+            target_uid = int(parts[1])
+            target_kb_uid = target_uid
+        else:
+            target_uid = uid
+            target_kb_uid = None
+        media_s = await task_manager.cancel_user_tasks(target_uid)
+        tor_s = 0
+        try:
+            from plugins.torrent import stop_user_torrent_tasks
+            tor_s = await stop_user_torrent_tasks(target_uid)
+        except Exception:
+            pass
+        fwd_s = 0
+        try:
+            from plugins.forward import SHIFT_JOBS, USER_ACTIVE_SHIFT
+            for jid, job in list(SHIFT_JOBS.items()):
+                if int(getattr(job, "owner_id", 0) or 0) == target_uid:
+                    job.stop_event.set()
+                    job.pause_event.set()
+                    job.phase = "stopped"
+                    if job.worker_task and not job.worker_task.done():
+                        job.worker_task.cancel()
+                    SHIFT_JOBS.pop(jid, None)
+                    fwd_s += 1
+            USER_ACTIVE_SHIFT.pop(target_uid, None)
+        except Exception:
+            pass
+        fwdp_s = 0
+        try:
+            from plugins.forward_panel import _FWD_JOBS, _ACTIVE_FWD_LOCKS, _TARGET_CHAT_LOCKS, _UNEQUIFY_JOBS, _USER_STATES
+            for jid, job in list(_FWD_JOBS.items()):
+                if int(getattr(job, "user_id", 0) or 0) == target_uid:
+                    job.cancel_event.set()
+                    job.status = "cancelled"
+                    if job.worker_task and not job.worker_task.done():
+                        job.worker_task.cancel()
+                    _TARGET_CHAT_LOCKS.pop(getattr(job, "target_id", None), None)
+                    _FWD_JOBS.pop(jid, None)
+                    fwdp_s += 1
+            _ACTIVE_FWD_LOCKS.pop(target_uid, None)
+            uj = _UNEQUIFY_JOBS.pop(target_uid, None)
+            if uj and uj.get("cancel"):
+                uj["cancel"].set()
+                fwdp_s += 1
+            _USER_STATES.pop(target_uid, None)
+        except Exception:
+            pass
+        db_s = 0
+        try:
+            pend_st = [
+                "queued", "running", "downloading", "downloaded", "encoding",
+                "encoded", "uploading", "forwarding", "scanning", "interrupted", "retrying",
+            ]
+            db_s = len(await task_repo.clear_tasks(user_id=target_uid, statuses=pend_st, mark_cancelled=True))
+        except Exception:
+            pass
+        tot_s = media_s + tor_s + fwd_s + fwdp_s + db_s
+        await query.answer(f"🛑 {to_smallcaps(f'stopped {tot_s} active & pending task(s)!')}", show_alert=True)
+        rep = await generate_task_execution_report(user_id=(target_uid if target_kb_uid is not None else (None if is_admin else uid)))
+        return await safe_edit_text(query.message, format_task_execution_report_text(rep), reply_markup=_build_recovery_keyboard(uid, is_admin=is_admin, target_uid=target_kb_uid))
 
     if act == "users":
         if not is_admin:
@@ -512,7 +592,7 @@ async def task_recovery_callback(client, query):
             return await query.answer(to_smallcaps("bot admins only!"), show_alert=True)
         tuid = int(parts[1])
         mode = parts[2].lower()
-        ttypes = None if mode == "all" else [mode]
+        ttypes = None if mode == "all" else (["torrent", "adderfile"] if mode == "torrent" else [mode])
         await query.answer(to_smallcaps(f"recovering user {tuid} ({mode})..."), show_alert=True)
         await safe_edit_text(
             query.message,
@@ -1065,6 +1145,26 @@ async def _recover_single_task(bot, doc):
     params = dict(doc.get("params") or {})
     if task_manager.get_task(tid):
         return "skipped"
+    try:
+        from plugins.torrent import _ACTIVE_TORRENT_TASKS
+        if tid in _ACTIVE_TORRENT_TASKS:
+            return "skipped"
+    except Exception:
+        pass
+    try:
+        from plugins.forward import SHIFT_JOBS
+        raw_fid = tid[4:] if tid.startswith("fwd_") else tid
+        if raw_fid in SHIFT_JOBS and SHIFT_JOBS[raw_fid].phase in ("scanning", "running", "paused"):
+            return "skipped"
+    except Exception:
+        pass
+    try:
+        from plugins.forward_panel import _FWD_JOBS
+        raw_fpid = tid[5:] if tid.startswith("fwdp_") else tid
+        if raw_fpid in _FWD_JOBS and _FWD_JOBS[raw_fpid].status == "running":
+            return "skipped"
+    except Exception:
+        pass
     if doc.get("status") == "completed" and (doc.get("output_message_id") or ttype in ("forward", "forward_panel", "torrent", "adderfile")):
         task_manager.record_metric(skipped=1)
         return "skipped"
@@ -1249,7 +1349,7 @@ async def generate_task_execution_report(user_id: Optional[int] = None, task_typ
     retries = sum(int(t.get("retry_count", 0)) for t in all_t)
     errs = [f"{t.get('task_id')}: {t.get('last_error')}" for t in all_t if t.get("status") == "failed" and t.get("last_error")]
 
-    by_type = {k: {"total": 0, "pending": 0} for k in ("compress", "rename", "forward", "forward_panel")}
+    by_type = {k: {"total": 0, "pending": 0} for k in ("compress", "rename", "forward", "forward_panel", "torrent", "adderfile")}
     for t in all_t:
         tt = str(t.get("task_type") or "compress").lower()
         if tt not in by_type:
@@ -1323,12 +1423,17 @@ def format_task_execution_report_text(report):
     r_b = bt.get("rename") or {"total": 0, "pending": 0}
     f_b = bt.get("forward") or {"total": 0, "pending": 0}
     fp_b = bt.get("forward_panel") or {"total": 0, "pending": 0}
+    t_b = bt.get("torrent") or {"total": 0, "pending": 0}
+    a_b = bt.get("adderfile") or {"total": 0, "pending": 0}
+    tor_pend = int(t_b.get("pending", 0)) + int(a_b.get("pending", 0))
+    tor_tot = int(t_b.get("total", 0)) + int(a_b.get("total", 0))
     users_line = f"• 👥 <b>{to_smallcaps('active task users')}</b> : <code>{report.get('unique_users', 0)}</code>\n" if is_global else ""
     return (
         f"{header_icon} <b>{to_smallcaps('persistent task recovery & execution hub')}</b>\n"
         f"• 🎯 <b>{to_smallcaps('scope')}</b> : <code>{scope_lbl}</code>\n"
         f"{users_line}\n"
         f"📊 <b>{to_smallcaps('task breakdown')}</b>\n"
+        f"• 🧲 <b>{to_smallcaps('torrent extraction')}</b> : <code>{tor_pend}</code> ⏳ / <code>{tor_tot}</code>\n"
         f"• 🗜 <b>{to_smallcaps('compress')}</b> : <code>{c_b['pending']}</code> ⏳ / <code>{c_b['total']}</code>\n"
         f"• ✏️ <b>{to_smallcaps('rename')}</b> : <code>{r_b['pending']}</code> ⏳ / <code>{r_b['total']}</code>\n"
         f"• ⏩ <b>{to_smallcaps('forward')}</b> : <code>{f_b['pending']}</code> ⏳ / <code>{f_b['total']}</code>\n"
@@ -1354,8 +1459,34 @@ async def run_task_recovery_watchdog(bot, interval=None):
                 break
             except asyncio.TimeoutError:
                 pass
-            rec=await task_repo.get_recoverable_tasks(sync_journal=False)
-            if [t for t in rec if not task_manager.get_task(str(t.get("task_id","")))]: await recover_and_complete_pending_tasks(bot,trigger_source="watchdog")
+            rec = await task_repo.get_recoverable_tasks(sync_journal=False)
+            live_tor = set()
+            live_fwd = set()
+            live_fwdp = set()
+            try:
+                from plugins.torrent import _ACTIVE_TORRENT_TASKS
+                live_tor = set(_ACTIVE_TORRENT_TASKS.keys())
+            except Exception:
+                pass
+            try:
+                from plugins.forward import SHIFT_JOBS
+                live_fwd = {f"fwd_{k}" for k, v in SHIFT_JOBS.items() if v.phase in ("scanning", "running", "paused")} | set(SHIFT_JOBS.keys())
+            except Exception:
+                pass
+            try:
+                from plugins.forward_panel import _FWD_JOBS
+                live_fwdp = {f"fwdp_{k}" for k, v in _FWD_JOBS.items() if v.status == "running"} | set(_FWD_JOBS.keys())
+            except Exception:
+                pass
+            need_rec = [
+                t for t in rec
+                if str(t.get("task_id", "")) not in live_tor
+                and str(t.get("task_id", "")) not in live_fwd
+                and str(t.get("task_id", "")) not in live_fwdp
+                and not task_manager.get_task(str(t.get("task_id", "")))
+            ]
+            if need_rec:
+                await recover_and_complete_pending_tasks(bot, trigger_source="watchdog")
         except asyncio.CancelledError: raise
         except Exception: pass
 
@@ -1367,9 +1498,18 @@ def _safe_cleanup_task_workdir(work_dir):
     except Exception: pass
 
 async def _delete_single_task_safely(task_id):
-    doc=await task_repo.get_task(task_id)
-    if not doc: return False,"Task ID not found."
-    await task_manager.cancel_task(task_id); await task_repo.delete_task(task_id); _safe_cleanup_task_workdir(doc.get("work_dir")); return True,f"Task {task_id} deleted and workspace cleaned."
+    doc = await task_repo.get_task(task_id)
+    if not doc:
+        return False, "Task ID not found."
+    await task_manager.cancel_task(task_id)
+    try:
+        from plugins.torrent import stop_user_torrent_tasks
+        await stop_user_torrent_tasks(int(doc.get("user_id") or 0), task_id=str(task_id))
+    except Exception:
+        pass
+    await task_repo.delete_task(task_id)
+    _safe_cleanup_task_workdir(doc.get("work_dir"))
+    return True, f"Task {task_id} deleted and workspace cleaned."
 
 async def _render_tasks_list_view(user_id):
     is_admin = _is_bot_admin(user_id)

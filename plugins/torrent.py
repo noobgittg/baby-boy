@@ -52,10 +52,24 @@ TG_PART_SIZE_BYTES = 1900 * 1024 * 1024
 TG_HARD_PART_LIMIT = 1980 * 1024 * 1024
 TG_RETRY_PART_BYTES = 1800 * 1024 * 1024
 ADDER_COMPRESS_TARGET_BYTES = 1880 * 1024 * 1024
-SPLIT_IO_CHUNK_BYTES = 4 * 1024 * 1024
-TORRENT_METADATA_TIMEOUT_SEC = 120
-TORRENT_STALL_TIMEOUT_SEC = 240
-TORRENT_POLL_INTERVAL_SEC = 2.0
+SPLIT_IO_CHUNK_BYTES = 8 * 1024 * 1024
+TORRENT_METADATA_TIMEOUT_SEC = 90
+TORRENT_STALL_TIMEOUT_SEC = 180
+TORRENT_POLL_INTERVAL_SEC = 1.0
+FFMPEG_COMPRESS_STALL_SEC = 180
+FFMPEG_KOYEB_THREADS = max(1, min(2, int(getattr(Config, "FFMPEG_THREADS", 0) or (os.cpu_count() or 2))))
+
+PUBLIC_TRACKERS = (
+    "udp://tracker.opentrackr.org:1337/announce",
+    "udp://open.stealth.si:80/announce",
+    "udp://tracker.torrent.eu.org:451/announce",
+    "udp://tracker.bittor.pw:1337/announce",
+    "udp://public.popcorn-tracker.org:6969/announce",
+    "udp://tracker.dler.org:6969/announce",
+    "udp://exodus.desync.com:6969/announce",
+    "udp://open.demonii.com:1337/announce",
+    "http://tracker.opentrackr.org:1337/announce",
+)
 
 VIDEO_EXTENSIONS = {
     ".mkv", ".mp4", ".avi", ".mov", ".webm", ".m4v", ".flv",
@@ -119,7 +133,7 @@ def _extract_magnet_link(text: Optional[str]) -> str:
 
 def _create_lt_session() -> Any:
     settings = {
-        "user_agent": "MMWProTorrent/2.1",
+        "user_agent": "MMWProTorrent/3.0",
         "listen_interfaces": "0.0.0.0:6881,[::]:6881",
         "enable_dht": True,
         "enable_lsd": True,
@@ -127,10 +141,21 @@ def _create_lt_session() -> Any:
         "enable_natpmp": True,
         "announce_to_all_trackers": True,
         "announce_to_all_tiers": True,
-        "connections_limit": 250,
-        "active_downloads": 32,
+        "connections_limit": 500,
+        "active_downloads": 64,
         "active_seeds": 0,
-        "active_limit": 48,
+        "active_limit": 96,
+        "aio_threads": 4,
+        "request_timeout": 12,
+        "peer_connect_timeout": 5,
+        "handshake_timeout": 8,
+        "allow_multiple_connections_per_ip": True,
+        "mixed_mode_algorithm": 0,
+        "max_out_request_queue": 1500,
+        "max_allowed_in_request_queue": 2000,
+        "send_buffer_watermark": 3 * 1024 * 1024,
+        "send_buffer_low_watermark": 1 * 1024 * 1024,
+        "send_buffer_watermark_factor": 150,
         "max_queued_disk_bytes": 16 * 1024 * 1024,
         "download_rate_limit": 0,
         "upload_rate_limit": 0,
@@ -168,7 +193,23 @@ def _add_torrent_sync(ses: Any, save_dir: str, torrent_path: str = "", magnet_ur
         raise ValueError("Missing torrent file path or magnet link")
     params.save_path = save_dir
     params.storage_mode = lt.storage_mode_t.storage_mode_sparse
-    return ses.add_torrent(params)
+    handle = ses.add_torrent(params)
+    try:
+        existing_urls = {str(getattr(tr, "url", "") or "").strip() for tr in handle.trackers()}
+    except Exception:
+        existing_urls = set()
+    for tr_url in PUBLIC_TRACKERS:
+        if tr_url not in existing_urls:
+            try:
+                handle.add_tracker({"url": tr_url, "tier": 0})
+            except Exception:
+                pass
+    try:
+        handle.force_reannounce()
+        handle.force_dht_announce()
+    except Exception:
+        pass
+    return handle
 
 
 def _remove_torrent_sync(ses: Any, handle: Any) -> None:
@@ -220,7 +261,7 @@ def _build_cancel_markup(task_id: str) -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup([
         [
             InlineKeyboardButton(
-                f"❌ {to_smallcaps('cancel torrent')}",
+                f"❌ {to_smallcaps('cancel task')}",
                 callback_data=f"tor_cancel|{task_id}",
             )
         ]
@@ -262,6 +303,8 @@ async def _split_video_lossless(
     file_path: str,
     out_dir: str,
     part_size_bytes: int = TG_PART_SIZE_BYTES,
+    cancel_event: Optional[asyncio.Event] = None,
+    task_id: str = "",
 ) -> List[str]:
     ffmpeg_bin = _resolve_ffmpeg()
     if not ffmpeg_bin:
@@ -282,6 +325,7 @@ async def _split_video_lossless(
 
     cmd = [
         ffmpeg_bin,
+        "-nostdin",
         "-hide_banner",
         "-loglevel", "error",
         "-y",
@@ -297,11 +341,35 @@ async def _split_video_lossless(
     proc = await asyncio.create_subprocess_exec(
         *cmd,
         stdout=asyncio.subprocess.DEVNULL,
-        stderr=asyncio.subprocess.PIPE,
+        stderr=asyncio.subprocess.DEVNULL,
     )
-    _, stderr_bytes = await proc.communicate()
+    if task_id and task_id in _ACTIVE_TORRENT_TASKS:
+        _ACTIVE_TORRENT_TASKS[task_id]["process"] = proc
+    try:
+        while proc.returncode is None:
+            if cancel_event is not None and cancel_event.is_set():
+                proc.terminate()
+                try:
+                    await asyncio.wait_for(proc.wait(), timeout=3.0)
+                except asyncio.TimeoutError:
+                    proc.kill()
+                clean_temp_files(out_dir)
+                return []
+            try:
+                await asyncio.wait_for(proc.wait(), timeout=1.0)
+            except asyncio.TimeoutError:
+                continue
+    finally:
+        if task_id and task_id in _ACTIVE_TORRENT_TASKS and _ACTIVE_TORRENT_TASKS[task_id].get("process") is proc:
+            _ACTIVE_TORRENT_TASKS[task_id]["process"] = None
+        if proc.returncode is None:
+            try:
+                proc.kill()
+            except Exception:
+                pass
+
     if proc.returncode != 0:
-        logger.warning("Lossless video split failed (%s), using binary parts", stderr_bytes.decode("utf-8", errors="ignore")[:160])
+        logger.warning("⚠️ %s │ code=%s", to_smallcaps("lossless video split failed, switching to binary parts"), proc.returncode)
         clean_temp_files(out_dir)
         return []
 
@@ -320,6 +388,8 @@ async def _prepare_upload_parts(
     file_path: str,
     split_root: str,
     part_size_bytes: int = TG_PART_SIZE_BYTES,
+    cancel_event: Optional[asyncio.Event] = None,
+    task_id: str = "",
 ) -> Tuple[List[str], bool]:
     file_size = os.path.getsize(file_path)
     hard_cap = min(int(part_size_bytes), TG_HARD_PART_LIMIT)
@@ -329,9 +399,17 @@ async def _prepare_upload_parts(
     ext = os.path.splitext(file_path)[1].lower()
     part_dir = os.path.join(split_root, f"parts_{secrets.token_hex(4)}")
     if ext in VIDEO_EXTENSIONS:
-        video_parts = await _split_video_lossless(file_path, part_dir, part_size_bytes=hard_cap)
+        video_parts = await _split_video_lossless(
+            file_path,
+            part_dir,
+            part_size_bytes=hard_cap,
+            cancel_event=cancel_event,
+            task_id=task_id,
+        )
         if video_parts:
             return video_parts, True
+        if cancel_event is not None and cancel_event.is_set():
+            return [], True
 
     binary_parts = await asyncio.to_thread(_split_binary_parts_sync, file_path, part_dir, hard_cap)
     return binary_parts, True
@@ -350,19 +428,32 @@ async def _run_aria2_fallback(
     cmd = [
         aria2_bin,
         "--seed-time=0",
+        "--file-allocation=none",
+        "--max-connection-per-server=16",
+        "--split=16",
+        "--min-split-size=1M",
+        "--bt-max-peers=200",
+        "--enable-dht=true",
+        "--enable-peer-exchange=true",
+        "--bt-enable-lpd=true",
         "--max-overall-upload-limit=1K",
-        "--bt-stop-timeout=180",
-        "--summary-interval=5",
+        "--bt-stop-timeout=150",
+        "--console-log-level=error",
+        "--summary-interval=0",
+        f"--bt-tracker={','.join(PUBLIC_TRACKERS)}",
         "--dir", save_dir,
         source,
     ]
     proc = await asyncio.create_subprocess_exec(
         *cmd,
-        stdout=asyncio.subprocess.PIPE,
-        stderr=asyncio.subprocess.PIPE,
+        stdout=asyncio.subprocess.DEVNULL,
+        stderr=asyncio.subprocess.DEVNULL,
     )
+    if task_id in _ACTIVE_TORRENT_TASKS:
+        _ACTIVE_TORRENT_TASKS[task_id]["process"] = proc
     tracker = ProgressTracker(total=0.0, initial_processed=0.0, window=8)
     last_edit = 0.0
+
     def _dir_bytes() -> int:
         tot = 0
         for dp, _, fns in os.walk(save_dir):
@@ -374,12 +465,13 @@ async def _run_aria2_fallback(
                 except OSError:
                     pass
         return tot
+
     try:
         while proc.returncode is None:
             if cancel_event.is_set():
                 proc.terminate()
                 try:
-                    await asyncio.wait_for(proc.wait(), timeout=5.0)
+                    await asyncio.wait_for(proc.wait(), timeout=3.0)
                 except asyncio.TimeoutError:
                     proc.kill()
                 return False
@@ -391,7 +483,7 @@ async def _run_aria2_fallback(
                 elapsed = time_formatter(seconds=int(snap["elapsed"]))
                 await safe_edit_text(
                     status_msg,
-                    f"⚡ <b>{to_smallcaps('downloading torrent via aria2')}</b>\n\n"
+                    f"⚡ <b>{to_smallcaps('downloading torrent via aria2 turbo')}</b>\n\n"
                     f"📊 <b>{to_smallcaps('progress')}</b> : <code>[▰▰▰▰▰▱▱▱▱▱] {to_smallcaps('active')}</code>\n"
                     f"💾 <b>{to_smallcaps('downloaded')}</b> : <code>{humanbytes(cur_bytes)}</code>\n"
                     f"⚡ <b>{to_smallcaps('speed')}</b> : <code>{format_speed_mbps(snap['speed'])}</code>\n"
@@ -402,11 +494,13 @@ async def _run_aria2_fallback(
                 )
                 last_edit = now
             try:
-                await asyncio.wait_for(proc.wait(), timeout=2.0)
+                await asyncio.wait_for(proc.wait(), timeout=1.0)
             except asyncio.TimeoutError:
                 continue
         return proc.returncode == 0
     finally:
+        if task_id in _ACTIVE_TORRENT_TASKS and _ACTIVE_TORRENT_TASKS[task_id].get("process") is proc:
+            _ACTIVE_TORRENT_TASKS[task_id]["process"] = None
         if proc.returncode is None:
             try:
                 proc.kill()
@@ -425,7 +519,7 @@ async def _download_with_libtorrent(
     ses = await _get_lt_session()
     handle = await asyncio.to_thread(_add_torrent_sync, ses, save_dir, torrent_path, magnet_uri)
     tracker = ProgressTracker(total=0.0, initial_processed=0.0, window=8)
-    edit_interval = max(4.0, float(getattr(Config, "PROGRESS_EDIT_MIN_INTERVAL_SEC", 4.0)))
+    edit_interval = max(3.5, float(getattr(Config, "PROGRESS_EDIT_MIN_INTERVAL_SEC", 3.5)))
     last_edit = 0.0
     start_mono = time.monotonic()
     last_progress_mono = start_mono
@@ -501,7 +595,7 @@ async def _download_with_libtorrent(
                 elapsed_str = time_formatter(seconds=int(snap["elapsed"]))
                 await safe_edit_text(
                     status_msg,
-                    f"📥 <b>{to_smallcaps('downloading torrent')}</b>\n\n"
+                    f"📥 <b>{to_smallcaps('downloading torrent (turbo)')}</b>\n\n"
                     f"📁 <b>{to_smallcaps('name')}</b> : <code>{html.escape(torrent_name[:80])}</code>\n"
                     f"📊 <b>{to_smallcaps('progress')}</b> : <code>[{bar}] {pct_disp:.1f}%</code>\n"
                     f"💾 <b>{to_smallcaps('size')}</b> : <code>{humanbytes(total_done)} / {humanbytes(total_wanted)}</code>\n"
@@ -586,7 +680,7 @@ async def _upload_single_path(
         except Exception as vid_err:
             if _is_size_limit_error(vid_err):
                 raise
-            logger.warning("send_video fallback to document for %s: %s", file_name, vid_err)
+            logger.warning("⚠️ %s │ %s │ %s", to_smallcaps("send video fallback to doc"), file_name, vid_err)
         finally:
             if thumb_path and os.path.isfile(thumb_path):
                 clean_temp_files(thumb_path)
@@ -608,7 +702,7 @@ async def _upload_single_path(
         except Exception as aud_err:
             if _is_size_limit_error(aud_err):
                 raise
-            logger.warning("send_audio fallback to document for %s: %s", file_name, aud_err)
+            logger.warning("⚠️ %s │ %s │ %s", to_smallcaps("send audio fallback to doc"), file_name, aud_err)
 
     await safe_send_document(
         client,
@@ -635,9 +729,11 @@ async def _upload_original_file(
     split_root: str,
     cancel_event: asyncio.Event,
     part_size_bytes: int = TG_PART_SIZE_BYTES,
+    task_id: str = "",
 ) -> int:
     file_size = os.path.getsize(file_path)
     fname = os.path.basename(file_path)
+    cancel_kb = _build_cancel_markup(task_id) if task_id else None
     if file_size > min(int(part_size_bytes), TG_HARD_PART_LIMIT):
         await safe_edit_text(
             status_msg,
@@ -647,9 +743,16 @@ async def _upload_original_file(
             f"⚙️ <b>{to_smallcaps('mode')}</b> : <code>{to_smallcaps('lossless auto-split')}</code>"
             f"{format_watermark()}",
             parse_mode=enums.ParseMode.HTML,
+            reply_markup=cancel_kb,
         )
 
-    parts, is_split = await _prepare_upload_parts(file_path, split_root, part_size_bytes=part_size_bytes)
+    parts, is_split = await _prepare_upload_parts(
+        file_path,
+        split_root,
+        part_size_bytes=part_size_bytes,
+        cancel_event=cancel_event,
+        task_id=task_id,
+    )
     uploaded_parts = 0
     total_parts = len(parts)
     try:
@@ -667,6 +770,7 @@ async def _upload_original_file(
                 + (f"\n🧩 <b>{to_smallcaps('part')}</b> : <code>{part_label}</code>" if is_split else "")
                 + format_watermark(),
                 parse_mode=enums.ParseMode.HTML,
+                reply_markup=cancel_kb,
             )
             try:
                 await _upload_single_path(
@@ -681,9 +785,11 @@ async def _upload_original_file(
                 uploaded_parts += 1
             except FloodWait as fw:
                 _fw_wait = max(1, int(getattr(fw, "value", 1) or 1))
-                if _fw_wait > 20:
+                if _fw_wait > 20 or cancel_event.is_set():
                     raise
                 await asyncio.sleep(_fw_wait + 0.15)
+                if cancel_event.is_set():
+                    break
                 await _upload_single_path(
                     client=client,
                     chat_id=chat_id,
@@ -734,16 +840,29 @@ async def torrent_cancel_callback(client: Client, query: CallbackQuery):
     task_id = query.matches[0].group(1)
     task_info = _ACTIVE_TORRENT_TASKS.get(task_id)
     if not task_info:
-        return await query.answer(f"⚠️ {to_smallcaps('torrent task already finished or expired!')}", show_alert=True)
+        try:
+            await task_repo.update_task(task_id, {"status": "cancelled", "stage": "cancelled", "last_error": "Cancelled by user"})
+        except Exception:
+            pass
+        return await query.answer(f"⚠️ {to_smallcaps('task already finished or expired!')}", show_alert=True)
     uid = getattr(query.from_user, "id", 0) or 0
     if uid != task_info.get("user_id") and uid not in Config.ADMINS:
         return await query.answer(f"🚫 {to_smallcaps('only the task owner or admin can cancel this!')}", show_alert=True)
     task_info["cancel_event"].set()
+    proc = task_info.get("process")
+    if proc is not None and getattr(proc, "returncode", None) is None:
+        try:
+            proc.kill()
+        except Exception:
+            pass
+    t_obj = task_info.get("task")
+    if t_obj is not None and isinstance(t_obj, asyncio.Task) and not t_obj.done() and t_obj is not asyncio.current_task():
+        t_obj.cancel()
     try:
         await task_repo.update_task(task_id, {"status": "cancelled", "stage": "cancelled", "last_error": "Cancelled by user"})
     except Exception as exc:
-        logger.debug("tor_cancel db update note: %s", exc)
-    await query.answer(f"🛑 {to_smallcaps('cancelling task...')}", show_alert=True)
+        logger.debug("⚠️ %s │ %s", to_smallcaps("tor cancel db update note"), exc)
+    await query.answer(f"🛑 {to_smallcaps('task cancelled immediately!')}", show_alert=True)
 
 
 @Client.on_message(filters.command(["torrent", "leech", "t2f"], prefixes=COMMAND_PREFIXES))
@@ -792,12 +911,13 @@ async def torrent_to_file_handler(client: Client, message: Message):
         "chat_id": chat_id,
         "cancel_event": cancel_event,
         "task": asyncio.current_task(),
+        "process": None,
         "started_at": time.time(),
     }
 
     status_msg = await safe_reply_text(
         message,
-        f"⏳ <b>{to_smallcaps('preparing torrent download...')}</b>\n\n"
+        f"⚡ <b>{to_smallcaps('preparing turbo torrent download...')}</b>\n\n"
         f"• <b>{to_smallcaps('task id')}</b> : <code>{task_id}</code>"
         f"{format_watermark()}",
         parse_mode=enums.ParseMode.HTML,
@@ -807,7 +927,7 @@ async def torrent_to_file_handler(client: Client, message: Message):
     _tor_msg_id = int(getattr(torrent_msg, "id", 0) or getattr(message, "id", 0) or 0)
     _tor_chat_id = int(getattr(getattr(torrent_msg, "chat", None), "id", 0) or chat_id)
     try:
-        await task_repo.create_task(new_task_dict(
+        await task_repo.create_task(
             task_id=task_id,
             task_type="torrent",
             user_id=user_id,
@@ -822,10 +942,10 @@ async def torrent_to_file_handler(client: Client, message: Message):
                 "torrent_msg_id": int(getattr(torrent_msg, "id", 0) or 0),
                 "torrent_chat_id": _tor_chat_id,
             },
-        ))
+        )
         await task_repo.update_task(task_id, {"status": "running", "stage": "downloading"})
     except Exception as _tdb_err:
-        logger.warning("⚠️ ᴛᴏʀʀᴇɴᴛ ᴛᴀsᴋ ᴘᴇʀsɪsᴛ ᴡᴀʀɴ │ %s", _tdb_err)
+        logger.warning("⚠️ %s │ %s", to_smallcaps("torrent task persist warn"), _tdb_err)
 
     try:
         async with _TORRENT_SEMAPHORE:
@@ -844,6 +964,10 @@ async def torrent_to_file_handler(client: Client, message: Message):
                         f"{format_watermark()}",
                         parse_mode=enums.ParseMode.HTML,
                     )
+                    try:
+                        await task_repo.update_task(task_id, {"status": "failed", "stage": "download_torrent_failed"})
+                    except Exception:
+                        pass
                     return
                 torrent_path = downloaded_t
 
@@ -899,11 +1023,19 @@ async def torrent_to_file_handler(client: Client, message: Message):
                     f"{format_watermark()}",
                     parse_mode=enums.ParseMode.HTML,
                 )
+                try:
+                    await task_repo.update_task(task_id, {"status": "failed", "stage": "empty_torrent"})
+                except Exception:
+                    pass
                 return
 
             uploaded_files = 0
             uploaded_parts_total = 0
             reply_anchor = replied.id if replied else message.id
+            try:
+                await task_repo.update_task(task_id, {"stage": "uploading"})
+            except Exception:
+                pass
 
             for idx, fpath in enumerate(files, 1):
                 if cancel_event.is_set():
@@ -920,28 +1052,38 @@ async def torrent_to_file_handler(client: Client, message: Message):
                         total_files=len(files),
                         split_root=split_dir,
                         cancel_event=cancel_event,
+                        task_id=task_id,
                     )
                     if sent_parts > 0:
                         uploaded_files += 1
                         uploaded_parts_total += sent_parts
+                except asyncio.CancelledError:
+                    raise
                 except Exception as up_err:
-                    logger.exception("Torrent upload failed for %s: %s", fname, up_err)
+                    logger.exception("❌ %s │ %s │ %s", to_smallcaps("torrent upload failed"), fname, up_err)
 
-            summary_lines = [
-                f"✅ <b>{to_smallcaps('torrent completed!')}</b>",
-                "",
-                f"📁 <b>{to_smallcaps('torrent')}</b> : <code>{html.escape(torrent_name[:80])}</code>",
-                f"📤 <b>{to_smallcaps('files uploaded')}</b> : <code>{uploaded_files}/{len(files)}</code>",
-            ]
-            if uploaded_parts_total > uploaded_files:
-                summary_lines.append(
-                    f"🧩 <b>{to_smallcaps('total parts sent')}</b> : <code>{uploaded_parts_total}</code>"
+            if cancel_event.is_set():
+                await safe_edit_text(
+                    status_msg,
+                    f"🛑 <b>{to_smallcaps('torrent task cancelled by user.')}</b>{format_watermark()}",
+                    parse_mode=enums.ParseMode.HTML,
                 )
-            await safe_edit_text(
-                status_msg,
-                "\n".join(summary_lines) + format_watermark(),
-                parse_mode=enums.ParseMode.HTML,
-            )
+            else:
+                summary_lines = [
+                    f"✅ <b>{to_smallcaps('torrent completed!')}</b>",
+                    "",
+                    f"📁 <b>{to_smallcaps('torrent')}</b> : <code>{html.escape(torrent_name[:80])}</code>",
+                    f"📤 <b>{to_smallcaps('files uploaded')}</b> : <code>{uploaded_files}/{len(files)}</code>",
+                ]
+                if uploaded_parts_total > uploaded_files:
+                    summary_lines.append(
+                        f"🧩 <b>{to_smallcaps('total parts sent')}</b> : <code>{uploaded_parts_total}</code>"
+                    )
+                await safe_edit_text(
+                    status_msg,
+                    "\n".join(summary_lines) + format_watermark(),
+                    parse_mode=enums.ParseMode.HTML,
+                )
             try:
                 await task_repo.update_task(task_id, {
                     "status": "cancelled" if cancel_event.is_set() else "completed",
@@ -955,7 +1097,7 @@ async def torrent_to_file_handler(client: Client, message: Message):
                 "torrent_download",
                 user_id=user_id,
                 chat_id=chat_id,
-                status="ok",
+                status="cancelled" if cancel_event.is_set() else "ok",
                 detail=f"{torrent_name} files={uploaded_files}/{len(files)} parts={uploaded_parts_total}",
             )
     except asyncio.CancelledError:
@@ -973,7 +1115,7 @@ async def torrent_to_file_handler(client: Client, message: Message):
             await task_repo.update_task(task_id, {"status": "failed", "stage": "error", "last_error": str(exc)[:220]})
         except Exception:
             pass
-        logger.exception("Torrent handler error: %s", exc)
+        logger.exception("❌ %s │ %s", to_smallcaps("torrent handler error"), exc)
         log_action("torrent_download", user_id=user_id, chat_id=chat_id, status="error", detail=str(exc)[:180])
         await safe_edit_text(
             status_msg,
@@ -983,7 +1125,12 @@ async def torrent_to_file_handler(client: Client, message: Message):
             parse_mode=enums.ParseMode.HTML,
         )
     finally:
-        _ACTIVE_TORRENT_TASKS.pop(task_id, None)
+        t_info = _ACTIVE_TORRENT_TASKS.pop(task_id, None)
+        if t_info and t_info.get("process") is not None and getattr(t_info["process"], "returncode", None) is None:
+            try:
+                t_info["process"].kill()
+            except Exception:
+                pass
         clean_temp_files(work_dir)
 
 
@@ -1074,7 +1221,13 @@ def _pack_zip_files_sync(input_paths: List[str], output_path: str) -> str:
     return output_path
 
 
-async def _concat_media_ffmpeg(input_paths: List[str], output_path: str, is_video: bool) -> bool:
+async def _concat_media_ffmpeg(
+    input_paths: List[str],
+    output_path: str,
+    is_video: bool,
+    cancel_event: Optional[asyncio.Event] = None,
+    task_id: str = "",
+) -> bool:
     ffmpeg_bin = _resolve_ffmpeg()
     if not ffmpeg_bin:
         return False
@@ -1086,6 +1239,7 @@ async def _concat_media_ffmpeg(input_paths: List[str], output_path: str, is_vide
     try:
         cmd_copy = [
             ffmpeg_bin,
+            "-nostdin",
             "-hide_banner",
             "-loglevel", "error",
             "-y",
@@ -1098,31 +1252,90 @@ async def _concat_media_ffmpeg(input_paths: List[str], output_path: str, is_vide
         proc = await asyncio.create_subprocess_exec(
             *cmd_copy,
             stdout=asyncio.subprocess.DEVNULL,
-            stderr=asyncio.subprocess.PIPE,
+            stderr=asyncio.subprocess.DEVNULL,
         )
-        await proc.communicate()
+        if task_id and task_id in _ACTIVE_TORRENT_TASKS:
+            _ACTIVE_TORRENT_TASKS[task_id]["process"] = proc
+        try:
+            while proc.returncode is None:
+                if cancel_event is not None and cancel_event.is_set():
+                    proc.terminate()
+                    try:
+                        await asyncio.wait_for(proc.wait(), timeout=3.0)
+                    except asyncio.TimeoutError:
+                        proc.kill()
+                    return False
+                try:
+                    await asyncio.wait_for(proc.wait(), timeout=1.0)
+                except asyncio.TimeoutError:
+                    continue
+        finally:
+            if task_id and task_id in _ACTIVE_TORRENT_TASKS and _ACTIVE_TORRENT_TASKS[task_id].get("process") is proc:
+                _ACTIVE_TORRENT_TASKS[task_id]["process"] = None
+            if proc.returncode is None:
+                try:
+                    proc.kill()
+                except Exception:
+                    pass
+
         if proc.returncode == 0 and os.path.isfile(output_path) and os.path.getsize(output_path) > 0:
             return True
 
+        if cancel_event is not None and cancel_event.is_set():
+            return False
+
         cmd_reencode = [
             ffmpeg_bin,
+            "-nostdin",
             "-hide_banner",
             "-loglevel", "error",
             "-y",
             "-f", "concat",
             "-safe", "0",
             "-i", list_path,
+            "-threads", str(FFMPEG_KOYEB_THREADS),
         ]
         if is_video:
-            cmd_reencode.extend(["-c:v", "libx264", "-preset", "ultrafast", "-crf", "24", "-c:a", "aac", "-b:a", "128k", output_path])
+            cmd_reencode.extend([
+                "-c:v", "libx264",
+                "-preset", "ultrafast",
+                "-tune", "fastdecode",
+                "-crf", "24",
+                "-pix_fmt", "yuv420p",
+                "-c:a", "aac",
+                "-b:a", "128k",
+                output_path,
+            ])
         else:
             cmd_reencode.extend(["-c:a", "aac", "-b:a", "192k", output_path])
         proc2 = await asyncio.create_subprocess_exec(
             *cmd_reencode,
             stdout=asyncio.subprocess.DEVNULL,
-            stderr=asyncio.subprocess.PIPE,
+            stderr=asyncio.subprocess.DEVNULL,
         )
-        await proc2.communicate()
+        if task_id and task_id in _ACTIVE_TORRENT_TASKS:
+            _ACTIVE_TORRENT_TASKS[task_id]["process"] = proc2
+        try:
+            while proc2.returncode is None:
+                if cancel_event is not None and cancel_event.is_set():
+                    proc2.terminate()
+                    try:
+                        await asyncio.wait_for(proc2.wait(), timeout=3.0)
+                    except asyncio.TimeoutError:
+                        proc2.kill()
+                    return False
+                try:
+                    await asyncio.wait_for(proc2.wait(), timeout=1.0)
+                except asyncio.TimeoutError:
+                    continue
+        finally:
+            if task_id and task_id in _ACTIVE_TORRENT_TASKS and _ACTIVE_TORRENT_TASKS[task_id].get("process") is proc2:
+                _ACTIVE_TORRENT_TASKS[task_id]["process"] = None
+            if proc2.returncode is None:
+                try:
+                    proc2.kill()
+                except Exception:
+                    pass
         return proc2.returncode == 0 and os.path.isfile(output_path) and os.path.getsize(output_path) > 0
     finally:
         clean_temp_files(list_path)
@@ -1132,45 +1345,164 @@ async def _compress_video_to_target(
     input_path: str,
     output_path: str,
     target_bytes: int = ADDER_COMPRESS_TARGET_BYTES,
+    status_msg: Optional[Message] = None,
+    task_id: str = "",
+    cancel_event: Optional[asyncio.Event] = None,
+    out_name: str = "",
+    joined_size: int = 0,
 ) -> Optional[str]:
     ffmpeg_bin = _resolve_ffmpeg()
     if not ffmpeg_bin or not os.path.isfile(input_path):
         return None
+    if cancel_event is not None and cancel_event.is_set():
+        return None
+
     attrs = await get_media_attributes(input_path)
     duration = int(getattr(attrs, "duration", 0) or (attrs.get("duration", 0) if isinstance(attrs, dict) else 0) or 0)
     if duration <= 0:
         duration = 3600
 
+    src_size = int(joined_size or os.path.getsize(input_path) or 0)
+    disp_name = out_name or os.path.basename(output_path)
     audio_bps = 128_000
-    total_target_bps = int((target_bytes * 8 * 0.94) / max(1, duration))
-    video_bps = max(300_000, min(8_000_000, total_target_bps - audio_bps))
-    v_kbps = max(300, video_bps // 1000)
+    total_target_bps = int((target_bytes * 8 * 0.93) / max(1, duration))
+    video_bps = max(350_000, min(8_000_000, total_target_bps - audio_bps))
+    v_kbps = max(350, video_bps // 1000)
+    ext = os.path.splitext(output_path)[1].lower()
+    faststart_args = ["-movflags", "+faststart"] if ext in (".mp4", ".m4v", ".mov") else []
+    cancel_kb = _build_cancel_markup(task_id) if task_id else None
 
-    cmd = [
-        ffmpeg_bin,
-        "-hide_banner",
-        "-loglevel", "error",
-        "-y",
-        "-i", input_path,
-        "-c:v", "libx264",
-        "-preset", "ultrafast",
-        "-b:v", f"{v_kbps}k",
-        "-maxrate", f"{int(v_kbps * 1.15)}k",
-        "-bufsize", f"{int(v_kbps * 2)}k",
-        "-c:a", "aac",
-        "-b:a", "128k",
-        "-movflags", "+faststart",
-        output_path,
-    ]
-    proc = await asyncio.create_subprocess_exec(
-        *cmd,
-        stdout=asyncio.subprocess.DEVNULL,
-        stderr=asyncio.subprocess.PIPE,
-    )
-    await proc.communicate()
-    if proc.returncode == 0 and os.path.isfile(output_path) and os.path.getsize(output_path) > 0:
-        return output_path
-    clean_temp_files(output_path)
+    for audio_args in (["-c:a", "copy"], ["-c:a", "aac", "-b:a", "128k"]):
+        if cancel_event is not None and cancel_event.is_set():
+            clean_temp_files(output_path)
+            return None
+        clean_temp_files(output_path)
+        cmd = [
+            ffmpeg_bin,
+            "-nostdin",
+            "-hide_banner",
+            "-loglevel", "error",
+            "-y",
+            "-i", input_path,
+            "-map", "0:v:0",
+            "-map", "0:a?",
+            "-threads", str(FFMPEG_KOYEB_THREADS),
+            "-c:v", "libx264",
+            "-preset", "ultrafast",
+            "-tune", "fastdecode",
+            "-pix_fmt", "yuv420p",
+            "-b:v", f"{v_kbps}k",
+            "-maxrate", f"{int(v_kbps * 1.12)}k",
+            "-bufsize", f"{int(v_kbps * 1.8)}k",
+            *audio_args,
+            *faststart_args,
+            "-progress", "pipe:1",
+            "-nostats",
+            output_path,
+        ]
+        proc = await asyncio.create_subprocess_exec(
+            *cmd,
+            stdout=asyncio.subprocess.PIPE,
+            stderr=asyncio.subprocess.DEVNULL,
+        )
+        if task_id and task_id in _ACTIVE_TORRENT_TASKS:
+            _ACTIVE_TORRENT_TASKS[task_id]["process"] = proc
+
+        start_mono = time.monotonic()
+        last_edit_mono = 0.0
+        last_prog_mono = start_mono
+        cur_sec = 0.0
+        enc_speed = "1.0x"
+        stalled = False
+
+        try:
+            while True:
+                if cancel_event is not None and cancel_event.is_set():
+                    proc.terminate()
+                    try:
+                        await asyncio.wait_for(proc.wait(), timeout=3.0)
+                    except asyncio.TimeoutError:
+                        proc.kill()
+                    clean_temp_files(output_path)
+                    return None
+                try:
+                    raw_line = await asyncio.wait_for(proc.stdout.readline(), timeout=1.5)
+                except asyncio.TimeoutError:
+                    now = time.monotonic()
+                    if (now - last_prog_mono) >= FFMPEG_COMPRESS_STALL_SEC:
+                        stalled = True
+                        proc.terminate()
+                        try:
+                            await asyncio.wait_for(proc.wait(), timeout=3.0)
+                        except asyncio.TimeoutError:
+                            proc.kill()
+                        break
+                    if proc.returncode is not None:
+                        break
+                    continue
+
+                if not raw_line:
+                    break
+
+                line = raw_line.decode("utf-8", errors="ignore").strip()
+                if line.startswith("out_time_us=") or line.startswith("out_time_ms="):
+                    val = line.split("=", 1)[1].strip()
+                    if val.isdigit():
+                        new_sec = int(val) / 1_000_000.0
+                        if new_sec > cur_sec:
+                            cur_sec = new_sec
+                            last_prog_mono = time.monotonic()
+                elif line.startswith("speed="):
+                    sp = line.split("=", 1)[1].strip()
+                    if sp and sp.lower() != "n/a":
+                        enc_speed = sp
+                        last_prog_mono = time.monotonic()
+                elif line == "progress=end":
+                    cur_sec = float(duration)
+                    break
+
+                now = time.monotonic()
+                if status_msg is not None and (now - last_edit_mono) >= 5.0:
+                    pct = min(99.5, (cur_sec / max(1.0, float(duration))) * 100.0)
+                    bar = render_progress_bar(pct, width=10)
+                    elapsed_s = max(1.0, now - start_mono)
+                    out_cur = os.path.getsize(output_path) if os.path.isfile(output_path) else 0
+                    eta_s = int((elapsed_s / max(0.01, pct / 100.0)) - elapsed_s) if pct >= 1.0 else 0
+                    eta_str = time_formatter(seconds=eta_s) if eta_s > 0 else "Calculating..."
+                    await safe_edit_text(
+                        status_msg,
+                        f"🗜 <b>{to_smallcaps('compressing joined video to fit under 2gb...')}</b>\n\n"
+                        f"📁 <b>{to_smallcaps('output')}</b> : <code>{html.escape(disp_name[:80])}</code>\n"
+                        f"📊 <b>{to_smallcaps('progress')}</b> : <code>[{bar}] {pct:.1f}%</code>\n"
+                        f"💾 <b>{to_smallcaps('joined / current')}</b> : <code>{humanbytes(src_size)} → {humanbytes(out_cur)}</code>\n"
+                        f"⚡ <b>{to_smallcaps('speed')}</b> : <code>{html.escape(enc_speed)}</code> │ 🎯 <b>{to_smallcaps('target')}</b> : <code>≤ 1.90 GB</code>\n"
+                        f"⏱ <b>{to_smallcaps('elapsed')}</b> : <code>{time_formatter(seconds=int(elapsed_s))}</code> │ ⏳ <b>{to_smallcaps('eta')}</b> : <code>{eta_str}</code>"
+                        f"{format_watermark()}",
+                        parse_mode=enums.ParseMode.HTML,
+                        reply_markup=cancel_kb,
+                    )
+                    last_edit_mono = now
+
+            if proc.returncode is None:
+                await proc.wait()
+        finally:
+            if task_id and task_id in _ACTIVE_TORRENT_TASKS and _ACTIVE_TORRENT_TASKS[task_id].get("process") is proc:
+                _ACTIVE_TORRENT_TASKS[task_id]["process"] = None
+            if proc.returncode is None:
+                try:
+                    proc.kill()
+                except Exception:
+                    pass
+
+        if stalled:
+            logger.warning("⚠️ %s │ %s", to_smallcaps("ffmpeg join compression stalled, falling back to lossless split"), disp_name)
+            clean_temp_files(output_path)
+            return None
+
+        if proc.returncode == 0 and os.path.isfile(output_path) and os.path.getsize(output_path) > 0:
+            return output_path
+        clean_temp_files(output_path)
+
     return None
 
 
@@ -1233,6 +1565,7 @@ async def _run_adder_merge(
         "chat_id": chat_id,
         "cancel_event": cancel_event,
         "task": asyncio.current_task(),
+        "process": None,
         "started_at": time.time(),
     }
 
@@ -1247,7 +1580,7 @@ async def _run_adder_merge(
         reply_markup=_build_cancel_markup(task_id),
     )
     try:
-        await task_repo.create_task(new_task_dict(
+        await task_repo.create_task(
             task_id=task_id,
             task_type="adderfile",
             user_id=user_id,
@@ -1259,10 +1592,10 @@ async def _run_adder_merge(
             file_size=int(sum(i["file_size"] for i in items)),
             work_dir=work_dir,
             params={"items": list(items), "custom_name": custom_name},
-        ))
+        )
         await task_repo.update_task(task_id, {"status": "running", "stage": "downloading"})
     except Exception as _adb_err:
-        logger.warning("⚠️ ᴀᴅᴅᴇʀꜰɪʟᴇ ᴛᴀsᴋ ᴘᴇʀsɪsᴛ ᴡᴀʀɴ │ %s", _adb_err)
+        logger.warning("⚠️ %s │ %s", to_smallcaps("adderfile task persist warn"), _adb_err)
 
     try:
         async with _TORRENT_SEMAPHORE:
@@ -1287,6 +1620,7 @@ async def _run_adder_merge(
                     f"💾 <b>{to_smallcaps('size')}</b> : <code>{humanbytes(item['file_size'])}</code>"
                     f"{format_watermark()}",
                     parse_mode=enums.ParseMode.HTML,
+                    reply_markup=_build_cancel_markup(task_id),
                 )
                 src_msg = await execute_with_floodwait(client.get_messages, item["chat_id"], item["msg_id"])
                 if not src_msg:
@@ -1302,6 +1636,18 @@ async def _run_adder_merge(
                 if dl_path and os.path.isfile(dl_path):
                     downloaded_paths.append(dl_path)
 
+            if cancel_event.is_set():
+                await safe_edit_text(
+                    status_msg,
+                    f"🛑 <b>{to_smallcaps('file join task cancelled by user.')}</b>{format_watermark()}",
+                    parse_mode=enums.ParseMode.HTML,
+                )
+                try:
+                    await task_repo.update_task(task_id, {"status": "cancelled", "stage": "cancelled"})
+                except Exception:
+                    pass
+                return
+
             if len(downloaded_paths) < 2:
                 await safe_edit_text(
                     status_msg,
@@ -1309,6 +1655,10 @@ async def _run_adder_merge(
                     f"{format_watermark()}",
                     parse_mode=enums.ParseMode.HTML,
                 )
+                try:
+                    await task_repo.update_task(task_id, {"status": "failed", "stage": "download_failed"})
+                except Exception:
+                    pass
                 return
 
             exts = [os.path.splitext(p)[1].lower() for p in downloaded_paths]
@@ -1331,12 +1681,34 @@ async def _run_adder_merge(
                 f"⚙️ <b>{to_smallcaps('mode')}</b> : <code>{to_smallcaps(join_mode)}</code>"
                 f"{format_watermark()}",
                 parse_mode=enums.ParseMode.HTML,
+                reply_markup=_build_cancel_markup(task_id),
             )
+            try:
+                await task_repo.update_task(task_id, {"stage": "joining"})
+            except Exception:
+                pass
 
             if join_mode == "binary":
                 await asyncio.to_thread(_join_binary_files_sync, downloaded_paths, joined_path)
             elif join_mode in ("video", "audio"):
-                merged_ok = await _concat_media_ffmpeg(downloaded_paths, joined_path, is_video=(join_mode == "video"))
+                merged_ok = await _concat_media_ffmpeg(
+                    downloaded_paths,
+                    joined_path,
+                    is_video=(join_mode == "video"),
+                    cancel_event=cancel_event,
+                    task_id=task_id,
+                )
+                if cancel_event.is_set():
+                    await safe_edit_text(
+                        status_msg,
+                        f"🛑 <b>{to_smallcaps('file join task cancelled by user.')}</b>{format_watermark()}",
+                        parse_mode=enums.ParseMode.HTML,
+                    )
+                    try:
+                        await task_repo.update_task(task_id, {"status": "cancelled", "stage": "cancelled"})
+                    except Exception:
+                        pass
+                    return
                 if not merged_ok:
                     out_name = _resolve_joined_filename(custom_name, downloaded_paths, "zip")
                     joined_path = os.path.join(work_dir, out_name)
@@ -1353,7 +1725,11 @@ async def _run_adder_merge(
             joined_size = os.path.getsize(final_path)
             compressed_used = False
 
-            if joined_size > TG_PART_SIZE_BYTES and joined_ext in VIDEO_EXTENSIONS:
+            if joined_size > TG_PART_SIZE_BYTES and joined_ext in VIDEO_EXTENSIONS and not cancel_event.is_set():
+                try:
+                    await task_repo.update_task(task_id, {"stage": "encoding"})
+                except Exception:
+                    pass
                 await safe_edit_text(
                     status_msg,
                     f"🗜 <b>{to_smallcaps('compressing joined video to fit under 2gb...')}</b>\n\n"
@@ -1362,15 +1738,50 @@ async def _run_adder_merge(
                     f"🎯 <b>{to_smallcaps('target')}</b> : <code>≤ 1.90 GB ({to_smallcaps('single file')})</code>"
                     f"{format_watermark()}",
                     parse_mode=enums.ParseMode.HTML,
+                    reply_markup=_build_cancel_markup(task_id),
                 )
                 comp_path = os.path.join(work_dir, f"compressed_{out_name}")
-                comp_res = await _compress_video_to_target(final_path, comp_path, target_bytes=ADDER_COMPRESS_TARGET_BYTES)
-                if comp_res and os.path.isfile(comp_res):
+                comp_res = await _compress_video_to_target(
+                    final_path,
+                    comp_path,
+                    target_bytes=ADDER_COMPRESS_TARGET_BYTES,
+                    status_msg=status_msg,
+                    task_id=task_id,
+                    cancel_event=cancel_event,
+                    out_name=out_name,
+                    joined_size=joined_size,
+                )
+                if cancel_event.is_set():
+                    await safe_edit_text(
+                        status_msg,
+                        f"🛑 <b>{to_smallcaps('file join compression cancelled by user.')}</b>{format_watermark()}",
+                        parse_mode=enums.ParseMode.HTML,
+                    )
+                    try:
+                        await task_repo.update_task(task_id, {"status": "cancelled", "stage": "cancelled"})
+                    except Exception:
+                        pass
+                    return
+                if comp_res and os.path.isfile(comp_res) and os.path.getsize(comp_res) > 0:
                     clean_temp_files(final_path)
                     os.replace(comp_res, joined_path)
                     final_path = joined_path
                     compressed_used = True
+                else:
+                    await safe_edit_text(
+                        status_msg,
+                        f"⚡ <b>{to_smallcaps('switching to fast lossless auto-split (<2gb parts)...')}</b>\n\n"
+                        f"📁 <b>{to_smallcaps('output')}</b> : <code>{html.escape(out_name[:80])}</code>\n"
+                        f"💾 <b>{to_smallcaps('size')}</b> : <code>{humanbytes(joined_size)}</code>"
+                        f"{format_watermark()}",
+                        parse_mode=enums.ParseMode.HTML,
+                        reply_markup=_build_cancel_markup(task_id),
+                    )
 
+            try:
+                await task_repo.update_task(task_id, {"stage": "uploading"})
+            except Exception:
+                pass
             sent_parts = await _upload_original_file(
                 client=client,
                 chat_id=chat_id,
@@ -1381,20 +1792,28 @@ async def _run_adder_merge(
                 total_files=1,
                 split_root=split_dir,
                 cancel_event=cancel_event,
+                task_id=task_id,
             )
 
             final_size = os.path.getsize(final_path) if os.path.isfile(final_path) else 0
-            await safe_edit_text(
-                status_msg,
-                f"✅ <b>{to_smallcaps('files joined & uploaded!')}</b>\n\n"
-                f"📁 <b>{to_smallcaps('file')}</b> : <code>{html.escape(os.path.basename(final_path)[:80])}</code>\n"
-                f"💾 <b>{to_smallcaps('final size')}</b> : <code>{humanbytes(final_size)}</code>\n"
-                f"📦 <b>{to_smallcaps('merged')}</b> : <code>{len(items)} {to_smallcaps('files')}</code>"
-                + (f" │ 🗜 <code>{to_smallcaps('compressed to <2gb')}</code>" if compressed_used else "")
-                + (f"\n🧩 <b>{to_smallcaps('parts sent')}</b> : <code>{sent_parts}</code>" if sent_parts > 1 else "")
-                + format_watermark(),
-                parse_mode=enums.ParseMode.HTML,
-            )
+            if cancel_event.is_set():
+                await safe_edit_text(
+                    status_msg,
+                    f"🛑 <b>{to_smallcaps('file join task cancelled by user.')}</b>{format_watermark()}",
+                    parse_mode=enums.ParseMode.HTML,
+                )
+            else:
+                await safe_edit_text(
+                    status_msg,
+                    f"✅ <b>{to_smallcaps('files joined & uploaded!')}</b>\n\n"
+                    f"📁 <b>{to_smallcaps('file')}</b> : <code>{html.escape(os.path.basename(final_path)[:80])}</code>\n"
+                    f"💾 <b>{to_smallcaps('final size')}</b> : <code>{humanbytes(final_size)}</code>\n"
+                    f"📦 <b>{to_smallcaps('merged')}</b> : <code>{len(items)} {to_smallcaps('files')}</code>"
+                    + (f" │ 🗜 <code>{to_smallcaps('compressed to <2gb')}</code>" if compressed_used else "")
+                    + (f"\n🧩 <b>{to_smallcaps('parts sent')}</b> : <code>{sent_parts}</code>" if sent_parts > 1 else "")
+                    + format_watermark(),
+                    parse_mode=enums.ParseMode.HTML,
+                )
             try:
                 await task_repo.update_task(task_id, {
                     "status": "cancelled" if cancel_event.is_set() else "completed",
@@ -1408,15 +1827,25 @@ async def _run_adder_merge(
                 "adderfile_merge",
                 user_id=user_id,
                 chat_id=chat_id,
-                status="ok",
+                status="cancelled" if cancel_event.is_set() else "ok",
                 detail=f"{out_name} inputs={len(items)} size={humanbytes(final_size)} compressed={compressed_used}",
             )
+    except asyncio.CancelledError:
+        try:
+            await task_repo.update_task(task_id, {"status": "cancelled", "stage": "cancelled", "last_error": "Cancelled by user"})
+        except Exception:
+            pass
+        await safe_edit_text(
+            status_msg,
+            f"🛑 <b>{to_smallcaps('file join task cancelled by user.')}</b>{format_watermark()}",
+            parse_mode=enums.ParseMode.HTML,
+        )
     except Exception as exc:
         try:
             await task_repo.update_task(task_id, {"status": "failed", "stage": "error", "last_error": str(exc)[:220]})
         except Exception:
             pass
-        logger.exception("Adderfile merge error: %s", exc)
+        logger.exception("❌ %s │ %s", to_smallcaps("adderfile merge error"), exc)
         log_action("adderfile_merge", user_id=user_id, chat_id=chat_id, status="error", detail=str(exc)[:180])
         await safe_edit_text(
             status_msg,
@@ -1426,7 +1855,12 @@ async def _run_adder_merge(
             parse_mode=enums.ParseMode.HTML,
         )
     finally:
-        _ACTIVE_TORRENT_TASKS.pop(task_id, None)
+        t_info = _ACTIVE_TORRENT_TASKS.pop(task_id, None)
+        if t_info and t_info.get("process") is not None and getattr(t_info["process"], "returncode", None) is None:
+            try:
+                t_info["process"].kill()
+            except Exception:
+                pass
         clean_temp_files(work_dir)
 
 
@@ -1551,13 +1985,13 @@ async def adderfile_collect_incoming(client: Client, message: Message):
     raise StopPropagation
 
 
-@Client.on_message(filters.private & filters.document & filters.incoming, group=-1)
+@Client.on_message(filters.private & filters.document & filters.incoming, group=-2)
 async def auto_torrent_file_handler(client: Client, message: Message):
     if not _is_torrent_document(message):
         raise ContinuePropagation
     uid = getattr(getattr(message, "from_user", None), "id", 0) or 0
     fname = getattr(getattr(message, "document", None), "file_name", "") or "file.torrent"
-    logger.info("🧲 ᴀᴜᴛᴏ-ᴛᴏʀʀᴇɴᴛ ᴅᴇᴛᴇᴄᴛᴇᴅ │ user=%s │ file=%s │ msg=%s", uid, fname, getattr(message, "id", 0))
+    logger.info("🧲 %s │ user=%s │ file=%s │ msg=%s", to_smallcaps("auto torrent detected"), uid, fname, getattr(message, "id", 0))
     spawn_mega_task(
         torrent_to_file_handler(client, message),
         name=f"mmw-auto-torrent-{uid}-{getattr(message, 'id', 0)}",
@@ -1565,17 +1999,28 @@ async def auto_torrent_file_handler(client: Client, message: Message):
     raise StopPropagation
 
 
-async def stop_user_torrent_tasks(user_id: int, task_id: str = "") -> int:
+async def stop_user_torrent_tasks(user_id: int, task_id: str = "", include_all: bool = False) -> int:
     stopped = 0
     target_tid = str(task_id or "").strip()
+    is_admin = int(user_id) in getattr(Config, "ADMINS", [])
     for tid, info in list(_ACTIVE_TORRENT_TASKS.items()):
         if target_tid and tid != target_tid:
             continue
-        if not target_tid and int(info.get("user_id", 0) or 0) != int(user_id) and int(user_id) not in getattr(Config, "ADMINS", []):
-            continue
+        if not target_tid and not include_all:
+            if int(info.get("user_id", 0) or 0) != int(user_id):
+                continue
+        elif include_all and not is_admin:
+            if int(info.get("user_id", 0) or 0) != int(user_id):
+                continue
         ev = info.get("cancel_event")
         if ev is not None and not ev.is_set():
             ev.set()
+        proc = info.get("process")
+        if proc is not None and getattr(proc, "returncode", None) is None:
+            try:
+                proc.kill()
+            except Exception:
+                pass
         t_obj = info.get("task")
         if t_obj is not None and isinstance(t_obj, asyncio.Task) and not t_obj.done() and t_obj is not asyncio.current_task():
             t_obj.cancel()
@@ -1585,9 +2030,10 @@ async def stop_user_torrent_tasks(user_id: int, task_id: str = "") -> int:
         except Exception:
             pass
     if not target_tid:
-        for skey in [k for k in list(_ADDER_SESSIONS.keys()) if int(k[1]) == int(user_id)]:
-            _ADDER_SESSIONS.pop(skey, None)
-            stopped += 1
+        for skey in list(_ADDER_SESSIONS.keys()):
+            if (include_all and is_admin) or int(skey[1]) == int(user_id):
+                _ADDER_SESSIONS.pop(skey, None)
+                stopped += 1
     return stopped
 
 
@@ -1597,6 +2043,12 @@ async def checkpoint_torrent_tasks_before_shutdown(reason: str = "restart") -> i
         ev = info.get("cancel_event")
         if ev is not None and not ev.is_set():
             ev.set()
+        proc = info.get("process")
+        if proc is not None and getattr(proc, "returncode", None) is None:
+            try:
+                proc.terminate()
+            except Exception:
+                pass
         try:
             await task_repo.update_task(tid, {
                 "status": "interrupted",
@@ -1605,7 +2057,7 @@ async def checkpoint_torrent_tasks_before_shutdown(reason: str = "restart") -> i
             })
             count += 1
         except Exception as exc:
-            logger.warning("⚠️ ᴛᴏʀʀᴇɴᴛ ᴄʜᴇᴄᴋᴘᴏɪɴᴛ ᴡᴀʀɴ │ %s │ %s", tid, exc)
+            logger.warning("⚠️ %s │ %s │ %s", to_smallcaps("torrent checkpoint warn"), tid, exc)
     return count
 
 
@@ -1630,7 +2082,7 @@ async def recover_torrent_task(bot: Any, doc: Dict[str, Any]) -> Optional[Dict[s
         try:
             src_msg = await bot.get_messages(tor_chat, tor_mid)
         except Exception as exc:
-            logger.warning("⚠️ ᴛᴏʀʀᴇɴᴛ ʀᴇᴄᴏᴠᴇʀ ꜰᴇᴛᴄʜ ᴡᴀʀɴ │ %s │ %s", tid, exc)
+            logger.warning("⚠️ %s │ %s │ %s", to_smallcaps("torrent recover fetch warn"), tid, exc)
     if src_msg and _is_torrent_document(src_msg):
         await torrent_to_file_handler(bot, src_msg)
         await task_repo.update_task(tid, {"status": "completed", "stage": "recovered_dispatched", "completed_at": float(time.time())})
@@ -1697,20 +2149,68 @@ async def stop_torrent_or_task_handler(client: Client, message: Message):
     arg_tid = _extract_command_arg(message.text)
     tor_stopped = await stop_user_torrent_tasks(uid, task_id=arg_tid)
     mgr_stopped = 0 if arg_tid else await task_manager.cancel_user_tasks(uid)
-    total = tor_stopped + mgr_stopped
+    fwd_stopped = 0
+    fwdp_stopped = 0
+    db_stopped = 0
+    if not arg_tid:
+        try:
+            from plugins.forward import SHIFT_JOBS, USER_ACTIVE_SHIFT
+            for jid, job in list(SHIFT_JOBS.items()):
+                if int(getattr(job, "owner_id", 0) or 0) == int(uid):
+                    job.stop_event.set()
+                    job.pause_event.set()
+                    job.phase = "stopped"
+                    if job.worker_task and not job.worker_task.done():
+                        job.worker_task.cancel()
+                    SHIFT_JOBS.pop(jid, None)
+                    fwd_stopped += 1
+            USER_ACTIVE_SHIFT.pop(uid, None)
+        except Exception:
+            pass
+        try:
+            from plugins.forward_panel import _FWD_JOBS, _ACTIVE_FWD_LOCKS, _TARGET_CHAT_LOCKS, _UNEQUIFY_JOBS, _USER_STATES
+            for jid, job in list(_FWD_JOBS.items()):
+                if int(getattr(job, "user_id", 0) or 0) == int(uid):
+                    job.cancel_event.set()
+                    job.status = "cancelled"
+                    if job.worker_task and not job.worker_task.done():
+                        job.worker_task.cancel()
+                    _TARGET_CHAT_LOCKS.pop(getattr(job, "target_id", None), None)
+                    _FWD_JOBS.pop(jid, None)
+                    fwdp_stopped += 1
+            _ACTIVE_FWD_LOCKS.pop(uid, None)
+            uj = _UNEQUIFY_JOBS.pop(uid, None)
+            if uj and uj.get("cancel"):
+                uj["cancel"].set()
+                fwdp_stopped += 1
+            _USER_STATES.pop(uid, None)
+        except Exception:
+            pass
+        try:
+            pending_statuses = [
+                "queued", "running", "downloading", "downloaded", "encoding",
+                "encoded", "uploading", "forwarding", "scanning", "interrupted", "retrying",
+            ]
+            cancelled_docs = await task_repo.clear_tasks(user_id=uid, statuses=pending_statuses, mark_cancelled=True)
+            db_stopped = len(cancelled_docs)
+        except Exception:
+            pass
+    total = tor_stopped + mgr_stopped + fwd_stopped + fwdp_stopped + db_stopped
     if total > 0:
         await safe_reply_text(
             message,
-            f"🛑 <b>{to_smallcaps('tasks stopped successfully!')}</b>\n\n"
-            f"• 🧲 <b>{to_smallcaps('torrent / join tasks')}</b> : <code>{tor_stopped}</code>\n"
-            f"• ⚙️ <b>{to_smallcaps('media / background tasks')}</b> : <code>{mgr_stopped}</code>"
+            f"🛑 <b>{to_smallcaps('all active & pending tasks stopped!')}</b>\n\n"
+            f"• 🧲 <b>{to_smallcaps('torrent / join')}</b> : <code>{tor_stopped}</code>\n"
+            f"• 🗜 <b>{to_smallcaps('compress / rename')}</b> : <code>{mgr_stopped}</code>\n"
+            f"• ⏩ <b>{to_smallcaps('forward')}</b> : <code>{fwd_stopped}</code> │ 🚀 <b>{to_smallcaps('fwd panel')}</b> : <code>{fwdp_stopped}</code>\n"
+            f"• 📋 <b>{to_smallcaps('pending queue cleared')}</b> : <code>{db_stopped}</code>"
             f"{format_watermark()}",
             parse_mode=enums.ParseMode.HTML,
         )
     else:
         await safe_reply_text(
             message,
-            f"ℹ️ <b>{to_smallcaps('no active torrent or media tasks found to stop.')}</b>"
+            f"ℹ️ <b>{to_smallcaps('no active torrent, forward, or media tasks found to stop.')}</b>"
             f"{format_watermark()}",
             parse_mode=enums.ParseMode.HTML,
         )

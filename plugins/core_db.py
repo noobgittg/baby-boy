@@ -1016,23 +1016,42 @@ class TaskRepository:
 
     async def create_task(
         self,
-        task_id: Optional[str] = None,
+        task_id: Any = None,
         user_id: Optional[int] = None,
         task_type: Optional[str] = None,
         params: Optional[Dict[str, Any]] = None,
         **kwargs
     ) -> Dict[str, Any]:
-        if task_id is not None:
-            kwargs.setdefault("task_id", task_id)
-        if user_id is not None:
-            kwargs.setdefault("user_id", user_id)
-        if task_type is not None:
-            kwargs.setdefault("task_type", task_type)
-        if params is not None:
-            kwargs.setdefault("params", params)
-        kwargs.setdefault("chat_id", kwargs.get("user_id") or 0)
-        kwargs.setdefault("original_message_id", (kwargs.get("params") or {}).get("msg_id", 0))
-        doc = new_task_dict(**kwargs)
+        if isinstance(task_id, dict):
+            doc = dict(task_id)
+            doc.pop("_id", None)
+            for k, v in kwargs.items():
+                doc.setdefault(k, v)
+            if user_id is not None:
+                doc.setdefault("user_id", int(user_id))
+            if task_type is not None:
+                doc.setdefault("task_type", str(task_type))
+            if params is not None:
+                doc.setdefault("params", dict(params))
+            if not doc.get("task_id"):
+                doc["task_id"] = f"task_{int(doc.get('user_id') or 0)}_{int(time.time())}"
+            doc.setdefault("chat_id", int(doc.get("user_id") or 0))
+            doc.setdefault("status", "queued")
+            doc.setdefault("stage", "initialized")
+            doc.setdefault("created_at", float(time.time()))
+            doc["updated_at"] = float(time.time())
+        else:
+            if task_id is not None:
+                kwargs.setdefault("task_id", task_id)
+            if user_id is not None:
+                kwargs.setdefault("user_id", user_id)
+            if task_type is not None:
+                kwargs.setdefault("task_type", task_type)
+            if params is not None:
+                kwargs.setdefault("params", params)
+            kwargs.setdefault("chat_id", kwargs.get("user_id") or 0)
+            kwargs.setdefault("original_message_id", (kwargs.get("params") or {}).get("msg_id", 0))
+            doc = new_task_dict(**kwargs)
         await self.col.update_one({"task_id": doc["task_id"]}, {"$set": doc}, upsert=True)
         await cache.set(f"task_{doc['task_id']}", doc, ttl=1800)
         await self._sync_task_to_journal(doc)
@@ -1208,6 +1227,7 @@ class TaskRepository:
         self,
         user_id: Optional[int] = None,
         statuses: Optional[List[str]] = None,
+        mark_cancelled: bool = False,
     ) -> List[Dict[str, Any]]:
         query: Dict[str, Any] = {}
         if user_id is not None:
@@ -1217,6 +1237,21 @@ class TaskRepository:
         cursor = self.col.find(query, {"_id": 0}).sort("updated_at", -1).limit(500)
         docs = await cursor.to_list(length=500)
         tids = [str(d["task_id"]) for d in docs if d.get("task_id")]
+        if mark_cancelled:
+            now_ts = float(time.time())
+            for d in docs:
+                tid = str(d.get("task_id") or "")
+                if not tid:
+                    continue
+                d["status"] = "cancelled"
+                d["stage"] = "cancelled"
+                d["last_error"] = "Cancelled by user"
+                d["updated_at"] = now_ts
+                d.pop("_id", None)
+                await self.col.update_one({"task_id": tid}, {"$set": d}, upsert=True)
+                await cache.set(f"task_{tid}", d, ttl=1800)
+                await self._sync_task_to_journal(d)
+            return docs
         for tid in tids:
             await self.col.delete_one({"task_id": tid})
             await cache.delete(f"task_{tid}")

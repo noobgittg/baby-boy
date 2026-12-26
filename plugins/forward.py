@@ -1130,13 +1130,21 @@ async def shift_stop_command(client: Client, message: Message):
             f"ℹ️ <b>{to_smallcaps('you have no active /forward shift job running.')}</b>",
             parse_mode=enums.ParseMode.HTML,
         )
-    job.phase = "stopping"
+    job.phase = "stopped"
     job.stop_event.set()
     job.pause_event.set()
+    if job.worker_task and not job.worker_task.done():
+        job.worker_task.cancel()
+    USER_ACTIVE_SHIFT.pop(uid, None)
+    SHIFT_JOBS.pop(job.job_id, None)
+    try:
+        await task_repo.update_task(f"fwd_{job.job_id}", {"status": "cancelled", "stage": "cancelled", "last_error": "Stopped by user"})
+    except Exception:
+        pass
     log_action("shift_stop_cmd", user_id=uid, chat_id=job.source_id, status="ok", detail=f"job={job.job_id}")
     await safe_reply_text(
         message,
-        f"🛑 <b>{to_smallcaps('stopping your active shift forward job...')}</b>\n"
+        f"🛑 <b>{to_smallcaps('shift forward job stopped!')}</b>\n"
         f"• ✅ <b>{to_smallcaps('forwarded so far')}:</b> <code>{job.forwarded}</code>",
         parse_mode=enums.ParseMode.HTML,
     )
@@ -1168,12 +1176,20 @@ async def shift_callback_handler(client: Client, query: CallbackQuery):
 
     if action == "cancel":
         job.stop_event.set()
+        job.pause_event.set()
         job.phase = "stopped"
+        if job.worker_task and not job.worker_task.done():
+            job.worker_task.cancel()
+        USER_ACTIVE_SHIFT.pop(job.owner_id, None)
         SHIFT_JOBS.pop(job_id, None)
-        await safe_answer_callback(query, "Forward cancelled")
+        try:
+            await task_repo.update_task(f"fwd_{job_id}", {"status": "cancelled", "stage": "cancelled", "last_error": "Cancelled by user"})
+        except Exception:
+            pass
+        await safe_answer_callback(query, f"🛑 {to_smallcaps('forward cancelled!')}", show_alert=True)
         await safe_edit_message(
             query.message,
-            f"❌ <b>{to_smallcaps('shift forward job cancelled.')}</b>{format_watermark_html()}",
+            f"🛑 <b>{to_smallcaps('shift forward job cancelled.')}</b>{format_watermark_html()}",
             parse_mode=enums.ParseMode.HTML,
         )
         return
@@ -1224,11 +1240,19 @@ async def shift_callback_handler(client: Client, query: CallbackQuery):
         return
 
     if action == "stop":
-        job.phase = "stopping"
+        job.phase = "stopped"
         job.stop_event.set()
         job.pause_event.set()
+        if job.worker_task and not job.worker_task.done():
+            job.worker_task.cancel()
+        USER_ACTIVE_SHIFT.pop(job.owner_id, None)
+        SHIFT_JOBS.pop(job_id, None)
+        try:
+            await task_repo.update_task(f"fwd_{job_id}", {"status": "cancelled", "stage": "cancelled", "last_error": "Stopped by user"})
+        except Exception:
+            pass
         log_action("shift_stop", user_id=uid, chat_id=job.source_id, status="ok", detail=f"job={job_id}")
-        await safe_answer_callback(query, "🛑 Stopping forward job...", show_alert=True)
+        await safe_answer_callback(query, f"🛑 {to_smallcaps('forward job stopped!')}", show_alert=True)
         txt, kb = _render_shift_card(job)
         await safe_edit_message(query.message, txt, reply_markup=kb, parse_mode=enums.ParseMode.HTML)
         return
