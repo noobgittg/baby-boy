@@ -593,8 +593,10 @@ async def soft_restart(client: Client, message: Message):
     except Exception:
         pass
     try:
-        with open(RESTART_MARKER_FILE, "w") as f:
-            f.write(f"{float(time.time())}")
+        def _wm():
+            with open(RESTART_MARKER_FILE, "w") as _f:
+                _f.write(f"{float(time.time())}")
+        await asyncio.to_thread(_wm)
     except Exception:
         pass
     await safe_edit_message(msg, " <b>ʀᴇꜱᴛᴀʀᴛ ɪɴɪᴛɪᴀᴛᴇᴅ!</b> ", parse_mode=enums.ParseMode.HTML)

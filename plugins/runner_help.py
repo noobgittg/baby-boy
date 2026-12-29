@@ -651,8 +651,13 @@ async def execute_code_snippet(lang: str, code: str, user_id: int, timeout_s: in
     try:
         if lang == "py":
             fpath = os.path.join(tmpdir, "main.py")
-            with open(fpath, "w", encoding="utf-8") as fh:
-                fh.write(code)
+            def _w_src(_p=fpath, _c=code):
+
+                with open(_p, "w", encoding="utf-8") as _fh:
+
+                    _fh.write(_c)
+
+            await asyncio.to_thread(_w_src)
             py_bin = _resolve_python_binary()
             rc, out, err, elapsed = await _exec_subprocess([py_bin, "-I", fpath], tmpdir, timeout_s)
             if rc == 127 and "libpython" in err.lower():
@@ -663,8 +668,13 @@ async def execute_code_snippet(lang: str, code: str, user_id: int, timeout_s: in
             node_bin = _resolve_node_binary()
             if node_bin:
                 fpath = os.path.join(tmpdir, "main.js")
-                with open(fpath, "w", encoding="utf-8") as fh:
-                    fh.write(code)
+                def _w_src(_p=fpath, _c=code):
+
+                    with open(_p, "w", encoding="utf-8") as _fh:
+
+                        _fh.write(_c)
+
+                await asyncio.to_thread(_w_src)
                 rc, out, err, elapsed = await _exec_subprocess([node_bin, fpath], tmpdir, timeout_s)
             else:
                 qjs_res = _run_js_with_quickjs(code)
@@ -684,8 +694,13 @@ async def execute_code_snippet(lang: str, code: str, user_id: int, timeout_s: in
 
         elif lang == "ts":
             fpath = os.path.join(tmpdir, "main.ts")
-            with open(fpath, "w", encoding="utf-8") as fh:
-                fh.write(code)
+            def _w_src(_p=fpath, _c=code):
+
+                with open(_p, "w", encoding="utf-8") as _fh:
+
+                    _fh.write(_c)
+
+            await asyncio.to_thread(_w_src)
             tsx_bin = shutil.which("tsx") or shutil.which("ts-node")
             deno_bin = shutil.which("deno")
             bun_bin = shutil.which("bun")
@@ -704,8 +719,13 @@ async def execute_code_snippet(lang: str, code: str, user_id: int, timeout_s: in
         elif lang == "sh":
             bash_bin = shutil.which("bash") or "/bin/sh"
             fpath = os.path.join(tmpdir, "main.sh")
-            with open(fpath, "w", encoding="utf-8") as fh:
-                fh.write(code)
+            def _w_src(_p=fpath, _c=code):
+
+                with open(_p, "w", encoding="utf-8") as _fh:
+
+                    _fh.write(_c)
+
+            await asyncio.to_thread(_w_src)
             rc, out, err, elapsed = await _exec_subprocess([bash_bin, fpath], tmpdir, timeout_s)
 
         elif lang in ("c", "cpp"):
@@ -714,8 +734,13 @@ async def execute_code_snippet(lang: str, code: str, user_id: int, timeout_s: in
                 return {"lang": lang, "ok": False, "code": 127, "stdout": "", "stderr": f"Compiler ({'g++' if lang == 'cpp' else 'gcc'}) is not installed on this server.", "elapsed": 0.0, "preview_url": ""}
             src_f = os.path.join(tmpdir, f"main.{lang}")
             bin_f = os.path.join(tmpdir, "main.out")
-            with open(src_f, "w", encoding="utf-8") as fh:
-                fh.write(code)
+            def _w_src(_p=src_f, _c=code):
+
+                with open(_p, "w", encoding="utf-8") as _fh:
+
+                    _fh.write(_c)
+
+            await asyncio.to_thread(_w_src)
             crc, _, cerr, c_el = await _exec_subprocess([comp, src_f, "-O2", "-o", bin_f], tmpdir, timeout_s)
             if crc != 0:
                 return {"lang": lang, "ok": False, "code": crc, "stdout": "", "stderr": cerr or "Compilation failed.", "elapsed": c_el, "preview_url": ""}
@@ -727,8 +752,13 @@ async def execute_code_snippet(lang: str, code: str, user_id: int, timeout_s: in
             if not go_bin:
                 return {"lang": "go", "ok": False, "code": 127, "stdout": "", "stderr": "Go runtime is not installed on this server.", "elapsed": 0.0, "preview_url": ""}
             fpath = os.path.join(tmpdir, "main.go")
-            with open(fpath, "w", encoding="utf-8") as fh:
-                fh.write(code)
+            def _w_src(_p=fpath, _c=code):
+
+                with open(_p, "w", encoding="utf-8") as _fh:
+
+                    _fh.write(_c)
+
+            await asyncio.to_thread(_w_src)
             rc, out, err, elapsed = await _exec_subprocess([go_bin, "run", fpath], tmpdir, timeout_s)
 
         elif lang == "rs":
@@ -737,8 +767,13 @@ async def execute_code_snippet(lang: str, code: str, user_id: int, timeout_s: in
                 return {"lang": "rs", "ok": False, "code": 127, "stdout": "", "stderr": "Rust compiler (rustc) is not installed on this server.", "elapsed": 0.0, "preview_url": ""}
             src_f = os.path.join(tmpdir, "main.rs")
             bin_f = os.path.join(tmpdir, "main.out")
-            with open(src_f, "w", encoding="utf-8") as fh:
-                fh.write(code)
+            def _w_src(_p=src_f, _c=code):
+
+                with open(_p, "w", encoding="utf-8") as _fh:
+
+                    _fh.write(_c)
+
+            await asyncio.to_thread(_w_src)
             crc, _, cerr, c_el = await _exec_subprocess([rustc_bin, src_f, "-o", bin_f], tmpdir, timeout_s)
             if crc != 0:
                 return {"lang": "rs", "ok": False, "code": crc, "stdout": "", "stderr": cerr or "Rust compilation failed.", "elapsed": c_el, "preview_url": ""}
@@ -753,8 +788,13 @@ async def execute_code_snippet(lang: str, code: str, user_id: int, timeout_s: in
             cls_match = re.search(r"public\s+class\s+([A-Za-z_][A-Za-z0-9_]*)", code)
             cls_name = cls_match.group(1) if cls_match else "Main"
             src_f = os.path.join(tmpdir, f"{cls_name}.java")
-            with open(src_f, "w", encoding="utf-8") as fh:
-                fh.write(code)
+            def _w_src(_p=src_f, _c=code):
+
+                with open(_p, "w", encoding="utf-8") as _fh:
+
+                    _fh.write(_c)
+
+            await asyncio.to_thread(_w_src)
             crc, _, cerr, c_el = await _exec_subprocess([javac_bin, src_f], tmpdir, timeout_s)
             if crc != 0:
                 return {"lang": "java", "ok": False, "code": crc, "stdout": "", "stderr": cerr or "Java compilation failed.", "elapsed": c_el, "preview_url": ""}
@@ -767,8 +807,13 @@ async def execute_code_snippet(lang: str, code: str, user_id: int, timeout_s: in
                 return {"lang": "php", "ok": False, "code": 127, "stdout": "", "stderr": "PHP runtime is not installed on this server.", "elapsed": 0.0, "preview_url": ""}
             fpath = os.path.join(tmpdir, "main.php")
             src = code if "<?php" in code.lower() else f"<?php\n{code}\n"
-            with open(fpath, "w", encoding="utf-8") as fh:
-                fh.write(src)
+            def _w_src(_p=fpath, _c=src):
+
+                with open(_p, "w", encoding="utf-8") as _fh:
+
+                    _fh.write(_c)
+
+            await asyncio.to_thread(_w_src)
             rc, out, err, elapsed = await _exec_subprocess([php_bin, fpath], tmpdir, timeout_s)
 
         elif lang == "rb":
@@ -776,8 +821,13 @@ async def execute_code_snippet(lang: str, code: str, user_id: int, timeout_s: in
             if not rb_bin:
                 return {"lang": "rb", "ok": False, "code": 127, "stdout": "", "stderr": "Ruby runtime is not installed on this server.", "elapsed": 0.0, "preview_url": ""}
             fpath = os.path.join(tmpdir, "main.rb")
-            with open(fpath, "w", encoding="utf-8") as fh:
-                fh.write(code)
+            def _w_src(_p=fpath, _c=code):
+
+                with open(_p, "w", encoding="utf-8") as _fh:
+
+                    _fh.write(_c)
+
+            await asyncio.to_thread(_w_src)
             rc, out, err, elapsed = await _exec_subprocess([rb_bin, fpath], tmpdir, timeout_s)
 
         elif lang == "pl":
@@ -785,8 +835,13 @@ async def execute_code_snippet(lang: str, code: str, user_id: int, timeout_s: in
             if not pl_bin:
                 return {"lang": "pl", "ok": False, "code": 127, "stdout": "", "stderr": "Perl runtime is not installed on this server.", "elapsed": 0.0, "preview_url": ""}
             fpath = os.path.join(tmpdir, "main.pl")
-            with open(fpath, "w", encoding="utf-8") as fh:
-                fh.write(code)
+            def _w_src(_p=fpath, _c=code):
+
+                with open(_p, "w", encoding="utf-8") as _fh:
+
+                    _fh.write(_c)
+
+            await asyncio.to_thread(_w_src)
             rc, out, err, elapsed = await _exec_subprocess([pl_bin, fpath], tmpdir, timeout_s)
 
         elif lang == "lua":
@@ -794,8 +849,13 @@ async def execute_code_snippet(lang: str, code: str, user_id: int, timeout_s: in
             if not lua_bin:
                 return {"lang": "lua", "ok": False, "code": 127, "stdout": "", "stderr": "Lua runtime is not installed on this server.", "elapsed": 0.0, "preview_url": ""}
             fpath = os.path.join(tmpdir, "main.lua")
-            with open(fpath, "w", encoding="utf-8") as fh:
-                fh.write(code)
+            def _w_src(_p=fpath, _c=code):
+
+                with open(_p, "w", encoding="utf-8") as _fh:
+
+                    _fh.write(_c)
+
+            await asyncio.to_thread(_w_src)
             rc, out, err, elapsed = await _exec_subprocess([lua_bin, fpath], tmpdir, timeout_s)
 
         else:
@@ -811,7 +871,7 @@ async def execute_code_snippet(lang: str, code: str, user_id: int, timeout_s: in
             "preview_url": "",
         }
     finally:
-        shutil.rmtree(tmpdir, ignore_errors=True)
+        await asyncio.to_thread(shutil.rmtree, tmpdir, True)
 
 
 def build_runner_hub_view(user_id: int) -> Tuple[str, InlineKeyboardMarkup]:
@@ -969,6 +1029,9 @@ async def run_code_cmd(client: Client, message: Message):
 
     lang, code = await _extract_code_from_message(client, message)
     if not code.strip():
+        if message.command and message.command[0].lower() == "json" and message.reply_to_message:
+            from plugins.misc import message_json_cmd
+            return await message_json_cmd(client, message)
         text, kb = build_runner_hub_view(uid)
         return await safe_reply_text(message, text, reply_markup=kb, parse_mode=enums.ParseMode.HTML)
 

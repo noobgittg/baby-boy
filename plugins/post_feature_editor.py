@@ -969,8 +969,10 @@ async def extra_group_admin_skills_cmd(client: Client, message: Message):
             return await message.reply_text(" <b>ʀᴇᴘʟʏ ᴛᴏ ᴀ <code>group_backup_*.json</code> ꜰɪʟᴇ ᴡɪᴛʜ <code>/grestore</code>!</b>", parse_mode=enums.ParseMode.HTML)
         try:
             dl_path = await client.download_media(message.reply_to_message.document.file_id)
-            with open(dl_path, "r", encoding="utf-8") as f:
-                data = json.load(f)
+            def _rj():
+                with open(dl_path, "r", encoding="utf-8") as _f:
+                    return json.load(_f)
+            data = await asyncio.to_thread(_rj)
             if isinstance(data.get("helpdesk_config"), dict):
                 restored_cfg = {k: v for k, v in data["helpdesk_config"].items() if k not in ("_id", "chat_id")}
                 await db.update_helpdesk_config(cid, restored_cfg)
@@ -1244,8 +1246,10 @@ async def extra_channel_admin_skills_cmd(client: Client, message: Message):
             return await message.reply_text(" <b>ʀᴇᴘʟʏ ᴛᴏ ᴀ <code>channel_backup_*.json</code> ꜰɪʟᴇ ᴡɪᴛʜ <code>/crestore</code>!</b>", parse_mode=enums.ParseMode.HTML)
         try:
             dl_path = await client.download_media(message.reply_to_message.document.file_id)
-            with open(dl_path, "r", encoding="utf-8") as f:
-                data = json.load(f)
+            def _rj():
+                with open(dl_path, "r", encoding="utf-8") as _f:
+                    return json.load(_f)
+            data = await asyncio.to_thread(_rj)
             clean_data = {k: v for k, v in data.items() if k not in ("_id", "chat_id")}
             await db.update_channel_config(chat_obj.id, clean_data, title=chat_obj.title or "")
             return await message.reply_text(

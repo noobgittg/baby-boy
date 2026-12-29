@@ -291,9 +291,21 @@ def _l1_set(key: str, val: Any, ttl: float = 45.0) -> None:
         _L1_META_CACHE.popitem(last=False)
 
 
-_MSG_RESOLVE_LOCKS: Dict[str, asyncio.Lock] = defaultdict(asyncio.Lock)
-_FILE_DOC_LOCKS: Dict[str, asyncio.Lock] = defaultdict(asyncio.Lock)
-_CHUNK_FETCH_LOCKS: Dict[str, asyncio.Lock] = defaultdict(asyncio.Lock)
+class _BoundedLockMap(dict):
+    def __init__(self, max_items: int = 512):
+        super().__init__()
+        self._max_items = max(64, int(max_items))
+    def __missing__(self, key):
+        if len(self) >= self._max_items:
+            for k in [k for k, v in list(self.items()) if not v.locked()][:128]:
+                self.pop(k, None)
+        lk = asyncio.Lock()
+        self[key] = lk
+        return lk
+
+_MSG_RESOLVE_LOCKS: Dict[str, asyncio.Lock] = _BoundedLockMap(MAX_LOCK_ENTRIES)
+_FILE_DOC_LOCKS: Dict[str, asyncio.Lock] = _BoundedLockMap(MAX_LOCK_ENTRIES)
+_CHUNK_FETCH_LOCKS: Dict[str, asyncio.Lock] = _BoundedLockMap(MAX_LOCK_ENTRIES)
 _STATS_LOCK = asyncio.Lock()
 _STREAM_SEMAPHORE = asyncio.Semaphore(MAX_CONCURRENT_STREAMS)
 _AUDIO_REMUX_SEMAPHORE = asyncio.Semaphore(4)
@@ -913,11 +925,9 @@ async def resolve_telegram_message(bot: Any, file_doc: Dict[str, Any], force_ref
                 flood_s = _extract_flood_seconds(e)
                 if flood_s is not None and attempt < 3:
                     wait_s = _record_flood_cooldown(flood_s)
-                    try:
-                        from plugins.core_utils import pro_floodwait_sleep
-                        await pro_floodwait_sleep(int(math.ceil(wait_s)), f"resolve_msg({file_id})")
-                    except Exception:
-                        await asyncio.sleep(wait_s)
+                    from plugins.core_utils import pro_floodwait_sleep
+                    if not await pro_floodwait_sleep(int(math.ceil(wait_s)), f"resolve_msg({file_id})", attempt=attempt):
+                        raise HTTPException(status_code=429, detail="⏳ ᴛᴇʟᴇɢʀᴀᴍ ꜰʟᴏᴏᴅᴡᴀɪᴛ ʟɪᴍɪᴛ ʀᴇᴀᴄʜᴇᴅ")
                     continue
                 if attempt < 2 and any(x in f"{type(e).__name__} {e}".upper() for x in ("TIMEOUT", "CONNECTION", "RESET", "BROKEN")):
                     continue
@@ -1019,11 +1029,9 @@ async def _get_or_fetch_edge_chunk(
                     flood_s = _extract_flood_seconds(err)
                     if flood_s is not None and attempt < 3:
                         wait_s = _record_flood_cooldown(flood_s)
-                        try:
-                            from plugins.core_utils import pro_floodwait_sleep
-                            await pro_floodwait_sleep(int(math.ceil(wait_s)), f"edge_chunk({file_id}:{chunk_idx})")
-                        except Exception:
-                            await asyncio.sleep(wait_s)
+                        from plugins.core_utils import pro_floodwait_sleep
+                        if not await pro_floodwait_sleep(int(math.ceil(wait_s)), f"edge_chunk({file_id}:{chunk_idx})", attempt=0):
+                            raise RuntimeError("Telegram edge chunk flood limit")
                         continue
                     err_txt = f"{type(err).__name__} {err}".upper()
                     if any(x in err_txt for x in ("AUTH_BYTES_INVALID", "AUTHBYTESINVALID", "AUTH_KEY_UNREGISTERED")):
@@ -1244,11 +1252,9 @@ async def iter_12mbps_file_stream(
                     if flood_retries > max_flood_retries:
                         raise RuntimeError("Telegram media stream flood limit reached") from inner_err
                     wait_s = _record_flood_cooldown(flood_s)
-                    try:
-                        from plugins.core_utils import pro_floodwait_sleep
-                        await pro_floodwait_sleep(int(math.ceil(wait_s)), f"stream_media({file_id})")
-                    except Exception:
-                        await asyncio.sleep(wait_s)
+                    from plugins.core_utils import pro_floodwait_sleep
+                    if not await pro_floodwait_sleep(int(math.ceil(wait_s)), f"stream_media({file_id})", attempt=flood_retries - 1):
+                        raise RuntimeError("Telegram media stream flood limit")
                     continue
                 if getattr(bot, "_stopping", False) or not getattr(bot, "is_connected", True):
                     return
@@ -2101,10 +2107,10 @@ def create_app(bot_instance=None) -> FastAPI:
             expired_html = (
                 "<!DOCTYPE html><html><head><meta charset='utf-8'>"
                 "<meta name='viewport' content='width=device-width,initial-scale=1'>"
-                "<title>Web Viewer - Expired</title></head>"
+                "<title>⏳ ᴡᴇʙ ᴠɪᴇᴡᴇʀ — ᴇxᴘɪʀᴇᴅ</title></head>"
                 "<body style='font-family:system-ui,sans-serif;padding:48px;background:#0f172a;color:#f8fafc;text-align:center'>"
-                "<h2>Web Viewer Preview Expired or Not Found</h2>"
-                "<p style='color:#94a3b8'>Run your HTML code again in the bot to generate a fresh live preview link.</p>"
+                "<h2>⏳ ᴡᴇʙ ᴠɪᴇᴡᴇʀ ᴘʀᴇᴠɪᴇᴡ ᴇxᴘɪʀᴇᴅ ᴏʀ ɴᴏᴛ ꜰᴏᴜɴᴅ ⚠️</h2>"
+                "<p style='color:#94a3b8'>🚀 ʀᴜɴ ʏᴏᴜʀ ʜᴛᴍʟ ᴄᴏᴅᴇ ᴀɢᴀɪɴ ɪɴ ᴛʜᴇ ʙᴏᴛ ᴛᴏ ɢᴇɴᴇʀᴀᴛᴇ ᴀ ꜰʀᴇꜱʜ ʟɪᴠᴇ ᴘʀᴇᴠɪᴇᴡ ʟɪɴᴋ ✨</p>"
                 "</body></html>"
             )
             return HTMLResponse(expired_html, status_code=404, headers={"Cache-Control": "no-store"})

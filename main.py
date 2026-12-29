@@ -159,7 +159,6 @@ async def start_bot_and_services(bot: MMWProBot, service_tasks=None):
 
         service_tasks.extend([
             asyncio.create_task(run_autodelete_sweeper(bot), name="mmw-autodelete"),
-            asyncio.create_task(keep_live(), name="mmw-keep-live"),
             asyncio.create_task(keep_alive_urls(), name="mmw-ka-urls"),
             asyncio.create_task(
                 run_keepalive_worker(bot, interval=Config.KEEPALIVE_INTERVAL),

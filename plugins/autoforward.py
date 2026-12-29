@@ -412,9 +412,9 @@ async def batch_clone_posts_cmd(client: Client, message: Message):
                     f"•  <b>{to_smallcaps('progress')}:</b> <code>{copied_cnt + skipped_cnt}/{total_span}</code>",
                 )
         except FloodWait as fw:
-            wait_s = int(getattr(fw, "value", 5)) + 2
-            wait_s = min(max(wait_s, 1), 90)
-            await asyncio.sleep(wait_s)
+            from plugins.core_utils import pro_floodwait_sleep
+            if not await pro_floodwait_sleep(int(getattr(fw, "value", 5) or 5), "autofwd_batch", attempt=0):
+                return
             try:
                 msg_retry = await client.get_messages(src1, mid)
                 if msg_retry and not msg_retry.empty and not msg_retry.service:
@@ -613,8 +613,7 @@ async def live_autoforward_dispatcher(client: Client, message: Message):
             new_cnt = int(rule.get("forwarded_count", 0)) + 1
             await db.update_autoforward_rule(rid, {"forwarded_count": new_cnt})
         except FloodWait as fw:
-            wait_s = int(getattr(fw, "value", 3)) + 2
-            wait_s = min(max(wait_s, 1), 60)
-            await asyncio.sleep(wait_s)
+            from plugins.core_utils import pro_floodwait_sleep
+            await pro_floodwait_sleep(int(getattr(fw, "value", 3) or 3), "autofwd_live", attempt=0)
         except Exception as e:
             pass

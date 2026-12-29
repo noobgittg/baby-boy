@@ -115,7 +115,7 @@ async def _answer_floodwait(query, message="Please wait..."):
     try:
         await query.answer(message)
     except FloodWait as e:
-        logger.warning("Callback FloodWait: %s seconds", getattr(e, "value", 0))
+        logger.warning("⚠️ ᴄᴀʟʟʙᴀᴄᴋ ғʟᴏᴏᴅᴡᴀɪᴛ: %s sᴇᴄᴏɴᴅs", getattr(e, "value", 0))
     except Exception:
         pass
 
@@ -157,17 +157,17 @@ async def ping_handler(client: Client, message: Message):
     except FloodWait as e:
         wait_s = max(1, int(getattr(e, "value", 1) or 1))
 
-        if wait_s <= MAX_FLOODWAIT_SECONDS:
-            await asyncio.sleep(wait_s)
+        from plugins.core_utils import pro_floodwait_sleep
+        if await pro_floodwait_sleep(wait_s, "ping_cmd", chat_id=message.chat.id if message.chat else 0, attempt=0):
             try:
                 await _send_ping(message)
             except Exception:
-                logger.exception("Ping retry failed")
+                logger.exception("💥 ᴘɪɴɢ ʀᴇᴛʀʏ ғᴀɪʟᴇᴅ")
         else:
-            logger.warning("Ping FloodWait too long: %s", wait_s)
+            logger.warning("⚠️ ᴘɪɴɢ ғʟᴏᴏᴅᴡᴀɪᴛ ᴛᴏᴏ ʟᴏɴɢ: %s", wait_s)
 
     except Exception:
-        logger.exception("Ping handler failed")
+        logger.exception("💥 ᴘɪɴɢ ʜᴀɴᴅʟᴇʀ ғᴀɪʟᴇᴅ")
 
 @Client.on_callback_query(filters.regex(r"^ping_refresh$"))
 async def ping_refresh_callback(client: Client, query: CallbackQuery):
@@ -197,7 +197,7 @@ async def ping_refresh_callback(client: Client, query: CallbackQuery):
         pass
 
     except Exception:
-        logger.exception("Ping refresh failed")
+        logger.exception("💥 ᴘɪɴɢ ʀᴇғʀᴇsʜ ғᴀɪʟᴇᴅ")
 
 @Client.on_message(
     filters.command("alive", prefixes=COMMAND_PREFIXES)
@@ -231,7 +231,7 @@ async def alive_handler(client: Client, message: Message):
                 raise
 
             except Exception:
-                logger.exception("Alive auto-delete failed")
+                logger.exception("💥 ᴀʟɪᴠᴇ ᴀᴜᴛᴏ-ᴅᴇʟᴇᴛᴇ ғᴀɪʟᴇᴅ")
 
         spawn_mega_task(
             _auto_del(),
@@ -239,7 +239,7 @@ async def alive_handler(client: Client, message: Message):
         )
 
     except Exception:
-        logger.exception("Alive handler failed")
+        logger.exception("💥 ᴀʟɪᴠᴇ ʜᴀɴᴅʟᴇʀ ғᴀɪʟᴇᴅ")
 
 @Client.on_message(
     filters.command(["usage"], prefixes=COMMAND_PREFIXES)
@@ -253,7 +253,7 @@ async def live_system_usage(client: Client, message: Message):
         )
 
     except Exception:
-        logger.exception("Unable to initialize system monitor")
+        logger.exception("💥 ᴜɴᴀʙʟᴇ ᴛᴏ ɪɴɪᴛɪᴀʟɪᴢᴇ sʏsᴛᴇᴍ ᴍᴏɴɪᴛᴏʀ")
         return
 
     start_ts = time.monotonic()
@@ -304,15 +304,16 @@ async def live_system_usage(client: Client, message: Message):
 
                     if wait_s > MAX_FLOODWAIT_SECONDS:
                         logger.warning(
-                            "System monitor stopped by FloodWait: %s",
+                            "⚠️ sʏsᴛᴇᴍ ᴍᴏɴɪᴛᴏʀ sᴛᴏᴘᴘᴇᴅ ʙʏ ғʟᴏᴏᴅᴡᴀɪᴛ: %s",
                             wait_s,
                         )
                         break
 
-                    await asyncio.sleep(wait_s)
+                    from plugins.core_utils import pro_floodwait_sleep
+                    if not await pro_floodwait_sleep(wait_s, "sys_usage_edit", attempt=0): break
 
                 except Exception:
-                    logger.exception("System monitor edit failed")
+                    logger.exception("💥 sʏsᴛᴇᴍ ᴍᴏɴɪᴛᴏʀ ᴇᴅɪᴛ ғᴀɪʟᴇᴅ")
                     break
 
             if elapsed >= MAX_MONITOR_SECONDS:
@@ -323,17 +324,17 @@ async def live_system_usage(client: Client, message: Message):
                         parse_mode=enums.ParseMode.HTML,
                     )
                 except Exception:
-                    logger.exception("Unable to stop system monitor message")
+                    logger.exception("💥 ᴜɴᴀʙʟᴇ ᴛᴏ sᴛᴏᴘ sʏsᴛᴇᴍ ᴍᴏɴɪᴛᴏʀ ᴍᴇssᴀɢᴇ")
                 break
 
             await asyncio.sleep(MONITOR_INTERVAL)
 
     except asyncio.CancelledError:
-        logger.info("System monitor cancelled")
+        logger.info("✨ sʏsᴛᴇᴍ ᴍᴏɴɪᴛᴏʀ ᴄᴀɴᴄᴇʟʟᴇᴅ")
         raise
 
     except Exception as e:
-        logger.exception("System monitor failed")
+        logger.exception("💥 sʏsᴛᴇᴍ ᴍᴏɴɪᴛᴏʀ ғᴀɪʟᴇᴅ")
 
         try:
             await safe_edit_message(
@@ -379,7 +380,7 @@ async def status_menu(client: Client, message: Message):
         )
 
     except Exception:
-        logger.exception("Status menu failed")
+        logger.exception("💥 sᴛᴀᴛᴜs ᴍᴇɴᴜ ғᴀɪʟᴇᴅ")
 
 @Client.on_callback_query(filters.regex(r"^sys:"))
 async def status_buttons_cb(client: Client, query: CallbackQuery):
@@ -403,7 +404,7 @@ async def status_buttons_cb(client: Client, query: CallbackQuery):
                 parse_mode=enums.ParseMode.HTML,
             )
         except Exception:
-            logger.exception("Status ping callback failed")
+            logger.exception("💥 sᴛᴀᴛᴜs ᴘɪɴɢ ᴄᴀʟʟʙᴀᴄᴋ ғᴀɪʟᴇᴅ")
 
         return
 
@@ -436,7 +437,7 @@ async def status_buttons_cb(client: Client, query: CallbackQuery):
             )
 
         except Exception:
-            logger.exception("Restart checkpoint failed")
+            logger.exception("💥 ʀᴇsᴛᴀʀᴛ ᴄʜᴇᴄᴋᴘᴏɪɴᴛ ғᴀɪʟᴇᴅ")
 
         try:
             await safe_edit_message(
@@ -452,7 +453,7 @@ async def status_buttons_cb(client: Client, query: CallbackQuery):
             )
 
         except Exception:
-            logger.exception("Bot restart failed")
+            logger.exception("💥 ʙᴏᴛ ʀᴇsᴛᴀʀᴛ ғᴀɪʟᴇᴅ")
 
             try:
                 await query.message.reply_text(

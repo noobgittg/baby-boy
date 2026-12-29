@@ -188,10 +188,9 @@ async def safe_tg_call(coro_fn, *args, **kwargs):
         try:
             return await coro_fn(*args, **kwargs)
         except FloodWait as fw:
-            wait_s = int(getattr(fw, "value", getattr(fw, "x", 5))) + 1
-            if wait_s > 60:
+            from plugins.core_utils import pro_floodwait_sleep
+            if not await pro_floodwait_sleep(int(getattr(fw, "value", getattr(fw, "x", 5)) or 5), "helpdesk_rpc", attempt=0):
                 raise
-            await asyncio.sleep(wait_s)
         except Exception:
             raise
 
@@ -2269,10 +2268,9 @@ async def hd_callback_router(client: Client, query: CallbackQuery):
                 for _att in range(3):
                     try:
                         await client.delete_messages(chat_id, ids[i : i + 100])
-                        await asyncio.sleep(0.5)
                         break
                     except FloodWait as fw:
-                        await pro_floodwait_sleep(int(getattr(fw, "value", getattr(fw, "x", 5)) or 5) + 1, "confirm_purge", chat_id=chat_id)
+                        if not await pro_floodwait_sleep(int(getattr(fw, "value", getattr(fw, "x", 5)) or 5), "confirm_purge", chat_id=chat_id, attempt=_att): break
             await query.message.edit_text(f" <b>ᴘᴜʀɢᴇᴅ <code>{len(ids)}</code> ᴍᴇꜱꜱᴀɢᴇꜱ!</b>", parse_mode=enums.ParseMode.HTML)
         except Exception as e:
             await query.message.edit_text(f" <b>ᴘᴜʀɢᴇ ᴇʀʀᴏʀ:</b> <code>{html.escape(str(e))}</code>", parse_mode=enums.ParseMode.HTML)
@@ -2433,10 +2431,9 @@ async def hd_welcome_and_raid_handler(client: Client, message: Message):
             for _att in range(3):
                 try:
                     await client.ban_chat_member(chat_id, u.id, until_date=datetime.now() + timedelta(hours=1))
-                    await asyncio.sleep(0.25)
                     break
                 except FloodWait as fw:
-                    await pro_floodwait_sleep(int(getattr(fw, "value", getattr(fw, "x", 5)) or 5) + 1, "raid_mode_ban", chat_id=chat_id)
+                    if not await pro_floodwait_sleep(int(getattr(fw, "value", getattr(fw, "x", 5)) or 5), "raid_mode_ban", chat_id=chat_id, attempt=_att): break
                 except Exception:
                     break
             continue

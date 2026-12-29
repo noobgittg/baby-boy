@@ -14,12 +14,12 @@ class script(object):
 &amp; sᴛʀᴇᴀᴍ sᴜɪᴛᴇ</b> (<code>/autoset</code>)
 
 • ⚡ ᴀᴜᴛᴏ ᴄᴀᴘᴛɪᴏɴ
-• ᴀᴜᴛᴏ ʀᴇɴᴀᴍᴇ
-• ᴀᴜᴛᴏ ғᴏʀᴡᴀʀᴅ
-• sᴛʀᴇᴀᴍ
-• 5-ᴍɪɴ ᴛᴜʀʙᴏ ғғᴍᴘᴇɢ
-• ᴀᴜᴛᴏ ᴛᴀsᴋ ʀᴇᴄᴏᴠᴇʀʏ
-• ғɪʟᴇ ᴘʀᴏ sᴛᴜᴅɪᴏ</blockquote>
+• ✏️ ᴀᴜᴛᴏ ʀᴇɴᴀᴍᴇ
+• ⏩ ᴀᴜᴛᴏ ғᴏʀᴡᴀʀᴅ
+• 🎬 sᴛʀᴇᴀᴍ
+• 🗜️ 5-ᴍɪɴ ᴛᴜʀʙᴏ ғғᴍᴘᴇɢ
+• ♻️ ᴀᴜᴛᴏ ᴛᴀsᴋ ʀᴇᴄᴏᴠᴇʀʏ
+• 🧰 ғɪʟᴇ ᴘʀᴏ sᴛᴜᴅɪᴏ</blockquote>
 
 <blockquote expandable>🛡️ <b>ᴘʀᴏ ɢʀᴏᴜᴘ ʜᴇʟᴘᴅᴇsᴋ
 &amp; ᴄʜᴀɴɴᴇʟ ʜᴇʟᴘᴇʀ</b>
@@ -27,9 +27,9 @@ class script(object):
 (<code>/helpdesk</code> • <code>/channelhelp</code>)
 
 • 📌 70+ ɢʀᴏᴜᴘ ᴍᴏᴅᴇʀᴀᴛɪᴏɴ &amp; 16 ʟᴏᴄᴋs
-• 35+ ᴄʜᴀɴɴᴇʟ ᴘᴏsᴛ, sᴄʜᴇᴅᴜʟᴇ
+• 📢 35+ ᴄʜᴀɴɴᴇʟ ᴘᴏsᴛ, sᴄʜᴇᴅᴜʟᴇ
   &amp; ᴛᴇᴍᴘʟᴀᴛᴇ ᴛᴏᴏʟs
-• 24/7 ᴜᴘᴛɪᴍᴇ ᴍᴏɴɪᴛᴏʀ (<code>/uptime</code>)</blockquote>
+• 📡 24/7 ᴜᴘᴛɪᴍᴇ ᴍᴏɴɪᴛᴏʀ (<code>/uptime</code>)</blockquote>
 
 <blockquote>🚀 ᴛᴀᴘ ᴀɴʏ ᴍᴏᴅᴜʟᴇ ʙᴇʟᴏᴡ
 ғᴏʀ ɪɴsᴛᴀɴᴛ ᴏᴘᴇʀᴀᴛɪᴏɴ!</blockquote>"""

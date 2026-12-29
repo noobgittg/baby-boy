@@ -300,7 +300,6 @@ async def clean_zombies_cb(client: Client, query: CallbackQuery):
                         await client.ban_chat_member(chat_id, m.user.id)
                         await client.unban_chat_member(chat_id, m.user.id)
                         kicked += 1
-                        await asyncio.sleep(0.35)
                         break
                     except FloodWait as fw:
                         await pro_floodwait_sleep(int(getattr(fw, "value", getattr(fw, "x", 5)) or 5) + 1, "clean_zombies", chat_id=chat_id)

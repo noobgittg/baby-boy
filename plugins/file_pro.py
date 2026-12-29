@@ -236,8 +236,8 @@ async def pro_mediainfo_callback(client: Client, query: CallbackQuery):
         await safe_edit_text(status, txt, reply_markup=InlineKeyboardMarkup(btn))
     else:
         doc_path = os.path.join(Config.DOWNLOAD_DIR, f"Mediainfo_{clean_name}.txt")
-        with open(doc_path, "w", encoding="utf-8") as f:
-            f.write(txt.replace("**", "").replace("`", ""))
+        _clean_txt = txt.replace("**", "").replace("`", "")
+        await asyncio.to_thread(lambda: open(doc_path, "w", encoding="utf-8").write(_clean_txt))
         await query.message.reply_document(
             document=doc_path,
             caption=f" <b>{to_smallcaps('full mediainfo report')}</b> : <code>{clean_name}</code>{format_watermark()}",

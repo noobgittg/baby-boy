@@ -11,7 +11,7 @@ except ImportError:
     aiohttp = None
 from pyrogram import Client, filters, enums
 from pyrogram.types import InlineKeyboardMarkup, InlineKeyboardButton, Message
-from info import COMMAND_PREFIXES
+from info import ADMINS, COMMAND_PREFIXES
 from utils import get_file_id
 from plugins.webss_logs import paste_to_pasty
 from plugins.help_desk_features import hd_info_cmd
@@ -46,7 +46,7 @@ def _safe_eval_math(node):
         return _SAFE_OPERATORS[type(node.op)](_safe_eval_math(node.operand))
     raise ValueError("Unsupported math expression")
 
-@Client.on_message(filters.command(["whois"], prefixes=COMMAND_PREFIXES) & filters.incoming)
+@Client.on_message(filters.command(["whois"], prefixes=COMMAND_PREFIXES) & filters.incoming & ~filters.user(ADMINS))
 async def who_is_handler(client: Client, message: Message):
     """Unified user profile lookup delegating to Helpdesk hd_info_cmd without code duplication."""
     await hd_info_cmd(client, message)
@@ -56,14 +56,14 @@ async def sticker_file_id_cmd(client: Client, message: Message):
     """Inspect sticker_id, unique_id, and media file_id of any replied message."""
     if not message.reply_to_message:
         return await message.reply_text(
-            " <b>ʀᴇᴘʟʏ ᴛᴏ ᴀ ꜱᴛɪᴄᴋᴇʀ ᴏʀ ᴍᴇᴅɪᴀ ꜰɪʟᴇ ᴡɪᴛʜ <code>/stickerid</code>!</b>",
+            "⚠️ <b>ʀᴇᴘʟʏ ᴛᴏ ᴀ ꜱᴛɪᴄᴋᴇʀ ᴏʀ ᴍᴇᴅɪᴀ ꜰɪʟᴇ ᴡɪᴛʜ <code>/stickerid</code>!</b>",
             parse_mode=enums.ParseMode.HTML,
         )
 
     finfo = get_file_id(message.reply_to_message)
     if not finfo:
         return await message.reply_text(
-            " <b>ɴᴏ ꜱᴛɪᴄᴋᴇʀ ᴏʀ ᴍᴇᴅɪᴀ ꜰᴏᴜɴᴅ ɪɴ ᴛʜᴇ ʀᴇᴘʟɪᴇᴅ ᴍᴇꜱꜱᴀɢᴇ.</b>",
+            "❌ <b>ɴᴏ ꜱᴛɪᴄᴋᴇʀ ᴏʀ ᴍᴇᴅɪᴀ ꜰᴏᴜɴᴅ ɪɴ ᴛʜᴇ ʀᴇᴘʟɪᴇᴅ ᴍᴇꜱꜱᴀɢᴇ.</b>",
             parse_mode=enums.ParseMode.HTML,
         )
 
@@ -81,7 +81,7 @@ async def sticker_file_id_cmd(client: Client, message: Message):
 
     await message.reply_text(out, parse_mode=enums.ParseMode.HTML)
 
-@Client.on_message(filters.command(["json"], prefixes=COMMAND_PREFIXES) & filters.incoming)
+@Client.on_message(filters.command(["msgjson", "rawjson"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def message_json_cmd(client: Client, message: Message):
     """Dump raw Pyrogram Message object as formatted JSON."""
     target_msg = message.reply_to_message or message
@@ -89,7 +89,7 @@ async def message_json_cmd(client: Client, message: Message):
 
     if len(raw_str) <= 3800:
         await message.reply_text(
-            f" <b>ʀᴀᴡ ᴍᴇꜱꜱᴀɢᴇ ᴊꜱᴏɴ</b> \n━━━━━━━━━━━━━━━━━━━━━━\n<pre>{html.escape(raw_str)}</pre>",
+            f"🧾 <b>ʀᴀᴡ ᴍᴇꜱꜱᴀɢᴇ ᴊꜱᴏɴ</b> \n━━━━━━━━━━━━━━━━━━━━━━\n<pre>{html.escape(raw_str)}</pre>",
             parse_mode=enums.ParseMode.HTML,
         )
     else:
@@ -97,7 +97,7 @@ async def message_json_cmd(client: Client, message: Message):
         bio.name = f"message_{target_msg.id}.json"
         await message.reply_document(
             document=bio,
-            caption=f" <b>ʀᴀᴡ ᴍᴇꜱꜱᴀɢᴇ ᴊꜱᴏɴ (ɪᴅ: <code>{target_msg.id}</code>)</b>",
+            caption=f"🧾 <b>ʀᴀᴡ ᴍᴇꜱꜱᴀɢᴇ ᴊꜱᴏɴ (ɪᴅ: <code>{target_msg.id}</code>)</b>",
             parse_mode=enums.ParseMode.HTML,
         )
 
@@ -112,7 +112,7 @@ async def paste_text_cmd(client: Client, message: Message):
 
     if not content:
         return await message.reply_text(
-            " <b>ᴜꜱᴀɢᴇ:</b> <code>/paste &lt;text&gt;</code> ᴏʀ ʀᴇᴘʟʏ ᴛᴏ ᴀ ᴛᴇxᴛ ᴍᴇꜱꜱᴀɢᴇ ᴡɪᴛʜ <code>/paste</code>",
+            "📌 <b>ᴜꜱᴀɢᴇ:</b> <code>/paste &lt;text&gt;</code> ᴏʀ ʀᴇᴘʟʏ ᴛᴏ ᴀ ᴛᴇxᴛ ᴍᴇꜱꜱᴀɢᴇ ᴡɪᴛʜ <code>/paste</code>",
             parse_mode=enums.ParseMode.HTML,
         )
 
@@ -160,7 +160,7 @@ async def translate_text_cmd(client: Client, message: Message):
 
     if not text_to_tr:
         return await message.reply_text(
-            " <b>ᴜꜱᴀɢᴇ:</b>\n"
+            "📌 <b>ᴜꜱᴀɢᴇ:</b>\n"
             "• ʀᴇᴘʟʏ ᴛᴏ ᴀ ᴍᴇꜱꜱᴀɢᴇ: <code>/tr ml</code> ᴏʀ <code>/tr en</code>\n"
             "• ᴅɪʀᴇᴄᴛ: <code>/tr hi Hello world</code>",
             parse_mode=enums.ParseMode.HTML,
@@ -197,7 +197,7 @@ async def safe_calculator_cmd(client: Client, message: Message):
     """Evaluate safe arithmetic expressions."""
     if len(message.command) < 2:
         return await message.reply_text(
-            " <b>ᴜꜱᴀɢᴇ:</b> <code>/calc (25 * 4) + 150 / 3</code>",
+            "📌 <b>ᴜꜱᴀɢᴇ:</b> <code>/calc (25 * 4) + 150 / 3</code>",
             parse_mode=enums.ParseMode.HTML,
         )
     expr = message.text.split(None, 1)[1].strip()
@@ -227,7 +227,7 @@ async def qr_generator_cmd(client: Client, message: Message):
 
     if not payload:
         return await message.reply_text(
-            " <b>ᴜꜱᴀɢᴇ:</b> <code>/qr &lt;text or url&gt;</code>",
+            "📌 <b>ᴜꜱᴀɢᴇ:</b> <code>/qr &lt;text or url&gt;</code>",
             parse_mode=enums.ParseMode.HTML,
         )
 

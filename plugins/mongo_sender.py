@@ -286,10 +286,9 @@ async def safe_edit_message(msg: Message, text: str, reply_markup: Optional[Inli
         except MessageNotModified:
             return
         except FloodWait as fw:
-            _fw_wait = max(1, int(getattr(fw, "value", 1) or 1))
-            if _fw_wait > 20:
+            from plugins.core_utils import pro_floodwait_sleep
+            if not await pro_floodwait_sleep(max(1, int(getattr(fw, "value", 1) or 1)), "mongo_sender", attempt=0):
                 raise
-            await asyncio.sleep(_fw_wait + 0.15)
         except Exception as e:
             return
 
@@ -970,10 +969,9 @@ async def cmd_backuppro(client: Client, message: Message):
                 parse_mode=enums.ParseMode.HTML,
             )
         except FloodWait as fw:
-            _fw_wait = max(1, int(getattr(fw, "value", 1) or 1))
-            if _fw_wait > 20:
+            from plugins.core_utils import pro_floodwait_sleep
+            if not await pro_floodwait_sleep(max(1, int(getattr(fw, "value", 1) or 1)), "mongo_sender", attempt=0):
                 raise
-            await asyncio.sleep(_fw_wait + 0.15)
             bio.seek(0)
             await client.send_document(
                 message.chat.id,
@@ -1006,8 +1004,10 @@ async def cmd_restorepro(client: Client, message: Message):
         client_m = get_mongo_client(uri)
 
         file_path = await message.reply_to_message.download()
-        with open(file_path, "r", encoding="utf-8") as f:
-            backup_data = json.load(f)
+        def _rj1():
+            with open(file_path, "r", encoding="utf-8") as _f:
+                return json.load(_f)
+        backup_data = await asyncio.to_thread(_rj1)
 
         total_docs = 0
         for dbn, collections in backup_data.items():
@@ -1055,8 +1055,10 @@ async def cmd_readdbpro(client: Client, message: Message):
         client_m = get_mongo_client(uri)
 
         file_path = await message.reply_to_message.download()
-        with open(file_path, "r", encoding="utf-8") as f:
-            docs = json.load(f)
+        def _rj2():
+            with open(file_path, "r", encoding="utf-8") as _f:
+                return json.load(_f)
+        docs = await asyncio.to_thread(_rj2)
 
         if not isinstance(docs, list):
             docs = [docs]
@@ -1116,10 +1118,9 @@ async def cmd_export(client: Client, message: Message):
                     parse_mode=enums.ParseMode.HTML,
                 )
             except FloodWait as fw:
-                _fw_wait = max(1, int(getattr(fw, "value", 1) or 1))
-                if _fw_wait > 20:
+                from plugins.core_utils import pro_floodwait_sleep
+                if not await pro_floodwait_sleep(max(1, int(getattr(fw, "value", 1) or 1)), "mongo_sender", attempt=0):
                     raise
-                await asyncio.sleep(_fw_wait + 0.15)
                 bio.seek(0)
                 await client.send_document(
                     message.chat.id,
@@ -1160,10 +1161,9 @@ async def cmd_exportcsv(client: Client, message: Message):
                 parse_mode=enums.ParseMode.HTML,
             )
         except FloodWait as fw:
-            _fw_wait = max(1, int(getattr(fw, "value", 1) or 1))
-            if _fw_wait > 20:
+            from plugins.core_utils import pro_floodwait_sleep
+            if not await pro_floodwait_sleep(max(1, int(getattr(fw, "value", 1) or 1)), "mongo_sender", attempt=0):
                 raise
-            await asyncio.sleep(_fw_wait + 0.15)
             bio.seek(0)
             await client.send_document(
                 message.chat.id,
@@ -1200,9 +1200,10 @@ async def cmd_importcsv(client: Client, message: Message):
 
         file_path = await message.reply_to_message.download()
         docs = []
-        with open(file_path, "r", encoding="utf-8") as f:
-            reader = csv.DictReader(f)
-            for row in reader:
+        def _rcsv():
+            with open(file_path, "r", encoding="utf-8") as _f:
+                return list(csv.DictReader(_f))
+        for row in await asyncio.to_thread(_rcsv):
                 parsed_row = {}
                 for k, v in row.items():
                     try:
@@ -2293,10 +2294,9 @@ async def cmd_exportindexes(client: Client, message: Message):
                 parse_mode=enums.ParseMode.HTML,
             )
         except FloodWait as fw:
-            _fw_wait = max(1, int(getattr(fw, "value", 1) or 1))
-            if _fw_wait > 20:
+            from plugins.core_utils import pro_floodwait_sleep
+            if not await pro_floodwait_sleep(max(1, int(getattr(fw, "value", 1) or 1)), "mongo_sender", attempt=0):
                 raise
-            await asyncio.sleep(_fw_wait + 0.15)
             bio.seek(0)
             await client.send_document(
                 message.chat.id,
@@ -2330,8 +2330,10 @@ async def cmd_restoreindexes(client: Client, message: Message):
         client_m = get_mongo_client(uri)
 
         file_path = await message.reply_to_message.download()
-        with open(file_path, "r", encoding="utf-8") as f:
-            indexes = json.load(f)
+        def _rj3():
+            with open(file_path, "r", encoding="utf-8") as _f:
+                return json.load(_f)
+        indexes = await asyncio.to_thread(_rj3)
 
         created = 0
         for name, info in indexes.items():
@@ -2668,10 +2670,9 @@ async def handle_callback_query(client: Client, cb: CallbackQuery):
                         parse_mode=enums.ParseMode.HTML,
                     )
                 except FloodWait as fw:
-                    _fw_wait = max(1, int(getattr(fw, "value", 1) or 1))
-                    if _fw_wait > 20:
+                    from plugins.core_utils import pro_floodwait_sleep
+                    if not await pro_floodwait_sleep(max(1, int(getattr(fw, "value", 1) or 1)), "mongo_sender", attempt=0):
                         raise
-                    await asyncio.sleep(_fw_wait + 0.15)
                     bio.seek(0)
                     await client.send_document(
                         cb.message.chat.id,
@@ -2699,10 +2700,9 @@ async def handle_callback_query(client: Client, cb: CallbackQuery):
                         parse_mode=enums.ParseMode.HTML,
                     )
                 except FloodWait as fw:
-                    _fw_wait = max(1, int(getattr(fw, "value", 1) or 1))
-                    if _fw_wait > 20:
+                    from plugins.core_utils import pro_floodwait_sleep
+                    if not await pro_floodwait_sleep(max(1, int(getattr(fw, "value", 1) or 1)), "mongo_sender", attempt=0):
                         raise
-                    await asyncio.sleep(_fw_wait + 0.15)
                     bio.seek(0)
                     await client.send_document(
                         cb.message.chat.id,

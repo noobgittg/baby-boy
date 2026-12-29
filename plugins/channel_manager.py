@@ -597,7 +597,7 @@ async def channel_schedule_post_cmd(client: Client, message: Message):
                 except Exception as pub_err:
                     last_err = pub_err
                     if attempt < 2:
-                        await asyncio.sleep(2.0)
+                        continue
                     else:
                         break
 

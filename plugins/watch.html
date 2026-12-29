@@ -110,7 +110,7 @@ movi-player{width:100%;height:100%;display:block;background:#000;--movi-accent:#
 <body>
 <header class="topbar">
   <div class="brand">
-    <a href="/" class="logo" title="Dashboard">🎬</a>
+    <a href="/" class="logo" title="ᴅᴀsʜʙᴏᴀʀᴅ">🎬</a>
     <div class="title-box">
       <div class="title">{{ file_name | default("MMW Stream") }}</div>
       <div class="sub">
@@ -122,11 +122,11 @@ movi-player{width:100%;height:100%;display:block;background:#000;--movi-accent:#
   </div>
   <div class="top-actions">
     {% if metadata.media_kind in ['video', 'audio'] %}
-    <button type="button" id="theaterBtn" class="btn hide-sm" onclick="toggleTheater()">🖥️ Theater</button>
-    <button type="button" class="btn hide-sm" onclick="toggleShortcutsModal()" title="Keyboard Shortcuts (?)">⌨️ Keys</button>
+    <button type="button" id="theaterBtn" class="btn hide-sm" onclick="toggleTheater()">🖥️ ᴛʜᴇᴀᴛᴇʀ</button>
+    <button type="button" class="btn hide-sm" onclick="toggleShortcutsModal()" title="ᴋᴇʏʙᴏᴀʀᴅ sʜᴏʀᴛᴄᴜᴛs (?)">⌨️ ᴋᴇʏs</button>
     {% endif %}
-    <button type="button" id="themeBtn" class="btn" onclick="toggleTheme()">☀️ Light</button>
-    <a href="{{ download_url }}" class="btn btn-primary">⬇ <span class="hide-sm">Download</span></a>
+    <button type="button" id="themeBtn" class="btn" onclick="toggleTheme()">☀️ ʟɪɢʜᴛ</button>
+    <a href="{{ download_url }}" class="btn btn-primary">⬇ <span class="hide-sm">ᴅᴏᴡɴʟᴏᴀᴅ</span></a>
   </div>
 </header>
 
@@ -149,7 +149,7 @@ movi-player{width:100%;height:100%;display:block;background:#000;--movi-accent:#
           ambientmode
           ambientwrapper="#ambientStage"
           subtitlepicker
-          title="{{ file_name | default('MMW Stream') }}"
+          title="{{ ғɪʟᴇ_ɴᴀᴍᴇ | ᴅᴇғᴀᴜʟᴛ('MMW Stream') }}"
           showtitle
           titlemode="fullscreen"
           fastseek
@@ -174,14 +174,14 @@ movi-player{width:100%;height:100%;display:block;background:#000;--movi-accent:#
       {% elif metadata.media_kind == 'image' or (metadata.mime_type and metadata.mime_type.startswith('image/')) %}
         <img src="{{ stream_url }}" alt="{{ file_name | default('Image') }}" class="preview-img" loading="eager">
       {% elif metadata.mime_type == 'application/pdf' %}
-        <iframe src="{{ stream_url }}" title="{{ file_name | default('PDF') }}" class="preview-frame"></iframe>
+        <iframe src="{{ stream_url }}" title="{{ ғɪʟᴇ_ɴᴀᴍᴇ | ᴅᴇғᴀᴜʟᴛ('PDF') }}" class="preview-frame"></iframe>
       {% elif metadata.media_kind == 'code' or (metadata.mime_type and (metadata.mime_type.startswith('text/') or metadata.mime_type in ['application/json', 'application/xml', 'application/javascript'])) %}
-        <pre id="inlineTextPreview" class="preview-pre">Loading preview...</pre>
+        <pre id="inlineTextPreview" class="preview-pre">ʟᴏᴀᴅɪɴɢ ᴘʀᴇᴠɪᴇᴡ...</pre>
       {% else %}
         <div class="fallback">
           <span style="font-size:2.4rem">📁</span>
           <div style="font-weight:800">{{ file_name | default('File') }} ({{ file_size | default('') }})</div>
-          <a href="{{ download_url }}" class="btn btn-emerald">⬇ Fast Download</a>
+          <a href="{{ download_url }}" class="btn btn-emerald">⬇ ғᴀsᴛ ᴅᴏᴡɴʟᴏᴀᴅ</a>
         </div>
       {% endif %}
     </div>
@@ -189,28 +189,28 @@ movi-player{width:100%;height:100%;display:block;background:#000;--movi-accent:#
 
   <section class="card">
     <div class="card-head">
-      <div class="card-title">🎛️ Pro Player Controls</div>
+      <div class="card-title">🎛️ ᴘʀᴏ ᴘʟᴀʏᴇʀ ᴄᴏɴᴛʀᴏʟs</div>
       <div class="row">
         <span class="badge badge-blue">{{ metadata.extension | default('MEDIA') }}{% if metadata.width and metadata.height %} · {{ metadata.width }}×{{ metadata.height }}{% endif %}</span>
-        <span class="badge">🎬 MOVI 0.4.1 · HTTP 206</span>
+        <span class="badge">🎬 ᴍᴏᴠɪ 0.4.1 · ʜᴛᴛᴘ 206</span>
       </div>
     </div>
 
     {% if metadata.media_kind in ['video', 'audio'] %}
     <div class="row">
       <div class="ctrl-group">
-        <span class="ctrl-label">Playback</span>
-        <button type="button" id="playBtn" class="btn btn-primary btn-sm" onclick="togglePlay()">⏯ Play</button>
+        <span class="ctrl-label">ᴘʟᴀʏʙᴀᴄᴋ</span>
+        <button type="button" id="playBtn" class="btn btn-primary btn-sm" onclick="togglePlay()">⏯ ᴘʟᴀʏ</button>
         <button type="button" class="btn btn-sm" onclick="seekBy(-30)">⏪ -30s</button>
         <button type="button" class="btn btn-sm" onclick="seekBy(-10)">-10s</button>
         <button type="button" class="btn btn-sm" onclick="seekBy(10)">+10s</button>
         <button type="button" class="btn btn-sm" onclick="seekBy(30)">+30s ⏩</button>
-        <button type="button" id="loopBtn" class="btn btn-sm" onclick="toggleLoop()">🔁 Loop</button>
-        <button type="button" id="muteBtn" class="btn btn-sm" onclick="toggleMute()">🔊 Mute</button>
+        <button type="button" id="loopBtn" class="btn btn-sm" onclick="toggleLoop()">🔁 ʟᴏᴏᴘ</button>
+        <button type="button" id="muteBtn" class="btn btn-sm" onclick="toggleMute()">🔊 ᴍᴜᴛᴇ</button>
       </div>
 
       <div class="ctrl-group">
-        <span class="ctrl-label">Speed</span>
+        <span class="ctrl-label">sᴘᴇᴇᴅ</span>
         <button type="button" class="btn btn-sm speed-btn" data-rate="0.5" onclick="setSpeed(0.5)">0.5×</button>
         <button type="button" class="btn btn-sm speed-btn" data-rate="0.75" onclick="setSpeed(0.75)">0.75×</button>
         <button type="button" class="btn btn-sm speed-btn active" data-rate="1" onclick="setSpeed(1)">1×</button>
@@ -222,63 +222,63 @@ movi-player{width:100%;height:100%;display:block;background:#000;--movi-accent:#
 
     <div class="row">
       <div class="ctrl-group">
-        <span class="ctrl-label">Video & Audio</span>
-        <button type="button" id="ambientBtn" class="btn btn-sm active" onclick="toggleAttr('ambientmode','ambientBtn','Ambient Glow')">✨ Ambient</button>
-        <button type="button" id="hdrBtn" class="btn btn-sm active" onclick="toggleAttr('hdr','hdrBtn','HDR')">🌈 HDR</button>
-        <button type="button" id="cropBtn" class="btn btn-sm active" onclick="toggleAttr('cropbars','cropBtn','Auto Crop Bars')">✂️ Crop Bars</button>
-        <button type="button" id="aspectBtn" class="btn btn-sm" onclick="cycleAspect()">📐 Fit: Contain</button>
+        <span class="ctrl-label">ᴠɪᴅᴇᴏ & ᴀᴜᴅɪᴏ</span>
+        <button type="button" id="ambientBtn" class="btn btn-sm active" onclick="toggleAttr('ambientmode','ambientBtn','Ambient Glow')">✨ ᴀᴍʙɪᴇɴᴛ</button>
+        <button type="button" id="hdrBtn" class="btn btn-sm active" onclick="toggleAttr('hdr','hdrBtn','HDR')">🌈 ʜᴅʀ</button>
+        <button type="button" id="cropBtn" class="btn btn-sm active" onclick="toggleAttr('cropbars','cropBtn','Auto Crop Bars')">✂️ ᴄʀᴏᴘ ʙᴀʀs</button>
+        <button type="button" id="aspectBtn" class="btn btn-sm" onclick="cycleAspect()">📐 ғɪᴛ: ᴄᴏɴᴛᴀɪɴ</button>
         <button type="button" id="rotateBtn" class="btn btn-sm" onclick="rotateVideo()">↻ 0°</button>
-        <button type="button" id="stableBtn" class="btn btn-sm active" onclick="toggleAttr('stablevolume','stableBtn','Stable Volume')">🎚️ Stable Vol</button>
-        <button type="button" id="audioOnlyBtn" class="btn btn-sm" onclick="toggleAttr('audioonly','audioOnlyBtn','Audio-Only Saver')">🎧 Audio Only</button>
-        <button type="button" class="btn btn-sm" onclick="togglePiP()">🗔 PiP</button>
-        <button type="button" class="btn btn-sm" onclick="takeSnapshot()">📸 Snapshot</button>
-        <button type="button" class="btn btn-sm" onclick="goFullscreen()">⛶ Fullscreen</button>
+        <button type="button" id="stableBtn" class="btn btn-sm active" onclick="toggleAttr('stablevolume','stableBtn','Stable Volume')">🎚️ sᴛᴀʙʟᴇ ᴠᴏʟ</button>
+        <button type="button" id="audioOnlyBtn" class="btn btn-sm" onclick="toggleAttr('audioonly','audioOnlyBtn','Audio-Only Saver')">🎧 ᴀᴜᴅɪᴏ ᴏɴʟʏ</button>
+        <button type="button" class="btn btn-sm" onclick="togglePiP()">🗔 ᴘɪᴘ</button>
+        <button type="button" class="btn btn-sm" onclick="takeSnapshot()">📸 sɴᴀᴘsʜᴏᴛ</button>
+        <button type="button" class="btn btn-sm" onclick="goFullscreen()">⛶ ғᴜʟʟsᴄʀᴇᴇɴ</button>
       </div>
     </div>
 
     <div class="row">
       <div class="ctrl-group">
-        <span class="ctrl-label">Subtitles</span>
-        <button type="button" class="btn btn-sm" onclick="document.getElementById('subFileInput').click()">💬 Load SRT/VTT</button>
+        <span class="ctrl-label">sᴜʙᴛɪᴛʟᴇs</span>
+        <button type="button" class="btn btn-sm" onclick="document.getElementById('subFileInput').click()">💬 ʟᴏᴀᴅ sʀᴛ/ᴠᴛᴛ</button>
         <input type="file" id="subFileInput" accept=".srt,.vtt,.ass,.ssa,.ttml" style="display:none" onchange="handleLocalSub(event)">
-        <button type="button" class="btn btn-sm" onclick="nudgeSubDelay(-0.1)">-100ms</button>
+        <button type="button" class="btn btn-sm" onclick="nudgeSubDelay(-0.1)">-100ᴍs</button>
         <button type="button" id="subDelayBtn" class="btn btn-sm" onclick="resetSubDelay()">0.0s</button>
-        <button type="button" class="btn btn-sm" onclick="nudgeSubDelay(0.1)">+100ms</button>
+        <button type="button" class="btn btn-sm" onclick="nudgeSubDelay(0.1)">+100ᴍs</button>
       </div>
 
       <div class="ctrl-group">
-        <span class="ctrl-label">A-B Loop</span>
-        <button type="button" id="abABtn" class="btn btn-sm" onclick="setPointA()">🅰 Set A</button>
-        <button type="button" id="abBBtn" class="btn btn-sm" onclick="setPointB()">🅱 Set B</button>
-        <button type="button" class="btn btn-sm" onclick="clearAB()">✖ Clear</button>
+        <span class="ctrl-label">ᴀ-ʙ ʟᴏᴏᴘ</span>
+        <button type="button" id="abABtn" class="btn btn-sm" onclick="setPointA()">🅰 sᴇᴛ ᴀ</button>
+        <button type="button" id="abBBtn" class="btn btn-sm" onclick="setPointB()">🅱 sᴇᴛ ʙ</button>
+        <button type="button" class="btn btn-sm" onclick="clearAB()">✖ ᴄʟᴇᴀʀ</button>
       </div>
 
       <div class="ctrl-group">
-        <span class="ctrl-label">Tools</span>
-        <button type="button" class="btn btn-sm" onclick="addBookmark()">🔖 Bookmark</button>
-        <button type="button" id="sleepBtn" class="btn btn-sm" onclick="cycleSleepTimer()">⏱️ Sleep: Off</button>
-        <button type="button" class="btn btn-sm" onclick="reloadMovi()">🔄 Reload</button>
-        <button type="button" class="btn btn-sm" onclick="copyLink(STREAM_URL,'Stream URL copied!')">📋 Stream URL</button>
-        <button type="button" class="btn btn-sm" onclick="shareWatch()">🔗 Share</button>
-        <a href="{{ download_url }}" class="btn btn-emerald btn-sm">⬇ Download</a>
-        <a href="{{ dl_hub_url | default(dl_page_url | default('/dl/' ~ file_id)) }}" class="btn btn-sm">📦 DL Hub</a>
+        <span class="ctrl-label">ᴛᴏᴏʟs</span>
+        <button type="button" class="btn btn-sm" onclick="addBookmark()">🔖 ʙᴏᴏᴋᴍᴀʀᴋ</button>
+        <button type="button" id="sleepBtn" class="btn btn-sm" onclick="cycleSleepTimer()">⏱️ sʟᴇᴇᴘ: ᴏғғ</button>
+        <button type="button" class="btn btn-sm" onclick="reloadMovi()">🔄 ʀᴇʟᴏᴀᴅ</button>
+        <button type="button" class="btn btn-sm" onclick="copyLink(STREAM_URL,'Stream URL copied!')">📋 sᴛʀᴇᴀᴍ ᴜʀʟ</button>
+        <button type="button" class="btn btn-sm" onclick="shareWatch()">🔗 sʜᴀʀᴇ</button>
+        <a href="{{ download_url }}" class="btn btn-emerald btn-sm">⬇ ᴅᴏᴡɴʟᴏᴀᴅ</a>
+        <a href="{{ dl_hub_url | default(dl_page_url | default('/dl/' ~ file_id)) }}" class="btn btn-sm">📦 ᴅʟ ʜᴜʙ</a>
       </div>
     </div>
 
     <div id="bookmarksWrap" class="bookmarks-list" style="display:none"></div>
 
     <div class="status-bar">
-      <div class="stat-pill"><span id="stateDot" class="stat-dot"></span><span id="streamState">MOVI 0.4.1 READY · HTTP 206</span></div>
-      <div class="stat-pill">⚡ <span id="streamSpeed">Live Speed: Ready</span></div>
-      <div class="stat-pill">📊 <span id="bufferStat">Buffer: --</span></div>
+      <div class="stat-pill"><span id="stateDot" class="stat-dot"></span><span id="streamState">ᴍᴏᴠɪ 0.4.1 ʀᴇᴀᴅʏ · ʜᴛᴛᴘ 206</span></div>
+      <div class="stat-pill">⚡ <span id="streamSpeed">ʟɪᴠᴇ sᴘᴇᴇᴅ: ʀᴇᴀᴅʏ</span></div>
+      <div class="stat-pill">📊 <span id="bufferStat">ʙᴜғғᴇʀ: --</span></div>
       <div class="stat-pill">⏱️ <span id="timeStat">00:00 / 00:00</span></div>
     </div>
     {% else %}
     <div class="row">
-      <button type="button" class="btn" onclick="copyLink(STREAM_URL,'Direct URL copied!')">📋 Copy Direct URL</button>
-      <button type="button" class="btn" onclick="shareWatch()">🔗 Share</button>
-      <a href="{{ download_url }}" class="btn btn-emerald">⬇ Fast Download</a>
-      <a href="{{ dl_hub_url | default(dl_page_url | default('/dl/' ~ file_id)) }}" class="btn">📦 Download Hub</a>
+      <button type="button" class="btn" onclick="copyLink(STREAM_URL,'Direct URL copied!')">📋 ᴄᴏᴘʏ ᴅɪʀᴇᴄᴛ ᴜʀʟ</button>
+      <button type="button" class="btn" onclick="shareWatch()">🔗 sʜᴀʀᴇ</button>
+      <a href="{{ download_url }}" class="btn btn-emerald">⬇ ғᴀsᴛ ᴅᴏᴡɴʟᴏᴀᴅ</a>
+      <a href="{{ dl_hub_url | default(dl_page_url | default('/dl/' ~ file_id)) }}" class="btn">📦 ᴅᴏᴡɴʟᴏᴀᴅ ʜᴜʙ</a>
     </div>
     {% endif %}
   </section>
@@ -286,33 +286,33 @@ movi-player{width:100%;height:100%;display:block;background:#000;--movi-accent:#
   {% if metadata.media_kind in ['video', 'audio'] %}
   <section class="card">
     <div class="card-head">
-      <div class="card-title">🚀 Open in External Players (Direct HTTP 206)</div>
-      <span class="badge">8 PLAYERS READY</span>
+      <div class="card-title">🚀 ᴏᴘᴇɴ ɪɴ ᴇxᴛᴇʀɴᴀʟ ᴘʟᴀʏᴇʀs (ᴅɪʀᴇᴄᴛ ʜᴛᴛᴘ 206)</div>
+      <span class="badge">8 ᴘʟᴀʏᴇʀs ʀᴇᴀᴅʏ</span>
     </div>
     <div class="players-grid">
       <a href="{{ player_links.playit if player_links else '#' }}" onclick="return openExternalPlayer(event,'playit')" class="player-card">
-        <div class="pc-left"><span class="pc-icon i-playit">▶</span><div><div class="pc-name">1. PLAYit</div><div class="pc-tag">Video-Audio Sync</div></div></div><span>↗</span>
+        <div class="pc-left"><span class="pc-icon i-playit">▶</span><div><div class="pc-name">1. ᴘʟᴀʏɪᴛ</div><div class="pc-tag">ᴠɪᴅᴇᴏ-ᴀᴜᴅɪᴏ sʏɴᴄ</div></div></div><span>↗</span>
       </a>
       <a href="{{ player_links.mxplayer if player_links else '#' }}" onclick="return openExternalPlayer(event,'mxplayer')" class="player-card">
-        <div class="pc-left"><span class="pc-icon i-mx">MX</span><div><div class="pc-name">2. MX Player</div><div class="pc-tag">HW+ Decoder</div></div></div><span>↗</span>
+        <div class="pc-left"><span class="pc-icon i-mx">ᴍx</span><div><div class="pc-name">2. ᴍx ᴘʟᴀʏᴇʀ</div><div class="pc-tag">ʜᴡ+ ᴅᴇᴄᴏᴅᴇʀ</div></div></div><span>↗</span>
       </a>
       <a href="{{ player_links.vlc_intent if player_links else '#' }}" onclick="return openExternalPlayer(event,'vlc')" class="player-card">
-        <div class="pc-left"><span class="pc-icon i-vlc">VLC</span><div><div class="pc-name">3. VLC Player</div><div class="pc-tag">MKV / HEVC / 4K</div></div></div><span>↗</span>
+        <div class="pc-left"><span class="pc-icon i-vlc">ᴠʟᴄ</span><div><div class="pc-name">3. ᴠʟᴄ ᴘʟᴀʏᴇʀ</div><div class="pc-tag">ᴍᴋᴠ / ʜᴇᴠᴄ / 4ᴋ</div></div></div><span>↗</span>
       </a>
       <a href="{{ player_links.nplayer if player_links else '#' }}" onclick="return openExternalPlayer(event,'nplayer')" class="player-card">
-        <div class="pc-left"><span class="pc-icon i-np">NP</span><div><div class="pc-name">4. nPlayer</div><div class="pc-tag">iOS / Android</div></div></div><span>↗</span>
+        <div class="pc-left"><span class="pc-icon i-np">ɴᴘ</span><div><div class="pc-name">4. ɴᴘʟᴀʏᴇʀ</div><div class="pc-tag">ɪᴏs / ᴀɴᴅʀᴏɪᴅ</div></div></div><span>↗</span>
       </a>
       <a href="{{ player_links.kmplayer if player_links else '#' }}" onclick="return openExternalPlayer(event,'kmplayer')" class="player-card">
-        <div class="pc-left"><span class="pc-icon i-km">KM</span><div><div class="pc-name">5. KMPlayer</div><div class="pc-tag">4K / HEVC</div></div></div><span>↗</span>
+        <div class="pc-left"><span class="pc-icon i-km">ᴋᴍ</span><div><div class="pc-name">5. ᴋᴍᴘʟᴀʏᴇʀ</div><div class="pc-tag">4ᴋ / ʜᴇᴠᴄ</div></div></div><span>↗</span>
       </a>
       <a href="{{ player_links.potplayer if player_links else '#' }}" onclick="return openExternalPlayer(event,'potplayer')" class="player-card">
-        <div class="pc-left"><span class="pc-icon i-pot">POT</span><div><div class="pc-name">6. PotPlayer</div><div class="pc-tag">Windows / PC</div></div></div><span>↗</span>
+        <div class="pc-left"><span class="pc-icon i-pot">ᴘᴏᴛ</span><div><div class="pc-name">6. ᴘᴏᴛᴘʟᴀʏᴇʀ</div><div class="pc-tag">ᴡɪɴᴅᴏᴡs / ᴘᴄ</div></div></div><span>↗</span>
       </a>
       <a href="{{ player_links.splayer if player_links else '#' }}" onclick="return openExternalPlayer(event,'splayer')" class="player-card">
-        <div class="pc-left"><span class="pc-icon i-sp">SP</span><div><div class="pc-name">7. S Player</div><div class="pc-tag">Ultra Smooth</div></div></div><span>↗</span>
+        <div class="pc-left"><span class="pc-icon i-sp">sᴘ</span><div><div class="pc-name">7. s ᴘʟᴀʏᴇʀ</div><div class="pc-tag">ᴜʟᴛʀᴀ sᴍᴏᴏᴛʜ</div></div></div><span>↗</span>
       </a>
       <a href="{{ player_links.mpv if player_links else '#' }}" onclick="return openExternalPlayer(event,'mpv')" class="player-card">
-        <div class="pc-left"><span class="pc-icon i-mpv">MPV</span><div><div class="pc-name">8. MPV / Infuse</div><div class="pc-tag">Mac / Linux / iOS</div></div></div><span>↗</span>
+        <div class="pc-left"><span class="pc-icon i-mpv">ᴍᴘᴠ</span><div><div class="pc-name">8. ᴍᴘᴠ / ɪɴғᴜsᴇ</div><div class="pc-tag">ᴍᴀᴄ / ʟɪɴᴜx / ɪᴏs</div></div></div><span>↗</span>
       </a>
     </div>
   </section>
@@ -320,29 +320,29 @@ movi-player{width:100%;height:100%;display:block;background:#000;--movi-accent:#
 
   <section class="card">
     <div class="card-head">
-      <div class="card-title">📋 Media & Track Details</div>
-      <span class="card-sub">ID: {{ file_id }}</span>
+      <div class="card-title">📋 ᴍᴇᴅɪᴀ & ᴛʀᴀᴄᴋ ᴅᴇᴛᴀɪʟs</div>
+      <span class="card-sub">ɪᴅ: {{ file_id }}</span>
     </div>
     <div class="meta-grid">
       <div id="languagePanel" class="meta-panel">
-        <h3>🌐 Language & Format</h3>
-        <div class="meta-kv"><span class="meta-k">Language</span><span class="meta-v">{{ metadata.language | default('Undetermined') }}</span></div>
-        <div class="meta-kv"><span class="meta-k">Format</span><span class="meta-v">{{ metadata.extension | default('FILE') }} ({{ metadata.mime_type | default(mime_type) }})</span></div>
-        <div class="meta-kv"><span class="meta-k">Size</span><span class="meta-v">{{ file_size | default('N/A') }}</span></div>
+        <h3>🌐 ʟᴀɴɢᴜᴀɢᴇ & ғᴏʀᴍᴀᴛ</h3>
+        <div class="meta-kv"><span class="meta-k">ʟᴀɴɢᴜᴀɢᴇ</span><span class="meta-v">{{ metadata.language | default('Undetermined') }}</span></div>
+        <div class="meta-kv"><span class="meta-k">ғᴏʀᴍᴀᴛ</span><span class="meta-v">{{ metadata.extension | default('FILE') }} ({{ metadata.mime_type | default(mime_type) }})</span></div>
+        <div class="meta-kv"><span class="meta-k">sɪᴢᴇ</span><span class="meta-v">{{ file_size | default('N/A') }}</span></div>
         {% if metadata.width and metadata.height %}
-        <div class="meta-kv"><span class="meta-k">Resolution</span><span class="meta-v">{{ metadata.width }} × {{ metadata.height }}</span></div>
+        <div class="meta-kv"><span class="meta-k">ʀᴇsᴏʟᴜᴛɪᴏɴ</span><span class="meta-v">{{ metadata.width }} × {{ metadata.height }}</span></div>
         {% endif %}
       </div>
 
       <div id="audioPanel" class="meta-panel">
-        <h3>🔊 Audio Tracks</h3>
-        <div class="meta-kv"><span class="meta-k">Summary</span><span class="meta-v">{{ metadata.audio_track | default('Default Audio') }}</span></div>
-        <div id="liveTracksInfo" class="card-sub" style="margin-top:6px">Use Movi's gear icon or press <b>B</b> to switch embedded audio tracks on the fly.</div>
+        <h3>🔊 ᴀᴜᴅɪᴏ ᴛʀᴀᴄᴋs</h3>
+        <div class="meta-kv"><span class="meta-k">sᴜᴍᴍᴀʀʏ</span><span class="meta-v">{{ metadata.audio_track | default('Default Audio') }}</span></div>
+        <div id="liveTracksInfo" class="card-sub" style="margin-top:6px">ᴜsᴇ ᴍᴏᴠɪ's ɢᴇᴀʀ ɪᴄᴏɴ ᴏʀ ᴘʀᴇss <b>ʙ</b> ᴛᴏ sᴡɪᴛᴄʜ ᴇᴍʙᴇᴅᴅᴇᴅ ᴀᴜᴅɪᴏ ᴛʀᴀᴄᴋs ᴏɴ ᴛʜᴇ ғʟʏ.</div>
       </div>
 
       <div id="captionPanel" class="meta-panel">
-        <h3>💬 Caption & Subtitles</h3>
-        <div class="meta-kv"><span class="meta-k">Subtitles</span><span class="meta-v">{{ (metadata.subtitle_tracks | length) if metadata.subtitle_tracks else 'Embedded / Load Local' }}</span></div>
+        <h3>💬 ᴄᴀᴘᴛɪᴏɴ & sᴜʙᴛɪᴛʟᴇs</h3>
+        <div class="meta-kv"><span class="meta-k">sᴜʙᴛɪᴛʟᴇs</span><span class="meta-v">{{ (metadata.subtitle_tracks | length) if metadata.subtitle_tracks else 'Embedded / Load Local' }}</span></div>
         <div class="card-sub" style="margin-top:6px;white-space:pre-wrap;word-break:break-word">{{ metadata.caption if metadata.caption else 'Press V to cycle embedded subtitles, or load any local SRT/VTT/ASS file above.' }}</div>
       </div>
     </div>
@@ -350,32 +350,32 @@ movi-player{width:100%;height:100%;display:block;background:#000;--movi-accent:#
 </main>
 
 <footer class="footer">
-  Powered by <a href="{{ watermark_url | default('/') }}" target="_blank" rel="noopener">{{ watermark | default('MMW BOTZ ™') }}</a> · <a href="/">Dashboard</a>
+  ᴘᴏᴡᴇʀᴇᴅ ʙʏ <a href="{{ watermark_url | default('/') }}" target="_blank" rel="noopener">{{ watermark | default('MMW BOTZ ™') }}</a> · <a href="/">ᴅᴀsʜʙᴏᴀʀᴅ</a>
 </footer>
 
 <div id="shortcutsModal" class="modal-backdrop" onclick="if(event.target===this) toggleShortcutsModal()">
   <div class="modal">
     <div class="card-head" style="margin-bottom:4px">
-      <div class="card-title">⌨️ Movi Player Shortcuts</div>
-      <button type="button" class="btn btn-sm" onclick="toggleShortcutsModal()">✖ Close</button>
+      <div class="card-title">⌨️ ᴍᴏᴠɪ ᴘʟᴀʏᴇʀ sʜᴏʀᴛᴄᴜᴛs</div>
+      <button type="button" class="btn btn-sm" onclick="toggleShortcutsModal()">✖ ᴄʟᴏsᴇ</button>
     </div>
     <div class="hk-grid">
-      <div class="hk-item"><span>Play / Pause</span><span class="hk-key">Space / K</span></div>
-      <div class="hk-item"><span>Fullscreen</span><span class="hk-key">F</span></div>
-      <div class="hk-item"><span>Picture-in-Picture</span><span class="hk-key">P</span></div>
-      <div class="hk-item"><span>Mute</span><span class="hk-key">M</span></div>
-      <div class="hk-item"><span>Cycle Audio Track</span><span class="hk-key">B</span></div>
-      <div class="hk-item"><span>Cycle Subtitles</span><span class="hk-key">V</span></div>
-      <div class="hk-item"><span>Subtitle Delay ±100ms</span><span class="hk-key">Z / X</span></div>
-      <div class="hk-item"><span>Ambient Glow</span><span class="hk-key">G</span></div>
-      <div class="hk-item"><span>Aspect Ratio</span><span class="hk-key">A</span></div>
-      <div class="hk-item"><span>Rotate 90°</span><span class="hk-key">R</span></div>
-      <div class="hk-item"><span>HDR / Stable Vol</span><span class="hk-key">H / U</span></div>
-      <div class="hk-item"><span>Stats for Nerds</span><span class="hk-key">I</span></div>
-      <div class="hk-item"><span>Timeline Strip</span><span class="hk-key">T</span></div>
-      <div class="hk-item"><span>Snapshot</span><span class="hk-key">S</span></div>
-      <div class="hk-item"><span>Speed Up / Down</span><span class="hk-key">+ / -</span></div>
-      <div class="hk-item"><span>Jump 10% – 90%</span><span class="hk-key">1 – 9</span></div>
+      <div class="hk-item"><span>ᴘʟᴀʏ / ᴘᴀᴜsᴇ</span><span class="hk-key">sᴘᴀᴄᴇ / ᴋ</span></div>
+      <div class="hk-item"><span>ғᴜʟʟsᴄʀᴇᴇɴ</span><span class="hk-key">ғ</span></div>
+      <div class="hk-item"><span>ᴘɪᴄᴛᴜʀᴇ-ɪɴ-ᴘɪᴄᴛᴜʀᴇ</span><span class="hk-key">ᴘ</span></div>
+      <div class="hk-item"><span>ᴍᴜᴛᴇ</span><span class="hk-key">ᴍ</span></div>
+      <div class="hk-item"><span>ᴄʏᴄʟᴇ ᴀᴜᴅɪᴏ ᴛʀᴀᴄᴋ</span><span class="hk-key">ʙ</span></div>
+      <div class="hk-item"><span>ᴄʏᴄʟᴇ sᴜʙᴛɪᴛʟᴇs</span><span class="hk-key">ᴠ</span></div>
+      <div class="hk-item"><span>sᴜʙᴛɪᴛʟᴇ ᴅᴇʟᴀʏ ±100ᴍs</span><span class="hk-key">ᴢ / x</span></div>
+      <div class="hk-item"><span>ᴀᴍʙɪᴇɴᴛ ɢʟᴏᴡ</span><span class="hk-key">ɢ</span></div>
+      <div class="hk-item"><span>ᴀsᴘᴇᴄᴛ ʀᴀᴛɪᴏ</span><span class="hk-key">ᴀ</span></div>
+      <div class="hk-item"><span>ʀᴏᴛᴀᴛᴇ 90°</span><span class="hk-key">ʀ</span></div>
+      <div class="hk-item"><span>ʜᴅʀ / sᴛᴀʙʟᴇ ᴠᴏʟ</span><span class="hk-key">ʜ / ᴜ</span></div>
+      <div class="hk-item"><span>sᴛᴀᴛs ғᴏʀ ɴᴇʀᴅs</span><span class="hk-key">ɪ</span></div>
+      <div class="hk-item"><span>ᴛɪᴍᴇʟɪɴᴇ sᴛʀɪᴘ</span><span class="hk-key">ᴛ</span></div>
+      <div class="hk-item"><span>sɴᴀᴘsʜᴏᴛ</span><span class="hk-key">s</span></div>
+      <div class="hk-item"><span>sᴘᴇᴇᴅ ᴜᴘ / ᴅᴏᴡɴ</span><span class="hk-key">+ / -</span></div>
+      <div class="hk-item"><span>ᴊᴜᴍᴘ 10% – 90%</span><span class="hk-key">1 – 9</span></div>
     </div>
   </div>
 </div>

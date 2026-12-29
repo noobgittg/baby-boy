@@ -1,3 +1,5 @@
+import warnings
+warnings.filterwarnings('ignore', message='.*There is no current event loop.*', category=DeprecationWarning)
 import os
 import re
 from typing import List

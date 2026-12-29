@@ -69,18 +69,20 @@ async def speedtest_command_handler(client: Client, message: Message):
         ("Telegram DC", "149.154.167.50", 443),
     ]
 
-    results = []
-    for label, host, port in targets:
-        def _test_sock():
-            t0 = time.time()
+    async def _probe_async(label: str, host: str, port: int):
+        t0 = time.perf_counter()
+        try:
+            _, writer = await asyncio.wait_for(asyncio.open_connection(host, port), timeout=3.0)
+            ms = round((time.perf_counter() - t0) * 1000.0, 2)
+            writer.close()
             try:
-                s = socket.create_connection((host, port), timeout=3)
-                s.close()
-                return round((time.time() - t0) * 1000, 2)
+                await writer.wait_closed()
             except Exception:
-                return -1
-        ms = await loop.run_in_executor(None, _test_sock)
-        results.append((label, ms))
+                pass
+            return (label, ms)
+        except Exception:
+            return (label, -1)
+    results = await asyncio.gather(*(_probe_async(lbl, h, pt) for lbl, h, pt in targets))
 
     text = f" <b>{to_smallcaps('server network latency report')}</b> \n\n"
     for label, ms in results:

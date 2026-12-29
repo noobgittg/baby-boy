@@ -52,11 +52,10 @@ async def manual_group_clean(client: Client, message: Message):
     )
     async def _del_status():
         try:
-            await asyncio.wait_for(asyncio.Event().wait(), timeout=4)
-        except asyncio.TimeoutError:
-            pass
-        try:
             await status.delete()
         except Exception:
             pass
-    spawn_mega_task(_del_status(), name="mmw-cleaner-del")
+    try:
+        asyncio.get_running_loop().call_later(4.0, lambda: spawn_mega_task(_del_status(), name="mmw-cleaner-del"))
+    except Exception:
+        pass

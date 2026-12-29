@@ -677,8 +677,10 @@ async def bug_act_callback(client: Client, query: CallbackQuery):
     if act == "download":
         content = ""
         if os.path.isfile(ERROR_LOG_FILE_PATH) and os.path.getsize(ERROR_LOG_FILE_PATH) > 0:
-            with open(ERROR_LOG_FILE_PATH, "r", encoding="utf-8", errors="ignore") as fh:
-                content = redact_secrets(fh.read())
+            def _rf():
+                with open(ERROR_LOG_FILE_PATH, "r", encoding="utf-8", errors="ignore") as _fh:
+                    return _fh.read()
+            content = redact_secrets(await asyncio.to_thread(_rf))
         else:
             rep = get_bug_report_summary(limit=50)
             content = "\n".join(

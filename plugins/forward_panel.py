@@ -34,6 +34,7 @@ from plugins.core_db import task_repo
 from plugins.core_utils import (
     cache,
     _flood_wait_seconds,
+    execute_with_floodwait,
     humanbytes,
     make_link_preview_options,
     parse_custom_buttons,
@@ -812,12 +813,12 @@ async def _run_forward_job(
                     msgs = await asyncio.wait_for(worker.get_messages(job.source_id, batch_ids), timeout=120)
                     break
                 except FloodWait as fw:
-                    await pro_floodwait_sleep(int(_flood_wait_seconds(fw)) + 1, "fwd_batch")
+                    if not await pro_floodwait_sleep(int(_flood_wait_seconds(fw)), "fwd_batch", attempt=_attempt):
+                        break
                 except asyncio.TimeoutError:
-                    await asyncio.sleep(1.5)
+                    continue
                 except Exception as err:
                     job.last_error = str(err)
-                    await asyncio.sleep(1.0)
             if not msgs:
                 job.fetched += len(batch_ids)
                 job.deleted += len(batch_ids)
@@ -879,9 +880,10 @@ async def _run_forward_job(
                             fw_s = int(_flood_wait_seconds(fw)) + 1
                             clean_send_streak = 0
                             batch_send_delay = min(6.0, max(round(batch_send_delay * 1.5, 2), 3.2))
-                            await pro_floodwait_sleep(fw_s, "fwd_batch_send", chat_id=job.target_id)
+                            if not await pro_floodwait_sleep(fw_s, "fwd_batch_send", chat_id=job.target_id, attempt=_try):
+                                break
                         except asyncio.TimeoutError:
-                            await asyncio.sleep(1.0)
+                            continue
                         except (ChatForwardsRestricted, ChatWriteForbidden, ChannelPrivate, ChannelInvalid, PeerIdInvalid) as fatal_err:
                             job.last_error = str(fatal_err)
                             job.status = "failed"
@@ -889,7 +891,6 @@ async def _run_forward_job(
                             break
                         except Exception as send_err:
                             job.last_error = str(send_err)
-                            await asyncio.sleep(0.5)
                     if not sent_chunk and job.status == "running":
                         job.failed += len(sub_ids)
                     elif sent_chunk and not await _pace_wait(batch_send_delay):
@@ -982,9 +983,10 @@ async def _run_forward_job(
                         fw_s = int(_flood_wait_seconds(fw)) + 1
                         clean_send_streak = 0
                         send_delay = min(3.5, max(round(send_delay * 1.45, 2), 2.4))
-                        await pro_floodwait_sleep(fw_s, "fwd_send", chat_id=job.target_id)
+                        if not await pro_floodwait_sleep(fw_s, "fwd_send", chat_id=job.target_id, attempt=_try):
+                            break
                     except asyncio.TimeoutError:
-                        await asyncio.sleep(1.0)
+                        continue
                     except (ChatForwardsRestricted, ChatWriteForbidden, ChannelPrivate, ChannelInvalid, PeerIdInvalid) as fatal_err:
                         job.last_error = str(fatal_err)
                         job.status = "failed"
@@ -992,7 +994,6 @@ async def _run_forward_job(
                         break
                     except Exception as send_err:
                         job.last_error = str(send_err)
-                        await asyncio.sleep(0.5)
                 if not sent and job.status == "running":
                     job.failed += 1
                 elif sent and not await _pace_wait(send_delay):

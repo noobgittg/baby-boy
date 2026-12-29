@@ -185,13 +185,15 @@ def log_action(
     if len(_ACTION_PENDING_QUEUE) > 200:
         del _ACTION_PENDING_QUEUE[: len(_ACTION_PENDING_QUEUE) - 200]
     try:
+        _st_icon = "✅" if entry["status"] == "ok" else ("🌊" if entry["status"] == "floodwait" else ("⚠️" if entry["status"] in ("warn", "warning") else "❌"))
         logger.info(
-            "[ACTION] %s | status=%s | user=%s | chat=%s | %s",
-            entry["action"],
-            entry["status"],
+            "⚡ [%s] %s %s │ 👤 %s │ 💬 %s │ 📝 %s",
+            to_smallcaps("ᴀᴄᴛɪᴏɴ"),
+            _st_icon,
+            to_smallcaps(entry["action"]),
             entry["user_id"],
             entry["chat_id"],
-            entry["detail"][:160],
+            to_smallcaps(entry["detail"][:160]),
         )
     except Exception:
         pass
@@ -1071,13 +1073,11 @@ async def pro_floodwait_sleep(
     max_cap = max(5, min(20, int(getattr(Config, "FLOODWAIT_MAX_SLEEP_SEC", 20) or 20)))
     record_floodwait_event(context_label, exact_wait)
     await rate_limit_manager.notify_floodwait(context_label, exact_wait, chat_id=chat_id)
-    if exact_wait > max_cap:
+    if attempt >= 1 or exact_wait > max_cap:
         logger.warning(
-            "🚦 ꜰʟᴏᴏᴅᴡᴀɪᴛ ᴄɪʀᴄᴜɪᴛ-ʙʀᴇᴀᴋᴇʀ │ %s │ wait=%ds > cap=%ds │ chat=%s │ ᴀʙᴏʀᴛᴇᴅ",
-            context_label, exact_wait, max_cap, chat_id,
+            "🚦 ꜰʟᴏᴏᴅᴡᴀɪᴛ ᴄɪʀᴄᴜɪᴛ-ʙʀᴇᴀᴋᴇʀ │ %s │ wait=%ds > cap=%ds │ attempt=%d │ chat=%s │ ᴀʙᴏʀᴛᴇᴅ",
+            context_label, exact_wait, max_cap, attempt + 1, chat_id,
         )
-        if abort_on_long:
-            return False
         return False
     sleep_for = float(exact_wait) + 0.15
     logger.warning(
@@ -2471,7 +2471,7 @@ class TaskManager:
             self._recovery_metrics["in_progress_tasks"] = self.active_count
         if not preserve_workspace and task and task.work_dir and os.path.exists(task.work_dir):
             try:
-                shutil.rmtree(task.work_dir, ignore_errors=True)
+                await asyncio.to_thread(shutil.rmtree, task.work_dir, True)
             except Exception:
                 pass
 
@@ -2711,7 +2711,7 @@ def install_global_kurigram_button_styler() -> bool:
         _GLOBAL_BTN_HOOK_INSTALLED = True
         try:
             logger.info(
-                "Kurigram button styler active: style=%s icon=%s keys=%s",
+                "✨ ᴋᴜʀɪɢʀᴀᴍ ʙᴜᴛᴛᴏɴ sᴛʏʟᴇʀ ᴀᴄᴛɪᴠᴇ: sᴛʏʟᴇ=%s ɪᴄᴏɴ=%s ᴋᴇʏs=%s",
                 supports_style,
                 supports_icon,
                 list((getattr(Config, "BTN_ICON_MAP", None) or {}).keys()),
@@ -2915,3 +2915,26 @@ def is_torrent_message(message: Any) -> bool:
     fname = str(getattr(doc, "file_name", "") or "").strip().lower()
     mime = str(getattr(doc, "mime_type", "") or "").strip().lower()
     return fname.endswith(".torrent") or mime == "application/x-bittorrent"
+
+_HTTP_CIRCUIT_UNTIL: Dict[str, float] = {}
+
+def http_circuit_remaining(endpoint: str) -> float:
+    host = urlparse(str(endpoint or "")).netloc or str(endpoint or "http")
+    now = time.monotonic()
+    exp = _HTTP_CIRCUIT_UNTIL.get(host, 0.0)
+    if exp > now:
+        return exp - now
+    if exp > 0.0:
+        _HTTP_CIRCUIT_UNTIL.pop(host, None)
+    return 0.0
+
+def record_http_rate_limit(endpoint: str, wait_s: float = 30.0) -> float:
+    host = urlparse(str(endpoint or "")).netloc or str(endpoint or "http")
+    eff = max(5.0, min(300.0, float(wait_s or 30.0)))
+    _HTTP_CIRCUIT_UNTIL[host] = max(_HTTP_CIRCUIT_UNTIL.get(host, 0.0), time.monotonic() + eff)
+    if len(_HTTP_CIRCUIT_UNTIL) > 512:
+        now = time.monotonic()
+        for k in [k for k, v in _HTTP_CIRCUIT_UNTIL.items() if v <= now]:
+            _HTTP_CIRCUIT_UNTIL.pop(k, None)
+    log_action("http_429_circuit", status="floodwait", detail=f"host={host} wait={int(eff)}s")
+    return eff

@@ -201,12 +201,12 @@ class MMWProBot(Client):
             self._active_media_tasks.add(cur_task)
         self._active_transfers += 1
         try:
-            for _fw_try in range(4):
+            for _fw_try in range(2):
                 try:
                     return await super().download_media(*args, **kwargs)
                 except FloodWait as e:
-                    if int(getattr(e, "value", 1) or 1) > int(getattr(Config, "FLOODWAIT_MAX_SLEEP_SEC", 20) or 20): raise
-                    await asyncio.sleep(max(1, int(getattr(e, "value", 1) or 1)))
+                    if not await pro_floodwait_sleep(int(getattr(e, "value", 1) or 1), "download_media", attempt=_fw_try):
+                        raise
             return await super().download_media(*args, **kwargs)
         finally:
             self._active_transfers = max(0, self._active_transfers - 1)
@@ -276,11 +276,8 @@ class MMWProBot(Client):
                         return
                     except FloodWait as e:
                         _fw_s = max(1, int(getattr(e, "value", 1) or 1))
-                        try:
-                            from plugins.core_utils import pro_floodwait_sleep
-                            await pro_floodwait_sleep(_fw_s, f"parallel_save_big_file(dc={dc_id})")
-                        except Exception:
-                            await asyncio.sleep(_fw_s)
+                        if not await pro_floodwait_sleep(_fw_s, f"parallel_save_big_file(dc={dc_id})", attempt=_attempt):
+                            raise
                     except Exception as exc:
                         err_s = f"{type(exc).__name__} {exc}".lower()
                         if any(k in err_s for k in ("auth_key", "authkey", "404", "session stopped", "connection", "reset", "timeout", "broken", "closed")):
@@ -289,7 +286,10 @@ class MMWProBot(Client):
                             raise
 
         in_flight = set()
-        with open(path, "rb", buffering=4 * 1024 * 1024) as fp:
+        def _open_rb():
+            return open(path, "rb", buffering=4 * 1024 * 1024)
+        fp = await asyncio.to_thread(_open_rb)
+        try:
             for part_idx in range(total_parts):
                 if self._stopping:
                     raise ConnectionError("Client session is stopping")
@@ -302,6 +302,8 @@ class MMWProBot(Client):
                     done, in_flight = await asyncio.wait(in_flight, return_when=asyncio.FIRST_COMPLETED)
                     for d in done:
                         d.result()
+        finally:
+            await asyncio.to_thread(fp.close)
         if in_flight:
             results = await asyncio.gather(*in_flight, return_exceptions=True)
             for r in results:
@@ -332,12 +334,12 @@ class MMWProBot(Client):
                     raise
                 except Exception:
                     pass
-            for _fw_try in range(4):
+            for _fw_try in range(2):
                 try:
                     return await super().save_file(*args, **kwargs)
                 except FloodWait as e:
-                    if int(getattr(e, "value", 1) or 1) > int(getattr(Config, "FLOODWAIT_MAX_SLEEP_SEC", 20) or 20): raise
-                    await asyncio.sleep(max(1, int(getattr(e, "value", 1) or 1)))
+                    if not await pro_floodwait_sleep(int(getattr(e, "value", 1) or 1), "save_file", attempt=_fw_try):
+                        raise
             return await super().save_file(*args, **kwargs)
         finally:
             self._active_transfers = max(0, self._active_transfers - 1)
@@ -410,7 +412,7 @@ class MMWProBot(Client):
                     raise
                 except FloodWait as e:
                     if int(getattr(e, "value", 1) or 1) > int(getattr(Config, "FLOODWAIT_MAX_SLEEP_SEC", 20) or 20): raise
-                    await asyncio.sleep(max(1, int(getattr(e, "value", 1) or 1)))
+                    if not await pro_floodwait_sleep(int(getattr(e, "value", 1) or 1), "get_file", attempt=attempt): raise
                     if not yielded_any and attempt < 1:
                         continue
                     raise
@@ -568,7 +570,7 @@ class MMWProBot(Client):
             cd_until = self._dc_getfile_cooldown.get(dc_id, 0.0)
             if cd_until > now:
                 wait_cd = (cd_until - now) + (slot_idx % 4) * 0.06
-                await asyncio.sleep(min(wait_cd, 30.0))
+                await asyncio.sleep(min(wait_cd, float(getattr(Config, "FLOODWAIT_MAX_SLEEP_SEC", 20) or 20)))
                 now = time.monotonic()
             pace = self._dc_getfile_pace.get(dc_id, 0.008)
             last_ts = self._dc_getfile_last_launch.get(dc_id, 0.0)
@@ -652,7 +654,8 @@ class MMWProBot(Client):
                     except FloodWait as e:
                         _fw_s = max(1, int(getattr(e, "value", 1) or 1))
                         self._record_dc_getfile_floodwait(dc_id, _fw_s)
-                        await asyncio.sleep(min(_fw_s + 0.12 + (slot_idx % 4) * 0.08, 30.0))
+                        if not await pro_floodwait_sleep(_fw_s, f"parallel_get_file(dc={dc_id})", attempt=_attempt):
+                            raise
                     except Exception as exc:
                         err_s = f"{type(exc).__name__} {exc}".lower()
                         if "file_reference" in err_s:
@@ -828,17 +831,18 @@ class MMWProBot(Client):
             pass
         return False
 
-    async def _rpc_with_floodwait_sleep(self, fn, label: str, chat_id: Any = 0, max_retries: int = 3):
+    async def _rpc_with_floodwait_sleep(self, fn, label: str, chat_id: Any = 0, max_retries: int = 2):
         from pyrogram.errors import FloodWait as _FW
-        from plugins.core_utils import pro_floodwait_sleep as _fw_sleep
+        from plugins.core_utils import pro_floodwait_sleep as _fw_sleep, rate_limit_manager as _rlm
         cid = int(chat_id) if isinstance(chat_id, int) else 0
+        if _rlm.is_in_cooldown(cid):
+            raise _FW(value=max(1, int(_rlm.active_cooldown_seconds(cid)) + 1))
         for attempt in range(max_retries):
             try:
                 return await fn()
             except _FW as fw:
                 wait_s = max(1, int(getattr(fw, "value", getattr(fw, "x", 5)) or 5))
-                if attempt < max_retries - 1 and wait_s <= 65:
-                    await _fw_sleep(wait_s + 1, label, chat_id=cid, attempt=attempt)
+                if attempt == 0 and await _fw_sleep(wait_s, label, chat_id=cid, attempt=attempt):
                     continue
                 raise
 
@@ -1072,26 +1076,27 @@ class MMWProBot(Client):
         me = await self.get_me()
         temp.ME, temp.U_NAME, temp.B_NAME = me.id, me.username, me.first_name
         boot_ms = (time.perf_counter() - t0) * 1000.0
-        pass
+        logger.info("⚡ ʙᴏᴛ ʙᴏᴏᴛ ᴄᴏᴍᴘʟᴇᴛᴇ │ %.0fᴍs", boot_ms)
 
         try:
             from plugins.seruptime import resume_uptime_monitors
             resumed_cnt = await resume_uptime_monitors(self)
+            logger.info("📡 ᴜᴘᴛɪᴍᴇ ᴍᴏɴɪᴛᴏʀs ʀᴇsᴜᴍᴇᴅ: %s", resumed_cnt)
         except Exception as e:
-            pass
+            logger.warning("⚠️ ᴜᴘᴛɪᴍᴇ ᴍᴏɴɪᴛᴏʀ ʀᴇsᴜᴍᴇ ғᴀɪʟ: %s", e)
 
         if LOG_CHANNEL:
             try:
                 await self.send_message(
                     int(LOG_CHANNEL),
                     f"🚀 <b>{to_smallcaps('multi task bot – mmw botz ™ online & ready!')}</b>\n"
-                    f"•  <b>{to_smallcaps('bot')}:</b> @{me.username} (<code>{me.id}</code>)\n"
-                    f"•  <b>{to_smallcaps('branch')}:</b> <code>MALLU</code>\n"
-                    f"• ⏱ <b>{to_smallcaps('boot latency')}:</b> <code>{boot_ms:.0f} ms</code>\n"
-                    f"•  <b>{to_smallcaps('modules')}:</b> <code>/admin</code> │ <code>/helpdesk</code> │ <code>/channelhelp</code> │ <code>/autoset</code> │ <code>/codepro</code>",
+                    f"• 🤖 <b>{to_smallcaps('bot')}:</b> @{me.username} (<code>{me.id}</code>)\n"
+                    f"• 🌿 <b>{to_smallcaps('branch')}:</b> <code>ᴀɴᴛɪ</code>\n"
+                    f"• ⏱️ <b>{to_smallcaps('boot latency')}:</b> <code>{boot_ms:.0f} ᴍs</code>\n"
+                    f"• 🧩 <b>{to_smallcaps('modules')}:</b> <code>/admin</code> │ <code>/helpdesk</code> │ <code>/channelhelp</code> │ <code>/autoset</code> │ <code>/codepro</code>",
                 )
             except Exception as e:
-                pass
+                logger.warning("⚠️ ʟᴏɢ ᴄʜᴀɴɴᴇʟ ʙᴏᴏᴛ ɴᴏᴛɪғʏ sᴋɪᴘ: %s", e)
 
     async def stop(self, *args):
         self._stopping = True
@@ -1099,7 +1104,7 @@ class MMWProBot(Client):
             from plugins.compressor import checkpoint_active_tasks_before_shutdown
             await checkpoint_active_tasks_before_shutdown("bot_stop")
         except Exception as e:
-            pass
+            logger.warning("⚠️ sʜᴜᴛᴅᴏᴡɴ ᴄʜᴇᴄᴋᴘᴏɪɴᴛ ᴡᴀʀɴ: %s", e)
         await self._close_media_session_pool()
         pending_media = [t for t in list(self._active_media_tasks) if not t.done() and t is not asyncio.current_task()]
         for t in pending_media:
@@ -1126,11 +1131,9 @@ class MMWProBot(Client):
                 rate_limit_manager.record_rpc_success()
                 consecutive_floods = 0
             except FloodWait as e:
-                wait = _flood_wait_seconds(e) + 1
-                wait = min(max(wait, 1), 120)
+                wait = _flood_wait_seconds(e)
                 consecutive_floods += 1
-                await pro_floodwait_sleep(wait, f"iter_messages(x{consecutive_floods})")
-                if consecutive_floods >= 8:
+                if not await pro_floodwait_sleep(wait, f"iter_messages(x{consecutive_floods})", attempt=consecutive_floods - 1):
                     break
                 continue
             except Exception:

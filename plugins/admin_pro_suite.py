@@ -214,7 +214,7 @@ async def set_default_mode_cmd(client: Client, message: Message):
     )
 
 
-@Client.on_message(filters.command(["syshealth", "fwstats"], prefixes=COMMAND_PREFIXES) & filters.user(ADMINS))
+@Client.on_message(filters.command(["fwstats", "prohealth"], prefixes=COMMAND_PREFIXES) & filters.user(ADMINS))
 async def sys_health_cmd(client: Client, message: Message):
     kb = InlineKeyboardMarkup([[
         styled_button(f"🔄 {to_smallcaps('refresh')}", callback_data="admpro|health", style="primary"),

@@ -875,7 +875,7 @@ async def _ensure_engine_ready(client: Optional[Client] = None) -> None:
 
 try:
     _running_loop = asyncio.get_running_loop()
-    _running_loop.call_later(3.0, lambda: asyncio.ensure_future(resume_uptime_monitors()))
+    _running_loop.call_later(3.0, lambda: _running_loop.create_task(resume_uptime_monitors()))
 except RuntimeError:
     pass
 

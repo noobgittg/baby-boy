@@ -1937,8 +1937,10 @@ async def download_thumbnail_url(url: str, target_path: str) -> Optional[str]:
                             async with aiofiles.open(target_path, "wb") as f:
                                 await f.write(data)
                         else:
-                            with open(target_path, "wb") as f:
-                                f.write(data)
+                            def _wb(p=target_path, d=data):
+                                with open(p, "wb") as _f:
+                                    _f.write(d)
+                            await asyncio.to_thread(_wb)
                         if _is_valid_image_file(target_path):
                             return target_path
                         try:
@@ -2362,64 +2364,47 @@ class KeepAliveManager:
         self.last_telegram_status = "down"
         return False
 
+    async def _shared_session(self):
+        sess = getattr(self, "_http_sess", None)
+        if aiohttp is not None and (sess is None or sess.closed):
+            conn = aiohttp.TCPConnector(limit=8, ttl_dns_cache=300, keepalive_timeout=45)
+            sess = aiohttp.ClientSession(connector=conn, timeout=aiohttp.ClientTimeout(total=5))
+            self._http_sess = sess
+        return sess
+
     async def ping_type_1_aiohttp_get(self) -> bool:
         if aiohttp is None:
-            return await self.ping_type_3_urllib_get()
+            return await self.ping_type_5_tcp_socket()
         try:
-            async with aiohttp.ClientSession() as session:
-                return await self.ping_stream_base(session)
+            session = await self._shared_session()
+            return await self.ping_stream_base(session)
         except Exception:
             return False
 
     async def ping_type_2_aiohttp_head(self) -> bool:
         if aiohttp is None:
-            return await self.ping_type_4_http_client()
+            return await self.ping_type_5_tcp_socket()
         try:
-            async with aiohttp.ClientSession() as session:
-                async with session.head(f"{self.local_url}/health", timeout=aiohttp.ClientTimeout(total=4)) as resp:
-                    return resp.status in [200, 204, 301, 302]
+            session = await self._shared_session()
+            async with session.head(f"{self.local_url}/health", timeout=aiohttp.ClientTimeout(total=4)) as resp:
+                return resp.status in [200, 204, 301, 302]
         except Exception:
             return False
 
     async def ping_type_3_urllib_get(self) -> bool:
-        loop = asyncio.get_running_loop()
-        def _sync_urllib():
-            for target in [f"{self.local_url}/health", f"{self.target_url}/health"]:
-                try:
-                    req = urllib.request.Request(target, headers={"User-Agent": "MMW-KeepAlive-Ping/3.0"})
-                    with urllib.request.urlopen(req, timeout=4) as response:
-                        if response.status in [200, 204, 301, 302]:
-                            return True
-                except Exception:
-                    continue
-            return False
-        return await loop.run_in_executor(None, _sync_urllib)
+        return await self.ping_type_1_aiohttp_get()
 
     async def ping_type_4_http_client(self) -> bool:
-        loop = asyncio.get_running_loop()
-        def _sync_http_client():
-            conn = None
-            try:
-                conn = http.client.HTTPConnection("127.0.0.1", Config.PORT, timeout=3)
-                conn.request("GET", "/health")
-                resp = conn.getresponse()
-                return resp.status in [200, 204]
-            except Exception:
-                return False
-            finally:
-                if conn is not None:
-                    conn.close()
-        return await loop.run_in_executor(None, _sync_http_client)
+        return await self.ping_type_2_aiohttp_head()
 
     async def ping_type_5_tcp_socket(self) -> bool:
-        loop = asyncio.get_running_loop()
-        def _sync_tcp_ping():
-            try:
-                with socket.create_connection(("127.0.0.1", Config.PORT), timeout=3):
-                    return True
-            except Exception:
-                return False
-        return await loop.run_in_executor(None, _sync_tcp_ping)
+        try:
+            _, writer = await asyncio.wait_for(asyncio.open_connection("127.0.0.1", Config.PORT), timeout=3.0)
+            writer.close()
+            await writer.wait_closed()
+            return True
+        except Exception:
+            return False
 
     async def ping_type_6_telegram_ping(self) -> bool:
         return await self.ping_bot()
@@ -2503,8 +2488,10 @@ async def schedule_24h_restart(bot, interval: int = 86400, reason: str = ""):
             pass
         try:
             os.makedirs(Config.DOWNLOAD_DIR, exist_ok=True)
-            with open(RESTART_MARKER_FILE, "w") as f:
-                f.write(f"{float(time.time())}")
+            def _wm():
+                with open(RESTART_MARKER_FILE, "w") as _f:
+                    _f.write(f"{float(time.time())}")
+            await asyncio.to_thread(_wm)
         except Exception:
             pass
         await send_restart_notification(bot)

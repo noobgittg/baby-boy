@@ -296,8 +296,10 @@ async def list_users(bot: Client, message: Message):
     try:
         await raju.edit_text(out, reply_markup=btn, parse_mode=enums.ParseMode.HTML)
     except MessageTooLong:
-        with open("users.txt", "w", encoding="utf-8") as outfile:
-            outfile.write(out)
+        def _wu():
+            with open("users.txt", "w", encoding="utf-8") as _f:
+                _f.write(out)
+        await asyncio.to_thread(_wu)
         await message.reply_document("users.txt", caption=f" <b>ᴜꜱᴇʀ ʟɪꜱᴛ ({len(users)})</b>", reply_markup=btn, parse_mode=enums.ParseMode.HTML)
         await raju.delete()
         os.remove("users.txt")
@@ -329,8 +331,10 @@ async def list_chats(bot: Client, message: Message):
     try:
         await raju.edit_text(out, parse_mode=enums.ParseMode.HTML)
     except MessageTooLong:
-        with open("chats.txt", "w", encoding="utf-8") as outfile:
-            outfile.write(out)
+        def _wc():
+            with open("chats.txt", "w", encoding="utf-8") as _f:
+                _f.write(out)
+        await asyncio.to_thread(_wc)
         await message.reply_document("chats.txt", caption=" <b>ᴄʜᴀᴛ &amp; ᴄʜᴀɴɴᴇʟ ʟɪꜱᴛ</b>", parse_mode=enums.ParseMode.HTML)
         await raju.delete()
         os.remove("chats.txt")

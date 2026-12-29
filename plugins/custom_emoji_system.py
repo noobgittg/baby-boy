@@ -117,7 +117,7 @@ def note_custom_emoji_rejection(exc: BaseException) -> None:
     if any(tok in msg for tok in _RESTRICT_DISABLE_TOKENS):
         if not _CUSTOM_EMOJI_SOFT_DISABLED:
             _CUSTOM_EMOJI_SOFT_DISABLED = True
-            logger.info("Custom emoji soft-disabled after Telegram server restriction (%s); using standard Unicode + colored buttons.", msg[:120])
+            logger.info("✨ ᴄᴜsᴛᴏᴍ ᴇᴍᴏᴊɪ sᴏғᴛ-ᴅɪsᴀʙʟᴇᴅ ᴀғᴛᴇʀ ᴛᴇʟᴇɢʀᴀᴍ sᴇʀᴠᴇʀ ʀᴇsᴛʀɪᴄᴛɪᴏɴ (%s); ᴜsɪɴɢ sᴛᴀɴᴅᴀʀᴅ ᴜɴɪᴄᴏᴅᴇ + ᴄᴏʟᴏʀᴇᴅ ʙᴜᴛᴛᴏɴs.", msg[:120])
 
 
 def build_custom_emoji_entities(

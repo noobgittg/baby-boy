@@ -784,10 +784,9 @@ async def _upload_original_file(
                 )
                 uploaded_parts += 1
             except FloodWait as fw:
-                _fw_wait = max(1, int(getattr(fw, "value", 1) or 1))
-                if _fw_wait > 20 or cancel_event.is_set():
+                from plugins.core_utils import pro_floodwait_sleep
+                if cancel_event.is_set() or not await pro_floodwait_sleep(max(1, int(getattr(fw, "value", 1) or 1)), "torrent_upload", attempt=0):
                     raise
-                await asyncio.sleep(_fw_wait + 0.15)
                 if cancel_event.is_set():
                     break
                 await _upload_single_path(
@@ -1232,10 +1231,11 @@ async def _concat_media_ffmpeg(
     if not ffmpeg_bin:
         return False
     list_path = os.path.join(os.path.dirname(output_path), f"concat_{secrets.token_hex(4)}.txt")
-    with open(list_path, "w", encoding="utf-8") as fh:
-        for p in input_paths:
-            escaped = os.path.abspath(p).replace("'", "'\\''")
-            fh.write(f"file '{escaped}'\n")
+    _lines_txt = "".join(f"file '{os.path.abspath(p).replace(chr(39), chr(39)+chr(92)+chr(39)+chr(39))}'\n" for p in input_paths)
+    def _wt():
+        with open(list_path, "w", encoding="utf-8") as _fh:
+            _fh.write(_lines_txt)
+    await asyncio.to_thread(_wt)
     try:
         cmd_copy = [
             ffmpeg_bin,

@@ -407,10 +407,9 @@ async def approval_command_handler(client: Client, message: Message):
                 await user_cli.approve_chat_join_request(target_chat_id, req_uid)
                 approved += 1
             except FloodWait as fw:
-                _fw_wait = float(getattr(fw, "value", 5) or 5)
-                if _fw_wait > 20.0:
+                from plugins.core_utils import pro_floodwait_sleep
+                if not await pro_floodwait_sleep(int(getattr(fw, "value", 5) or 5), "session_approve", attempt=0):
                     raise
-                await asyncio.sleep(_fw_wait + 0.15)
                 try:
                     await user_cli.approve_chat_join_request(target_chat_id, req_uid)
                     approved += 1

@@ -434,8 +434,10 @@ async def handle_logs_cmds(client: Client, message: Message):
         status_msg = await safe_reply_text(message, "⏳ <b>ᴘʀᴇᴘᴀʀɪɴɢ ꜰᴜʟʟ ᴇxᴘᴀɴᴅᴇᴅ ʟᴏɢ ꜰɪʟᴇ...</b>", parse_mode=enums.ParseMode.HTML)
         try:
             if has_file:
-                with open(LOG_FILE_PATH, "r", encoding="utf-8", errors="ignore") as f:
-                    redacted_full = redact_secrets(f.read())
+                def _rl1():
+                    with open(LOG_FILE_PATH, "r", encoding="utf-8", errors="ignore") as _f:
+                        return _f.read()
+                redacted_full = redact_secrets(await asyncio.to_thread(_rl1))
             else:
                 redacted_full = redact_secrets("\n".join(MEMORY_LOGS))
 
@@ -569,8 +571,10 @@ async def logs_action_cb(client: Client, query: CallbackQuery):
 
         await query.answer(" ꜱᴇɴᴅɪɴɢ ꜰᴜʟʟ ʟᴏɢ ꜰɪʟᴇ...")
         if has_file:
-            with open(LOG_FILE_PATH, "r", encoding="utf-8", errors="ignore") as f:
-                redacted_full = redact_secrets(f.read())
+            def _rl2():
+                with open(LOG_FILE_PATH, "r", encoding="utf-8", errors="ignore") as _f:
+                    return _f.read()
+            redacted_full = redact_secrets(await asyncio.to_thread(_rl2))
         else:
             redacted_full = redact_secrets("\n".join(MEMORY_LOGS))
 
@@ -592,8 +596,10 @@ async def logs_action_cb(client: Client, query: CallbackQuery):
         await query.answer(" ᴜᴘʟᴏᴀᴅɪɴɢ ꜰᴜʟʟ ʟᴏɢꜱ ᴛᴏ ᴘᴀꜱᴛʏ...")
         has_file = os.path.isfile(LOG_FILE_PATH) and os.path.getsize(LOG_FILE_PATH) > 0
         if has_file:
-            with open(LOG_FILE_PATH, "r", encoding="utf-8", errors="ignore") as f:
-                redacted_full = redact_secrets(f.read())
+            def _rl2():
+                with open(LOG_FILE_PATH, "r", encoding="utf-8", errors="ignore") as _f:
+                    return _f.read()
+            redacted_full = redact_secrets(await asyncio.to_thread(_rl2))
         else:
             redacted_full = redact_secrets("\n".join(MEMORY_LOGS))
         ok, paste_url, raw_url = await paste_to_pasty(redacted_full[-250000:] or "Empty logs", "txt")
@@ -672,8 +678,10 @@ async def logs_action_cb(client: Client, query: CallbackQuery):
 
     elif act == "do_clear":
         try:
-            with open(LOG_FILE_PATH, "w", encoding="utf-8") as f:
-                f.write("")
+            def _cl():
+                with open(LOG_FILE_PATH, "w", encoding="utf-8") as _f:
+                    _f.write("")
+            await asyncio.to_thread(_cl)
             MEMORY_LOGS.clear()
             await query.answer(" ʟᴏɢꜱ ᴄʟᴇᴀʀᴇᴅ!", show_alert=True)
             await safe_edit_message(
