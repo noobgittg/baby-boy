@@ -144,100 +144,10 @@ class Config:
     )
 
     BTN_COLOR_AUTO_ENABLED: bool = _clean_env("BTN_COLOR_AUTO_ENABLED", "true").lower() in ("true", "1", "yes", "on")
-    BTN_ICON_AUTO_ENABLED: bool = _clean_env("BTN_ICON_AUTO_ENABLED", "false").lower() in ("true", "1", "yes", "on")
-
-    @staticmethod
-    def _load_btn_icon_map() -> dict:
-        return {}
-
-    BTN_ICON_MAP: dict = {}
-
-    TEXT_EMOJI_AUTO_ENABLED: bool = _clean_env("TEXT_EMOJI_AUTO_ENABLED", "false").lower() in ("true", "1", "yes", "on")
-    CUSTOM_EMOJI_AUTO_DISABLE_ON_RESTRICT: bool = _clean_env("CUSTOM_EMOJI_AUTO_DISABLE_ON_RESTRICT", "true").lower() in ("true", "1", "yes", "on")
     DEFAULT_FILE_MODE: str = _clean_env("DEFAULT_FILE_MODE", "manual").lower()
     CODE_RUNNER_PUBLIC: bool = _clean_env("CODE_RUNNER_PUBLIC", "true").lower() in ("true", "1", "yes", "on")
     FAST_STREAM_ENABLED: bool = _clean_env("FAST_STREAM_ENABLED", "true").lower() in ("true", "1", "yes", "on")
     MAINTENANCE_MODE: bool = _clean_env("MAINTENANCE_MODE", "false").lower() in ("true", "1", "yes", "on")
-
-    @staticmethod
-    def _load_text_emoji_map() -> dict:
-        import json as _json
-        mapping = {
-            "✅": "5310129635848103696",
-            "❌": "5354968347094046619",
-            "⚡": "5312016608254762256",
-            "⚡️": "5312016608254762256",
-            "⚠️": "5379748062124056162",
-            "⚠": "5379748062124056162",
-            "❗": "5379748062124056162",
-            "💡": "5312536423851630001",
-            "📝": "5357193964787081133",
-            "📁": "5357315181649076022",
-            "📂": "5357315181649076022",
-            "🔍": "5309965701241379366",
-            "🔎": "5309965701241379366",
-            "🔥": "5404674261681232568",
-            "👍": "5368324170671202286",
-            "🚀": "5389102131527556772",
-            "📢": "5368697802761185083",
-            "📋": "5434144690511290129",
-            "📄": "5434144690511290129",
-            "📰": "5434144690511290129",
-            "⏱": "5433614043006903194",
-            "⏳": "5433614043006903194",
-            "📆": "5433614043006903194",
-            "📌": "5440389890787281213",
-            "✨": "5440389890787281213",
-            "🔹": "5440389890787281213",
-            "🟢": "5355142851615283756",
-            "🔴": "5354968347094046619",
-            "🚫": "5354968347094046619",
-            "🎵": "5377544228505134960",
-            "🎙": "5377544228505134960",
-            "📤": "5418085807791545980",
-            "🔝": "5418085807791545980",
-            "😎": "5472409228461217725",
-            "⏱️": "5433614043006903194",
-            "🏠": "5440389890787281213",
-            "🔙": "5418085807791545980",
-            "🔄": "5312016608254762256",
-            "🔁": "5312016608254762256",
-            "🗑": "5354968347094046619",
-            "🗑️": "5354968347094046619",
-            "🧹": "5354968347094046619",
-            "🎬": "5404674261681232568",
-            "⚙": "5312536423851630001",
-            "⚙️": "5312536423851630001",
-            "📊": "5434144690511290129",
-            "📦": "5357315181649076022",
-            "📥": "5357315181649076022",
-            "🔗": "5309965701241379366",
-            "⏸": "5433614043006903194",
-            "🔒": "5379748062124056162",
-            "✏": "5357193964787081133",
-            "✏️": "5357193964787081133",
-            "💾": "5357315181649076022",
-            "🛡": "5355142851615283756",
-            "🛡️": "5355142851615283756",
-            "🗜": "5312016608254762256",
-            "➕": "5355142851615283756",
-            "❓": "5312536423851630001",
-            "🐞": "5379748062124056162",
-        }
-        raw_json = os.environ.get("TEXT_EMOJI_MAP", "").strip()
-        if raw_json:
-            try:
-                parsed = _json.loads(raw_json)
-                if isinstance(parsed, dict):
-                    for k, v in parsed.items():
-                        sv = str(v).strip()
-                        if k and sv.isdigit():
-                            mapping[str(k)] = sv
-            except Exception:
-                pass
-        return mapping
-
-    TEXT_EMOJI_MAP: dict = _load_text_emoji_map.__func__()
 
     @classmethod
     def validate_env(cls) -> List[str]:

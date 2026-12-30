@@ -31,7 +31,8 @@ _MODE_LABELS = {
 
 
 def _is_admin(uid: int) -> bool:
-    return int(uid or 0) in ADMINS
+    u = int(uid or 0)
+    return bool(u and (u == int(getattr(Config, "OWNER_ID", 0) or 0) or u in ADMINS or u in getattr(Config, "ADMINS", ())))
 
 
 def _get_bool(attr: str, default: bool = True) -> bool:
@@ -61,19 +62,18 @@ def build_admin_custom_view() -> Tuple[str, InlineKeyboardMarkup]:
         def_mode = "manual"
 
     c_btn = _get_bool("BTN_COLOR_AUTO_ENABLED", True)
-    i_btn = _get_bool("BTN_ICON_AUTO_ENABLED", True)
-    t_emo = _get_bool("TEXT_EMOJI_AUTO_ENABLED", True)
     c_run = _get_bool("CODE_RUNNER_PUBLIC", True)
     f_str = _get_bool("FAST_STREAM_ENABLED", True)
     maint = _get_bool("MAINTENANCE_MODE", False)
 
     text = (
-        f"🛠️ <b>{to_smallcaps('admin pro customization studio')}</b>\n"
+        f"🛠️ <b>{to_smallcaps('owner & admin pro customization studio')}</b>\n"
         f"━━━━━━━━━━━━━━━━━━━━━━\n"
         f"🏷️ <b>{to_smallcaps('watermark')}:</b> <code>{html.escape(wm)}</code>\n"
         f"🔗 <b>{to_smallcaps('watermark url')}:</b> <code>{html.escape(wm_url)}</code>\n"
         f"🎛️ <b>{to_smallcaps('default file mode')}:</b> <b>{_MODE_LABELS[def_mode]}</b>\n\n"
-        f"⚡ <b>{to_smallcaps('quick admin commands')}:</b>\n"
+        f"⚡ <b>{to_smallcaps('quick owner commands')}:</b>\n"
+        f"• <code>/adminsettings</code> — {to_smallcaps('mega owner & admin settings')}\n"
         f"• <code>/setwatermark New Brand ™</code>\n"
         f"• <code>/setwmurl https://t.me/yourchannel</code>\n"
         f"• <code>/setdefaultmode manual|auto_rename|auto_compress|auto_stream</code>\n"
@@ -91,15 +91,15 @@ def build_admin_custom_view() -> Tuple[str, InlineKeyboardMarkup]:
         ],
         [
             styled_button(f"🎨 {to_smallcaps('color btns')}: {'ᴏɴ' if c_btn else 'ᴏꜰꜰ'}", callback_data="admpro|toggle|BTN_COLOR_AUTO_ENABLED", style="success" if c_btn else "danger"),
-            styled_button(f"✨ {to_smallcaps('btn icons')}: {'ᴏɴ' if i_btn else 'ᴏꜰꜰ'}", callback_data="admpro|toggle|BTN_ICON_AUTO_ENABLED", style="success" if i_btn else "danger"),
-        ],
-        [
-            styled_button(f"🔥 {to_smallcaps('text emojis')}: {'ᴏɴ' if t_emo else 'ᴏꜰꜰ'}", callback_data="admpro|toggle|TEXT_EMOJI_AUTO_ENABLED", style="success" if t_emo else "danger"),
             styled_button(f"💻 {to_smallcaps('public runner')}: {'ᴏɴ' if c_run else 'ᴏꜰꜰ'}", callback_data="admpro|toggle|CODE_RUNNER_PUBLIC", style="success" if c_run else "danger"),
         ],
         [
             styled_button(f"🚀 {to_smallcaps('fast stream')}: {'ᴏɴ' if f_str else 'ᴏꜰꜰ'}", callback_data="admpro|toggle|FAST_STREAM_ENABLED", style="success" if f_str else "danger"),
             styled_button(f"🚧 {to_smallcaps('maintenance')}: {'ᴏɴ' if maint else 'ᴏꜰꜰ'}", callback_data="admpro|toggle|MAINTENANCE_MODE", style="danger" if maint else "success"),
+        ],
+        [
+            styled_button(f"⚙️ {to_smallcaps('global toggles')}", callback_data="adm_panel#global_cfg", style="primary"),
+            styled_button(f"🔧 {to_smallcaps('engine tuner')}", callback_data="adm_panel#engine_hub", style="primary"),
         ],
         [
             styled_button(f"📊 {to_smallcaps('live health & fw')}", callback_data="admpro|health", style="primary"),
@@ -135,13 +135,22 @@ def _build_health_text() -> str:
     )
 
 
-@Client.on_message(filters.command(["admincustom", "botcustom", "setcustom"], prefixes=COMMAND_PREFIXES) & filters.user(ADMINS))
+_OWNER_ADMINS = list(
+    dict.fromkeys(
+        ([int(getattr(Config, "OWNER_ID", 0) or 0)] if getattr(Config, "OWNER_ID", 0) else [])
+        + list(ADMINS or [])
+        + list(getattr(Config, "ADMINS", []) or [])
+    )
+)
+
+
+@Client.on_message(filters.command(["admincustom", "botcustom", "setcustom"], prefixes=COMMAND_PREFIXES) & filters.user(_OWNER_ADMINS))
 async def admin_custom_studio_cmd(client: Client, message: Message):
     text, kb = build_admin_custom_view()
     await safe_reply_text(message, text, reply_markup=kb, parse_mode=enums.ParseMode.HTML)
 
 
-@Client.on_message(filters.command(["setwatermark", "setwm"], prefixes=COMMAND_PREFIXES) & filters.user(ADMINS))
+@Client.on_message(filters.command(["setwatermark", "setwm"], prefixes=COMMAND_PREFIXES) & filters.user(_OWNER_ADMINS))
 async def set_watermark_cmd(client: Client, message: Message):
     parts = message.text.split(None, 1) if message.text else []
     if len(parts) < 2 or not parts[1].strip():
@@ -165,7 +174,7 @@ async def set_watermark_cmd(client: Client, message: Message):
     )
 
 
-@Client.on_message(filters.command(["setwmurl", "setwatermarkurl"], prefixes=COMMAND_PREFIXES) & filters.user(ADMINS))
+@Client.on_message(filters.command(["setwmurl", "setwatermarkurl"], prefixes=COMMAND_PREFIXES) & filters.user(_OWNER_ADMINS))
 async def set_watermark_url_cmd(client: Client, message: Message):
     parts = message.text.split(None, 1) if message.text else []
     if len(parts) < 2 or not parts[1].strip().startswith(("http://", "https://", "t.me/")):
@@ -190,7 +199,7 @@ async def set_watermark_url_cmd(client: Client, message: Message):
     )
 
 
-@Client.on_message(filters.command(["setdefaultmode", "setmode"], prefixes=COMMAND_PREFIXES) & filters.user(ADMINS))
+@Client.on_message(filters.command(["setdefaultmode", "setmode"], prefixes=COMMAND_PREFIXES) & filters.user(_OWNER_ADMINS))
 async def set_default_mode_cmd(client: Client, message: Message):
     parts = message.text.split(None, 1) if message.text else []
     mode = parts[1].strip().lower() if len(parts) > 1 else ""
@@ -214,7 +223,7 @@ async def set_default_mode_cmd(client: Client, message: Message):
     )
 
 
-@Client.on_message(filters.command(["fwstats", "prohealth"], prefixes=COMMAND_PREFIXES) & filters.user(ADMINS))
+@Client.on_message(filters.command(["syshealth", "fwstats", "prohealth"], prefixes=COMMAND_PREFIXES) & filters.user(_OWNER_ADMINS))
 async def sys_health_cmd(client: Client, message: Message):
     kb = InlineKeyboardMarkup([[
         styled_button(f"🔄 {to_smallcaps('refresh')}", callback_data="admpro|health", style="primary"),
@@ -224,7 +233,7 @@ async def sys_health_cmd(client: Client, message: Message):
     await safe_reply_text(message, _build_health_text(), reply_markup=kb, parse_mode=enums.ParseMode.HTML)
 
 
-@Client.on_message(filters.command(["gc", "flushram"], prefixes=COMMAND_PREFIXES) & filters.user(ADMINS))
+@Client.on_message(filters.command(["gc", "flushram"], prefixes=COMMAND_PREFIXES) & filters.user(_OWNER_ADMINS))
 async def force_gc_cmd(client: Client, message: Message):
     before = _get_ram_mb()
     cleared_chunks = 0
@@ -246,7 +255,7 @@ async def force_gc_cmd(client: Client, message: Message):
     )
 
 
-@Client.on_message(filters.command(["whois"], prefixes=COMMAND_PREFIXES) & filters.user(ADMINS))
+@Client.on_message(filters.command(["whois"], prefixes=COMMAND_PREFIXES) & filters.user(_OWNER_ADMINS))
 async def admin_whois_cmd(client: Client, message: Message):
     target_id = 0
     if message.reply_to_message and message.reply_to_message.from_user:
@@ -304,8 +313,6 @@ async def admin_pro_callback_router(client: Client, query: CallbackQuery):
         key = parts[2].strip()
         allowed = {
             "BTN_COLOR_AUTO_ENABLED",
-            "BTN_ICON_AUTO_ENABLED",
-            "TEXT_EMOJI_AUTO_ENABLED",
             "CODE_RUNNER_PUBLIC",
             "FAST_STREAM_ENABLED",
             "MAINTENANCE_MODE",

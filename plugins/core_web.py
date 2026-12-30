@@ -1485,15 +1485,34 @@ _CANDIDATE_TEMPLATE_DIRS = [
 ]
 _TEMPLATE_DIR = next((c for c in _CANDIDATE_TEMPLATE_DIRS if os.path.exists(os.path.join(c, "watch.html"))), _CURRENT_DIR)
 templates = Jinja2Templates(directory=_TEMPLATE_DIR)
+try:
+    templates.env.auto_reload = False
+    templates.env.cache_size = 400
+except Exception:
+    pass
 
 
 def _render_template(request: Request, name: str, context: Dict[str, Any]):
     ctx = dict(context)
     ctx.setdefault("request", request)
+    fid = ctx.get("file_id")
+    base_url = _resolve_public_base_url(request) if fid else ""
+    cache_key = f"html:{name}:{fid}:{base_url}" if fid else ""
+    if cache_key:
+        cached_html = _l1_get(cache_key)
+        if isinstance(cached_html, str) and cached_html:
+            return HTMLResponse(content=cached_html, status_code=200)
     try:
-        return templates.TemplateResponse(request=request, name=name, context=ctx)
-    except TypeError:
-        return templates.TemplateResponse(name, ctx)
+        tmpl = templates.env.get_template(name)
+        rendered = tmpl.render(ctx)
+        if cache_key and isinstance(rendered, str) and rendered:
+            _l1_set(cache_key, rendered, ttl=60.0)
+        return HTMLResponse(content=rendered, status_code=200)
+    except Exception:
+        try:
+            return templates.TemplateResponse(request=request, name=name, context=ctx)
+        except TypeError:
+            return templates.TemplateResponse(name, ctx)
 
 
 _FAVICON_SVG = (
@@ -2369,6 +2388,7 @@ class WebSupport:
             port=Config.PORT,
             log_level="critical",
             access_log=False,
+            ws="none",
             timeout_keep_alive=30 if _IS_LOW_RAM_HOST else 65,
             limit_concurrency=None,
             backlog=4096,

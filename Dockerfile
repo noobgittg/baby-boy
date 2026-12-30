@@ -1,7 +1,6 @@
 FROM python:3.12-slim
 
 ENV PYTHONUNBUFFERED=1 \
-    PYTHONDONTWRITEBYTECODE=1 \
     PIP_NO_CACHE_DIR=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=1 \
     PYTHONMALLOC=malloc \
@@ -29,7 +28,7 @@ RUN pip install --no-cache-dir -U pip setuptools wheel && \
     rm -rf /var/lib/apt/lists/* /root/.cache
 
 COPY . .
-RUN chmod +x /app/entrypoint.sh
+RUN chmod +x /app/entrypoint.sh && python3 -m compileall -q .
 
 EXPOSE 8080
 

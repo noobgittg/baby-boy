@@ -309,8 +309,16 @@ async def build_global_config_view() -> tuple[str, InlineKeyboardMarkup]:
             ),
         ],
         [
-            InlineKeyboardButton(" ʙᴀᴄᴋ ᴛᴏ ᴀᴅᴍɪɴ ᴘᴀɴᴇʟ", callback_data="adm_panel#home"),
-            InlineKeyboardButton(" ʜᴏᴍᴇ", callback_data="nav_home"),
+            InlineKeyboardButton("🛠️ ᴘʀᴏ ᴄᴜꜱᴛᴏᴍ ꜱᴛᴜᴅɪᴏ", callback_data="admpro|home"),
+            InlineKeyboardButton("🔧 ᴇɴɢɪɴᴇ & ᴠᴀʀꜱ", callback_data="adm_panel#engine_hub"),
+        ],
+        [
+            InlineKeyboardButton("🗄️ ᴅᴀᴛᴀʙᴀꜱᴇ ʜᴜʙ", callback_data="adm_panel#dbstatus"),
+            InlineKeyboardButton("⚡ ᴄᴀᴄʜᴇ ᴄᴇɴᴛᴇʀ", callback_data="adm_panel#cache"),
+        ],
+        [
+            InlineKeyboardButton("👑 ᴀᴅᴍɪɴ ᴘᴀɴᴇʟ", callback_data="adm_panel#home"),
+            InlineKeyboardButton("🏠 ʜᴏᴍᴇ", callback_data="nav_home"),
         ],
     ])
     return text, buttons
@@ -754,10 +762,13 @@ async def extra_advanced_admin_cmds(client: Client, message: Message):
                 cancelled += 1
         return await message.reply_text(f" <b>{to_smallcaps(f'stopped {cancelled} active media tasks!')}</b>", parse_mode=enums.ParseMode.HTML)
 
-@Client.on_message(filters.command(["adminsettings", "ownersettings"]) & filters.user(list(Config.ADMINS)))
+@Client.on_message(filters.command(["adminsettings", "ownersettings", "megasettings"], prefixes=COMMAND_PREFIXES) & filters.incoming)
 async def admin_settings_command(client: Client, message: Message):
+    uid = message.from_user.id if message.from_user else 0
+    if not is_admin_sync(uid):
+        return await safe_reply_text(message, f"🚫 <b>{to_smallcaps('owner & admins only!')}</b>", parse_mode=enums.ParseMode.HTML)
     text, buttons = await build_global_config_view()
-    await message.reply_text(text, reply_markup=buttons, parse_mode=enums.ParseMode.HTML)
+    await safe_reply_text(message, text, reply_markup=buttons, parse_mode=enums.ParseMode.HTML)
 
 @Client.on_callback_query(filters.regex(r"^adm_panel#"))
 async def admin_panel_callback(client: Client, query: CallbackQuery):

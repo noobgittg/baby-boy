@@ -760,32 +760,17 @@ def _infer_button_style_and_icon(text: str, callback_data: Any = None, url: Any 
         style = "danger"
     elif any(k in hay for k in _SUCCESS_BTN_HINTS):
         style = "success"
-    icon_id = None
-    icon_map = getattr(Config, "BTN_ICON_MAP", None) or {}
-    if icon_map:
-        for key, hints in _ICON_KEYWORDS:
-            if key in icon_map and any(h in hay for h in hints):
-                icon_id = icon_map[key]
-                break
-        if not icon_id:
-            icon_id = icon_map.get(style)
-    return style, icon_id
+    return style, None
 
 def _coerce_icon_id(val: Any) -> Optional[int]:
-    if val is None or isinstance(val, bool):
-        return None
-    if isinstance(val, int):
-        return val if val > 0 else None
-    s = str(val).strip()
-    return int(s) if s.isdigit() and int(s) > 0 else None
+    return None
 
 def _apply_auto_style_to_btn(btn: Any) -> Any:
     if btn is None or not getattr(Config, "BTN_COLOR_AUTO_ENABLED", True):
         return btn
     try:
         cur_style = getattr(btn, "style", None)
-        cur_icon = _coerce_icon_id(getattr(btn, "icon_custom_emoji_id", None))
-        inferred_style, inferred_icon = _infer_button_style_and_icon(
+        inferred_style, _ = _infer_button_style_and_icon(
             getattr(btn, "text", ""),
             getattr(btn, "callback_data", None),
             getattr(btn, "url", None),
@@ -802,13 +787,6 @@ def _apply_auto_style_to_btn(btn: Any) -> Any:
             if resolved is not None:
                 try:
                     setattr(btn, "style", resolved)
-                except Exception:
-                    pass
-        if getattr(Config, "BTN_ICON_AUTO_ENABLED", True):
-            target_icon = cur_icon or _coerce_icon_id(inferred_icon)
-            if target_icon is not None:
-                try:
-                    setattr(btn, "icon_custom_emoji_id", target_icon)
                 except Exception:
                     pass
     except Exception:
@@ -2820,38 +2798,27 @@ def _resolve_button_style(style_name):
 def styled_button(text: str, callback_data=None, url=None, style=None, icon_custom_emoji_id=None, **kwargs):
     from pyrogram.types import InlineKeyboardButton as _IKB
     kw = dict(kwargs)
+    kw.pop("icon_custom_emoji_id", None)
     if callback_data is not None:
         kw["callback_data"] = callback_data
     if url is not None:
         kw["url"] = url
-    inferred_style, inferred_icon = _infer_button_style_and_icon(text, callback_data, url)
+    inferred_style, _ = _infer_button_style_and_icon(text, callback_data, url)
     eff_style = style if style is not None else inferred_style
     resolved = _resolve_button_style(eff_style)
     if resolved is not None:
         kw["style"] = resolved
-    eff_icon = _coerce_icon_id(icon_custom_emoji_id)
-    if eff_icon is None and getattr(Config, "BTN_ICON_AUTO_ENABLED", True):
-        icon_map = getattr(Config, "BTN_ICON_MAP", None) or {}
-        st_key = str(eff_style).strip().lower() if isinstance(eff_style, str) else getattr(eff_style, "name", "").lower()
-        st_key = {"blue": "primary", "green": "success", "red": "danger"}.get(st_key, st_key)
-        eff_icon = _coerce_icon_id(inferred_icon) or _coerce_icon_id(icon_map.get(st_key))
-    if eff_icon is not None:
-        kw["icon_custom_emoji_id"] = int(eff_icon)
     try:
         return _IKB(text, **kw)
     except TypeError:
-        kw.pop("icon_custom_emoji_id", None)
-        try:
-            return _IKB(text, **kw)
-        except TypeError:
-            kw.pop("style", None)
-            return _IKB(text, **kw)
+        kw.pop("style", None)
+        return _IKB(text, **kw)
 
 _GLOBAL_BTN_HOOK_INSTALLED = False
 
 def install_global_kurigram_button_styler() -> bool:
     """Wrap Kurigram 2.2.28 InlineKeyboardButton.__init__ so every button across all plugins
-    automatically gets semantic ButtonStyle (PRIMARY/SUCCESS/DANGER) and int icon_custom_emoji_id."""
+    automatically gets semantic ButtonStyle (PRIMARY/SUCCESS/DANGER) color styling."""
     global _GLOBAL_BTN_HOOK_INSTALLED
     if _GLOBAL_BTN_HOOK_INSTALLED:
         return True
@@ -2864,38 +2831,26 @@ def install_global_kurigram_button_styler() -> bool:
             return True
         sig = inspect.signature(orig_init)
         supports_style = "style" in sig.parameters
-        supports_icon = "icon_custom_emoji_id" in sig.parameters
-        if not supports_style and not supports_icon:
+        if not supports_style:
             return False
 
         @functools.wraps(orig_init)
         def _mmw_styled_init(self, *args, **kwargs):
+            kwargs.pop("icon_custom_emoji_id", None)
             if getattr(Config, "BTN_COLOR_AUTO_ENABLED", True):
                 txt = args[0] if args else kwargs.get("text", "")
                 cb = kwargs.get("callback_data")
                 url = kwargs.get("url")
-                inferred_style, inferred_icon = _infer_button_style_and_icon(txt, cb, url)
-                if supports_style:
-                    cur_st = kwargs.get("style")
-                    if cur_st is None:
-                        resolved = _resolve_button_style(inferred_style)
-                        if resolved is not None:
-                            kwargs["style"] = resolved
-                    elif isinstance(cur_st, str):
-                        resolved = _resolve_button_style(cur_st)
-                        if resolved is not None:
-                            kwargs["style"] = resolved
-                if supports_icon and getattr(Config, "BTN_ICON_AUTO_ENABLED", True):
-                    cur_ic = _coerce_icon_id(kwargs.get("icon_custom_emoji_id"))
-                    if cur_ic is not None:
-                        kwargs["icon_custom_emoji_id"] = cur_ic
-                    elif kwargs.get("icon_custom_emoji_id") is None:
-                        icon_map = getattr(Config, "BTN_ICON_MAP", None) or {}
-                        st_obj = kwargs.get("style")
-                        st_key = getattr(st_obj, "name", "").lower() if st_obj is not None else inferred_style
-                        eff_ic = _coerce_icon_id(icon_map.get(st_key)) or _coerce_icon_id(inferred_icon)
-                        if eff_ic is not None:
-                            kwargs["icon_custom_emoji_id"] = eff_ic
+                inferred_style, _ = _infer_button_style_and_icon(txt, cb, url)
+                cur_st = kwargs.get("style")
+                if cur_st is None:
+                    resolved = _resolve_button_style(inferred_style)
+                    if resolved is not None:
+                        kwargs["style"] = resolved
+                elif isinstance(cur_st, str):
+                    resolved = _resolve_button_style(cur_st)
+                    if resolved is not None:
+                        kwargs["style"] = resolved
             return orig_init(self, *args, **kwargs)
 
         _mmw_styled_init._mmw_styled_wrapped = True
@@ -2939,10 +2894,8 @@ def install_global_kurigram_button_styler() -> bool:
         _GLOBAL_BTN_HOOK_INSTALLED = True
         try:
             logger.info(
-                "✨ ᴋᴜʀɪɢʀᴀᴍ ʙᴜᴛᴛᴏɴ sᴛʏʟᴇʀ ᴀᴄᴛɪᴠᴇ: sᴛʏʟᴇ=%s ɪᴄᴏɴ=%s ᴋᴇʏs=%s",
+                "✨ ᴋᴜʀɪɢʀᴀᴍ ᴄᴏʟᴏʀ ʙᴜᴛᴛᴏɴ sᴛʏʟᴇʀ ᴀᴄᴛɪᴠᴇ: sᴛʏʟᴇ=%s",
                 supports_style,
-                supports_icon,
-                list((getattr(Config, "BTN_ICON_MAP", None) or {}).keys()),
             )
         except Exception:
             pass
@@ -3054,68 +3007,13 @@ _STRIP_EMOJI_TAG_RE = re.compile(
     r"<(?:emoji|tg-emoji)\b[^>]*>(.*?)</(?:emoji|tg-emoji)>",
     re.IGNORECASE | re.DOTALL,
 )
-_TEXT_EMOJI_COMPILED_RE = None
-_TEXT_EMOJI_MAP_SIG = None
-
-def _get_text_emoji_regex():
-    global _TEXT_EMOJI_COMPILED_RE, _TEXT_EMOJI_MAP_SIG
-    emap = getattr(Config, "TEXT_EMOJI_MAP", None) or {}
-    if not emap:
-        return None, {}
-    sig = tuple(sorted(emap.items()))
-    if _TEXT_EMOJI_COMPILED_RE is None or _TEXT_EMOJI_MAP_SIG != sig:
-        keys = sorted(emap.keys(), key=len, reverse=True)
-        pattern = "|".join(re.escape(k) + r"\ufe0f?" for k in keys)
-        _TEXT_EMOJI_COMPILED_RE = re.compile(pattern)
-        _TEXT_EMOJI_MAP_SIG = sig
-    return _TEXT_EMOJI_COMPILED_RE, emap
-
 def strip_animated_text_emojis(text: Any) -> Any:
-    if not isinstance(text, str) or "<emoji" not in text.lower() and "<tg-emoji" not in text.lower():
+    if not isinstance(text, str) or ("<emoji" not in text.lower() and "<tg-emoji" not in text.lower()):
         return text
     return _STRIP_EMOJI_TAG_RE.sub(lambda m: m.group(1), text)
 
 def apply_animated_text_emojis(text: Any, parse_mode: Any = None, max_len: int = 4096):
-    if not isinstance(text, str) or not text or not getattr(Config, "TEXT_EMOJI_AUTO_ENABLED", True):
-        return text, False
-    if parse_mode is not None:
-        pm_name = str(getattr(parse_mode, "name", parse_mode) or "").strip().upper()
-        if "MARKDOWN" in pm_name or "DISABLED" in pm_name:
-            return text, False
-    rx, emap = _get_text_emoji_regex()
-    if rx is None or not rx.search(text):
-        return text, False
-
-    has_html = bool(_HTML_TAG_DETECT_RE.search(text))
-    if not has_html and ("<" in text or ">" in text):
-        import html as _html
-        work_text = _html.escape(text)
-    else:
-        work_text = text
-
-    changed = False
-
-    def _repl(match):
-        nonlocal changed
-        raw = match.group(0)
-        eid = emap.get(raw) or emap.get(raw.rstrip("\ufe0f"))
-        if not eid:
-            return raw
-        changed = True
-        return f'<emoji id="{eid}">{raw}</emoji>'
-
-    parts = _HTML_PROTECT_RE.split(work_text)
-    for idx in range(0, len(parts), 2):
-        seg = parts[idx]
-        if seg and rx.search(seg):
-            parts[idx] = rx.sub(_repl, seg)
-
-    if not changed:
-        return text, False
-    out = "".join(parts)
-    if len(out) > max_len:
-        return text, False
-    return out, True
+    return text, False
 
 def get_forward_origin_info(message: Any):
     """Kurigram 2.2.28 forward_origin extractor without deprecated forward_from_chat/forward_from_message_id warnings."""

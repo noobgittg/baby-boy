@@ -854,21 +854,10 @@ class MMWProBot(Client):
                 continue
 
     def _prepare_animated_text_kwargs(self, value, kwargs: dict, entities_key: str = "entities"):
-        try:
-            from plugins.custom_emoji_system import prepare_message_custom_emojis
-            return prepare_message_custom_emojis(value, kwargs, entities_key=entities_key)
-        except Exception:
-            return value, False, {"orig_text": value, "entities_key": entities_key}
+        return value, False, {"orig_text": value, "entities_key": entities_key}
 
     @staticmethod
     def _should_retry_custom_emoji_fallback(exc: BaseException, changed: bool, kwargs: dict) -> bool:
-        try:
-            from plugins.custom_emoji_system import is_custom_emoji_error, note_custom_emoji_rejection
-            if is_custom_emoji_error(exc):
-                note_custom_emoji_rejection(exc)
-                return changed or (kwargs.get("reply_markup") is not None)
-        except Exception:
-            pass
         return False
 
     async def _rpc_with_floodwait_sleep(self, fn, label: str, chat_id: Any = 0, max_retries: int = 2):

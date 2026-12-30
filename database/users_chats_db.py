@@ -257,6 +257,13 @@ class Database:
                     self._shared_client = True
                     self._bind_collections()
                 elif not _core_mongo.is_connected:
+                    if not self._shared_client and self._client is not None:
+                        try:
+                            self._client.close()
+                        except Exception:
+                            pass
+                    self._client = None
+                    self._disable_mongo_collections()
                     return
         except Exception:
             pass
