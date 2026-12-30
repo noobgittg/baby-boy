@@ -754,6 +754,11 @@ async def extra_advanced_admin_cmds(client: Client, message: Message):
                 cancelled += 1
         return await message.reply_text(f" <b>{to_smallcaps(f'stopped {cancelled} active media tasks!')}</b>", parse_mode=enums.ParseMode.HTML)
 
+@Client.on_message(filters.command(["adminsettings", "ownersettings"]) & filters.user(list(Config.ADMINS)))
+async def admin_settings_command(client: Client, message: Message):
+    text, buttons = await build_global_config_view()
+    await message.reply_text(text, reply_markup=buttons, parse_mode=enums.ParseMode.HTML)
+
 @Client.on_callback_query(filters.regex(r"^adm_panel#"))
 async def admin_panel_callback(client: Client, query: CallbackQuery):
     if not query.from_user or not is_admin_sync(query.from_user.id):

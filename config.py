@@ -144,42 +144,15 @@ class Config:
     )
 
     BTN_COLOR_AUTO_ENABLED: bool = _clean_env("BTN_COLOR_AUTO_ENABLED", "true").lower() in ("true", "1", "yes", "on")
-    BTN_ICON_AUTO_ENABLED: bool = _clean_env("BTN_ICON_AUTO_ENABLED", "true").lower() in ("true", "1", "yes", "on")
+    BTN_ICON_AUTO_ENABLED: bool = _clean_env("BTN_ICON_AUTO_ENABLED", "false").lower() in ("true", "1", "yes", "on")
 
     @staticmethod
     def _load_btn_icon_map() -> dict:
-        import json as _json
-        mapping = {
-            "primary": 5440389890787281213,
-            "success": 5355142851615283756,
-            "danger": 5354968347094046619,
-        }
-        raw_json = os.environ.get("BTN_ICON_MAP", "").strip()
-        if raw_json:
-            try:
-                parsed = _json.loads(raw_json)
-                if isinstance(parsed, dict):
-                    for k, v in parsed.items():
-                        sv = str(v).strip()
-                        if sv.isdigit():
-                            mapping[str(k).strip().lower()] = int(sv)
-            except Exception:
-                pass
-        env_keys = (
-            "primary", "success", "danger", "forward", "settings", "close",
-            "cancel", "help", "about", "status", "stream", "download", "watch",
-            "admin", "back", "refresh", "channel", "bot", "delete", "start",
-            "updates", "support", "proghost", "unequify",
-        )
-        for key in env_keys:
-            val = os.environ.get(f"BTN_ICON_{key.upper()}", "").strip()
-            if val.isdigit():
-                mapping[key] = int(val)
-        return mapping
+        return {}
 
-    BTN_ICON_MAP: dict = _load_btn_icon_map.__func__()
+    BTN_ICON_MAP: dict = {}
 
-    TEXT_EMOJI_AUTO_ENABLED: bool = _clean_env("TEXT_EMOJI_AUTO_ENABLED", "true").lower() in ("true", "1", "yes", "on")
+    TEXT_EMOJI_AUTO_ENABLED: bool = _clean_env("TEXT_EMOJI_AUTO_ENABLED", "false").lower() in ("true", "1", "yes", "on")
     CUSTOM_EMOJI_AUTO_DISABLE_ON_RESTRICT: bool = _clean_env("CUSTOM_EMOJI_AUTO_DISABLE_ON_RESTRICT", "true").lower() in ("true", "1", "yes", "on")
     DEFAULT_FILE_MODE: str = _clean_env("DEFAULT_FILE_MODE", "manual").lower()
     CODE_RUNNER_PUBLIC: bool = _clean_env("CODE_RUNNER_PUBLIC", "true").lower() in ("true", "1", "yes", "on")
