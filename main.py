@@ -10,6 +10,10 @@ def _install_fast_event_loop():
             uvloop.install()
         except Exception as exc:
             logging.getLogger("MMW_PRO").debug("uvloop unavailable: %s", exc)
+    try:
+        asyncio.get_event_loop()
+    except RuntimeError:
+        asyncio.set_event_loop(asyncio.new_event_loop())
 
 _install_fast_event_loop()
 
