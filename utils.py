@@ -194,6 +194,9 @@ async def safe_edit_message(
 
     sig = _compute_edit_signature(text, reply_markup)
 
+    if rate_limit_manager.is_circuit_open(chat_id=chat_id, endpoint="safe_edit_message"):
+        return False
+
     if rate_limit_manager.check_and_record_signature(
         chat_id, msg_id, sig
     ):
@@ -204,7 +207,21 @@ async def safe_edit_message(
     msg_key = (chat_id, msg_id)
     msg_lock = rate_limit_manager._msg_locks[msg_key]
 
+    if msg_lock.locked():
+        rate_limit_manager._msg_pending_edit[msg_key] = {
+            "text": text,
+            "reply_markup": reply_markup,
+            "parse_mode": parse_mode,
+            "sig": sig,
+        }
+
     async with msg_lock:
+        pending = rate_limit_manager._msg_pending_edit.pop(msg_key, None)
+        if pending is not None:
+            text = pending["text"]
+            reply_markup = pending["reply_markup"]
+            parse_mode = pending["parse_mode"]
+            sig = pending["sig"]
 
         if rate_limit_manager.check_and_record_signature(
             chat_id, msg_id, sig
@@ -214,8 +231,11 @@ async def safe_edit_message(
         use_preview_opts = True
         use_markup = reply_markup
         use_parse_mode = parse_mode
+        fw_attempt = 0
 
         for attempt in range(4):
+            if rate_limit_manager.is_circuit_open(chat_id=chat_id, endpoint="safe_edit_message"):
+                return False
 
             try:
                 lpo = (
@@ -327,20 +347,16 @@ async def safe_edit_message(
 
                 wait_s = _flood_wait_seconds(fw)
 
-                await rate_limit_manager.notify_floodwait(
-                    "safe_edit_message",
+                can_retry = await pro_floodwait_sleep(
                     wait_s,
+                    f"safe_edit_message#{fw_attempt + 1}",
                     chat_id=chat_id,
+                    attempt=fw_attempt,
+                    endpoint="safe_edit_message",
                 )
+                fw_attempt += 1
 
-                if attempt < 3 and wait_s <= 60:
-
-                    await pro_floodwait_sleep(
-                        min(wait_s, 60),
-                        f"safe_edit_message#{attempt + 1}/4",
-                        chat_id=chat_id,
-                    )
-
+                if can_retry:
                     continue
 
                 return False
@@ -948,11 +964,14 @@ class temp(object):
 
 
 async def auto_clean_expired_cache_job() -> None:
-
-    while True:
-
+    _stop = asyncio.Event()
+    while not _stop.is_set():
         try:
-            await asyncio.sleep(30.0)
+            try:
+                await asyncio.wait_for(_stop.wait(), timeout=30.0)
+                break
+            except asyncio.TimeoutError:
+                pass
 
             USER_CACHE._purge_expired()
 
@@ -1012,9 +1031,16 @@ async def broadcast_messages(
 ) -> Tuple[bool, str]:
 
     retries = 0
+    fw_attempt = 0
     target_id = int(user_id)
 
+    if rate_limit_manager.is_circuit_open(chat_id=target_id, endpoint="broadcast_messages"):
+        return False, "FloodLimit"
+
     while retries < 4:
+
+        if rate_limit_manager.is_circuit_open(chat_id=target_id, endpoint="broadcast_messages"):
+            return False, "FloodLimit"
 
         try:
             await rate_limit_manager.wait_for_write_slot(
@@ -1030,6 +1056,7 @@ async def broadcast_messages(
 
             if pin and sent:
 
+                pin_fw_attempt = 0
                 for attempt in range(2):
 
                     try:
@@ -1042,14 +1069,15 @@ async def broadcast_messages(
 
                         wait_s = _flood_wait_seconds(fw)
 
-                        if wait_s > 60:
-                            break
-
-                        await pro_floodwait_sleep(
+                        if not await pro_floodwait_sleep(
                             wait_s,
                             "broadcast_pin",
                             chat_id=target_id,
-                        )
+                            attempt=pin_fw_attempt,
+                            endpoint="broadcast_pin",
+                        ):
+                            break
+                        pin_fw_attempt += 1
 
                     except TypeError:
 
@@ -1077,15 +1105,16 @@ async def broadcast_messages(
 
             wait_s = _flood_wait_seconds(e)
 
-            if wait_s > 180:
-                return False, "FloodLimit"
-
-            await pro_floodwait_sleep(
+            if not await pro_floodwait_sleep(
                 wait_s,
                 "broadcast_messages",
                 chat_id=target_id,
-            )
+                attempt=fw_attempt,
+                endpoint="broadcast_messages",
+            ):
+                return False, "FloodLimit"
 
+            fw_attempt += 1
             retries += 1
 
         except InputUserDeactivated:

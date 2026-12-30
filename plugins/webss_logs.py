@@ -1,11 +1,7 @@
 from pyrogram import Client, filters, enums
 from pyrogram.types import Message, CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup
 import asyncio
-import requests
-try:
-    import aiohttp
-except ImportError:
-    aiohttp = None
+import aiohttp
 import os
 import io
 import html
@@ -65,31 +61,46 @@ def _is_safe_public_url(raw_url: str) -> bool:
     except Exception:
         return False
 
+_SHARED_HTTP_SESSION: Optional[aiohttp.ClientSession] = None
+
+
+def _get_http_session() -> aiohttp.ClientSession:
+    global _SHARED_HTTP_SESSION
+    if _SHARED_HTTP_SESSION is None or _SHARED_HTTP_SESSION.closed:
+        connector = aiohttp.TCPConnector(
+            limit=16,
+            ttl_dns_cache=600,
+            keepalive_timeout=45,
+            enable_cleanup_closed=True,
+        )
+        _SHARED_HTTP_SESSION = aiohttp.ClientSession(
+            connector=connector,
+            timeout=aiohttp.ClientTimeout(total=20, connect=5.0, sock_read=15.0),
+        )
+    return _SHARED_HTTP_SESSION
+
+
 async def paste_to_pasty(content: str, extension: str = "txt") -> Tuple[bool, Optional[str], Optional[str]]:
     """Upload text to pasty.lus.pm. Returns (success, url, raw_url)."""
     url = "https://pasty.lus.pm/api/v1/pastes"
     payload = {"content": content}
     try:
-        if aiohttp is None:
-            def _sync_paste():
-                r = requests.post(url, json=payload, headers=HEADERS, timeout=10)
-                return r.status_code, (r.json() if r.status_code == 200 else {})
-            st, data = await asyncio.to_thread(_sync_paste)
-            if st != 200 or not data.get('id'):
+        session = _get_http_session()
+        async with session.post(
+            url,
+            json=payload,
+            headers=HEADERS,
+            timeout=aiohttp.ClientTimeout(total=10),
+        ) as resp:
+            if resp.status != 200:
                 return False, None, None
-            pid = data['id']
-            return True, f'https://pasty.lus.pm/{pid}.{extension}', f'https://pasty.lus.pm/{pid}/raw'
-        async with aiohttp.ClientSession(headers=HEADERS, timeout=aiohttp.ClientTimeout(total=10)) as session:
-            async with session.post(url, json=payload) as resp:
-                if resp.status != 200:
-                    return False, None, None
-                data = await resp.json()
-                paste_id = data.get("id")
-                if not paste_id:
-                    return False, None, None
-                paste_url = f"https://pasty.lus.pm/{paste_id}.{extension}"
-                raw_url = f"https://pasty.lus.pm/{paste_id}/raw"
-                return True, paste_url, raw_url
+            data = await resp.json()
+            paste_id = data.get("id")
+            if not paste_id:
+                return False, None, None
+            paste_url = f"https://pasty.lus.pm/{paste_id}.{extension}"
+            raw_url = f"https://pasty.lus.pm/{paste_id}/raw"
+            return True, paste_url, raw_url
     except Exception:
         return False, None, None
 
@@ -119,13 +130,15 @@ async def web_cmd(client: Client, message: Message):
     status_msg = await safe_reply_text(message, " <b>ꜰᴇᴛᴄʜɪɴɢ ᴜʀʟ...</b>", parse_mode=enums.ParseMode.HTML)
 
     try:
-        resp = await asyncio.to_thread(requests.get, url, timeout=10)
-        resp.raise_for_status()
-        raw_text = resp if isinstance(resp, str) else (await resp.text() if callable(getattr(resp, 'text', None)) else str(getattr(resp, 'text', '') or ''))
-
-        if len(raw_text) > 5 * 1024 * 1024:
-            await safe_edit_message(status_msg, " <b>ᴛᴇxᴛ ᴛᴏᴏ ʟᴀʀɢᴇ</b> (&gt;5ᴍʙ). ᴄᴀɴ'ᴛ ꜰᴇᴛᴄʜ.", parse_mode=enums.ParseMode.HTML)
-            return
+        max_bytes = 5 * 1024 * 1024
+        session = _get_http_session()
+        async with session.get(url, timeout=aiohttp.ClientTimeout(total=10)) as resp:
+            resp.raise_for_status()
+            raw_bytes = await resp.content.read(max_bytes + 1)
+            if len(raw_bytes) > max_bytes:
+                await safe_edit_message(status_msg, " <b>ᴛᴇxᴛ ᴛᴏᴏ ʟᴀʀɢᴇ</b> (&gt;5ᴍʙ). ᴄᴀɴ'ᴛ ꜰᴇᴛᴄʜ.", parse_mode=enums.ParseMode.HTML)
+                return
+            raw_text = raw_bytes.decode(resp.charset or "utf-8", errors="replace")
 
         escaped_text = raw_text
         text_len = len(escaped_text)
@@ -187,9 +200,9 @@ async def web_cmd(client: Client, message: Message):
                     parse_mode=enums.ParseMode.HTML,
                 )
 
-    except requests.exceptions.Timeout:
+    except asyncio.TimeoutError:
         await safe_edit_message(status_msg, " <b>ꜰᴀɪʟᴇᴅ:</b> ʀᴇǫᴜᴇꜱᴛ ᴛɪᴍᴇᴅ ᴏᴜᴛ.", parse_mode=enums.ParseMode.HTML)
-    except requests.exceptions.RequestException as e:
+    except aiohttp.ClientError as e:
         await safe_edit_message(status_msg, f" <b>ꜰᴀɪʟᴇᴅ:</b> ɴᴇᴛᴡᴏʀᴋ ᴇʀʀᴏʀ — <code>{html.escape(str(e))}</code>", parse_mode=enums.ParseMode.HTML)
     except Exception as e:
         await safe_edit_message(status_msg, f" <b>ꜰᴀɪʟᴇᴅ:</b> <code>{html.escape(str(e))}</code>", parse_mode=enums.ParseMode.HTML)
@@ -208,46 +221,20 @@ async def web_cmdi(client: Client, message: Message):
 
     try:
         max_bytes = 5 * 1024 * 1024
-        if aiohttp is not None:
-            async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=10)) as session:
-                async with session.get(url) as resp:
-                    if resp.status != 200:
-                        await safe_edit_message(status_msg,
-                            f" <b>ꜰᴀɪʟᴇᴅ:</b> ʜᴛᴛᴘ {resp.status} — {resp.reason}",
-                            parse_mode=enums.ParseMode.HTML,
-                        )
-                        return
-                    raw_bytes = await resp.content.read(max_bytes + 1)
-                    if len(raw_bytes) > max_bytes:
-                        await safe_edit_message(status_msg, " <b>ᴛᴇxᴛ ᴛᴏᴏ ʟᴀʀɢᴇ</b> (&gt;5ᴍʙ). ᴄᴀɴ'ᴛ ꜰᴇᴛᴄʜ.", parse_mode=enums.ParseMode.HTML)
-                        return
-                    encoding = resp.charset or "utf-8"
-                    raw_text = raw_bytes.decode(encoding, errors="replace")
-        else:
-            def _sync_fetch():
-                with requests.get(url, timeout=10, stream=True) as r:
-                    if r.status_code != 200:
-                        return r.status_code, r.reason or "Error", None
-                    chunks = []
-                    total = 0
-                    for chunk in r.iter_content(chunk_size=65536):
-                        if not chunk:
-                            continue
-                        total += len(chunk)
-                        if total > max_bytes:
-                            return 200, "TOO_LARGE", None
-                        chunks.append(chunk)
-                    return 200, "OK", b"".join(chunks).decode(r.encoding or "utf-8", errors="replace")
-            st_code, reason_txt, raw_text = await asyncio.to_thread(_sync_fetch)
-            if st_code != 200:
+        session = _get_http_session()
+        async with session.get(url, timeout=aiohttp.ClientTimeout(total=10)) as resp:
+            if resp.status != 200:
                 await safe_edit_message(status_msg,
-                    f" <b>ꜰᴀɪʟᴇᴅ:</b> ʜᴛᴛᴘ {st_code} — {reason_txt}",
+                    f" <b>ꜰᴀɪʟᴇᴅ:</b> ʜᴛᴛᴘ {resp.status} — {resp.reason}",
                     parse_mode=enums.ParseMode.HTML,
                 )
                 return
-            if raw_text is None:
+            raw_bytes = await resp.content.read(max_bytes + 1)
+            if len(raw_bytes) > max_bytes:
                 await safe_edit_message(status_msg, " <b>ᴛᴇxᴛ ᴛᴏᴏ ʟᴀʀɢᴇ</b> (&gt;5ᴍʙ). ᴄᴀɴ'ᴛ ꜰᴇᴛᴄʜ.", parse_mode=enums.ParseMode.HTML)
                 return
+            encoding = resp.charset or "utf-8"
+            raw_text = raw_bytes.decode(encoding, errors="replace")
 
         escaped_text = html.escape(raw_text)
         text_len = len(escaped_text)
@@ -303,12 +290,12 @@ async def webss_cmd(client: Client, message: Message):
             screenshot_url = f"https://image.thum.io/get/width/1280/crop/768/noanimate/{url}"
         else:
             screenshot_url = f"https://image.thum.io/get/fullpage/{url}"
-        response = await asyncio.to_thread(requests.get, screenshot_url, timeout=20)
+        session = _get_http_session()
+        async with session.get(screenshot_url, timeout=aiohttp.ClientTimeout(total=20)) as response:
+            if response.status != 200:
+                return await safe_edit_message(progress_msg, " <b>ꜰᴀɪʟᴇᴅ:</b> ᴄᴏᴜʟᴅɴ'ᴛ ꜰᴇᴛᴄʜ ꜱᴄʀᴇᴇɴꜱʜᴏᴛ.", parse_mode=enums.ParseMode.HTML)
+            img = BytesIO(await response.read())
 
-        if response.status_code != 200:
-            return await safe_edit_message(progress_msg, " <b>ꜰᴀɪʟᴇᴅ:</b> ᴄᴏᴜʟᴅɴ'ᴛ ꜰᴇᴛᴄʜ ꜱᴄʀᴇᴇɴꜱʜᴏᴛ.", parse_mode=enums.ParseMode.HTML)
-
-        img = BytesIO(response.content)
         img.name = "screenshot.jpg"
 
         await message.reply_photo(

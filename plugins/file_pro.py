@@ -329,7 +329,6 @@ async def run_extract_all_audio(client: Client, media_msg: Message, target_msg: 
                     title=f"{t['title']} ({t['language'].upper()})",
                     performer=Config.WATERMARK
                 )
-                await asyncio.sleep(0.8)
                 break
             except FloodWait as fw:
                 await pro_floodwait_sleep(int(getattr(fw, "value", getattr(fw, "x", 5)) or 5) + 1, "file_pro_send_audio", chat_id=target_msg.chat.id)

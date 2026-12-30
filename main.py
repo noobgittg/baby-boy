@@ -9,11 +9,11 @@ def _install_fast_event_loop():
             import uvloop
             uvloop.install()
         except Exception as exc:
-            logging.getLogger("MMW_PRO").debug("uvloop unavailable: %s", exc)
+            logging.getLogger("MMW_PRO").debug("⚡ ᴜᴠʟᴏᴏᴘ ᴜɴᴀᴠᴀɪʟᴀʙʟᴇ: %s", exc)
     try:
-        asyncio.get_event_loop()
+        asyncio.get_running_loop()
     except RuntimeError:
-        asyncio.set_event_loop(asyncio.new_event_loop())
+        pass
 
 _install_fast_event_loop()
 
@@ -113,13 +113,18 @@ async def keep_alive_urls(urls=None, interval=None):
             connector=connector,
             headers={"User-Agent": "MMW-KeepAlive/4.1"},
         ) as session:
-            while True:
+            _ka_stop = asyncio.Event()
+            while not _ka_stop.is_set():
                 for url in clean:
                     t = inflight.get(url)
                     if t and not t.done():
                         continue
                     inflight[url] = asyncio.create_task(_ping(session, url))
-                await asyncio.sleep(interval)
+                try:
+                    await asyncio.wait_for(_ka_stop.wait(), timeout=interval)
+                    break
+                except asyncio.TimeoutError:
+                    pass
                 inflight = {k: v for k, v in inflight.items() if not v.done()}
     except asyncio.CancelledError:
         for t in inflight.values():
@@ -134,10 +139,15 @@ async def keep_alive_urls(urls=None, interval=None):
 async def start_bot_and_services(bot: MMWProBot, service_tasks=None):
     service_tasks = service_tasks if service_tasks is not None else []
     logger.info("🚀 ᴍᴍᴡ ʙᴏᴛᴢ™ ʙᴏᴏᴛ │ %s", Config.summary())
+    for env_issue in Config.validate_env():
+        logger.warning("%s", env_issue)
 
     try:
         await mongo.connect()
-        logger.info("🗄️ ᴍᴏɴɢᴏ ᴄᴏɴɴᴇᴄᴛᴇᴅ ✅")
+        if getattr(mongo, "is_connected", False):
+            logger.info("🗄️ ᴍᴏɴɢᴏ ᴄᴏɴɴᴇᴄᴛᴇᴅ ✅")
+        else:
+            logger.warning("🗄️ ᴅʙ ᴍᴏᴅᴇ: ɪɴ-ᴍᴇᴍᴏʀʏ ꜰᴀʟʟʙᴀᴄᴋ ⚠️")
     except Exception as e:
         logger.exception("❌ ᴍᴏɴɢᴏ ᴄᴏɴɴ ꜰᴀɪʟ: %s", e)
 
@@ -225,6 +235,11 @@ async def main():
             await bot.stop()
         except Exception as exc:
             logger.debug("🛑 ʙᴏᴛ sᴛᴏᴘ ɴᴏᴛᴇ: %s", exc)
+        try:
+            from plugins.seruptime import close_http_session
+            await close_http_session()
+        except Exception as exc:
+            logger.debug("🌐 ʜᴛᴛᴘ sᴇssɪᴏɴ ᴄʟᴏsᴇ ɴᴏᴛᴇ: %s", exc)
         try:
             await mongo.close()
         except Exception as exc:

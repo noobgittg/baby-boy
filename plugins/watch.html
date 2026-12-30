@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
 <meta name="theme-color" content="#090d16">
 <meta name="color-scheme" content="dark light">
-<title>{{ file_name | default("MMW Stream") }} — {{ watermark | default("MMW BOTZ ™") }}</title>
+<title>{{ file_name | default("MMW Stream") }} — {% if watermark %}{{ watermark }}{% else %}MMW BOTZ ™{% endif %}</title>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="dns-prefetch" href="https://unpkg.com">
 {% if metadata.media_kind in ['video', 'audio'] %}
@@ -114,7 +114,7 @@ movi-player{width:100%;height:100%;display:block;background:#000;--movi-accent:#
     <div class="title-box">
       <div class="title">{{ file_name | default("MMW Stream") }}</div>
       <div class="sub">
-        <span>⚡ {{ watermark | default("MMW BOTZ ™") }}</span>
+        <span>⚡ {% if watermark %}{{ watermark }}{% else %}MMW BOTZ ™{% endif %}</span>
         <span>· {{ (metadata.media_kind | default('VIDEO')) | upper }}</span>
         {% if file_size %}<span>· {{ file_size }}</span>{% endif %}
       </div>
@@ -149,7 +149,7 @@ movi-player{width:100%;height:100%;display:block;background:#000;--movi-accent:#
           ambientmode
           ambientwrapper="#ambientStage"
           subtitlepicker
-          title="{{ ғɪʟᴇ_ɴᴀᴍᴇ | ᴅᴇғᴀᴜʟᴛ('MMW Stream') }}"
+          title="{{ file_name | default('MMW Stream') }}"
           showtitle
           titlemode="fullscreen"
           fastseek
@@ -174,7 +174,7 @@ movi-player{width:100%;height:100%;display:block;background:#000;--movi-accent:#
       {% elif metadata.media_kind == 'image' or (metadata.mime_type and metadata.mime_type.startswith('image/')) %}
         <img src="{{ stream_url }}" alt="{{ file_name | default('Image') }}" class="preview-img" loading="eager">
       {% elif metadata.mime_type == 'application/pdf' %}
-        <iframe src="{{ stream_url }}" title="{{ ғɪʟᴇ_ɴᴀᴍᴇ | ᴅᴇғᴀᴜʟᴛ('PDF') }}" class="preview-frame"></iframe>
+        <iframe src="{{ stream_url }}" title="{{ file_name | default('PDF') }}" class="preview-frame"></iframe>
       {% elif metadata.media_kind == 'code' or (metadata.mime_type and (metadata.mime_type.startswith('text/') or metadata.mime_type in ['application/json', 'application/xml', 'application/javascript'])) %}
         <pre id="inlineTextPreview" class="preview-pre">ʟᴏᴀᴅɪɴɢ ᴘʀᴇᴠɪᴇᴡ...</pre>
       {% else %}
@@ -258,7 +258,7 @@ movi-player{width:100%;height:100%;display:block;background:#000;--movi-accent:#
         <button type="button" class="btn btn-sm" onclick="addBookmark()">🔖 ʙᴏᴏᴋᴍᴀʀᴋ</button>
         <button type="button" id="sleepBtn" class="btn btn-sm" onclick="cycleSleepTimer()">⏱️ sʟᴇᴇᴘ: ᴏғғ</button>
         <button type="button" class="btn btn-sm" onclick="reloadMovi()">🔄 ʀᴇʟᴏᴀᴅ</button>
-        <button type="button" class="btn btn-sm" onclick="copyLink(STREAM_URL,'Stream URL copied!')">📋 sᴛʀᴇᴀᴍ ᴜʀʟ</button>
+        <button type="button" class="btn btn-sm" onclick="copyLink(STREAM_URL,'📋 sᴛʀᴇᴀᴍ ᴜʀʟ ᴄᴏᴘɪᴇᴅ!')">📋 sᴛʀᴇᴀᴍ ᴜʀʟ</button>
         <button type="button" class="btn btn-sm" onclick="shareWatch()">🔗 sʜᴀʀᴇ</button>
         <a href="{{ download_url }}" class="btn btn-emerald btn-sm">⬇ ᴅᴏᴡɴʟᴏᴀᴅ</a>
         <a href="{{ dl_hub_url | default(dl_page_url | default('/dl/' ~ file_id)) }}" class="btn btn-sm">📦 ᴅʟ ʜᴜʙ</a>
@@ -275,7 +275,7 @@ movi-player{width:100%;height:100%;display:block;background:#000;--movi-accent:#
     </div>
     {% else %}
     <div class="row">
-      <button type="button" class="btn" onclick="copyLink(STREAM_URL,'Direct URL copied!')">📋 ᴄᴏᴘʏ ᴅɪʀᴇᴄᴛ ᴜʀʟ</button>
+      <button type="button" class="btn" onclick="copyLink(STREAM_URL,'📋 ᴅɪʀᴇᴄᴛ ᴜʀʟ ᴄᴏᴘɪᴇᴅ!')">📋 ᴄᴏᴘʏ ᴅɪʀᴇᴄᴛ ᴜʀʟ</button>
       <button type="button" class="btn" onclick="shareWatch()">🔗 sʜᴀʀᴇ</button>
       <a href="{{ download_url }}" class="btn btn-emerald">⬇ ғᴀsᴛ ᴅᴏᴡɴʟᴏᴀᴅ</a>
       <a href="{{ dl_hub_url | default(dl_page_url | default('/dl/' ~ file_id)) }}" class="btn">📦 ᴅᴏᴡɴʟᴏᴀᴅ ʜᴜʙ</a>
@@ -343,14 +343,14 @@ movi-player{width:100%;height:100%;display:block;background:#000;--movi-accent:#
       <div id="captionPanel" class="meta-panel">
         <h3>💬 ᴄᴀᴘᴛɪᴏɴ & sᴜʙᴛɪᴛʟᴇs</h3>
         <div class="meta-kv"><span class="meta-k">sᴜʙᴛɪᴛʟᴇs</span><span class="meta-v">{{ (metadata.subtitle_tracks | length) if metadata.subtitle_tracks else 'Embedded / Load Local' }}</span></div>
-        <div class="card-sub" style="margin-top:6px;white-space:pre-wrap;word-break:break-word">{{ metadata.caption if metadata.caption else 'Press V to cycle embedded subtitles, or load any local SRT/VTT/ASS file above.' }}</div>
+        <div class="card-sub" style="margin-top:6px;white-space:pre-wrap;word-break:break-word">{% if metadata.caption %}{{ metadata.caption }}{% else %}ᴘʀᴇss v ᴛᴏ ᴄʏᴄʟᴇ ᴇᴍʙᴇᴅᴅᴇᴅ sᴜʙᴛɪᴛʟᴇs, ᴏʀ ʟᴏᴀᴅ ᴀɴʏ ʟᴏᴄᴀʟ sʀᴛ/ᴠᴛᴛ/ᴀss ꜰɪʟᴇ ᴀʙᴏᴠᴇ.{% endif %}</div>
       </div>
     </div>
   </section>
 </main>
 
 <footer class="footer">
-  ᴘᴏᴡᴇʀᴇᴅ ʙʏ <a href="{{ watermark_url | default('/') }}" target="_blank" rel="noopener">{{ watermark | default('MMW BOTZ ™') }}</a> · <a href="/">ᴅᴀsʜʙᴏᴀʀᴅ</a>
+  ᴘᴏᴡᴇʀᴇᴅ ʙʏ <a href="{{ watermark_url | default('/') }}" target="_blank" rel="noopener">{% if watermark %}{{ watermark }}{% else %}MMW BOTZ ™{% endif %}</a> · <a href="/">ᴅᴀsʜʙᴏᴀʀᴅ</a>
 </footer>
 
 <div id="shortcutsModal" class="modal-backdrop" onclick="if(event.target===this) toggleShortcutsModal()">
@@ -446,7 +446,7 @@ function fmtTime(sec) {
 function applyTheme(next) {
   document.documentElement.setAttribute('data-theme', next);
   const btn = document.getElementById('themeBtn');
-  if (btn) btn.textContent = next === 'dark' ? '☀️ Light' : '🌙 Dark';
+  if (btn) btn.textContent = next === 'dark' ? '☀️ ʟɪɢʜᴛ' : '🌙 ᴅᴀʀᴋ';
   const mp = getPlayer();
   if (mp) mp.setAttribute('theme', next);
 }

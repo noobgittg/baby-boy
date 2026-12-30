@@ -234,7 +234,6 @@ async def zombies_cleaner_cmd(client: Client, message: Message):
                 if cmd != "autobannow":
                     await client.unban_chat_member(message.chat.id, zid)
                 banned += 1
-                await asyncio.sleep(0.35)
                 break
             except FloodWait as fw:
                 await pro_floodwait_sleep(int(getattr(fw, "value", getattr(fw, "x", 5)) or 5) + 1, "autoban_zombies", chat_id=message.chat.id)

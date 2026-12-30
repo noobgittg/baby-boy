@@ -267,10 +267,25 @@ class Config:
     TEXT_EMOJI_MAP: dict = _load_text_emoji_map.__func__()
 
     @classmethod
+    def validate_env(cls) -> List[str]:
+        issues: List[str] = []
+        if not cls.BOT_TOKEN:
+            issues.append("❌ ʙᴏᴛ_ᴛᴏᴋᴇɴ ᴍɪssɪɴɢ │ ᴛᴇʟᴇɢʀᴀᴍ ʙᴏᴛ sᴛᴀʀᴛ ᴡɪʟʟ ʙᴇ sᴋɪᴘᴘᴇᴅ")
+        if not cls.API_HASH:
+            issues.append("⚠️ ᴀᴘɪ_ʜᴀsʜ ᴍɪssɪɴɢ │ ᴛɢ ᴍᴛᴘʀᴏᴛᴏ sᴇssɪᴏɴs ᴍᴀʏ ꜰᴀɪʟ")
+        has_remote_mongo = any(
+            bool(_clean_env(k, ""))
+            for k in ("MONGO_URI", "DATABASE_URI", "DATABASE_URL", "gen", "main", "SECONDDB_URI")
+        )
+        if not has_remote_mongo:
+            issues.append("⚠️ ᴍᴏɴɢᴏ_ᴜʀɪ ᴍɪssɪɴɢ │ ᴜsɪɴɢ ʟᴏᴄᴀʟʜᴏsᴛ/ɪɴ-ᴍᴇᴍᴏʀʏ ꜰᴀʟʟʙᴀᴄᴋ")
+        return issues
+
+    @classmethod
     def summary(cls) -> str:
+        db_tag = "ꜰᴀʟʟʙᴀᴄᴋ" if cls.MONGO_URI == "mongodb://localhost:27017" else "ʀᴇᴍᴏᴛᴇ"
+        tok_tag = "sᴇᴛ" if cls.BOT_TOKEN else "ᴍɪssɪɴɢ"
         return (
-            f"port={cls.PORT} base={cls.BASE_URL} workers={cls.WORKERS} "
-            f"tx={cls.TG_TRANSMISSION_WORKERS} tasks={'unlimited' if cls.MAX_CONCURRENT_TASKS == 0 else cls.MAX_CONCURRENT_TASKS} speed={'unlimited' if cls.STREAM_SPEED_LIMIT_MBPS == 0 else f'{cls.STREAM_SPEED_LIMIT_MBPS}MB/s'} "
-            f"cache_max={cls.CACHE_MAX_ENTRIES} fw_cap={cls.FLOODWAIT_MAX_SLEEP_SEC}s "
-            f"log_level={cls.LOG_LEVEL}"
+            f"ᴘᴏʀᴛ={cls.PORT} │ ᴛᴏᴋᴇɴ={tok_tag} │ ᴅʙ={db_tag} │ ᴡᴏʀᴋᴇʀs={cls.WORKERS} │ "
+            f"ᴛx={cls.TG_TRANSMISSION_WORKERS} │ ᴄᴀᴄʜᴇ={cls.CACHE_MAX_ENTRIES} │ ꜰᴡ={cls.FLOODWAIT_MAX_SLEEP_SEC}s"
         )

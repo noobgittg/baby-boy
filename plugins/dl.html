@@ -148,8 +148,8 @@ a.remove();
 barEl.style.width = '100%';
 pctEl.textContent = '⚡ ᴅɪʀᴇᴄᴛ';
 statusEl.textContent = 'sᴛᴀᴛᴜs: ɴᴀᴛɪᴠᴇ ᴅɪʀᴇᴄᴛ ᴅᴏᴡɴʟᴏᴀᴅ sᴛᴀʀᴛᴇᴅ';
-speedEl.textContent = 'Direct';
-showToast('⚡ Native direct download started!');
+speedEl.textContent = 'ᴅɪʀᴇᴄᴛ';
+showToast('⚡ ɴᴀᴛɪᴠᴇ ᴅɪʀᴇᴄᴛ ᴅᴏᴡɴʟᴏᴀᴅ sᴛᴀʀᴛᴇᴅ!');
 cancelBtn.style.display = 'none';
 dlAbortController = null;
 return;
@@ -202,15 +202,15 @@ pctEl.textContent = '100%';
 bytesEl.textContent = formatBytes(received);
 speedEl.textContent = formatSpeedMB(received / totalElapsed);
 statusEl.textContent = 'sᴛᴀᴛᴜs: ᴄᴏᴍᴘʟᴇᴛᴇᴅ (' + formatBytes(received) + ')';
-showToast('Stream saved to disk!');
+showToast('✅ sᴛʀᴇᴀᴍ sᴀᴠᴇᴅ ᴛᴏ ᴅɪsᴋ!');
 } catch (err) {
 if (writable) { try { await writable.abort(); } catch (_) {} }
 if (err && err.name === 'AbortError') {
 statusEl.textContent = 'sᴛᴀᴛᴜs: ᴄᴀɴᴄᴇʟʟᴇᴅ ʙʏ ᴜsᴇʀ';
-showToast('Stream cancelled');
+showToast('✖ sᴛʀᴇᴀᴍ ᴄᴀɴᴄᴇʟʟᴇᴅ');
 } else {
 statusEl.textContent = 'sᴛᴀᴛᴜs: ᴇʀʀᴏʀ (' + (err.message || err) + ')';
-showToast('Error: ' + (err.message || err));
+showToast('❌ ᴇʀʀᴏʀ: ' + (err.message || err));
 }
 } finally {
 cancelBtn.style.display = 'none';

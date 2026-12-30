@@ -107,7 +107,7 @@
 <a href="{{ watermark_url }}" class="btn btn-primary" target="_blank" rel="noopener">
 📢 ᴏғғɪᴄɪᴀʟ ᴄʜᴀɴɴᴇʟ
 </a>
-<button type="button" class="btn btn-outline" onclick="copyText('{{ watermark_url }}', 'Channel Link Copied!')">
+<button type="button" class="btn btn-outline" onclick="copyText('{{ watermark_url }}', '📋 ᴄʜᴀɴɴᴇʟ ʟɪɴᴋ ᴄᴏᴘɪᴇᴅ!')">
 📋 ᴄᴏᴘʏ ᴄʜᴀɴɴᴇʟ ʟɪɴᴋ
 </button>
 <button type="button" class="btn btn-outline" onclick="fetchLiveMetrics(true)">
@@ -181,12 +181,12 @@ box.replaceChildren();
 caps.forEach(([name, ok]) => {
 const span = document.createElement('span');
 span.className = 'api-badge' + (ok ? '' : ' warn');
-span.textContent = (ok ? '✓ ' : '⚠ ') + name + (ok ? '' : ' (Fallback Active)');
+span.textContent = (ok ? '✓ ' : '⚠️ ') + name + (ok ? '' : ' (ꜰᴀʟʟʙᴀᴄᴋ)');
 box.appendChild(span);
 });
 if (location.protocol === 'file:') {
 const modeEl = document.getElementById('stream-mode-badge');
-if (modeEl) modeEl.textContent = 'Local file:// Mode Active';
+if (modeEl) modeEl.textContent = '📁 ʟᴏᴄᴀʟ ᴍᴏᴅᴇ ᴀᴄᴛɪᴠᴇ';
 }
 }
 function updateStreamProgress(received, total, startTime, statusText) {
@@ -204,8 +204,8 @@ if (bar) bar.style.width = pct.toFixed(1) + '%';
 if (pctEl) pctEl.textContent = pct.toFixed(1) + '%';
 if (bytesEl) bytesEl.textContent = formatBytes(received) + (total > 0 ? ' / ' + formatBytes(total) : '');
 if (speedEl) speedEl.textContent = formatSpeedMB(speedBps);
-if (etaEl) etaEl.textContent = 'ETA: ' + (total > received ? formatSeconds(remainingSec) : '0s');
-if (statusEl && statusText) statusEl.textContent = 'Status: ' + statusText;
+if (etaEl) etaEl.textContent = 'ᴇᴛᴀ: ' + (total > received ? formatSeconds(remainingSec) : '0s');
+if (statusEl && statusText) statusEl.textContent = 'sᴛᴀᴛᴜs: ' + statusText;
 }
 function cancelActiveStream() {
 if (activeAbortController) {
@@ -224,7 +224,7 @@ async function startChunkedNetworkDownload(customUrl, customFileName) {
 const rawInput = customUrl || document.getElementById('stream-url-input').value.trim();
 const targetUrl = resolveStreamInputUrl(rawInput);
 if (!targetUrl) {
-showToast('Please enter a File ID or Stream URL');
+showToast('⚠️ ᴘʟᴇᴀsᴇ ᴇɴᴛᴇʀ ᴀ ꜰɪʟᴇ ɪᴅ ᴏʀ sᴛʀᴇᴀᴍ ᴜʀʟ');
 return;
 }
 if (activeAbortController) {
@@ -244,7 +244,7 @@ const fileHandle = await window.showSaveFilePicker({ suggestedName });
 writable = await fileHandle.createWritable();
 } catch (pickerErr) {
 if (pickerErr && pickerErr.name === 'AbortError') {
-updateStreamProgress(0, 0, t0, 'Cancelled file save dialog');
+updateStreamProgress(0, 0, t0, 'ᴄᴀɴᴄᴇʟʟᴇᴅ ꜰɪʟᴇ sᴀᴠᴇ ᴅɪᴀʟᴏɢ');
 if (cancelBtn) cancelBtn.style.display = 'none';
 activeAbortController = null;
 return;
@@ -264,8 +264,8 @@ a.download = suggestedName;
 document.body.appendChild(a);
 a.click();
 a.remove();
-updateStreamProgress(totalBytes, totalBytes, t0, 'Native direct browser download started');
-showToast('Native direct download started!');
+updateStreamProgress(totalBytes, totalBytes, t0, 'ɴᴀᴛɪᴠᴇ ᴅɪʀᴇᴄᴛ ʙʀᴏᴡsᴇʀ ᴅᴏᴡɴʟᴏᴀᴅ sᴛᴀʀᴛᴇᴅ');
+showToast('⚡ ɴᴀᴛɪᴠᴇ ᴅɪʀᴇᴄᴛ ᴅᴏᴡɴʟᴏᴀᴅ sᴛᴀʀᴛᴇᴅ!');
 if (cancelBtn) cancelBtn.style.display = 'none';
 activeAbortController = null;
 return;

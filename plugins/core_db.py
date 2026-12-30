@@ -12,6 +12,30 @@ try:
 except ImportError:
     AsyncIOMotorClient = None
 
+try:
+    import certifi
+except ImportError:
+    certifi = None
+
+
+def _is_low_ram_host() -> bool:
+    for cg_path in ("/sys/fs/cgroup/memory.max", "/sys/fs/cgroup/memory/memory.limit_in_bytes"):
+        try:
+            if os.path.exists(cg_path):
+                with open(cg_path, "r", encoding="utf-8") as fh:
+                    raw = fh.read().strip()
+                if raw.isdigit():
+                    val = int(raw)
+                    if 64 * 1024 * 1024 <= val < 1024 * 1024 * 1024 * 1024:
+                        return (val // (1024 * 1024)) <= 768
+        except Exception:
+            pass
+    try:
+        import psutil as _ps
+        return int(_ps.virtual_memory().total // (1024 * 1024)) <= 768
+    except Exception:
+        return True
+
 def new_user_dict(user_id: int, first_name: str, username: Optional[str] = None) -> Dict[str, Any]:
     now_ts = float(time.time())
     uid = int(user_id)
@@ -365,71 +389,137 @@ class MongoManager:
     Single unified database manager (MongoDB Motor with automatic in-memory fallback).
     Guarantees zero crashes and fast cache-backed queries across all plugins.
     """
-    __slots__ = ("client", "db", "_fallback_db", "_connected")
+    __slots__ = (
+        "client",
+        "db",
+        "_fallback_db",
+        "_connected",
+        "_last_connect_attempt",
+        "_connect_lock",
+        "_journal_loaded",
+        "_last_error",
+    )
 
     def __init__(self):
         self.client = None
         self.db = None
         self._fallback_db = InMemoryDB()
         self._connected = False
+        self._last_connect_attempt = 0.0
+        self._connect_lock = None
+        self._journal_loaded = False
+        self._last_error = None
 
     @property
     def active_db(self):
         return self.db if (self._connected and self.db is not None) else self._fallback_db
 
-    async def connect(self):
-        if self._connected and self.client:
+    async def connect(self, load_journal: bool = True):
+        if self._connected and self.client is not None and self.db is not None:
             return
-        if AsyncIOMotorClient is None:
+        if AsyncIOMotorClient is None or not getattr(Config, "MONGO_URI", None):
+            if load_journal and not self._journal_loaded:
+                self._journal_loaded = True
+                await task_repo.load_journal_into_db()
+            return
+        if self._connect_lock is None:
+            self._connect_lock = asyncio.Lock()
+        async with self._connect_lock:
+            if self._connected and self.client is not None and self.db is not None:
+                return
+            self._last_connect_attempt = time.monotonic()
+            candidate_client = None
+            try:
+                t0 = time.monotonic()
+                uri = str(Config.MONGO_URI)
+                low_ram = _is_low_ram_host()
+                max_pool = 10 if low_ram else 25
+                min_pool = 1 if low_ram else 2
+                client_kwargs: Dict[str, Any] = {
+                    "maxPoolSize": max_pool,
+                    "minPoolSize": min_pool,
+                    "maxIdleTimeMS": 45000,
+                    "socketTimeoutMS": 15000,
+                    "serverSelectionTimeoutMS": 10000,
+                    "connectTimeoutMS": 10000,
+                    "retryReads": True,
+                    "retryWrites": True,
+                }
+                uri_lower = uri.lower()
+                if certifi is not None and ("mongodb+srv://" in uri_lower or "tls=true" in uri_lower or "ssl=true" in uri_lower):
+                    client_kwargs["tlsCAFile"] = certifi.where()
+                candidate_client = AsyncIOMotorClient(uri, **client_kwargs)
+                await candidate_client.admin.command("ping")
+                self.client = candidate_client
+                self.db = self.client[Config.DATABASE_NAME]
+                self._connected = True
+                self._last_error = None
+                await self._init_indexes()
+                logger.info(
+                    "🗄️ ᴍᴏɴɢᴏ ᴘᴏᴏʟ ʀᴇᴀᴅʏ │ ⏱️ %.1fᴍs │ ᴘᴏᴏʟ=%d..%d",
+                    (time.monotonic() - t0) * 1000.0,
+                    min_pool,
+                    max_pool,
+                )
+            except Exception as exc:
+                if candidate_client is not None:
+                    try:
+                        candidate_client.close()
+                    except Exception:
+                        pass
+                self._last_error = f"{type(exc).__name__}: {exc}"
+                logger.warning("⚠️ ᴍᴏɴɢᴏ ꜰᴀʟʟʙᴀᴄᴋ ᴛᴏ ɪɴ-ᴍᴇᴍᴏʀʏ │ %s: %s", type(exc).__name__, exc)
+                self._connected = False
+                self.client = None
+                self.db = None
+        if load_journal and not self._journal_loaded:
+            self._journal_loaded = True
             await task_repo.load_journal_into_db()
-            return
-        try:
-            t0 = time.monotonic()
-            self.client = AsyncIOMotorClient(
-                Config.MONGO_URI,
-                maxPoolSize=25,
-                minPoolSize=2,
-                maxIdleTimeMS=45000,
-                socketTimeoutMS=10000,
-                serverSelectionTimeoutMS=3000,
-                connectTimeoutMS=3000,
-                retryReads=True,
-                retryWrites=True,
-            )
-            await self.client.admin.command("ping")
-            self.db = self.client[Config.DATABASE_NAME]
-            self._connected = True
-            await self._init_indexes()
-            logger.info("🗄️ ᴍᴏɴɢᴏ ᴘᴏᴏʟ ʀᴇᴀᴅʏ │ ⏱️ %.1fms │ pool=2..25", (time.monotonic() - t0) * 1000.0)
-        except Exception as exc:
-            logger.warning("⚠️ ᴍᴏɴɢᴏ ꜰᴀʟʟʙᴀᴄᴋ ᴛᴏ ɪɴ-ᴍᴇᴍᴏʀʏ │ %s: %s", type(exc).__name__, exc)
-            self._connected = False
-            self.db = None
-        await task_repo.load_journal_into_db()
+
+    async def ensure_connected(self, force: bool = False) -> bool:
+        if self.is_connected:
+            return True
+        if AsyncIOMotorClient is None or not getattr(Config, "MONGO_URI", None):
+            return False
+        if not force and (time.monotonic() - self._last_connect_attempt) < 15.0:
+            return False
+        await self.connect(load_journal=False)
+        return self.is_connected
 
     async def _init_indexes(self):
         if not self._connected or self.db is None:
             return
-        try:
-            await self.db.users.create_index("user_id", unique=True)
-            await self.db.users.create_index([("created_at", -1)])
-            await self.db.users.create_index("is_banned")
-            await self.db.chats.create_index("chat_id", unique=True)
-            await self.db.chats.create_index([("created_at", -1)])
-            await self.db.files.create_index("file_id", unique=True)
-            await self.db.files.create_index([("created_at", -1)])
-            await self.db.files.create_index("file_name")
-            await self.db.auto_delete.create_index("delete_at")
-            await self.db.tasks.create_index("task_id", unique=True)
-            await self.db.tasks.create_index("idempotency_key")
-            await self.db.tasks.create_index([("status", 1), ("updated_at", 1)])
-            await self.db.tasks.create_index("user_id")
-        except Exception as exc:
-            logger.warning("⚠️ ᴍᴏɴɢᴏ ɪɴᴅᴇx ɪɴɪᴛ ᴡᴀʀɴ │ %s: %s", type(exc).__name__, exc)
+        index_specs = [
+            (self.db.users, "user_id", {"unique": True}),
+            (self.db.users, [("created_at", -1)], {}),
+            (self.db.users, "is_banned", {}),
+            (self.db.chats, "chat_id", {"unique": True}),
+            (self.db.chats, [("created_at", -1)], {}),
+            (self.db.files, "file_id", {"unique": True}),
+            (self.db.files, [("created_at", -1)], {}),
+            (self.db.files, "file_name", {}),
+            (self.db.auto_delete, "delete_at", {}),
+            (self.db.tasks, "task_id", {"unique": True}),
+            (self.db.tasks, "idempotency_key", {}),
+            (self.db.tasks, [("status", 1), ("updated_at", 1)], {}),
+            (self.db.tasks, "user_id", {}),
+        ]
+        for col, keys, kwargs in index_specs:
+            try:
+                await col.create_index(keys, **kwargs)
+            except Exception as exc:
+                logger.warning("⚠️ ᴍᴏɴɢᴏ ɪɴᴅᴇx ɪɴɪᴛ ᴡᴀʀɴ │ %s: %s", type(exc).__name__, exc)
 
     @property
     def is_connected(self) -> bool:
         return self._connected and self.client is not None and self.db is not None
+
+    def health_status(self) -> Dict[str, Any]:
+        return {
+            "connected": self.is_connected,
+            "backend": "mongodb" if self.is_connected else "in_memory",
+            "last_error": self._last_error,
+        }
 
     async def close(self):
         if self.client:

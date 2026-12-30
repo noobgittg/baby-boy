@@ -150,6 +150,9 @@ FLOODWAIT_STATS: Dict[str, Any] = {
     "deduplicated_edits": 0,
     "coalesced_progress_edits": 0,
     "scheduled_resumed_edits": 0,
+    "circuit_breaks": 0,
+    "circuit_aborts": 0,
+    "short_retries": 0,
 }
 
 EXTENDED_ISSUE_LOGS: List[Dict[str, Any]] = []
@@ -313,12 +316,26 @@ async def flush_bug_reports_to_log_channel(bot: Any, force: bool = False) -> boo
         _BUG_STATS["last_flush_ts"] = now
         _BUG_STATS["flushed_digests"] += 1
 
+    if rate_limit_manager.is_circuit_open(chat_id=log_cid, endpoint="log_channel_digest"):
+        return False
+
     import html as _html
     lines = [
         f"🐞 <b>{to_smallcaps('expanded error & bug digest')}</b>",
         f"⏱ <code>{time.strftime('%Y-%m-%d %H:%M:%S')}</code> │ 📦 <code>{len(entries)}</code> {to_smallcaps('issues')}",
-        "",
     ]
+    fw_total = int(FLOODWAIT_STATS.get("total_events", 0) or 0)
+    cb_total = int(FLOODWAIT_STATS.get("circuit_breaks", 0) or 0)
+    dedup_total = int(FLOODWAIT_STATS.get("deduplicated_edits", 0) or 0)
+    coal_total = int(FLOODWAIT_STATS.get("coalesced_progress_edits", 0) or 0)
+    if fw_total or cb_total:
+        lines.append(
+            f"🚦 <b>{to_smallcaps('floodwait shield')}:</b> "
+            f"<code>{fw_total}</code> {to_smallcaps('hits')} │ "
+            f"<code>{cb_total}</code> {to_smallcaps('breaks')} │ "
+            f"<code>{dedup_total + coal_total}</code> {to_smallcaps('saved')}"
+        )
+    lines.append("")
     for idx, it in enumerate(entries, 1):
         lines.append(
             f"{idx}. <b>[{_html.escape(it.get('level', 'ERR'))}]</b> "
@@ -337,7 +354,13 @@ async def flush_bug_reports_to_log_channel(bot: Any, force: bool = False) -> boo
     msg_text = "\n".join(lines)[:3900]
     try:
         from pyrogram import enums as _enums
-        await rate_limit_manager.wait_for_write_slot(rpc_name="SendMessage", chat_id=log_cid, is_optional_progress=True)
+        slot_ok = await rate_limit_manager.wait_for_write_slot(
+            rpc_name="SendMessage",
+            chat_id=log_cid,
+            is_optional_progress=True,
+        )
+        if not slot_ok:
+            return False
         await execute_with_floodwait(
             bot.send_message,
             chat_id=log_cid,
@@ -386,11 +409,11 @@ _LEVEL_BADGES = {
 
 class MMWSmallCapsFormatter(logging.Formatter):
     def format(self, record: logging.LogRecord) -> str:
-        ts = self.formatTime(record, "%Y-%m-%d %H:%M:%S")
+        ts = self.formatTime(record, "%H:%M:%S")
         badge = _LEVEL_BADGES.get(record.levelname, f"📌 {to_smallcaps(record.levelname)}")
         msg = redact_secrets(record.getMessage())
         loc = f" │ 📍 {record.filename}:{record.funcName}:{record.lineno}" if record.levelno >= logging.WARNING else ""
-        line = f"{ts} │ {badge} │ ⚡ ᴍᴍᴡ ʙᴏᴛᴢ™ [{record.name}]{loc} │ {msg}"
+        line = f"{ts} │ {badge} │ ⚡ ᴍᴍᴡ [{record.name}]{loc} │ {msg}"
         if record.exc_info:
             tb_txt = redact_secrets(self.formatException(record.exc_info))
             line = f"{line}\n{tb_txt}"
@@ -401,8 +424,8 @@ class MemoryLogHandler(logging.Handler):
         try:
             msg = self.format(record)
             MEMORY_LOGS.append(msg)
-            if len(MEMORY_LOGS) > 2000:
-                del MEMORY_LOGS[: len(MEMORY_LOGS) - 2000]
+            if len(MEMORY_LOGS) > 500:
+                del MEMORY_LOGS[: len(MEMORY_LOGS) - 500]
             if record.levelno >= logging.WARNING:
                 if (
                     record.levelno == logging.WARNING
@@ -418,8 +441,8 @@ class MemoryLogHandler(logging.Handler):
                     "location": f"{record.funcName}:{record.lineno}",
                     "message": msg,
                 })
-                if len(EXTENDED_ISSUE_LOGS) > 1000:
-                    del EXTENDED_ISSUE_LOGS[: len(EXTENDED_ISSUE_LOGS) - 1000]
+                if len(EXTENDED_ISSUE_LOGS) > 250:
+                    del EXTENDED_ISSUE_LOGS[: len(EXTENDED_ISSUE_LOGS) - 250]
                 tb_txt = ""
                 if record.exc_info:
                     tb_txt = "".join(traceback.format_exception(*record.exc_info))
@@ -498,8 +521,8 @@ def setup_logger(name: str = "MMW_PRO") -> logging.Logger:
             try:
                 file_h = RotatingFileHandler(
                     fpath,
-                    maxBytes=2 * 1024 * 1024,
-                    backupCount=2,
+                    maxBytes=1024 * 1024,
+                    backupCount=1,
                     encoding="utf-8",
                     delay=True,
                 )
@@ -510,19 +533,30 @@ def setup_logger(name: str = "MMW_PRO") -> logging.Logger:
             except Exception:
                 pass
 
-    for noisy in ("pyrogram", "pyrogram.session", "pyrogram.connection", "httpx", "httpcore", "urllib3", "uvicorn.access"):
+    for noisy in (
+        "pyrogram",
+        "pyrogram.session",
+        "pyrogram.connection",
+        "httpx",
+        "httpcore",
+        "urllib3",
+        "uvicorn.access",
+        "pymongo",
+        "motor",
+        "aiohttp.access",
+    ):
         logging.getLogger(noisy).setLevel(logging.WARNING)
     return lg
 
 def log_perf_metric(category: str, operation: str, elapsed_ms: float, detail: str = "") -> None:
     cat = to_smallcaps(str(category or "perf"))
-    op = str(operation or "op")
+    op = to_smallcaps(str(operation or "op"))
     ms = round(float(elapsed_ms or 0.0), 2)
-    extra = f" │ {detail}" if detail else ""
+    extra = f" │ {to_smallcaps(detail)}" if detail else ""
     if ms >= 1500.0:
-        logger.warning("🐢 %s │ %s │ ⏱️ %.2fms%s", cat, op, ms, extra)
+        logger.warning("🐢 %s │ %s │ ⏱️ %.2fᴍs%s", cat, op, ms, extra)
     else:
-        logger.debug("⚡ %s │ %s │ ⏱️ %.2fms%s", cat, op, ms, extra)
+        logger.debug("⚡ %s │ %s │ ⏱️ %.2fᴍs%s", cat, op, ms, extra)
 
 logger = setup_logger()
 
@@ -877,21 +911,25 @@ def _extract_msg_identity(message: Any) -> Tuple[int, int]:
 class TelegramRateLimitManager:
     """
     Production-Grade Centralized Telegram API Rate-Limit Manager:
-    - Per-client and per-chat FloodWait cooldown tracking using server-provided durations.
-    - Non-blocking asynchronous token-bucket & interval pacing per chat and globally.
-    - Message-edit content deduplication (skips unchanged edits with 0 API calls).
-    - Concurrent edit coalescing & automatic deferred execution for essential updates.
-    - Telemetry tracking (<code>last_rpc_success_ts</code>, <code>active_cooldown_seconds</code>) for KeepAlive health.
+    - Shared Cooldown Circuit-Breaker across bot RPCs and web streaming.
+    - Short FloodWait (<= 20s): single retry after server-mandated cooldown + 0.10-0.25s jitter.
+    - Long FloodWait (> 20s): immediate abort + circuit-breaker open (zero multi-hour sleeps or retry storms).
+    - Message-edit content deduplication and concurrent edit coalescing.
     """
+    FLOODWAIT_HARD_CAP_SEC: int = 20
+
     def __init__(self):
         self._bound_loop = None
         self._global_lock: Optional[asyncio.Lock] = None
         self._last_global_write_ts: float = 0.0
         self._client_cooldown_until: float = 0.0
+        self._client_circuit_until: float = 0.0
         self._progress_block_until: float = 0.0
 
         self._chat_locks: Dict[int, asyncio.Lock] = defaultdict(asyncio.Lock)
         self._chat_cooldown_until: Dict[int, float] = defaultdict(float)
+        self._chat_circuit_until: Dict[int, float] = {}
+        self._endpoint_circuit_until: Dict[str, float] = {}
         self._chat_last_write_ts: Dict[int, float] = defaultdict(float)
         self._chat_last_edit_ts: Dict[int, float] = defaultdict(float)
 
@@ -919,6 +957,13 @@ class TelegramRateLimitManager:
         return self._global_lock
 
     def _prune_stale_state(self) -> None:
+        now = time.time()
+        if len(self._chat_circuit_until) > 1024:
+            for k in [k for k, v in list(self._chat_circuit_until.items()) if v <= now]:
+                self._chat_circuit_until.pop(k, None)
+        if len(self._endpoint_circuit_until) > 512:
+            for k in [k for k, v in list(self._endpoint_circuit_until.items()) if v <= now]:
+                self._endpoint_circuit_until.pop(k, None)
         if len(self._chat_locks) > 2000:
             now_m = time.monotonic()
             stale = [cid for cid, ts in list(self._chat_last_write_ts.items()) if (now_m - ts) > 1800 and not self._chat_locks[cid].locked()]
@@ -939,17 +984,86 @@ class TelegramRateLimitManager:
             self._adaptive_backoff_factor = max(1.0, round(self._adaptive_backoff_factor - 0.1, 2))
             self._consecutive_successes = 0
 
-    def is_in_cooldown(self, chat_id: int = 0) -> bool:
+    def open_circuit(
+        self,
+        chat_id: int = 0,
+        endpoint: str = "",
+        wait_s: float = 20.0,
+        reason: str = "floodwait",
+    ) -> float:
         now = time.time()
+        duration = max(1.0, float(wait_s or 20.0))
+        until = now + duration
+        ep_key = str(endpoint or "").strip()
+        already_open = self.is_circuit_open(chat_id=chat_id, endpoint=ep_key)
+        if chat_id:
+            cid = int(chat_id)
+            self._chat_circuit_until[cid] = max(self._chat_circuit_until.get(cid, 0.0), until)
+            self._chat_cooldown_until[cid] = max(self._chat_cooldown_until.get(cid, 0.0), until)
+        if ep_key:
+            self._endpoint_circuit_until[ep_key] = max(self._endpoint_circuit_until.get(ep_key, 0.0), until)
+        if not chat_id and not ep_key:
+            self._client_circuit_until = max(self._client_circuit_until, until)
+        self._progress_block_until = max(self._progress_block_until, until)
+        if not already_open:
+            FLOODWAIT_STATS["circuit_breaks"] = int(FLOODWAIT_STATS.get("circuit_breaks", 0)) + 1
+            logging.getLogger("MMW_BUGS").warning(
+                "🚦 %s │ ep=%s │ chat=%s │ wait=%.0fs │ reason=%s",
+                to_smallcaps("circuit-breaker opened"),
+                ep_key or "global",
+                chat_id or 0,
+                duration,
+                reason,
+            )
+            record_bug_event(
+                f"circuit_open:{ep_key or 'global'}",
+                f"Circuit-Breaker opened for {int(duration)}s (chat={chat_id or 0}, reason={reason})",
+                level="WARNING",
+            )
+        self._prune_stale_state()
+        return duration
+
+    def circuit_remaining(self, chat_id: int = 0, endpoint: str = "") -> float:
+        now = time.time()
+        rem = max(0.0, self._client_circuit_until - now)
+        if chat_id:
+            cid = int(chat_id)
+            exp = self._chat_circuit_until.get(cid, 0.0)
+            if exp > now:
+                rem = max(rem, exp - now)
+            elif exp > 0.0:
+                self._chat_circuit_until.pop(cid, None)
+        ep_key = str(endpoint or "").strip()
+        if ep_key:
+            exp = self._endpoint_circuit_until.get(ep_key, 0.0)
+            if exp > now:
+                rem = max(rem, exp - now)
+            elif exp > 0.0:
+                self._endpoint_circuit_until.pop(ep_key, None)
+        return round(rem, 2)
+
+    def is_circuit_open(self, chat_id: int = 0, endpoint: str = "") -> bool:
+        return self.circuit_remaining(chat_id=chat_id, endpoint=endpoint) > 0.0
+
+    def assert_circuit_closed(self, chat_id: int = 0, endpoint: str = "") -> None:
+        rem = self.circuit_remaining(chat_id=chat_id, endpoint=endpoint)
+        if rem > 0.0:
+            FLOODWAIT_STATS["circuit_aborts"] = int(FLOODWAIT_STATS.get("circuit_aborts", 0)) + 1
+            raise FloodWait(value=max(1, int(math.ceil(rem))))
+
+    def is_in_cooldown(self, chat_id: int = 0, endpoint: str = "") -> bool:
+        now = time.time()
+        if self.is_circuit_open(chat_id=chat_id, endpoint=endpoint):
+            return True
         if now < self._client_cooldown_until:
             return True
         if chat_id and now < self._chat_cooldown_until.get(int(chat_id), 0.0):
             return True
         return False
 
-    def active_cooldown_seconds(self, chat_id: int = 0) -> float:
+    def active_cooldown_seconds(self, chat_id: int = 0, endpoint: str = "") -> float:
         now = time.time()
-        rem = max(0.0, self._client_cooldown_until - now)
+        rem = max(0.0, self._client_cooldown_until - now, self.circuit_remaining(chat_id=chat_id, endpoint=endpoint))
         if chat_id:
             rem = max(rem, self._chat_cooldown_until.get(int(chat_id), 0.0) - now)
         return round(rem, 2)
@@ -961,14 +1075,20 @@ class TelegramRateLimitManager:
         self._consecutive_successes = 0
         if getattr(Config, "ADAPTIVE_SLEEP_ENABLED", True):
             self._adaptive_backoff_factor = min(2.0, round(self._adaptive_backoff_factor + 0.25, 2))
-        self._progress_block_until = max(self._progress_block_until, now + min(eff_wait, 30) + 2.0)
+        if eff_wait > self.FLOODWAIT_HARD_CAP_SEC:
+            self.open_circuit(chat_id=chat_id, endpoint=method_name, wait_s=float(eff_wait), reason="long_floodwait")
+            return
+        self._progress_block_until = max(self._progress_block_until, now + min(eff_wait, self.FLOODWAIT_HARD_CAP_SEC) + 1.5)
         if chat_id:
             self._chat_cooldown_until[int(chat_id)] = max(
                 self._chat_cooldown_until.get(int(chat_id), 0.0),
-                now + min(eff_wait, 30) + 1.0,
+                now + min(eff_wait, self.FLOODWAIT_HARD_CAP_SEC) + 0.25,
             )
         else:
-            self._client_cooldown_until = max(self._client_cooldown_until, now + min(eff_wait, 15))
+            self._client_cooldown_until = max(
+                self._client_cooldown_until,
+                now + min(eff_wait, self.FLOODWAIT_HARD_CAP_SEC) + 0.25,
+            )
 
     async def wait_for_write_slot(
         self,
@@ -980,10 +1100,17 @@ class TelegramRateLimitManager:
         """
         Acquire a rate-limited write slot for Telegram RPCs.
         Returns False if <code>is_optional_progress</code> is True and a cooldown or throttle window is active.
+        Raises FloodWait immediately if the shared circuit-breaker is open for non-optional RPCs.
         """
         now = time.time()
+        if self.is_circuit_open(chat_id=chat_id, endpoint=rpc_name):
+            if is_optional_progress:
+                FLOODWAIT_STATS["coalesced_progress_edits"] += 1
+                return False
+            self.assert_circuit_closed(chat_id=chat_id, endpoint=rpc_name)
+
         if is_optional_progress:
-            if now < self._progress_block_until or self.is_in_cooldown(chat_id):
+            if now < self._progress_block_until or self.is_in_cooldown(chat_id, endpoint=rpc_name):
                 FLOODWAIT_STATS["coalesced_progress_edits"] += 1
                 return False
 
@@ -1032,10 +1159,16 @@ class TelegramRateLimitManager:
             self._msg_locks.pop(key, None)
 
     def get_stats(self) -> Dict[str, Any]:
+        now = time.time()
+        open_chats = sum(1 for v in self._chat_circuit_until.values() if v > now)
+        open_eps = sum(1 for v in self._endpoint_circuit_until.values() if v > now)
         return {
             **FLOODWAIT_STATS,
             "active_cooldown_s": self.active_cooldown_seconds(),
-            "last_rpc_success_age_s": round(max(0.0, time.time() - self.last_rpc_success_ts), 1),
+            "client_circuit_remaining_s": self.circuit_remaining(),
+            "open_chat_circuits": open_chats,
+            "open_endpoint_circuits": open_eps,
+            "last_rpc_success_age_s": round(max(0.0, now - self.last_rpc_success_ts), 1),
             "tracked_message_signatures": len(self._msg_last_sig),
             "adaptive_backoff_factor": self._adaptive_backoff_factor,
         }
@@ -1048,14 +1181,13 @@ _TELEGRAM_WRITE_LOCK = asyncio.Lock()
 
 async def _set_write_cooldown(until: float) -> None:
     global _TELEGRAM_WRITE_BLOCK_UNTIL
-    capped = min(until, time.time() + 15.0)
+    capped = min(until, time.time() + 20.0)
     async with _TELEGRAM_WRITE_LOCK:
         _TELEGRAM_WRITE_BLOCK_UNTIL = max(_TELEGRAM_WRITE_BLOCK_UNTIL, capped)
         rate_limit_manager._client_cooldown_until = max(rate_limit_manager._client_cooldown_until, capped)
 
 def record_floodwait_event(method_name: str, wait_s: int) -> None:
     FLOODWAIT_STATS["total_events"] = int(FLOODWAIT_STATS.get("total_events", 0)) + 1
-    FLOODWAIT_STATS["total_slept_seconds"] = int(FLOODWAIT_STATS.get("total_slept_seconds", 0)) + int(wait_s)
     FLOODWAIT_STATS["last_wait_seconds"] = int(wait_s)
     FLOODWAIT_STATS["last_method"] = str(method_name)
     FLOODWAIT_STATS["last_timestamp"] = float(time.time())
@@ -1067,22 +1199,42 @@ async def pro_floodwait_sleep(
     context_label: str = "TelegramRPC",
     chat_id: int = 0,
     attempt: int = 0,
-    abort_on_long: bool = False,
+    abort_on_long: bool = True,
+    endpoint: str = "",
 ) -> bool:
     exact_wait = max(1, int(math.ceil(float(wait_s or 1))))
     max_cap = max(5, min(20, int(getattr(Config, "FLOODWAIT_MAX_SLEEP_SEC", 20) or 20)))
+    ep_key = str(endpoint or context_label or "").strip()
     record_floodwait_event(context_label, exact_wait)
     await rate_limit_manager.notify_floodwait(context_label, exact_wait, chat_id=chat_id)
     if attempt >= 1 or exact_wait > max_cap:
+        reason = "repeat_floodwait" if attempt >= 1 else "long_floodwait"
+        rate_limit_manager.open_circuit(
+            chat_id=chat_id,
+            endpoint=ep_key,
+            wait_s=float(exact_wait),
+            reason=reason,
+        )
+        FLOODWAIT_STATS["circuit_aborts"] = int(FLOODWAIT_STATS.get("circuit_aborts", 0)) + 1
         logger.warning(
-            "🚦 ꜰʟᴏᴏᴅᴡᴀɪᴛ ᴄɪʀᴄᴜɪᴛ-ʙʀᴇᴀᴋᴇʀ │ %s │ wait=%ds > cap=%ds │ attempt=%d │ chat=%s │ ᴀʙᴏʀᴛᴇᴅ",
-            context_label, exact_wait, max_cap, attempt + 1, chat_id,
+            "🚦 ꜰʟᴏᴏᴅᴡᴀɪᴛ ᴄɪʀᴄᴜɪᴛ-ʙʀᴇᴀᴋᴇʀ │ %s │ ᴡᴀɪᴛ=%ds > ᴄᴀᴘ=%ds │ ᴀᴛᴛᴇᴍᴘᴛ=%d │ ᴄʜᴀᴛ=%s │ ᴀʙᴏʀᴛᴇᴅ",
+            to_smallcaps(context_label),
+            exact_wait,
+            max_cap,
+            attempt + 1,
+            chat_id,
         )
         return False
-    sleep_for = float(exact_wait) + 0.15
+    jitter = random.uniform(0.10, 0.25)
+    sleep_for = float(exact_wait) + jitter
+    FLOODWAIT_STATS["short_retries"] = int(FLOODWAIT_STATS.get("short_retries", 0)) + 1
+    FLOODWAIT_STATS["total_slept_seconds"] = int(FLOODWAIT_STATS.get("total_slept_seconds", 0)) + exact_wait
     logger.warning(
-        "⏳ ꜰʟᴏᴏᴅᴡᴀɪᴛ ʀᴇᴛʀʏ │ %s │ sleep=%.2fs │ attempt=%d │ chat=%s",
-        context_label, sleep_for, attempt + 1, chat_id,
+        "⏳ ꜰʟᴏᴏᴅᴡᴀɪᴛ ʀᴇᴛʀʏ │ %s │ sʟᴇᴇᴘ=%.2fs │ ᴀᴛᴛᴇᴍᴘᴛ=%d │ ᴄʜᴀᴛ=%s",
+        to_smallcaps(context_label),
+        sleep_for,
+        attempt + 1,
+        chat_id,
     )
     await asyncio.sleep(sleep_for)
     return True
@@ -1095,7 +1247,8 @@ async def handle_floodwait(
     chat_id: int = 0,
     **kwargs,
 ):
-    attempts = max(1, min(3, int(max_retries or 2)))
+    rate_limit_manager.assert_circuit_closed(chat_id=chat_id, endpoint=context_label)
+    attempts = max(1, min(2, int(max_retries or 2)))
     for attempt in range(attempts):
         try:
             return await coro_fn(*args, **kwargs)
@@ -1107,6 +1260,7 @@ async def handle_floodwait(
                 chat_id=chat_id,
                 attempt=attempt,
                 abort_on_long=True,
+                endpoint=context_label,
             )
             if not can_retry or attempt + 1 >= attempts:
                 raise
@@ -1397,20 +1551,21 @@ cache = FastMemoryCache()
 async def execute_with_floodwait(
     coro_func,
     *args,
-    max_retries: int = 6,
-    max_wait_seconds: int = 3600,
+    max_retries: int = 4,
+    max_wait_seconds: int = 20,
     **kwargs
 ):
     """
-    Centralized FloodWait & RPC retry wrapper for critical Telegram operations
-    (uploads, downloads, copies, forwards, and moderation actions).
-    Respects exact FloodWait duration returned by Telegram, sleeps asynchronously,
-    and prevents infinite retry loops.
+    Centralized FloodWait & RPC retry wrapper for critical Telegram operations.
+    Enforces the shared cooldown circuit-breaker: <= 20s single retry, > 20s immediate abort.
     """
     last_exc = None
     chat_id = int(kwargs.get("chat_id", 0) or 0)
     fn_label = getattr(coro_func, "__name__", str(coro_func))
-    for attempt in range(max(1, int(max_retries))):
+    rate_limit_manager.assert_circuit_closed(chat_id=chat_id, endpoint=fn_label)
+    fw_attempt = 0
+    total_attempts = max(1, int(max_retries))
+    for attempt in range(total_attempts):
         try:
             await rate_limit_manager.wait_for_write_slot(rpc_name=fn_label, chat_id=chat_id)
             res = await coro_func(*args, **kwargs)
@@ -1418,10 +1573,16 @@ async def execute_with_floodwait(
             return res
         except FloodWait as fw:
             wait_s = _flood_wait_seconds(fw)
-            await _set_write_cooldown(time.time() + min(wait_s, 60))
-            if wait_s > max_wait_seconds or attempt >= max_retries - 1:
+            can_retry = await pro_floodwait_sleep(
+                wait_s,
+                f"{fn_label}#{fw_attempt + 1}/{total_attempts}",
+                chat_id=chat_id,
+                attempt=fw_attempt,
+                endpoint=fn_label,
+            )
+            fw_attempt += 1
+            if not can_retry or wait_s > max(20, int(max_wait_seconds or 20)) or attempt >= total_attempts - 1:
                 raise
-            await pro_floodwait_sleep(wait_s, f"{fn_label}#{attempt+1}/{max_retries}", chat_id=chat_id, attempt=attempt)
             last_exc = fw
         except MessageNotModified:
             rate_limit_manager.record_rpc_success()
@@ -1547,8 +1708,11 @@ async def safe_edit_text(message: Any, text: Any = "", **kwargs: Any) -> Any:
         if stale_prog is not None and not stale_prog.done() and stale_prog is not asyncio.current_task():
             stale_prog.cancel()
 
+    if rate_limit_manager.is_circuit_open(chat_id=chat_id, endpoint="safe_edit_text"):
+        return message
+
     if is_optional_progress:
-        if now < _PROGRESS_EDIT_BLOCK_UNTIL or rate_limit_manager.is_in_cooldown(chat_id):
+        if now < _PROGRESS_EDIT_BLOCK_UNTIL or rate_limit_manager.is_in_cooldown(chat_id, endpoint="safe_edit_text"):
             FLOODWAIT_STATS["coalesced_progress_edits"] += 1
             return message
         last_edit_m = rate_limit_manager._msg_last_edit_ts.get((chat_id, msg_id), 0.0)
@@ -1592,7 +1756,10 @@ async def safe_edit_text(message: Any, text: Any = "", **kwargs: Any) -> Any:
             if not slot_ok:
                 return message
 
+        fw_attempt = 0
         for attempt in range(4):
+            if rate_limit_manager.is_circuit_open(chat_id=chat_id, endpoint="safe_edit_text"):
+                return message
             try:
                 has_media = getattr(message, "media", None) is not None and getattr(message, "text", None) is None
                 if has_media:
@@ -1618,14 +1785,21 @@ async def safe_edit_text(message: Any, text: Any = "", **kwargs: Any) -> Any:
                 return edited or message
             except FloodWait as error:
                 wait_for = _flood_wait_seconds(error)
-                _PROGRESS_EDIT_BLOCK_UNTIL = max(_PROGRESS_EDIT_BLOCK_UNTIL, time.time() + wait_for + 2.0)
-                await rate_limit_manager.notify_floodwait("safe_edit_text", wait_for, chat_id=chat_id)
+                _PROGRESS_EDIT_BLOCK_UNTIL = max(_PROGRESS_EDIT_BLOCK_UNTIL, time.time() + min(wait_for, 20) + 2.0)
                 if is_optional_progress:
+                    await rate_limit_manager.notify_floodwait("safe_edit_text", wait_for, chat_id=chat_id)
                     record_floodwait_event("safe_edit_progress_skip", wait_for)
                     return message
-                if attempt >= 3:
+                can_retry = await pro_floodwait_sleep(
+                    wait_for,
+                    "safe_edit_text",
+                    chat_id=chat_id,
+                    attempt=fw_attempt,
+                    endpoint="safe_edit_text",
+                )
+                fw_attempt += 1
+                if not can_retry:
                     return message
-                await pro_floodwait_sleep(min(wait_for, 120), "safe_edit_text", chat_id=chat_id, attempt=attempt)
             except MessageNotModified:
                 rate_limit_manager.record_rpc_success()
                 rate_limit_manager.commit_signature(chat_id, msg_id, sig)
@@ -1667,7 +1841,13 @@ async def safe_reply_text(target: Any, text: Any = "", **kwargs: Any) -> Any:
     if "reply_markup" in kwargs and kwargs["reply_markup"] is not None:
         kwargs["reply_markup"] = _normalize_reply_markup(kwargs["reply_markup"])
     chat_id, _ = _extract_msg_identity(target)
-    for attempt in range(3):
+    if rate_limit_manager.is_circuit_open(chat_id=chat_id, endpoint="safe_reply_text"):
+        return None
+    fw_attempt = 0
+    aborted_by_flood = False
+    for attempt in range(4):
+        if rate_limit_manager.is_circuit_open(chat_id=chat_id, endpoint="safe_reply_text"):
+            return None
         try:
             sent = await target.reply_text(text, **kwargs)
             rate_limit_manager.record_rpc_success()
@@ -1678,10 +1858,17 @@ async def safe_reply_text(target: Any, text: Any = "", **kwargs: Any) -> Any:
             return sent
         except FloodWait as error:
             wait_for = _flood_wait_seconds(error)
-            await rate_limit_manager.notify_floodwait("safe_reply_text", wait_for, chat_id=chat_id)
-            if attempt < 2 and wait_for <= 60:
-                await pro_floodwait_sleep(wait_for, "safe_reply_text", chat_id=chat_id, attempt=attempt)
+            can_retry = await pro_floodwait_sleep(
+                wait_for,
+                "safe_reply_text",
+                chat_id=chat_id,
+                attempt=fw_attempt,
+                endpoint="safe_reply_text",
+            )
+            fw_attempt += 1
+            if can_retry:
                 continue
+            aborted_by_flood = True
             break
         except asyncio.CancelledError:
             raise
@@ -1707,6 +1894,8 @@ async def safe_reply_text(target: Any, text: Any = "", **kwargs: Any) -> Any:
                 kwargs.pop("reply_markup", None)
                 continue
             break
+    if aborted_by_flood or rate_limit_manager.is_circuit_open(chat_id=chat_id, endpoint="safe_reply_text"):
+        return None
     client = getattr(target, "_client", None)
     chat = getattr(target, "chat", None)
     if client and chat:
@@ -1715,9 +1904,11 @@ async def safe_reply_text(target: Any, text: Any = "", **kwargs: Any) -> Any:
             sent = await safe_send_message(client, chat_id=chat.id, text=text, **send_kw)
             if sent is not None:
                 return sent
+            if rate_limit_manager.is_circuit_open(chat_id=chat.id, endpoint="safe_send_message"):
+                return None
             plain_txt = re.sub(r"<[^>]+>", "", str(text or "")).strip() or "Done."
             return await client.send_message(chat_id=chat.id, text=plain_txt[:4096])
-        except Exception as fb_err:
+        except Exception:
             pass
     return None
 
@@ -1731,6 +1922,8 @@ async def safe_answer_callback(query: Any, text: str = "", show_alert: bool = Tr
     """Safely answer Telegram callback queries without crashing on expired query IDs or FloodWaits."""
     if query is None:
         return False
+    if rate_limit_manager.is_circuit_open(endpoint="safe_answer_callback"):
+        return False
     for attempt in range(2):
         try:
             await query.answer(text=str(text or "")[:200], show_alert=bool(show_alert), **kwargs)
@@ -1738,8 +1931,12 @@ async def safe_answer_callback(query: Any, text: str = "", show_alert: bool = Tr
             return True
         except FloodWait as fw:
             wait_s = _flood_wait_seconds(fw)
-            if wait_s <= 10 and attempt == 0:
-                await pro_floodwait_sleep(wait_s, "safe_answer_callback", attempt=attempt)
+            if attempt == 0 and await pro_floodwait_sleep(
+                wait_s,
+                "safe_answer_callback",
+                attempt=attempt,
+                endpoint="safe_answer_callback",
+            ):
                 continue
             return False
         except Exception:
@@ -1759,7 +1956,12 @@ async def safe_send_message(client: Any, **kwargs: Any) -> Any:
     if "reply_markup" in kwargs and kwargs["reply_markup"] is not None:
         kwargs["reply_markup"] = _normalize_reply_markup(kwargs["reply_markup"])
     chat_id = int(kwargs.get("chat_id", 0) or 0)
-    for attempt in range(3):
+    if rate_limit_manager.is_circuit_open(chat_id=chat_id, endpoint="safe_send_message"):
+        return None
+    fw_attempt = 0
+    for attempt in range(4):
+        if rate_limit_manager.is_circuit_open(chat_id=chat_id, endpoint="safe_send_message"):
+            return None
         try:
             sent = await client.send_message(**kwargs)
             rate_limit_manager.record_rpc_success()
@@ -1767,9 +1969,15 @@ async def safe_send_message(client: Any, **kwargs: Any) -> Any:
             return sent
         except FloodWait as error:
             wait_for = _flood_wait_seconds(error)
-            await rate_limit_manager.notify_floodwait("safe_send_message", wait_for, chat_id=chat_id)
-            if attempt < 2 and wait_for <= 60:
-                await pro_floodwait_sleep(wait_for, "safe_send_message", chat_id=chat_id, attempt=attempt)
+            can_retry = await pro_floodwait_sleep(
+                wait_for,
+                "safe_send_message",
+                chat_id=chat_id,
+                attempt=fw_attempt,
+                endpoint="safe_send_message",
+            )
+            fw_attempt += 1
+            if can_retry:
                 continue
             return None
         except asyncio.CancelledError:
@@ -1799,7 +2007,10 @@ async def safe_forward_message(message: Any, chat_id: Any) -> Any:
     """Forward for indexing with bounded FloodWait retry and safe fallback."""
     global _TELEGRAM_WRITE_BLOCK_UNTIL
     target_cid = int(chat_id) if str(chat_id).lstrip("-").isdigit() else 0
-    for attempt in range(3):
+    if rate_limit_manager.is_circuit_open(chat_id=target_cid, endpoint="safe_forward_message"):
+        return message
+    fw_attempt = 0
+    for attempt in range(2):
         try:
             await rate_limit_manager.wait_for_write_slot(rpc_name="ForwardMessages", chat_id=target_cid)
             fwd = await message.forward(chat_id)
@@ -1807,14 +2018,21 @@ async def safe_forward_message(message: Any, chat_id: Any) -> Any:
             return fwd
         except FloodWait as error:
             wait_for = _flood_wait_seconds(error)
-            await _set_write_cooldown(time.time() + min(wait_for, 60))
-            if wait_for <= 60 and attempt < 2:
-                await pro_floodwait_sleep(wait_for, "safe_forward_message", chat_id=target_cid, attempt=attempt)
+            await _set_write_cooldown(time.time() + min(wait_for, 20))
+            can_retry = await pro_floodwait_sleep(
+                wait_for,
+                "safe_forward_message",
+                chat_id=target_cid,
+                attempt=fw_attempt,
+                endpoint="safe_forward_message",
+            )
+            fw_attempt += 1
+            if can_retry:
                 continue
             return message
         except asyncio.CancelledError:
             raise
-        except Exception as error:
+        except Exception:
             return message
     return message
 
@@ -1822,7 +2040,10 @@ async def safe_delete_messages(client: Any, chat_id: Any, message_ids: Any) -> b
     """Delete message batches with bounded FloodWait retry."""
     global _TELEGRAM_WRITE_BLOCK_UNTIL
     target_cid = int(chat_id) if str(chat_id).lstrip("-").isdigit() else 0
-    for attempt in range(3):
+    if rate_limit_manager.is_circuit_open(chat_id=target_cid, endpoint="safe_delete_messages"):
+        return False
+    fw_attempt = 0
+    for attempt in range(2):
         try:
             await rate_limit_manager.wait_for_write_slot(rpc_name="DeleteMessages", chat_id=target_cid)
             await client.delete_messages(chat_id=chat_id, message_ids=message_ids)
@@ -1830,14 +2051,21 @@ async def safe_delete_messages(client: Any, chat_id: Any, message_ids: Any) -> b
             return True
         except FloodWait as error:
             wait_for = _flood_wait_seconds(error)
-            await _set_write_cooldown(time.time() + min(wait_for, 60))
-            if wait_for <= 60 and attempt < 2:
-                await pro_floodwait_sleep(wait_for, "safe_delete_messages", chat_id=target_cid, attempt=attempt)
+            await _set_write_cooldown(time.time() + min(wait_for, 20))
+            can_retry = await pro_floodwait_sleep(
+                wait_for,
+                "safe_delete_messages",
+                chat_id=target_cid,
+                attempt=fw_attempt,
+                endpoint="safe_delete_messages",
+            )
+            fw_attempt += 1
+            if can_retry:
                 continue
             return False
         except asyncio.CancelledError:
             raise
-        except Exception as error:
+        except Exception:
             return False
     return False
 

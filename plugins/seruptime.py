@@ -649,6 +649,15 @@ async def get_http_session():
         )
     return _HTTP_SESSION
 
+async def close_http_session():
+    global _HTTP_SESSION
+    if _HTTP_SESSION is not None and not _HTTP_SESSION.closed:
+        try:
+            await _HTTP_SESSION.close()
+        except Exception:
+            pass
+    _HTTP_SESSION = None
+
 def _sync_ping_fallback(url: str) -> Tuple[bool, Optional[int], str]:
     if requests is not None:
         resp = requests.get(url, headers=HEADERS, timeout=15, allow_redirects=True)

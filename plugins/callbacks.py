@@ -515,3 +515,12 @@ async def settings_actions(client: Client, query: CallbackQuery):
         )
         await query.answer(to_smallcaps("all settings reset!"), show_alert=True)
         await render_settings_menu(query.message, user, is_edit=True)
+
+
+@Client.on_callback_query(group=99)
+async def fallback_unhandled_callback(client: Client, query: CallbackQuery):
+    try:
+        await query.answer(f"⚠️ {to_smallcaps('button expired or unavailable. please refresh.')}", show_alert=False)
+    except Exception:
+        pass
+

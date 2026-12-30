@@ -10,7 +10,7 @@ health_checks:
   - http:
       path: /health
       port: 8080
-    initial_delay: 20
+    initial_delay: 10
     interval: 30
     timeout: 5
     unhealthy_threshold: 3

@@ -1,3 +1,4 @@
+import os
 import logging
 import time
 from typing import Any, Dict, List, Optional, Tuple
@@ -16,6 +17,10 @@ try:
     import motor.motor_asyncio
 except ImportError:
     motor = None
+try:
+    import certifi
+except ImportError:
+    certifi = None
 from info import (
     DATABASE_URI,
     SECONDDB_URI,
@@ -26,43 +31,65 @@ from info import (
     LOG_CHANNEL,
 )
 
+
+def _is_low_ram_host() -> bool:
+    for cg_path in ("/sys/fs/cgroup/memory.max", "/sys/fs/cgroup/memory/memory.limit_in_bytes"):
+        try:
+            if os.path.exists(cg_path):
+                with open(cg_path, "r", encoding="utf-8") as fh:
+                    raw = fh.read().strip()
+                if raw.isdigit():
+                    val = int(raw)
+                    if 64 * 1024 * 1024 <= val < 1024 * 1024 * 1024 * 1024:
+                        return (val // (1024 * 1024)) <= 768
+        except Exception:
+            pass
+    try:
+        import psutil as _ps
+        return int(_ps.virtual_memory().total // (1024 * 1024)) <= 768
+    except Exception:
+        return True
+
 class Database:
     def __init__(self, database_name: str):
         uri = DATABASE_URI or SECONDDB_URI
         self._uri = uri
+        self._database_name = database_name
+        self._shared_client = False
+        self._last_connect_attempt = 0.0
+        self._client = None
         try:
-            self._client = (
-                motor.motor_asyncio.AsyncIOMotorClient(
-                    uri,
-                    maxPoolSize=25,
-                    minPoolSize=2,
-                    maxIdleTimeMS=45000,
-                    socketTimeoutMS=10000,
-                    serverSelectionTimeoutMS=3000,
-                    connectTimeoutMS=3000,
-                    retryReads=True,
-                    retryWrites=True,
-                )
-                if (uri and motor is not None)
-                else None
-            )
-        except Exception as exc:
-            _DB_LOGGER.warning("⚠️ ᴅʙ ᴄʟɪᴇɴᴛ ɪɴɪᴛ ꜰᴀʟʟʙᴀᴄᴋ │ %s: %s", type(exc).__name__, exc)
-            self._client = None
+            from plugins.core_db import mongo as _core_mongo
+            from config import Config as _CoreConfig
+            if _core_mongo.client is not None and (not uri or uri == getattr(_CoreConfig, "MONGO_URI", None)):
+                self._client = _core_mongo.client
+                self._shared_client = True
+        except Exception:
+            pass
 
-        self.db = self._client[database_name] if self._client is not None else None
-        self.col = self.db.users if self.db is not None else None
-        self.grp = self.db.groups if self.db is not None else None
-        self.chnl = self.db.channels if self.db is not None else None
-        self.adm = self.db.admins if self.db is not None else None
-        self.hd_groups = self.db.helpdesk_groups if self.db is not None else None
-        self.hd_warns = self.db.helpdesk_warnings if self.db is not None else None
-        self.hd_logs = self.db.helpdesk_modlogs if self.db is not None else None
-        self.notes_col = self.db.group_notes if self.db is not None else None
-        self.filters_col = self.db.group_filters if self.db is not None else None
-        self.blacklist_col = self.db.group_blacklist if self.db is not None else None
-        self.afk_col = self.db.user_afk if self.db is not None else None
-        self.autofwd_col = self.db.autoforwards if self.db is not None else None
+        if self._client is None and uri and motor is not None:
+            try:
+                low_ram = _is_low_ram_host()
+                client_kwargs: Dict[str, Any] = {
+                    "maxPoolSize": 10 if low_ram else 25,
+                    "minPoolSize": 1 if low_ram else 2,
+                    "maxIdleTimeMS": 45000,
+                    "socketTimeoutMS": 15000,
+                    "serverSelectionTimeoutMS": 10000,
+                    "connectTimeoutMS": 10000,
+                    "retryReads": True,
+                    "retryWrites": True,
+                }
+                uri_lower = str(uri).lower()
+                if certifi is not None and ("mongodb+srv://" in uri_lower or "tls=true" in uri_lower or "ssl=true" in uri_lower):
+                    client_kwargs["tlsCAFile"] = certifi.where()
+                self._client = motor.motor_asyncio.AsyncIOMotorClient(uri, **client_kwargs)
+                self._last_connect_attempt = time.monotonic()
+            except Exception as exc:
+                _DB_LOGGER.warning("⚠️ ᴅʙ ᴄʟɪᴇɴᴛ ɪɴɪᴛ ꜰᴀʟʟʙᴀᴄᴋ │ %s: %s", type(exc).__name__, exc)
+                self._client = None
+
+        self._bind_collections()
 
         self._mem_users: TTLCache = TTLCache(maxsize=2500, ttl=1800)
         self._mem_groups: TTLCache = TTLCache(maxsize=1500, ttl=1800)
@@ -98,6 +125,21 @@ class Database:
             "total_broadcasts": 0,
         }
 
+    def _bind_collections(self) -> None:
+        self.db = self._client[self._database_name] if self._client is not None else None
+        self.col = self.db.users if self.db is not None else None
+        self.grp = self.db.groups if self.db is not None else None
+        self.chnl = self.db.channels if self.db is not None else None
+        self.adm = self.db.admins if self.db is not None else None
+        self.hd_groups = self.db.helpdesk_groups if self.db is not None else None
+        self.hd_warns = self.db.helpdesk_warnings if self.db is not None else None
+        self.hd_logs = self.db.helpdesk_modlogs if self.db is not None else None
+        self.notes_col = self.db.group_notes if self.db is not None else None
+        self.filters_col = self.db.group_filters if self.db is not None else None
+        self.blacklist_col = self.db.group_blacklist if self.db is not None else None
+        self.afk_col = self.db.user_afk if self.db is not None else None
+        self.autofwd_col = self.db.autoforwards if self.db is not None else None
+
     def _log_db_error(self, op: str, exc: Exception) -> None:
         self._db_error_count += 1
         _DB_LOGGER.warning("⚠️ ᴅʙ ᴇʀʀᴏʀ [%s] (#%d) │ %s: %s", op, self._db_error_count, type(exc).__name__, exc)
@@ -106,13 +148,64 @@ class Database:
     def is_connected(self) -> bool:
         return self._client is not None and self.db is not None
 
+    async def ensure_connected(self, force: bool = False) -> bool:
+        if self._client is not None and self.db is not None:
+            return True
+        try:
+            from plugins.core_db import mongo as _core_mongo
+            from config import Config as _CoreConfig
+            if not self._uri or self._uri == getattr(_CoreConfig, "MONGO_URI", None):
+                if await _core_mongo.ensure_connected(force=force) and _core_mongo.client is not None:
+                    self._client = _core_mongo.client
+                    self._shared_client = True
+                    self._bind_collections()
+                    return True
+        except Exception:
+            pass
+        if not self._uri or motor is None:
+            return False
+        if not force and (time.monotonic() - self._last_connect_attempt) < 15.0:
+            return False
+        self._last_connect_attempt = time.monotonic()
+        candidate = None
+        try:
+            low_ram = _is_low_ram_host()
+            client_kwargs: Dict[str, Any] = {
+                "maxPoolSize": 10 if low_ram else 25,
+                "minPoolSize": 1 if low_ram else 2,
+                "maxIdleTimeMS": 45000,
+                "socketTimeoutMS": 15000,
+                "serverSelectionTimeoutMS": 10000,
+                "connectTimeoutMS": 10000,
+                "retryReads": True,
+                "retryWrites": True,
+            }
+            uri_lower = str(self._uri).lower()
+            if certifi is not None and ("mongodb+srv://" in uri_lower or "tls=true" in uri_lower or "ssl=true" in uri_lower):
+                client_kwargs["tlsCAFile"] = certifi.where()
+            candidate = motor.motor_asyncio.AsyncIOMotorClient(self._uri, **client_kwargs)
+            await candidate.admin.command("ping")
+            self._client = candidate
+            self._shared_client = False
+            self._bind_collections()
+            return True
+        except Exception as exc:
+            if candidate is not None:
+                try:
+                    candidate.close()
+                except Exception:
+                    pass
+            self._log_db_error("ensure_connected", exc)
+            return False
+
     def close(self) -> None:
-        if self._client is not None:
+        if self._client is not None and not self._shared_client:
             try:
                 self._client.close()
             except Exception as exc:
                 self._log_db_error("close", exc)
-            self._client = None
+        self._client = None
+        self._shared_client = False
         self._disable_mongo_collections()
 
     def get_cache_metrics(self) -> Dict[str, Any]:
@@ -130,6 +223,7 @@ class Database:
             "hit_ratio_percent": hit_pct,
             "db_errors": self._db_error_count,
             "connected": self.is_connected,
+            "shared_pool": self._shared_client,
         }
 
     def _disable_mongo_collections(self):
@@ -148,25 +242,54 @@ class Database:
         self.autofwd_col = None
 
     async def ensure_indexes(self):
+        try:
+            from plugins.core_db import mongo as _core_mongo
+            from config import Config as _CoreConfig
+            same_uri = (not self._uri) or (self._uri == getattr(_CoreConfig, "MONGO_URI", None))
+            if same_uri:
+                if _core_mongo.is_connected and _core_mongo.client is not None:
+                    if not self._shared_client and self._client is not None and self._client is not _core_mongo.client:
+                        try:
+                            self._client.close()
+                        except Exception:
+                            pass
+                    self._client = _core_mongo.client
+                    self._shared_client = True
+                    self._bind_collections()
+                elif not _core_mongo.is_connected:
+                    return
+        except Exception:
+            pass
         if self.db is None or self._client is None:
-            self._disable_mongo_collections()
-            return
+            connected = await self.ensure_connected()
+            if not connected:
+                return
         try:
             await self._client.admin.command("ping")
-            await self.col.create_index("id", background=True)
-            await self.grp.create_index("id", background=True)
-            await self.chnl.create_index("chat_id", unique=True, background=True)
-            await self.hd_groups.create_index("chat_id", unique=True, background=True)
-            await self.hd_warns.create_index([("chat_id", 1), ("user_id", 1)], unique=True, background=True)
-            await self.hd_logs.create_index([("chat_id", 1), ("timestamp", -1)], background=True)
-            await self.notes_col.create_index([("chat_id", 1), ("name", 1)], unique=True, background=True)
-            await self.filters_col.create_index([("chat_id", 1), ("trigger", 1)], unique=True, background=True)
-            await self.blacklist_col.create_index("chat_id", unique=True, background=True)
-            await self.afk_col.create_index("user_id", unique=True, background=True)
-            await self.autofwd_col.create_index("rule_id", unique=True, background=True)
-            await self.autofwd_col.create_index("source_chat_id", background=True)
-        except Exception:
-            self._disable_mongo_collections()
+        except Exception as exc:
+            self._log_db_error("ensure_indexes.ping", exc)
+            return
+        index_specs = [
+            (self.col, "id", {"background": True}),
+            (self.grp, "id", {"background": True}),
+            (self.chnl, "chat_id", {"unique": True, "background": True}),
+            (self.hd_groups, "chat_id", {"unique": True, "background": True}),
+            (self.hd_warns, [("chat_id", 1), ("user_id", 1)], {"unique": True, "background": True}),
+            (self.hd_logs, [("chat_id", 1), ("timestamp", -1)], {"background": True}),
+            (self.notes_col, [("chat_id", 1), ("name", 1)], {"unique": True, "background": True}),
+            (self.filters_col, [("chat_id", 1), ("trigger", 1)], {"unique": True, "background": True}),
+            (self.blacklist_col, "chat_id", {"unique": True, "background": True}),
+            (self.afk_col, "user_id", {"unique": True, "background": True}),
+            (self.autofwd_col, "rule_id", {"unique": True, "background": True}),
+            (self.autofwd_col, "source_chat_id", {"background": True}),
+        ]
+        for col, keys, kwargs in index_specs:
+            if col is None:
+                continue
+            try:
+                await col.create_index(keys, **kwargs)
+            except Exception as exc:
+                self._log_db_error("ensure_indexes", exc)
 
     def default_helpdesk_group_config(self, chat_id: int) -> Dict[str, Any]:
         return {

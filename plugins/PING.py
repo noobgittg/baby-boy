@@ -218,8 +218,12 @@ async def alive_handler(client: Client, message: Message):
         )
 
         async def _auto_del():
+            _del_stop = asyncio.Event()
             try:
-                await asyncio.sleep(15)
+                try:
+                    await asyncio.wait_for(_del_stop.wait(), timeout=15)
+                except asyncio.TimeoutError:
+                    pass
 
                 await asyncio.gather(
                     sent.delete(),
@@ -258,9 +262,10 @@ async def live_system_usage(client: Client, message: Message):
 
     start_ts = time.monotonic()
     last_text = ""
+    _mon_stop = asyncio.Event()
 
     try:
-        while True:
+        while not _mon_stop.is_set():
             elapsed = time.monotonic() - start_ts
 
             uptime_str = format_uptime_short(
@@ -327,7 +332,11 @@ async def live_system_usage(client: Client, message: Message):
                     logger.exception("💥 ᴜɴᴀʙʟᴇ ᴛᴏ sᴛᴏᴘ sʏsᴛᴇᴍ ᴍᴏɴɪᴛᴏʀ ᴍᴇssᴀɢᴇ")
                 break
 
-            await asyncio.sleep(MONITOR_INTERVAL)
+            try:
+                await asyncio.wait_for(_mon_stop.wait(), timeout=MONITOR_INTERVAL)
+                break
+            except asyncio.TimeoutError:
+                pass
 
     except asyncio.CancelledError:
         logger.info("✨ sʏsᴛᴇᴍ ᴍᴏɴɪᴛᴏʀ ᴄᴀɴᴄᴇʟʟᴇᴅ")

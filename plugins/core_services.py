@@ -2427,36 +2427,48 @@ class KeepAliveManager:
         handler = handlers.get(ptype, self.ping_type_1_aiohttp_get)
         return await handler()
 
+    async def close(self):
+        sess = getattr(self, "_http_sess", None)
+        if sess is not None and not sess.closed:
+            try:
+                await sess.close()
+            except Exception:
+                pass
+        self._http_sess = None
+
 async def run_keepalive_worker(bot, interval: int = 15):
     eff_interval = max(5, int(interval or getattr(Config, "KEEPALIVE_INTERVAL", 15)))
     manager = KeepAliveManager(bot=bot, interval=eff_interval)
-    if aiohttp is None:
-        while True:
-            await asyncio.gather(
-                manager.ping_type_5_tcp_socket(),
-                manager.ping_bot(),
-                return_exceptions=True,
-            )
-            await _wait_interval_nonblocking(eff_interval)
-    else:
-        connector = aiohttp.TCPConnector(limit=4, ttl_dns_cache=300)
-        timeout = aiohttp.ClientTimeout(total=8)
-        async with aiohttp.ClientSession(connector=connector, timeout=timeout) as session:
-            failure_count = 0
+    try:
+        if aiohttp is None:
             while True:
-                results = await asyncio.gather(
-                    manager.ping_stream_base(session),
+                await asyncio.gather(
+                    manager.ping_type_5_tcp_socket(),
                     manager.ping_bot(),
                     return_exceptions=True,
                 )
-                service_ok = bool(results[0] is True)
-                bot_ok = bool(results[1] is True)
-                if service_ok and bot_ok:
-                    if failure_count >= 2:
-                        failure_count = 0
-                else:
-                    failure_count += 1
                 await _wait_interval_nonblocking(eff_interval)
+        else:
+            connector = aiohttp.TCPConnector(limit=4, ttl_dns_cache=300)
+            timeout = aiohttp.ClientTimeout(total=8)
+            async with aiohttp.ClientSession(connector=connector, timeout=timeout) as session:
+                failure_count = 0
+                while True:
+                    results = await asyncio.gather(
+                        manager.ping_stream_base(session),
+                        manager.ping_bot(),
+                        return_exceptions=True,
+                    )
+                    service_ok = bool(results[0] is True)
+                    bot_ok = bool(results[1] is True)
+                    if service_ok and bot_ok:
+                        if failure_count >= 2:
+                            failure_count = 0
+                    else:
+                        failure_count += 1
+                    await _wait_interval_nonblocking(eff_interval)
+    finally:
+        await manager.close()
 
 async def send_restart_notification(bot):
     message_text = (

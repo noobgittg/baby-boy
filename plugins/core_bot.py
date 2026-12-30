@@ -201,13 +201,19 @@ class MMWProBot(Client):
             self._active_media_tasks.add(cur_task)
         self._active_transfers += 1
         try:
+            rate_limit_manager.assert_circuit_closed(endpoint="download_media")
             for _fw_try in range(2):
                 try:
                     return await super().download_media(*args, **kwargs)
                 except FloodWait as e:
-                    if not await pro_floodwait_sleep(int(getattr(e, "value", 1) or 1), "download_media", attempt=_fw_try):
+                    if not await pro_floodwait_sleep(
+                        int(getattr(e, "value", 1) or 1),
+                        "download_media",
+                        attempt=_fw_try,
+                        endpoint="download_media",
+                    ):
                         raise
-            return await super().download_media(*args, **kwargs)
+            raise RuntimeError("download_media exhausted retries")
         finally:
             self._active_transfers = max(0, self._active_transfers - 1)
             if cur_task is not None:
@@ -232,6 +238,7 @@ class MMWProBot(Client):
         if file_size < 10 * 1024 * 1024:
             return None
         dc_id = await self.storage.dc_id()
+        rate_limit_manager.assert_circuit_closed(endpoint=f"dc:{dc_id}")
         pool = await self._get_parallel_media_sessions(dc_id, pool_size=4)
         if not pool:
             return None
@@ -249,6 +256,7 @@ class MMWProBot(Client):
             slot_idx = part_idx % len(pool)
             async with sem:
                 for _attempt in range(3):
+                    rate_limit_manager.assert_circuit_closed(endpoint=f"dc:{dc_id}")
                     cur_pool = self._media_session_pool.get(dc_id) or pool
                     entry = cur_pool[slot_idx % len(cur_pool)]
                     sess, sess_sem = entry if isinstance(entry, tuple) else (entry, sem)
@@ -276,7 +284,12 @@ class MMWProBot(Client):
                         return
                     except FloodWait as e:
                         _fw_s = max(1, int(getattr(e, "value", 1) or 1))
-                        if not await pro_floodwait_sleep(_fw_s, f"parallel_save_big_file(dc={dc_id})", attempt=_attempt):
+                        if not await pro_floodwait_sleep(
+                            _fw_s,
+                            f"parallel_save_big_file(dc={dc_id})",
+                            attempt=_attempt,
+                            endpoint=f"dc:{dc_id}",
+                        ):
                             raise
                     except Exception as exc:
                         err_s = f"{type(exc).__name__} {exc}".lower()
@@ -334,13 +347,19 @@ class MMWProBot(Client):
                     raise
                 except Exception:
                     pass
+            rate_limit_manager.assert_circuit_closed(endpoint="save_file")
             for _fw_try in range(2):
                 try:
                     return await super().save_file(*args, **kwargs)
                 except FloodWait as e:
-                    if not await pro_floodwait_sleep(int(getattr(e, "value", 1) or 1), "save_file", attempt=_fw_try):
+                    if not await pro_floodwait_sleep(
+                        int(getattr(e, "value", 1) or 1),
+                        "save_file",
+                        attempt=_fw_try,
+                        endpoint="save_file",
+                    ):
                         raise
-            return await super().save_file(*args, **kwargs)
+            raise RuntimeError("save_file exhausted retries")
         finally:
             self._active_transfers = max(0, self._active_transfers - 1)
             if cur_task is not None:
@@ -371,6 +390,7 @@ class MMWProBot(Client):
         file_id = args[0] if args else kwargs.get("file_id")
         target_dc = self._resolve_target_dc(file_id)
         dc_key = target_dc if target_dc is not None else 0
+        rate_limit_manager.assert_circuit_closed(endpoint=f"dc:{dc_key}")
         cur_task = asyncio.current_task()
         if cur_task is not None:
             self._active_media_tasks.add(cur_task)
@@ -411,8 +431,13 @@ class MMWProBot(Client):
                 except asyncio.CancelledError:
                     raise
                 except FloodWait as e:
-                    if int(getattr(e, "value", 1) or 1) > int(getattr(Config, "FLOODWAIT_MAX_SLEEP_SEC", 20) or 20): raise
-                    if not await pro_floodwait_sleep(int(getattr(e, "value", 1) or 1), "get_file", attempt=attempt): raise
+                    if not await pro_floodwait_sleep(
+                        int(getattr(e, "value", 1) or 1),
+                        "get_file",
+                        attempt=attempt,
+                        endpoint=f"dc:{dc_key}",
+                    ):
+                        raise
                     if not yielded_any and attempt < 1:
                         continue
                     raise
@@ -564,13 +589,17 @@ class MMWProBot(Client):
         return await fast_cached_get_chat_member(self, chat_id, user_id, ttl=ttl)
 
     async def _wait_dc_getfile_slot(self, dc_id: int, slot_idx: int = 0) -> None:
+        rate_limit_manager.assert_circuit_closed(endpoint=f"dc:{dc_id}")
         dc_lock = self._dc_getfile_locks.setdefault(dc_id, asyncio.Lock())
         async with dc_lock:
             now = time.monotonic()
             cd_until = self._dc_getfile_cooldown.get(dc_id, 0.0)
             if cd_until > now:
                 wait_cd = (cd_until - now) + (slot_idx % 4) * 0.06
-                await asyncio.sleep(min(wait_cd, float(getattr(Config, "FLOODWAIT_MAX_SLEEP_SEC", 20) or 20)))
+                if wait_cd > 20.0:
+                    rate_limit_manager.open_circuit(endpoint=f"dc:{dc_id}", wait_s=wait_cd, reason="dc_getfile_cooldown")
+                    raise FloodWait(value=max(1, int(wait_cd) + 1))
+                await asyncio.sleep(wait_cd)
                 now = time.monotonic()
             pace = self._dc_getfile_pace.get(dc_id, 0.008)
             last_ts = self._dc_getfile_last_launch.get(dc_id, 0.0)
@@ -582,10 +611,13 @@ class MMWProBot(Client):
 
     def _record_dc_getfile_floodwait(self, dc_id: int, wait_s: float) -> None:
         now = time.monotonic()
+        eff_wait = max(1.0, float(wait_s))
         self._dc_getfile_cooldown[dc_id] = max(
             self._dc_getfile_cooldown.get(dc_id, 0.0),
-            now + max(1.0, float(wait_s)) + 0.15,
+            now + eff_wait + 0.15,
         )
+        if eff_wait > 20.0:
+            rate_limit_manager.open_circuit(endpoint=f"dc:{dc_id}", wait_s=eff_wait, reason="dc_getfile_long_floodwait")
         cur_pace = self._dc_getfile_pace.get(dc_id, 0.025)
         self._dc_getfile_pace[dc_id] = min(0.35, max(0.10, cur_pace * 1.6))
 
@@ -654,7 +686,12 @@ class MMWProBot(Client):
                     except FloodWait as e:
                         _fw_s = max(1, int(getattr(e, "value", 1) or 1))
                         self._record_dc_getfile_floodwait(dc_id, _fw_s)
-                        if not await pro_floodwait_sleep(_fw_s, f"parallel_get_file(dc={dc_id})", attempt=_attempt):
+                        if not await pro_floodwait_sleep(
+                            _fw_s,
+                            f"parallel_get_file(dc={dc_id})",
+                            attempt=_attempt,
+                            endpoint=f"dc:{dc_id}",
+                        ):
                             raise
                     except Exception as exc:
                         err_s = f"{type(exc).__name__} {exc}".lower()
@@ -759,6 +796,7 @@ class MMWProBot(Client):
             raise ConnectionError("Client session is stopping")
         rpc_name = type(query).__name__
         target_chat_id = _extract_peer_chat_id(query)
+        rate_limit_manager.assert_circuit_closed(chat_id=target_chat_id, endpoint=rpc_name)
 
         if rpc_name in _PACED_RPC_NAMES:
             await rate_limit_manager.wait_for_write_slot(
@@ -768,15 +806,16 @@ class MMWProBot(Client):
                 is_optional_progress=False,
             )
 
-        eff_threshold = sleep_threshold if sleep_threshold is not None else 300
         invoke_kwargs = dict(kwargs)
         if not args:
             invoke_kwargs["retries"] = retries
             invoke_kwargs["timeout"] = timeout
             invoke_kwargs["sleep_threshold"] = -1
+        fw_attempt = 0
         for attempt in range(4):
             if self._stopping:
                 raise ConnectionError("Client session is stopping")
+            rate_limit_manager.assert_circuit_closed(chat_id=target_chat_id, endpoint=rpc_name)
             try:
                 res = await super().invoke(query, *args, **invoke_kwargs)
                 rate_limit_manager.record_rpc_success()
@@ -786,15 +825,16 @@ class MMWProBot(Client):
                 raise
             except FloodWait as fw:
                 wait_s = _flood_wait_seconds(fw)
-                await rate_limit_manager.notify_floodwait(rpc_name, wait_s, chat_id=target_chat_id)
-                if rpc_name == "EditMessage" and wait_s > 60:
+                can_retry = await pro_floodwait_sleep(
+                    wait_s,
+                    f"MMWProBot.invoke({rpc_name})",
+                    chat_id=target_chat_id,
+                    attempt=fw_attempt,
+                    endpoint=rpc_name,
+                )
+                fw_attempt += 1
+                if not can_retry or attempt >= 3:
                     raise
-                if attempt >= 3:
-                    raise
-                max_sleep = min(int(eff_threshold), int(getattr(Config, "FLOODWAIT_MAX_SLEEP_SEC", 180)))
-                if wait_s > max_sleep and max_sleep > 0:
-                    raise
-                await pro_floodwait_sleep(min(wait_s, max(1, max_sleep)), f"MMWProBot.invoke({rpc_name})", chat_id=target_chat_id, attempt=attempt)
                 continue
             except (TimeoutError, asyncio.TimeoutError, ConnectionError, OSError, TypeError) as net_err:
                 if self._stopping:
@@ -835,14 +875,16 @@ class MMWProBot(Client):
         from pyrogram.errors import FloodWait as _FW
         from plugins.core_utils import pro_floodwait_sleep as _fw_sleep, rate_limit_manager as _rlm
         cid = int(chat_id) if isinstance(chat_id, int) else 0
-        if _rlm.is_in_cooldown(cid):
-            raise _FW(value=max(1, int(_rlm.active_cooldown_seconds(cid)) + 1))
+        if _rlm.is_circuit_open(chat_id=cid, endpoint=label):
+            raise _FW(value=max(1, int(_rlm.circuit_remaining(chat_id=cid, endpoint=label)) + 1))
+        if _rlm.is_in_cooldown(cid, endpoint=label):
+            raise _FW(value=max(1, int(_rlm.active_cooldown_seconds(cid, endpoint=label)) + 1))
         for attempt in range(max_retries):
             try:
                 return await fn()
             except _FW as fw:
                 wait_s = max(1, int(getattr(fw, "value", getattr(fw, "x", 5)) or 5))
-                if attempt == 0 and await _fw_sleep(wait_s, label, chat_id=cid, attempt=attempt):
+                if attempt == 0 and await _fw_sleep(wait_s, label, chat_id=cid, attempt=attempt, endpoint=label):
                     continue
                 raise
 
@@ -1122,6 +1164,8 @@ class MMWProBot(Client):
         current = offset
         consecutive_floods = 0
         while current < limit:
+            if rate_limit_manager.is_circuit_open(endpoint="iter_messages"):
+                break
             batch_size = min(200, limit - current)
             ids = list(range(current, current + batch_size))
             if not ids:
@@ -1133,7 +1177,12 @@ class MMWProBot(Client):
             except FloodWait as e:
                 wait = _flood_wait_seconds(e)
                 consecutive_floods += 1
-                if not await pro_floodwait_sleep(wait, f"iter_messages(x{consecutive_floods})", attempt=consecutive_floods - 1):
+                if not await pro_floodwait_sleep(
+                    wait,
+                    f"iter_messages(x{consecutive_floods})",
+                    attempt=consecutive_floods - 1,
+                    endpoint="iter_messages",
+                ):
                     break
                 continue
             except Exception:
