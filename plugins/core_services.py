@@ -1929,7 +1929,7 @@ async def download_thumbnail_url(url: str, target_path: str) -> Optional[str]:
         return None
     try:
         if aiohttp is not None:
-            async with aiohttp.ClientSession() as session:
+            async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=15)) as session:
                 async with session.get(url, timeout=aiohttp.ClientTimeout(total=6)) as resp:
                     if resp.status == 200:
                         data = await resp.read()
