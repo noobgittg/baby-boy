@@ -188,7 +188,7 @@ async def start_bot_and_services(bot: MMWProBot, service_tasks=None):
             status="ok",
             detail=(
                 f"keepalive={Config.KEEPALIVE_INTERVAL}s "
-                f"weekly_restart={Config.RESTART_INTERVAL}s "
+                f"🚀 ʙᴏᴛ ꜱᴛᴀʀᴛᴇᴅ | ꜱᴇʀᴠɪᴄᴇ ᴀᴄᴛɪᴠᴇ | ᴋᴀ=4ꜱ | ʀᴇꜱᴛᴀʀᴛ={Config.RESTART_INTERVAL}ꜱ "
                 f"max_tasks={Config.MAX_CONCURRENT_TASKS} "
                 f"workers={Config.WORKERS}"
             ),
