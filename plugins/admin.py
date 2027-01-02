@@ -729,7 +729,7 @@ async def extra_advanced_admin_cmds(client: Client, message: Message):
             f"•  <b>{to_smallcaps('read-ahead prefetch')}:</b> <code>4 Chunks (4 MiB Queue)</code>\n"
             f"•  <b>{to_smallcaps('max transmissions')}:</b> <code>{getattr(Config, 'MAX_CONCURRENT_TRANSMISSIONS', 16)}</code>\n"
             f"• ⏱ <b>{to_smallcaps('cache ttl')}:</b> <code>{Config.CACHE_TTL}s</code>\n"
-            f"•  <b>{to_smallcaps('external players')}:</b> <code>PLAYit • MX Player • VLC • S Player</code>",
+            f"•  <b>{to_smallcaps('external players')}:</b> <code>VLC • PLAYit • nPlayer • S Player • Infuse • M3U</code>",
             reply_markup=InlineKeyboardMarkup([[
                 InlineKeyboardButton(" ᴏᴘᴇɴ ᴇɴɢɪɴᴇ ᴛᴜɴᴇʀ", callback_data="adm_panel#engine_hub"),
                 InlineKeyboardButton(" ᴀᴅᴍɪɴ ᴘᴀɴᴇʟ", callback_data="adm_panel#home"),

@@ -369,7 +369,6 @@ async def _split_video_lossless(
                 pass
 
     if proc.returncode != 0:
-        logger.warning("⚠️ %s │ code=%s", to_smallcaps("lossless video split failed, switching to binary parts"), proc.returncode)
         clean_temp_files(out_dir)
         return []
 
@@ -680,7 +679,6 @@ async def _upload_single_path(
         except Exception as vid_err:
             if _is_size_limit_error(vid_err):
                 raise
-            logger.warning("⚠️ %s │ %s │ %s", to_smallcaps("send video fallback to doc"), file_name, vid_err)
         finally:
             if thumb_path and os.path.isfile(thumb_path):
                 clean_temp_files(thumb_path)
@@ -702,7 +700,6 @@ async def _upload_single_path(
         except Exception as aud_err:
             if _is_size_limit_error(aud_err):
                 raise
-            logger.warning("⚠️ %s │ %s │ %s", to_smallcaps("send audio fallback to doc"), file_name, aud_err)
 
     await safe_send_document(
         client,
@@ -860,7 +857,7 @@ async def torrent_cancel_callback(client: Client, query: CallbackQuery):
     try:
         await task_repo.update_task(task_id, {"status": "cancelled", "stage": "cancelled", "last_error": "Cancelled by user"})
     except Exception as exc:
-        logger.debug("⚠️ %s │ %s", to_smallcaps("tor cancel db update note"), exc)
+        pass
     await query.answer(f"🛑 {to_smallcaps('task cancelled immediately!')}", show_alert=True)
 
 
@@ -944,7 +941,7 @@ async def torrent_to_file_handler(client: Client, message: Message):
         )
         await task_repo.update_task(task_id, {"status": "running", "stage": "downloading"})
     except Exception as _tdb_err:
-        logger.warning("⚠️ %s │ %s", to_smallcaps("torrent task persist warn"), _tdb_err)
+        pass
 
     try:
         async with _TORRENT_SEMAPHORE:
@@ -1059,7 +1056,7 @@ async def torrent_to_file_handler(client: Client, message: Message):
                 except asyncio.CancelledError:
                     raise
                 except Exception as up_err:
-                    logger.exception("❌ %s │ %s │ %s", to_smallcaps("torrent upload failed"), fname, up_err)
+                    pass
 
             if cancel_event.is_set():
                 await safe_edit_text(
@@ -1114,7 +1111,6 @@ async def torrent_to_file_handler(client: Client, message: Message):
             await task_repo.update_task(task_id, {"status": "failed", "stage": "error", "last_error": str(exc)[:220]})
         except Exception:
             pass
-        logger.exception("❌ %s │ %s", to_smallcaps("torrent handler error"), exc)
         log_action("torrent_download", user_id=user_id, chat_id=chat_id, status="error", detail=str(exc)[:180])
         await safe_edit_text(
             status_msg,
@@ -1495,7 +1491,6 @@ async def _compress_video_to_target(
                     pass
 
         if stalled:
-            logger.warning("⚠️ %s │ %s", to_smallcaps("ffmpeg join compression stalled, falling back to lossless split"), disp_name)
             clean_temp_files(output_path)
             return None
 
@@ -1595,7 +1590,7 @@ async def _run_adder_merge(
         )
         await task_repo.update_task(task_id, {"status": "running", "stage": "downloading"})
     except Exception as _adb_err:
-        logger.warning("⚠️ %s │ %s", to_smallcaps("adderfile task persist warn"), _adb_err)
+        pass
 
     try:
         async with _TORRENT_SEMAPHORE:
@@ -1845,7 +1840,6 @@ async def _run_adder_merge(
             await task_repo.update_task(task_id, {"status": "failed", "stage": "error", "last_error": str(exc)[:220]})
         except Exception:
             pass
-        logger.exception("❌ %s │ %s", to_smallcaps("adderfile merge error"), exc)
         log_action("adderfile_merge", user_id=user_id, chat_id=chat_id, status="error", detail=str(exc)[:180])
         await safe_edit_text(
             status_msg,
@@ -1991,7 +1985,6 @@ async def auto_torrent_file_handler(client: Client, message: Message):
         raise ContinuePropagation
     uid = getattr(getattr(message, "from_user", None), "id", 0) or 0
     fname = getattr(getattr(message, "document", None), "file_name", "") or "file.torrent"
-    logger.info("🧲 %s │ user=%s │ file=%s │ msg=%s", to_smallcaps("auto torrent detected"), uid, fname, getattr(message, "id", 0))
     spawn_mega_task(
         torrent_to_file_handler(client, message),
         name=f"mmw-auto-torrent-{uid}-{getattr(message, 'id', 0)}",
@@ -2057,7 +2050,7 @@ async def checkpoint_torrent_tasks_before_shutdown(reason: str = "restart") -> i
             })
             count += 1
         except Exception as exc:
-            logger.warning("⚠️ %s │ %s │ %s", to_smallcaps("torrent checkpoint warn"), tid, exc)
+            pass
     return count
 
 
@@ -2082,7 +2075,7 @@ async def recover_torrent_task(bot: Any, doc: Dict[str, Any]) -> Optional[Dict[s
         try:
             src_msg = await bot.get_messages(tor_chat, tor_mid)
         except Exception as exc:
-            logger.warning("⚠️ %s │ %s │ %s", to_smallcaps("torrent recover fetch warn"), tid, exc)
+            pass
     if src_msg and _is_torrent_document(src_msg):
         await torrent_to_file_handler(bot, src_msg)
         await task_repo.update_task(tid, {"status": "completed", "stage": "recovered_dispatched", "completed_at": float(time.time())})

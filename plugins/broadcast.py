@@ -1,14 +1,12 @@
+import asyncio
 import time
 import datetime
-import logging
 from typing import Dict
 from pyrogram import Client, filters, enums
 from pyrogram.types import Message, CallbackQuery, InlineKeyboardMarkup, InlineKeyboardButton
 from info import COMMAND_PREFIXES
 from database.users_chats_db import db
 from utils import broadcast_messages, is_admin_sync, make_progress_bar, safe_edit_message
-
-logger = logging.getLogger("MMWBroadcast")
 
 _ACTIVE_BROADCASTS: Dict[int, bool] = {}
 
@@ -73,43 +71,50 @@ async def verupikkals(bot: Client, message: Message):
     start_time = time.time()
     done = blocked = deleted = failed = success = 0
     cancelled = False
+    sem = asyncio.Semaphore(10)
+
+    async def _send_user(user_doc):
+        uid = int(user_doc.get("id") or user_doc.get("user_id") or 0)
+        if not uid:
+            return False, "Error"
+        async with sem:
+            return await broadcast_messages(uid, b_msg, pin=pin_mode, is_chat=False)
 
     try:
-        for user in users:
+        batch_size = 25
+        for idx in range(0, total_users, batch_size):
             if not _ACTIVE_BROADCASTS.get(message.id, False):
                 cancelled = True
                 break
-            uid = int(user.get("id") or user.get("user_id") or 0)
-            if not uid:
+            chunk = users[idx : idx + batch_size]
+            results = await asyncio.gather(*(_send_user(u) for u in chunk), return_exceptions=True)
+            for res in results:
                 done += 1
-                failed += 1
-                continue
-
-            pti, sh = await broadcast_messages(uid, b_msg, pin=pin_mode, is_chat=False)
-            if pti:
-                success += 1
-            else:
-                if sh == "Blocked":
+                if isinstance(res, BaseException) or not isinstance(res, tuple):
+                    failed += 1
+                    continue
+                pti, sh = res
+                if pti:
+                    success += 1
+                elif sh == "Blocked":
                     blocked += 1
                 elif sh == "Deleted":
                     deleted += 1
                 else:
                     failed += 1
-            done += 1
-            if done % 15 == 0:
-                pct = (done / total_users) * 100.0
-                await safe_edit_message(
-                    sts,
-                    f" <b>ʙʀᴏᴀᴅᴄᴀꜱᴛ ᴘʀᴏɢʀᴇꜱs</b> \n"
-                    f"<code>[{make_progress_bar(pct)}] {pct:.1f}%</code>\n"
-                    f"━━━━━━━━━━━━━━━━━━━━━━\n"
-                    f" <b>ᴛᴏᴛᴀʟ ᴜꜱᴇʀꜱ:</b> <code>{total_users}</code>\n"
-                    f" <b>ᴄᴏᴍᴘʟᴇᴛᴇᴅ:</b> <code>{done} / {total_users}</code>\n"
-                    f" <b>ꜱᴜᴄᴄᴇꜱs:</b> <code>{success}</code> │  <b>ʙʟᴏᴄᴋᴇᴅ:</b> <code>{blocked}</code>\n"
-                    f" <b>ᴅᴇʟᴇᴛᴇᴅ:</b> <code>{deleted}</code> │  <b>ꜰᴀɪʟᴇᴅ:</b> <code>{failed}</code>",
-                    reply_markup=_cancel_kb(message.id),
-                    parse_mode=enums.ParseMode.HTML,
-                )
+            pct = (done / total_users) * 100.0
+            await safe_edit_message(
+                sts,
+                f" <b>ʙʀᴏᴀᴅᴄᴀꜱᴛ ᴘʀᴏɢʀᴇꜱs</b> \n"
+                f"<code>[{make_progress_bar(pct)}] {pct:.1f}%</code>\n"
+                f"━━━━━━━━━━━━━━━━━━━━━━\n"
+                f" <b>ᴛᴏᴛᴀʟ ᴜꜱᴇʀꜱ:</b> <code>{total_users}</code>\n"
+                f" <b>ᴄᴏᴍᴘʟᴇᴛᴇᴅ:</b> <code>{done} / {total_users}</code>\n"
+                f" <b>ꜱᴜᴄᴄᴇꜱs:</b> <code>{success}</code> │  <b>ʙʟᴏᴄᴋᴇᴅ:</b> <code>{blocked}</code>\n"
+                f" <b>ᴅᴇʟᴇᴛᴇᴅ:</b> <code>{deleted}</code> │  <b>ꜰᴀɪʟᴇᴅ:</b> <code>{failed}</code>",
+                reply_markup=_cancel_kb(message.id),
+                parse_mode=enums.ParseMode.HTML,
+            )
     finally:
         _ACTIVE_BROADCASTS.pop(message.id, None)
 
@@ -157,36 +162,41 @@ async def grp_brodcst(bot: Client, message: Message):
     start_time = time.time()
     done = failed = success = 0
     cancelled = False
+    sem = asyncio.Semaphore(10)
+
+    async def _send_chat(chat_doc):
+        cid = int(chat_doc.get("id") or chat_doc.get("chat_id") or 0)
+        if not cid:
+            return False, "Error"
+        async with sem:
+            return await broadcast_messages(cid, b_msg, is_chat=True)
 
     try:
-        for chat in chats:
+        batch_size = 20
+        for idx in range(0, total_chats, batch_size):
             if not _ACTIVE_BROADCASTS.get(message.id, False):
                 cancelled = True
                 break
-            cid = int(chat.get("id") or chat.get("chat_id") or 0)
-            if not cid:
+            chunk = chats[idx : idx + batch_size]
+            results = await asyncio.gather(*(_send_chat(c) for c in chunk), return_exceptions=True)
+            for res in results:
                 done += 1
-                failed += 1
-                continue
-            pti, _ = await broadcast_messages(cid, b_msg, is_chat=True)
-            if pti:
-                success += 1
-            else:
-                failed += 1
-            done += 1
-            if done % 10 == 0:
-                pct = (done / total_chats) * 100.0
-                await safe_edit_message(
-                    sts,
-                    f" <b>ɢʀᴏᴜᴘ ʙʀᴏᴀᴅᴄᴀꜱᴛ ᴘʀᴏɢʀᴇꜱs</b> \n"
-                    f"<code>[{make_progress_bar(pct)}] {pct:.1f}%</code>\n"
-                    f"━━━━━━━━━━━━━━━━━━━━━━\n"
-                    f" <b>ᴛᴏᴛᴀʟ ᴄʜᴀᴛꜱ:</b> <code>{total_chats}</code>\n"
-                    f" <b>ᴄᴏᴍᴘʟᴇᴛᴇᴅ:</b> <code>{done} / {total_chats}</code>\n"
-                    f" <b>ꜱᴜᴄᴄᴇꜱs:</b> <code>{success}</code> │  <b>ꜰᴀɪʟᴇᴅ:</b> <code>{failed}</code>",
-                    reply_markup=_cancel_kb(message.id),
-                    parse_mode=enums.ParseMode.HTML,
-                )
+                if not isinstance(res, BaseException) and isinstance(res, tuple) and res[0]:
+                    success += 1
+                else:
+                    failed += 1
+            pct = (done / total_chats) * 100.0
+            await safe_edit_message(
+                sts,
+                f" <b>ɢʀᴏᴜᴘ ʙʀᴏᴀᴅᴄᴀꜱᴛ ᴘʀᴏɢʀᴇꜱs</b> \n"
+                f"<code>[{make_progress_bar(pct)}] {pct:.1f}%</code>\n"
+                f"━━━━━━━━━━━━━━━━━━━━━━\n"
+                f" <b>ᴛᴏᴛᴀʟ ᴄʜᴀᴛꜱ:</b> <code>{total_chats}</code>\n"
+                f" <b>ᴄᴏᴍᴘʟᴇᴛᴇᴅ:</b> <code>{done} / {total_chats}</code>\n"
+                f" <b>ꜱᴜᴄᴄᴇꜱs:</b> <code>{success}</code> │  <b>ꜰᴀɪʟᴇᴅ:</b> <code>{failed}</code>",
+                reply_markup=_cancel_kb(message.id),
+                parse_mode=enums.ParseMode.HTML,
+            )
     finally:
         _ACTIVE_BROADCASTS.pop(message.id, None)
 
@@ -233,36 +243,41 @@ async def chnl_brodcst(bot: Client, message: Message):
     start_time = time.time()
     done = failed = success = 0
     cancelled = False
+    sem = asyncio.Semaphore(10)
+
+    async def _send_chnl(ch_doc):
+        cid = int(ch_doc.get("chat_id") or ch_doc.get("id") or 0)
+        if not cid:
+            return False, "Error"
+        async with sem:
+            return await broadcast_messages(cid, b_msg, is_chat=True)
 
     try:
-        for ch in channels:
+        batch_size = 20
+        for idx in range(0, total_chnls, batch_size):
             if not _ACTIVE_BROADCASTS.get(message.id, False):
                 cancelled = True
                 break
-            cid = int(ch.get("chat_id") or ch.get("id") or 0)
-            if not cid:
+            chunk = channels[idx : idx + batch_size]
+            results = await asyncio.gather(*(_send_chnl(c) for c in chunk), return_exceptions=True)
+            for res in results:
                 done += 1
-                failed += 1
-                continue
-            pti, _ = await broadcast_messages(cid, b_msg, is_chat=True)
-            if pti:
-                success += 1
-            else:
-                failed += 1
-            done += 1
-            if done % 10 == 0:
-                pct = (done / total_chnls) * 100.0
-                await safe_edit_message(
-                    sts,
-                    f" <b>ᴄʜᴀɴɴᴇʟ ʙʀᴏᴀᴅᴄᴀꜱᴛ ᴘʀᴏɢʀᴇꜱs</b> \n"
-                    f"<code>[{make_progress_bar(pct)}] {pct:.1f}%</code>\n"
-                    f"━━━━━━━━━━━━━━━━━━━━━━\n"
-                    f" <b>ᴛᴏᴛᴀʟ ᴄʜᴀɴɴᴇʟꜱ:</b> <code>{total_chnls}</code>\n"
-                    f" <b>ᴄᴏᴍᴘʟᴇᴛᴇᴅ:</b> <code>{done} / {total_chnls}</code>\n"
-                    f" <b>ꜱᴜᴄᴄᴇꜱs:</b> <code>{success}</code> │  <b>ꜰᴀɪʟᴇᴅ:</b> <code>{failed}</code>",
-                    reply_markup=_cancel_kb(message.id),
-                    parse_mode=enums.ParseMode.HTML,
-                )
+                if not isinstance(res, BaseException) and isinstance(res, tuple) and res[0]:
+                    success += 1
+                else:
+                    failed += 1
+            pct = (done / total_chnls) * 100.0
+            await safe_edit_message(
+                sts,
+                f" <b>ᴄʜᴀɴɴᴇʟ ʙʀᴏᴀᴅᴄᴀꜱᴛ ᴘʀᴏɢʀᴇꜱs</b> \n"
+                f"<code>[{make_progress_bar(pct)}] {pct:.1f}%</code>\n"
+                f"━━━━━━━━━━━━━━━━━━━━━━\n"
+                f" <b>ᴛᴏᴛᴀʟ ᴄʜᴀɴɴᴇʟꜱ:</b> <code>{total_chnls}</code>\n"
+                f" <b>ᴄᴏᴍᴘʟᴇᴛᴇᴅ:</b> <code>{done} / {total_chnls}</code>\n"
+                f" <b>ꜱᴜᴄᴄᴇꜱs:</b> <code>{success}</code> │  <b>ꜰᴀɪʟᴇᴅ:</b> <code>{failed}</code>",
+                reply_markup=_cancel_kb(message.id),
+                parse_mode=enums.ParseMode.HTML,
+            )
     finally:
         _ACTIVE_BROADCASTS.pop(message.id, None)
 

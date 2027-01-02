@@ -1107,14 +1107,12 @@ class MMWProBot(Client):
         me = await self.get_me()
         temp.ME, temp.U_NAME, temp.B_NAME = me.id, me.username, me.first_name
         boot_ms = (time.perf_counter() - t0) * 1000.0
-        logger.info("⚡ ʙᴏᴛ ʙᴏᴏᴛ ᴄᴏᴍᴘʟᴇᴛᴇ │ %.0fᴍs", boot_ms)
 
         try:
             from plugins.seruptime import resume_uptime_monitors
             resumed_cnt = await resume_uptime_monitors(self)
-            logger.info("📡 ᴜᴘᴛɪᴍᴇ ᴍᴏɴɪᴛᴏʀs ʀᴇsᴜᴍᴇᴅ: %s", resumed_cnt)
         except Exception as e:
-            logger.warning("⚠️ ᴜᴘᴛɪᴍᴇ ᴍᴏɴɪᴛᴏʀ ʀᴇsᴜᴍᴇ ғᴀɪʟ: %s", e)
+            pass
 
         if LOG_CHANNEL:
             try:
@@ -1127,7 +1125,7 @@ class MMWProBot(Client):
                     f"• 🧩 <b>{to_smallcaps('modules')}:</b> <code>/admin</code> │ <code>/helpdesk</code> │ <code>/channelhelp</code> │ <code>/autoset</code> │ <code>/codepro</code>",
                 )
             except Exception as e:
-                logger.warning("⚠️ ʟᴏɢ ᴄʜᴀɴɴᴇʟ ʙᴏᴏᴛ ɴᴏᴛɪғʏ sᴋɪᴘ: %s", e)
+                pass
 
     async def stop(self, *args):
         self._stopping = True
@@ -1135,7 +1133,7 @@ class MMWProBot(Client):
             from plugins.compressor import checkpoint_active_tasks_before_shutdown
             await checkpoint_active_tasks_before_shutdown("bot_stop")
         except Exception as e:
-            logger.warning("⚠️ sʜᴜᴛᴅᴏᴡɴ ᴄʜᴇᴄᴋᴘᴏɪɴᴛ ᴡᴀʀɴ: %s", e)
+            pass
         await self._close_media_session_pool()
         pending_media = [t for t in list(self._active_media_tasks) if not t.done() and t is not asyncio.current_task()]
         for t in pending_media:

@@ -327,7 +327,7 @@ async def help_subpages(client: Client, query: CallbackQuery):
             f"  • <code>/stream</code> {to_smallcaps('or')} <code>/filestream</code> : {to_smallcaps('reply to any file to generate stream link.')}\n"
             f"  • <code>/cautostream</code> : {to_smallcaps('auto-attach 4-player stream buttons in channels.')}\n\n"
             f"•  <b>{to_smallcaps('4 external players supported')}</b> :\n"
-            f"  <code>1.</code> ▶ <b>PLAYit</b> │ <code>2.</code>  <b>MX Player</b> │ <code>3.</code>  <b>VLC</b> │ <code>4.</code>  <b>S Player</b>\n\n"
+            f"  <code>1.</code> 🎧 <b>VLC</b> │ <code>2.</code> ▶ <b>PLAYit</b> │ <code>3.</code> 📱 <b>nPlayer</b> │ <code>4.</code> ✨ <b>S Player</b>\n\n"
             f"•  <code>/getfile &lt;id&gt;</code> &amp;  <code>/revokestream &lt;id&gt;</code>"
             f"{format_watermark_html()}"
         )
@@ -448,12 +448,19 @@ async def settings_actions(client: Client, query: CallbackQuery):
                     InlineKeyboardButton(f"🏠 {to_smallcaps('home')}", callback_data="nav_home"),
                 ],
             ]
-            await query.message.reply_photo(
-                photo=thumb_id,
-                caption=f" <b>{to_smallcaps('your active custom thumbnail')}</b>{format_watermark_html()}",
-                reply_markup=InlineKeyboardMarkup(photo_btns),
-                parse_mode=enums.ParseMode.HTML,
-            )
+            try:
+                await query.message.reply_photo(
+                    photo=thumb_id,
+                    caption=f" <b>{to_smallcaps('your active custom thumbnail')}</b>{format_watermark_html()}",
+                    reply_markup=InlineKeyboardMarkup(photo_btns),
+                    parse_mode=enums.ParseMode.HTML,
+                )
+            except Exception:
+                await query.message.reply_text(
+                    f"⚠️ <b>{to_smallcaps('stored thumbnail is no longer valid on telegram. send a new photo with /setthumb.')}</b>{format_watermark_html()}",
+                    reply_markup=InlineKeyboardMarkup(photo_btns),
+                    parse_mode=enums.ParseMode.HTML,
+                )
         else:
             await query.answer()
             tham_url = html.escape(str(u.get("tham_url") or Config.THAM_URL))

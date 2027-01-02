@@ -189,15 +189,6 @@ def log_action(
         del _ACTION_PENDING_QUEUE[: len(_ACTION_PENDING_QUEUE) - 200]
     try:
         _st_icon = "✅" if entry["status"] == "ok" else ("🌊" if entry["status"] == "floodwait" else ("⚠️" if entry["status"] in ("warn", "warning") else "❌"))
-        logger.info(
-            "⚡ [%s] %s %s │ 👤 %s │ 💬 %s │ 📝 %s",
-            to_smallcaps("ᴀᴄᴛɪᴏɴ"),
-            _st_icon,
-            to_smallcaps(entry["action"]),
-            entry["user_id"],
-            entry["chat_id"],
-            to_smallcaps(entry["detail"][:160]),
-        )
     except Exception:
         pass
     if entry["status"] in ("error", "failed", "fail", "floodwait", "warn", "warning") and entry["action"] != "floodwait":
@@ -554,9 +545,9 @@ def log_perf_metric(category: str, operation: str, elapsed_ms: float, detail: st
     ms = round(float(elapsed_ms or 0.0), 2)
     extra = f" │ {to_smallcaps(detail)}" if detail else ""
     if ms >= 1500.0:
-        logger.warning("🐢 %s │ %s │ ⏱️ %.2fᴍs%s", cat, op, ms, extra)
+        pass
     else:
-        logger.debug("⚡ %s │ %s │ ⏱️ %.2fᴍs%s", cat, op, ms, extra)
+        pass
 
 logger = setup_logger()
 
@@ -985,14 +976,6 @@ class TelegramRateLimitManager:
         self._progress_block_until = max(self._progress_block_until, until)
         if not already_open:
             FLOODWAIT_STATS["circuit_breaks"] = int(FLOODWAIT_STATS.get("circuit_breaks", 0)) + 1
-            logging.getLogger("MMW_BUGS").warning(
-                "🚦 %s │ ep=%s │ chat=%s │ wait=%.0fs │ reason=%s",
-                to_smallcaps("circuit-breaker opened"),
-                ep_key or "global",
-                chat_id or 0,
-                duration,
-                reason,
-            )
             record_bug_event(
                 f"circuit_open:{ep_key or 'global'}",
                 f"Circuit-Breaker opened for {int(duration)}s (chat={chat_id or 0}, reason={reason})",
@@ -1194,26 +1177,11 @@ async def pro_floodwait_sleep(
             reason=reason,
         )
         FLOODWAIT_STATS["circuit_aborts"] = int(FLOODWAIT_STATS.get("circuit_aborts", 0)) + 1
-        logger.warning(
-            "🚦 ꜰʟᴏᴏᴅᴡᴀɪᴛ ᴄɪʀᴄᴜɪᴛ-ʙʀᴇᴀᴋᴇʀ │ %s │ ᴡᴀɪᴛ=%ds > ᴄᴀᴘ=%ds │ ᴀᴛᴛᴇᴍᴘᴛ=%d │ ᴄʜᴀᴛ=%s │ ᴀʙᴏʀᴛᴇᴅ",
-            to_smallcaps(context_label),
-            exact_wait,
-            max_cap,
-            attempt + 1,
-            chat_id,
-        )
         return False
     jitter = random.uniform(0.10, 0.25)
     sleep_for = float(exact_wait) + jitter
     FLOODWAIT_STATS["short_retries"] = int(FLOODWAIT_STATS.get("short_retries", 0)) + 1
     FLOODWAIT_STATS["total_slept_seconds"] = int(FLOODWAIT_STATS.get("total_slept_seconds", 0)) + exact_wait
-    logger.warning(
-        "⏳ ꜰʟᴏᴏᴅᴡᴀɪᴛ ʀᴇᴛʀʏ │ %s │ sʟᴇᴇᴘ=%.2fs │ ᴀᴛᴛᴇᴍᴘᴛ=%d │ ᴄʜᴀᴛ=%s",
-        to_smallcaps(context_label),
-        sleep_for,
-        attempt + 1,
-        chat_id,
-    )
     await asyncio.sleep(sleep_for)
     return True
 
@@ -2893,10 +2861,7 @@ def install_global_kurigram_button_styler() -> bool:
             pass
         _GLOBAL_BTN_HOOK_INSTALLED = True
         try:
-            logger.info(
-                "✨ ᴋᴜʀɪɢʀᴀᴍ ᴄᴏʟᴏʀ ʙᴜᴛᴛᴏɴ sᴛʏʟᴇʀ ᴀᴄᴛɪᴠᴇ: sᴛʏʟᴇ=%s",
-                supports_style,
-            )
+            pass
         except Exception:
             pass
         return True

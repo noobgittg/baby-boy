@@ -455,12 +455,6 @@ class MongoManager:
                 self._connected = True
                 self._last_error = None
                 await self._init_indexes()
-                logger.info(
-                    "🗄️ ᴍᴏɴɢᴏ ᴘᴏᴏʟ ʀᴇᴀᴅʏ │ ⏱️ %.1fᴍs │ ᴘᴏᴏʟ=%d..%d",
-                    (time.monotonic() - t0) * 1000.0,
-                    min_pool,
-                    max_pool,
-                )
             except Exception as exc:
                 if candidate_client is not None:
                     try:
@@ -468,7 +462,6 @@ class MongoManager:
                     except Exception:
                         pass
                 self._last_error = f"{type(exc).__name__}: {exc}"
-                logger.warning("⚠️ ᴍᴏɴɢᴏ ꜰᴀʟʟʙᴀᴄᴋ ᴛᴏ ɪɴ-ᴍᴇᴍᴏʀʏ │ %s: %s", type(exc).__name__, exc)
                 self._connected = False
                 self.client = None
                 self.db = None
@@ -508,7 +501,7 @@ class MongoManager:
             try:
                 await col.create_index(keys, **kwargs)
             except Exception as exc:
-                logger.warning("⚠️ ᴍᴏɴɢᴏ ɪɴᴅᴇx ɪɴɪᴛ ᴡᴀʀɴ │ %s: %s", type(exc).__name__, exc)
+                pass
 
     @property
     def is_connected(self) -> bool:

@@ -120,8 +120,8 @@ class Config:
     MAX_CONCURRENT_TASKS: int = _parse_int("MAX_CONCURRENT_TASKS", 0, minimum=0)
     _default_ffmpeg_jobs = max(2, min(8, (os.cpu_count() or 2) * 2))
     FFMPEG_PARALLEL_JOBS: int = _parse_int("FFMPEG_PARALLEL_JOBS", _default_ffmpeg_jobs, minimum=1, maximum=32)
-    KEEPALIVE_INTERVAL: int = _parse_int("KEEPALIVE_INTERVAL", 120, minimum=30)
-    RESTART_INTERVAL: int = _parse_int("RESTART_INTERVAL", 604800, minimum=3600)
+    KEEPALIVE_INTERVAL: int = _parse_int("KEEPALIVE_INTERVAL", 4, minimum=4)
+    RESTART_INTERVAL: int = _parse_int("RESTART_INTERVAL", 345600, minimum=3600)
     STREAM_CACHE_MAX_ITEMS: int = _parse_int("STREAM_CACHE_MAX_ITEMS", 32, minimum=8, maximum=256)
     STREAM_CACHE_MAX_BYTES: int = _parse_int("STREAM_CACHE_MAX_BYTES", 24 * 1024 * 1024, minimum=8 * 1024 * 1024)
 

@@ -394,7 +394,6 @@ async def safe_edit_message(
                 if attempt < 2:
                     continue
 
-                logger.exception("💥 sᴀғᴇ_ᴇᴅɪᴛ_ᴍᴇssᴀɢᴇ ғᴀɪʟᴇᴅ")
                 return False
 
         return False
@@ -454,7 +453,7 @@ def _read_all_log_lines() -> List[str]:
                 ]
 
         except Exception:
-            logger.exception("💥 ᴜɴᴀʙʟᴇ ᴛᴏ ʀᴇᴀᴅ ᴍᴀɪɴ ʟᴏɢ")
+            pass
 
     try:
         if (
@@ -489,7 +488,7 @@ def _read_all_log_lines() -> List[str]:
                     seen.add(eln)
 
     except Exception:
-        logger.exception("💥 ᴜɴᴀʙʟᴇ ᴛᴏ ʀᴇᴀᴅ ᴇʀʀᴏʀ ʟᴏɢ")
+        pass
 
     if not lines and MEMORY_LOGS:
         lines = [
@@ -552,7 +551,7 @@ def get_expanded_logs(
                     ])
 
         except Exception:
-            logger.exception("💥 ᴍᴇɢᴀ ʟᴏɢ ʀᴇᴀᴅ ғᴀɪʟᴇᴅ")
+            pass
 
         for item in list(EXTENDED_ISSUE_LOGS)[-300:]:
 
@@ -983,7 +982,7 @@ async def auto_clean_expired_cache_job() -> None:
             raise
 
         except Exception:
-            logger.exception("💥 ᴀᴜᴛᴏᴍᴀᴛɪᴄ ᴄᴀᴄʜᴇ ᴄʟᴇᴀɴᴜᴘ ғᴀɪʟᴇᴅ")
+            pass
 
 
 def get_readable_time(
@@ -1084,13 +1083,12 @@ async def broadcast_messages(
                         try:
                             await sent.pin()
                         except Exception:
-                            logger.exception("💥 ʙʀᴏᴀᴅᴄᴀsᴛ ᴘɪɴ ғᴀɪʟᴇᴅ")
+                            pass
 
                         break
 
                     except Exception:
 
-                        logger.exception("💥 ʙʀᴏᴀᴅᴄᴀsᴛ ᴘɪɴ ғᴀɪʟᴇᴅ")
 
                         try:
                             await sent.pin()
@@ -1155,7 +1153,6 @@ async def broadcast_messages(
             if "blocked" in err_l:
                 return False, "Blocked"
 
-            logger.exception("💥 ʙʀᴏᴀᴅᴄᴀsᴛ ғᴀɪʟᴇᴅ")
 
             return False, "Error"
 

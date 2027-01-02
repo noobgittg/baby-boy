@@ -590,14 +590,14 @@ def compute_etag(file_id: str, file_size: int) -> str:
 
 
 EIGHT_EXTERNAL_PLAYERS = [
-    {"id": "playit", "name": "PLAYit", "badge": "Video-Audio Sync"},
-    {"id": "mxplayer", "name": "MX Player", "badge": "HW+ Decoder"},
     {"id": "vlc", "name": "VLC Player", "badge": "4K / DTS / All"},
+    {"id": "playit", "name": "PLAYit", "badge": "Video-Audio Sync"},
     {"id": "nplayer", "name": "nPlayer", "badge": "iOS / Android"},
-    {"id": "kmplayer", "name": "KMPlayer", "badge": "4K / HEVC"},
-    {"id": "potplayer", "name": "PotPlayer", "badge": "Windows / PC"},
     {"id": "splayer", "name": "S Player", "badge": "Ultra Smooth"},
-    {"id": "mpv", "name": "MPV / Infuse", "badge": "Desktop / Apple"},
+    {"id": "infuse", "name": "Infuse / IINA", "badge": "iOS / macOS"},
+    {"id": "potplayer", "name": "PotPlayer", "badge": "Windows / PC"},
+    {"id": "outplayer", "name": "Outplayer", "badge": "iOS / macOS"},
+    {"id": "m3u", "name": "M3U Playlist", "badge": "Any Player (VLC/Kodi)"},
 ]
 
 
@@ -617,22 +617,21 @@ def build_8_external_player_links(stream_url: str, file_name: str = "video.mp4")
     scheme = "https" if stream_url.startswith("https://") else "http"
     safe_title = quote(file_name or "video.mp4")
     encoded_stream_url = quote(stream_url, safe="")
+    m3u_data = quote(f"#EXTM3U\n#EXTINF:-1,{(file_name or 'stream').replace(chr(10), ' ').replace(chr(13), ' ')}\n{stream_url}\n", safe="")
     return {
-        "playit": f"playit://playerv2/video?url={encoded_stream_url}&title={safe_title}",
-        "playit_intent": f"intent:{stream_url}#Intent;package=com.playit.videoplayer;type=video/*;S.title={safe_title};end",
-        "mxplayer": f"intent:{stream_url}#Intent;package=com.mxtech.videoplayer.ad;type=video/*;S.title={safe_title};b.decode_mode=2;end",
-        "mxplayer_pro": f"intent:{stream_url}#Intent;package=com.mxtech.videoplayer.pro;type=video/*;S.title={safe_title};b.decode_mode=2;end",
         "vlc": f"vlc://{stream_url}",
         "vlc_intent": f"intent://{clean_url_no_scheme}#Intent;scheme={scheme};package=org.videolan.vlc;type=video/*;S.title={safe_title};end",
+        "playit": f"playit://playerv2/video?url={encoded_stream_url}&title={safe_title}",
+        "playit_intent": f"intent:{stream_url}#Intent;package=com.playit.videoplayer;type=video/*;S.title={safe_title};end",
         "nplayer": f"nplayer-{stream_url}",
         "nplayer_intent": f"intent:{stream_url}#Intent;package=com.newin.nplayer.pro;type=video/*;S.title={safe_title};end",
-        "kmplayer": f"kmplayer://{stream_url}",
-        "kmplayer_intent": f"intent:{stream_url}#Intent;package=com.kmplayer;type=video/*;S.title={safe_title};end",
-        "potplayer": f"potplayer://{stream_url}",
-        "splayer": f"intent:{stream_url}#Intent;package=com.young.simple.player;type=video/*;S.title={safe_title};end",
+        "splayer": f"intent:{stream_url}#Intent;action=com.young.simple.player.playback_online;package=com.young.simple.player;type=video/*;S.title={safe_title};end",
         "splayer_alt": f"intent:{stream_url}#Intent;package=com.splayer.video;type=video/*;S.title={safe_title};end",
-        "mpv": f"mpv://{stream_url}",
         "infuse": f"infuse://x-callback-url/play?url={encoded_stream_url}",
+        "iina": f"iina://weblink?url={encoded_stream_url}",
+        "potplayer": f"potplayer://{stream_url}",
+        "outplayer": f"outplayer://{stream_url}",
+        "m3u": f"data:audio/x-mpegurl;charset=utf-8,{m3u_data}",
     }
 
 
@@ -1815,7 +1814,6 @@ async def watch_page(request: Request, file_id: str):
             "bot_name": Config.BOT_NAME,
         })
     except Exception as exc:
-        logger.warning(f"⚠️ ᴡᴀᴛᴄʜ ᴛᴇᴍᴘʟᴀᴛᴇ ғᴀʟʟʙᴀᴄᴋ ({file_id}): {exc}")
         from html import escape as _html_escape
         safe_name = _html_escape(file_name)
         safe_stream = _html_escape(stream_url)
@@ -1925,7 +1923,6 @@ async def download_page(
             "bot_name": Config.BOT_NAME,
         })
     except Exception as exc:
-        logger.warning(f"⚠️ ᴅᴏᴡɴʟᴏᴀᴅ ᴛᴇᴍᴘʟᴀᴛᴇ ғᴀʟʟʙᴀᴄᴋ ({file_id}): {exc}")
         from html import escape as _html_escape
         safe_name = _html_escape(file_name)
         safe_dl = _html_escape(download_url)

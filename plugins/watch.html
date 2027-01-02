@@ -238,8 +238,10 @@ movi-player{width:100%;height:100%;display:block;background:#000;--movi-accent:#
 
     <div class="row">
       <div class="ctrl-group">
-        <span class="ctrl-label">sᴜʙᴛɪᴛʟᴇs</span>
-        <button type="button" class="btn btn-sm" onclick="document.getElementById('subFileInput').click()">💬 ʟᴏᴀᴅ sʀᴛ/ᴠᴛᴛ</button>
+        <span class="ctrl-label">ᴛʀᴀᴄᴋs & sᴜʙᴛɪᴛʟᴇs</span>
+        <label class="btn btn-sm">🔊 ᴀᴜᴅɪᴏ <select id="audioTrackSel" style="background:transparent;color:inherit;border:none;outline:none;font-weight:700" onchange="selectAudioTrack(this.value)"><option value="">ᴅᴇғᴀᴜʟᴛ</option></select></label>
+        <label class="btn btn-sm">💬 sᴜʙ <select id="subTrackSel" style="background:transparent;color:inherit;border:none;outline:none;font-weight:700" onchange="selectSubTrack(this.value)"><option value="off">ᴏғғ</option></select></label>
+        <button type="button" class="btn btn-sm" onclick="document.getElementById('subFileInput').click()">📂 ʟᴏᴀᴅ sʀᴛ/ᴠᴛᴛ</button>
         <input type="file" id="subFileInput" accept=".srt,.vtt,.ass,.ssa,.ttml" style="display:none" onchange="handleLocalSub(event)">
         <button type="button" class="btn btn-sm" onclick="nudgeSubDelay(-0.1)">-100ᴍs</button>
         <button type="button" id="subDelayBtn" class="btn btn-sm" onclick="resetSubDelay()">0.0s</button>
@@ -290,29 +292,29 @@ movi-player{width:100%;height:100%;display:block;background:#000;--movi-accent:#
       <span class="badge">8 ᴘʟᴀʏᴇʀs ʀᴇᴀᴅʏ</span>
     </div>
     <div class="players-grid">
-      <a href="{{ player_links.playit if player_links else '#' }}" onclick="return openExternalPlayer(event,'playit')" class="player-card">
-        <div class="pc-left"><span class="pc-icon i-playit">▶</span><div><div class="pc-name">1. ᴘʟᴀʏɪᴛ</div><div class="pc-tag">ᴠɪᴅᴇᴏ-ᴀᴜᴅɪᴏ sʏɴᴄ</div></div></div><span>↗</span>
-      </a>
-      <a href="{{ player_links.mxplayer if player_links else '#' }}" onclick="return openExternalPlayer(event,'mxplayer')" class="player-card">
-        <div class="pc-left"><span class="pc-icon i-mx">ᴍx</span><div><div class="pc-name">2. ᴍx ᴘʟᴀʏᴇʀ</div><div class="pc-tag">ʜᴡ+ ᴅᴇᴄᴏᴅᴇʀ</div></div></div><span>↗</span>
-      </a>
       <a href="{{ player_links.vlc_intent if player_links else '#' }}" onclick="return openExternalPlayer(event,'vlc')" class="player-card">
-        <div class="pc-left"><span class="pc-icon i-vlc">ᴠʟᴄ</span><div><div class="pc-name">3. ᴠʟᴄ ᴘʟᴀʏᴇʀ</div><div class="pc-tag">ᴍᴋᴠ / ʜᴇᴠᴄ / 4ᴋ</div></div></div><span>↗</span>
+        <div class="pc-left"><span class="pc-icon i-vlc">ᴠʟᴄ</span><div><div class="pc-name">1. ᴠʟᴄ ᴘʟᴀʏᴇʀ</div><div class="pc-tag">ᴍᴋᴠ / ʜᴇᴠᴄ / 4ᴋ</div></div></div><span>↗</span>
+      </a>
+      <a href="{{ player_links.playit if player_links else '#' }}" onclick="return openExternalPlayer(event,'playit')" class="player-card">
+        <div class="pc-left"><span class="pc-icon i-playit">▶</span><div><div class="pc-name">2. ᴘʟᴀʏɪᴛ</div><div class="pc-tag">ᴠɪᴅᴇᴏ-ᴀᴜᴅɪᴏ sʏɴᴄ</div></div></div><span>↗</span>
       </a>
       <a href="{{ player_links.nplayer if player_links else '#' }}" onclick="return openExternalPlayer(event,'nplayer')" class="player-card">
-        <div class="pc-left"><span class="pc-icon i-np">ɴᴘ</span><div><div class="pc-name">4. ɴᴘʟᴀʏᴇʀ</div><div class="pc-tag">ɪᴏs / ᴀɴᴅʀᴏɪᴅ</div></div></div><span>↗</span>
+        <div class="pc-left"><span class="pc-icon i-np">ɴᴘ</span><div><div class="pc-name">3. ɴᴘʟᴀʏᴇʀ</div><div class="pc-tag">ɪᴏs / ᴀɴᴅʀᴏɪᴅ</div></div></div><span>↗</span>
       </a>
-      <a href="{{ player_links.kmplayer if player_links else '#' }}" onclick="return openExternalPlayer(event,'kmplayer')" class="player-card">
-        <div class="pc-left"><span class="pc-icon i-km">ᴋᴍ</span><div><div class="pc-name">5. ᴋᴍᴘʟᴀʏᴇʀ</div><div class="pc-tag">4ᴋ / ʜᴇᴠᴄ</div></div></div><span>↗</span>
+      <a href="{{ player_links.splayer if player_links else '#' }}" onclick="return openExternalPlayer(event,'splayer')" class="player-card">
+        <div class="pc-left"><span class="pc-icon i-sp">sᴘ</span><div><div class="pc-name">4. s ᴘʟᴀʏᴇʀ</div><div class="pc-tag">ᴜʟᴛʀᴀ sᴍᴏᴏᴛʜ</div></div></div><span>↗</span>
+      </a>
+      <a href="{{ player_links.infuse if player_links else '#' }}" onclick="return openExternalPlayer(event,'infuse')" class="player-card">
+        <div class="pc-left"><span class="pc-icon i-mpv">ɪɴғ</span><div><div class="pc-name">5. ɪɴғᴜsᴇ / ɪɪɴᴀ</div><div class="pc-tag">ɪᴏs / ᴍᴀᴄᴏs</div></div></div><span>↗</span>
       </a>
       <a href="{{ player_links.potplayer if player_links else '#' }}" onclick="return openExternalPlayer(event,'potplayer')" class="player-card">
         <div class="pc-left"><span class="pc-icon i-pot">ᴘᴏᴛ</span><div><div class="pc-name">6. ᴘᴏᴛᴘʟᴀʏᴇʀ</div><div class="pc-tag">ᴡɪɴᴅᴏᴡs / ᴘᴄ</div></div></div><span>↗</span>
       </a>
-      <a href="{{ player_links.splayer if player_links else '#' }}" onclick="return openExternalPlayer(event,'splayer')" class="player-card">
-        <div class="pc-left"><span class="pc-icon i-sp">sᴘ</span><div><div class="pc-name">7. s ᴘʟᴀʏᴇʀ</div><div class="pc-tag">ᴜʟᴛʀᴀ sᴍᴏᴏᴛʜ</div></div></div><span>↗</span>
+      <a href="{{ player_links.outplayer if player_links else '#' }}" onclick="return openExternalPlayer(event,'outplayer')" class="player-card">
+        <div class="pc-left"><span class="pc-icon i-mx">ᴏᴜᴛ</span><div><div class="pc-name">7. ᴏᴜᴛᴘʟᴀʏᴇʀ</div><div class="pc-tag">ɪᴏs / ᴍᴀᴄᴏs</div></div></div><span>↗</span>
       </a>
-      <a href="{{ player_links.mpv if player_links else '#' }}" onclick="return openExternalPlayer(event,'mpv')" class="player-card">
-        <div class="pc-left"><span class="pc-icon i-mpv">ᴍᴘᴠ</span><div><div class="pc-name">8. ᴍᴘᴠ / ɪɴғᴜsᴇ</div><div class="pc-tag">ᴍᴀᴄ / ʟɪɴᴜx / ɪᴏs</div></div></div><span>↗</span>
+      <a href="{{ player_links.m3u if player_links else '#' }}" download="{{ (file_name | default('stream')) }}.m3u" class="player-card">
+        <div class="pc-left"><span class="pc-icon i-km">ᴍ3ᴜ</span><div><div class="pc-name">8. ᴍ3ᴜ ᴘʟᴀʏʟɪsᴛ</div><div class="pc-tag">ᴠʟᴄ / ᴍᴘᴠ / ᴋᴏᴅɪ</div></div></div><span>⬇</span>
       </a>
     </div>
   </section>
@@ -388,38 +390,32 @@ const FILE_NAME = {{ (file_name | default("MMW Stream")) | tojson }};
 const STREAM_URL = {{ stream_url | tojson }};
 const WATCH_URL = window.location.href;
 const PLAYER_LINKS = {
-  playit: {
-    intent: {{ (player_links.get('playit_intent', '') if player_links else '') | tojson }},
-    scheme: {{ (player_links.get('playit', '') if player_links else '') | tojson }}
-  },
-  mxplayer: {
-    intent: {{ (player_links.get('mxplayer', '') if player_links else '') | tojson }},
-    fallback: {{ (player_links.get('mxplayer_pro', '') if player_links else '') | tojson }},
-    scheme: {{ (player_links.get('mxplayer', '') if player_links else '') | tojson }}
-  },
   vlc: {
     intent: {{ (player_links.get('vlc_intent', '') if player_links else '') | tojson }},
     scheme: {{ (player_links.get('vlc', '') if player_links else '') | tojson }}
+  },
+  playit: {
+    intent: {{ (player_links.get('playit_intent', '') if player_links else '') | tojson }},
+    scheme: {{ (player_links.get('playit', '') if player_links else '') | tojson }}
   },
   nplayer: {
     intent: {{ (player_links.get('nplayer_intent', '') if player_links else '') | tojson }},
     scheme: {{ (player_links.get('nplayer', '') if player_links else '') | tojson }}
   },
-  kmplayer: {
-    intent: {{ (player_links.get('kmplayer_intent', '') if player_links else '') | tojson }},
-    scheme: {{ (player_links.get('kmplayer', '') if player_links else '') | tojson }}
+  splayer: {
+    intent: {{ (player_links.get('splayer', '') if player_links else '') | tojson }},
+    fallback: {{ (player_links.get('splayer_alt', '') if player_links else '') | tojson }},
+    scheme: {{ (player_links.get('m3u', '') if player_links else '') | tojson }}
+  },
+  infuse: {
+    scheme: {{ (player_links.get('infuse', '') if player_links else '') | tojson }},
+    fallback: {{ (player_links.get('iina', '') if player_links else '') | tojson }}
   },
   potplayer: {
     scheme: {{ (player_links.get('potplayer', '') if player_links else '') | tojson }}
   },
-  splayer: {
-    intent: {{ (player_links.get('splayer', '') if player_links else '') | tojson }},
-    fallback: {{ (player_links.get('splayer_alt', '') if player_links else '') | tojson }},
-    scheme: {{ (player_links.get('splayer', '') if player_links else '') | tojson }}
-  },
-  mpv: {
-    scheme: {{ (player_links.get('mpv', '') if player_links else '') | tojson }},
-    fallback: {{ (player_links.get('infuse', '') if player_links else '') | tojson }}
+  outplayer: {
+    scheme: {{ (player_links.get('outplayer', '') if player_links else '') | tojson }}
   }
 };
 
@@ -775,23 +771,66 @@ function toggleShortcutsModal() {
   document.getElementById('shortcutsModal')?.classList.toggle('open');
 }
 
+function ensureFullSound(p) {
+  if (!p) return;
+  try {
+    p.muted = false;
+    p.volume = 1.0;
+    const api = p.player;
+    if (api) {
+      if (typeof api.setMuted === 'function') api.setMuted(false);
+      if (typeof api.setVolume === 'function') api.setVolume(1);
+    }
+  } catch (_) {}
+}
+
+function selectAudioTrack(val) {
+  const p = getPlayer();
+  if (!p) return;
+  const api = p.player;
+  if (api && typeof api.selectAudioTrack === 'function') {
+    const n = Number(val);
+    api.selectAudioTrack(Number.isFinite(n) ? n : val).then(() => showToast('🔊 Audio track switched')).catch(() => showToast('⚠️ Track switch failed'));
+  } else if (p.audioTracks) {
+    const idx = Number(val);
+    for (let i = 0; i < p.audioTracks.length; i++) p.audioTracks[i].enabled = i === idx;
+    showToast('🔊 Audio track switched');
+  }
+}
+
+function selectSubTrack(val) {
+  const p = getPlayer();
+  if (!p) return;
+  const api = p.player;
+  if (api && typeof api.selectSubtitleTrack === 'function') {
+    const id = val === 'off' ? null : (Number.isFinite(Number(val)) ? Number(val) : val);
+    api.selectSubtitleTrack(id).catch(() => {});
+  } else if (p.textTracks) {
+    const idx = val === 'off' ? -1 : Number(val);
+    for (let i = 0; i < p.textTracks.length; i++) {
+      if (['subtitles', 'captions'].includes(p.textTracks[i].kind)) p.textTracks[i].mode = i === idx ? 'showing' : 'hidden';
+    }
+  }
+  showToast(val === 'off' ? '💬 Subtitles Off' : '💬 Subtitle selected');
+}
+
 function openExternalPlayer(event, key) {
   if (event) event.preventDefault();
   const cfg = PLAYER_LINKS[key];
   if (!cfg) return false;
   const ua = navigator.userAgent || '';
   const isAndroid = /Android/i.test(ua);
-  const isApple = /iPhone|iPad|iPod|Macintosh/i.test(ua);
+  const isMac = /Macintosh|Mac OS X/i.test(ua) && !/iPhone|iPad|iPod/i.test(ua);
   if (isAndroid && cfg.intent) {
     window.location.href = cfg.intent;
     if (cfg.fallback) {
       setTimeout(() => { if (!document.hidden) window.location.href = cfg.fallback; }, 1100);
     }
-  } else if (isApple && key === 'mpv' && cfg.fallback) {
+  } else if (isMac && key === 'infuse' && cfg.fallback) {
     window.location.href = cfg.fallback;
   } else if (cfg.scheme) {
     window.location.href = cfg.scheme;
-    if (cfg.fallback) {
+    if (cfg.fallback && cfg.fallback !== cfg.scheme) {
       setTimeout(() => { if (!document.hidden) window.location.href = cfg.fallback; }, 1100);
     }
   }
@@ -813,12 +852,48 @@ function bindMoviEvents(mp) {
   const timeEl = document.getElementById('timeStat');
   const bufEl = document.getElementById('bufferStat');
   const tracksEl = document.getElementById('liveTracksInfo');
+  const audSel = document.getElementById('audioTrackSel');
+  const subSel = document.getElementById('subTrackSel');
+
+  const syncTracks = () => {
+    const api = mp.player;
+    const aTracks = (api && typeof api.getAudioTracks === 'function') ? (api.getAudioTracks() || []) : (mp.audioTracks ? Array.from(mp.audioTracks) : []);
+    if (audSel && aTracks.length) {
+      audSel.innerHTML = '';
+      aTracks.forEach((t, i) => {
+        const o = document.createElement('option');
+        o.value = t.id !== undefined ? String(t.id) : String(i);
+        o.textContent = t.label || t.language || `Audio ${i + 1}`;
+        if (t.active || t.selected || t.enabled) o.selected = true;
+        audSel.appendChild(o);
+      });
+    }
+    const sTracks = (api && typeof api.getSubtitleTracks === 'function') ? (api.getSubtitleTracks() || []) : (mp.textTracks ? Array.from(mp.textTracks).filter(t => ['subtitles', 'captions'].includes(t.kind)) : []);
+    if (subSel) {
+      subSel.innerHTML = '<option value="off">ᴏғғ</option>';
+      sTracks.forEach((t, i) => {
+        const o = document.createElement('option');
+        o.value = t.id !== undefined ? String(t.id) : String(i);
+        o.textContent = t.label || t.language || `Sub ${i + 1}`;
+        if (t.active || t.selected || t.mode === 'showing') o.selected = true;
+        subSel.appendChild(o);
+      });
+    }
+    if (tracksEl && aTracks.length) {
+      const aud = aTracks.map(t => t.label || t.language || t.codec).filter(Boolean);
+      if (aud.length) tracksEl.textContent = 'Detected tracks: ' + aud.join(' · ');
+    }
+  };
 
   mp.addEventListener('loadedmetadata', () => {
+    ensureFullSound(mp);
+    syncTracks();
     setStatus('MOVI 0.4.1 READY · HTTP 206');
     if (timeEl) timeEl.textContent = `${fmtTime(mp.currentTime)} / ${fmtTime(mp.duration)}`;
   });
   mp.addEventListener('playing', () => {
+    ensureFullSound(mp);
+    syncTracks();
     setStatus('PLAYING IN MOVI 0.4.1');
     if (playBtn) playBtn.textContent = '⏸ Pause';
   });

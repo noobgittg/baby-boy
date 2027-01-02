@@ -2436,8 +2436,8 @@ class KeepAliveManager:
                 pass
         self._http_sess = None
 
-async def run_keepalive_worker(bot, interval: int = 15):
-    eff_interval = max(5, int(interval or getattr(Config, "KEEPALIVE_INTERVAL", 15)))
+async def run_keepalive_worker(bot, interval: int = 4):
+    eff_interval = max(4, int(interval or getattr(Config, "KEEPALIVE_INTERVAL", 4)))
     manager = KeepAliveManager(bot=bot, interval=eff_interval)
     try:
         if aiohttp is None:
@@ -2594,7 +2594,7 @@ async def keep_live(interval: Optional[float] = None):
     finally:
         _KEEP_LIVE_RUNNING = False
 
-async def schedule_weekly_restart(bot, interval: int = 604800):
+async def schedule_weekly_restart(bot, interval: int = 345600):
     global _WEEKLY_RESTART_RUNNING
     if _WEEKLY_RESTART_RUNNING:
         return
@@ -2602,8 +2602,8 @@ async def schedule_weekly_restart(bot, interval: int = 604800):
     try:
         await schedule_24h_restart(
             bot,
-            interval=max(3600, int(interval or 604800)),
-            reason="weekly_scheduled_restart",
+            interval=max(3600, int(interval or 345600)),
+            reason="4day_scheduled_restart",
         )
     finally:
         _WEEKLY_RESTART_RUNNING = False

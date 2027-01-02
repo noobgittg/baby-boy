@@ -69,14 +69,14 @@
 </button>
 <div class="section-label">🚀 ᴘʟᴀʏ ɪɴ 8 ᴇxᴛᴇʀɴᴀʟ ᴘʟᴀʏᴇʀs (ᴜʟᴛʀᴀ ʜᴛᴛᴘ 206)</div>
 <div class="players-grid">
-<a href="{{ player_links.playit if player_links else '#' }}" onclick="return openExternalPlayer(event, 'playit')" class="btn btn-secondary">▶ 1. ᴘʟᴀʏɪᴛ</a>
-<a href="{{ player_links.mxplayer if player_links else '#' }}" onclick="return openExternalPlayer(event, 'mxplayer')" class="btn btn-secondary">⚡ 2. ᴍx ᴘʟᴀʏᴇʀ</a>
-<a href="{{ player_links.vlc_intent if player_links else '#' }}" onclick="return openExternalPlayer(event, 'vlc')" class="btn btn-secondary">🎧 3. ᴠʟᴄ ᴘʟᴀʏᴇʀ</a>
-<a href="{{ player_links.nplayer if player_links else '#' }}" onclick="return openExternalPlayer(event, 'nplayer')" class="btn btn-secondary">📱 4. ɴᴘʟᴀʏᴇʀ</a>
-<a href="{{ player_links.kmplayer if player_links else '#' }}" onclick="return openExternalPlayer(event, 'kmplayer')" class="btn btn-secondary">🎬 5. ᴋᴍᴘʟᴀʏᴇʀ</a>
+<a href="{{ player_links.vlc_intent if player_links else '#' }}" onclick="return openExternalPlayer(event, 'vlc')" class="btn btn-secondary">🎧 1. ᴠʟᴄ ᴘʟᴀʏᴇʀ</a>
+<a href="{{ player_links.playit if player_links else '#' }}" onclick="return openExternalPlayer(event, 'playit')" class="btn btn-secondary">▶ 2. ᴘʟᴀʏɪᴛ</a>
+<a href="{{ player_links.nplayer if player_links else '#' }}" onclick="return openExternalPlayer(event, 'nplayer')" class="btn btn-secondary">📱 3. ɴᴘʟᴀʏᴇʀ</a>
+<a href="{{ player_links.splayer if player_links else '#' }}" onclick="return openExternalPlayer(event, 'splayer')" class="btn btn-secondary">✨ 4. s ᴘʟᴀʏᴇʀ</a>
+<a href="{{ player_links.infuse if player_links else '#' }}" onclick="return openExternalPlayer(event, 'infuse')" class="btn btn-secondary">🍏 5. ɪɴғᴜsᴇ / ɪɪɴᴀ</a>
 <a href="{{ player_links.potplayer if player_links else '#' }}" onclick="return openExternalPlayer(event, 'potplayer')" class="btn btn-secondary">💻 6. ᴘᴏᴛᴘʟᴀʏᴇʀ</a>
-<a href="{{ player_links.splayer if player_links else '#' }}" onclick="return openExternalPlayer(event, 'splayer')" class="btn btn-secondary">✨ 7. s ᴘʟᴀʏᴇʀ</a>
-<a href="{{ player_links.mpv if player_links else '#' }}" onclick="return openExternalPlayer(event, 'mpv')" class="btn btn-secondary">🍏 8. ᴍᴘᴠ / ɪɴғᴜsᴇ</a>
+<a href="{{ player_links.outplayer if player_links else '#' }}" onclick="return openExternalPlayer(event, 'outplayer')" class="btn btn-secondary">🎬 7. ᴏᴜᴛᴘʟᴀʏᴇʀ</a>
+<a href="{{ player_links.m3u if player_links else '#' }}" download="{{ (file_name or 'stream') }}.m3u" class="btn btn-secondary">📋 8. ᴍ3ᴜ ᴘʟᴀʏʟɪsᴛ</a>
 </div>
 <div class="footer">
 ᴘᴏᴡᴇʀᴇᴅ ʙʏ <a href="{{ watermark_url }}" target="_blank" rel="noopener">{{ watermark }}</a> • <a href="/">🏠 ᴅᴀsʜʙᴏᴀʀᴅ</a>
@@ -232,38 +232,32 @@ ta.remove();
 showToast('ᴅɪʀᴇᴄᴛ ᴅᴏᴡɴʟᴏᴀᴅ ʟɪɴᴋ ᴄᴏᴘɪᴇᴅ!');
 }
 const PLAYER_LINKS = {
-playit: {
-intent: {{ (player_links.playit_intent if player_links else '') | tojson }},
-scheme: {{ (player_links.playit if player_links else '') | tojson }}
-},
-mxplayer: {
-intent: {{ (player_links.mxplayer if player_links else '') | tojson }},
-fallback: {{ (player_links.mxplayer_pro if player_links else '') | tojson }},
-scheme: {{ (player_links.mxplayer if player_links else '') | tojson }}
-},
 vlc: {
 intent: {{ (player_links.vlc_intent if player_links else '') | tojson }},
 scheme: {{ (player_links.vlc if player_links else '') | tojson }}
+},
+playit: {
+intent: {{ (player_links.playit_intent if player_links else '') | tojson }},
+scheme: {{ (player_links.playit if player_links else '') | tojson }}
 },
 nplayer: {
 intent: {{ (player_links.nplayer_intent if player_links else '') | tojson }},
 scheme: {{ (player_links.nplayer if player_links else '') | tojson }}
 },
-kmplayer: {
-intent: {{ (player_links.kmplayer_intent if player_links else '') | tojson }},
-scheme: {{ (player_links.kmplayer if player_links else '') | tojson }}
+splayer: {
+intent: {{ (player_links.splayer if player_links else '') | tojson }},
+fallback: {{ (player_links.splayer_alt if player_links else '') | tojson }},
+scheme: {{ (player_links.m3u if player_links else '') | tojson }}
+},
+infuse: {
+scheme: {{ (player_links.infuse if player_links else '') | tojson }},
+fallback: {{ (player_links.iina if player_links else '') | tojson }}
 },
 potplayer: {
 scheme: {{ (player_links.potplayer if player_links else '') | tojson }}
 },
-splayer: {
-intent: {{ (player_links.splayer if player_links else '') | tojson }},
-fallback: {{ (player_links.splayer_alt if player_links else '') | tojson }},
-scheme: {{ (player_links.splayer if player_links else '') | tojson }}
-},
-mpv: {
-scheme: {{ (player_links.mpv if player_links else '') | tojson }},
-fallback: {{ (player_links.infuse if player_links else '') | tojson }}
+outplayer: {
+scheme: {{ (player_links.outplayer if player_links else '') | tojson }}
 }
 };
 function openExternalPlayer(event, key) {
@@ -271,14 +265,14 @@ const cfg = PLAYER_LINKS[key];
 if (!cfg) return true;
 const ua = navigator.userAgent || '';
 const isAndroid = /Android/i.test(ua);
-const isApple = /iPhone|iPad|iPod|Macintosh/i.test(ua);
+const isMac = /Macintosh|Mac OS X/i.test(ua) && !/iPhone|iPad|iPod/i.test(ua);
 if (event) event.preventDefault();
 if (isAndroid && cfg.intent) {
 window.location.href = cfg.intent;
 if (cfg.fallback) {
 setTimeout(() => { if (!document.hidden) window.location.href = cfg.fallback; }, 1100);
 }
-} else if (isApple && key === 'mpv' && cfg.fallback) {
+} else if (isMac && key === 'infuse' && cfg.fallback) {
 window.location.href = cfg.fallback;
 } else if (cfg.scheme) {
 window.location.href = cfg.scheme;

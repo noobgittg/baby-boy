@@ -9,7 +9,7 @@ def _install_fast_event_loop():
             import uvloop
             uvloop.install()
         except Exception as exc:
-            logging.getLogger("MMW_PRO").debug("⚡ ᴜᴠʟᴏᴏᴘ ᴜɴᴀᴠᴀɪʟᴀʙʟᴇ: %s", exc)
+            pass
     try:
         asyncio.get_running_loop()
     except RuntimeError:
@@ -57,8 +57,8 @@ if _base_ka:
     _env_ka.append(_base_ka)
 RAW_KA_URLS = _env_ka or _DEFAULT_KA_URLS
 
-KA_INTERVAL = float(os.environ.get("KEEP_ALIVE_INTERVAL", "45"))
-KA_TIMEOUT = float(os.environ.get("KEEP_ALIVE_TIMEOUT", "12"))
+KA_INTERVAL = max(4.0, float(os.environ.get("KEEP_ALIVE_INTERVAL", "4")))
+KA_TIMEOUT = float(os.environ.get("KEEP_ALIVE_TIMEOUT", "10"))
 KA_LOCAL_HEALTH = f"http://127.0.0.1:{int(os.environ.get('PORT', '8080'))}/health"
 
 
@@ -83,11 +83,9 @@ async def keep_alive_urls(urls=None, interval=None):
     base = _expand_ka_urls(urls if urls is not None else RAW_KA_URLS)
     clean = list(dict.fromkeys(base + [KA_LOCAL_HEALTH]))
     if not clean:
-        logger.warning("⚠️ ɴᴏ ᴋᴇᴇᴘ-ᴀʟɪᴠᴇ ᴜʀʟs ᴄᴏɴꜰɪɢᴜʀᴇᴅ")
         return
 
     interval = max(10.0, float(interval if interval is not None else KA_INTERVAL))
-    logger.info("🌐 ᴋᴇᴇᴘ-ᴀʟɪᴠᴇ ᴀᴄᴛɪᴠᴇ │ ᴜʀʟs=%d │ ⏱️ %.1fs", len(clean), interval)
 
     timeout = aiohttp.ClientTimeout(total=KA_TIMEOUT, connect=3.0, sock_read=5.0)
     connector = aiohttp.TCPConnector(
@@ -103,9 +101,9 @@ async def keep_alive_urls(urls=None, interval=None):
             async with session.get(url, allow_redirects=True) as r:
                 await r.read()
                 if r.status >= 500:
-                    logger.warning("⚠️ ᴋᴇᴇᴘ-ᴀʟɪᴠᴇ ʜᴛᴛᴘ %d │ %s", r.status, url)
+                    pass
         except Exception as exc:
-            logger.debug("🌐 ᴋᴇᴇᴘ-ᴀʟɪᴠᴇ ᴘɪɴɢ sᴋɪᴘ │ %s │ %s", url, type(exc).__name__)
+            pass
 
     try:
         async with aiohttp.ClientSession(
@@ -130,45 +128,41 @@ async def keep_alive_urls(urls=None, interval=None):
         for t in inflight.values():
             if not t.done():
                 t.cancel()
-        logger.info("🛑 ᴋᴇᴇᴘ-ᴀʟɪᴠᴇ sᴛᴏᴘᴘᴇᴅ")
         raise
     except Exception:
-        logger.exception("❌ ᴋᴇᴇᴘ-ᴀʟɪᴠᴇ ᴄʀᴀsʜ")
+        pass
 
 
 async def start_bot_and_services(bot: MMWProBot, service_tasks=None):
     service_tasks = service_tasks if service_tasks is not None else []
-    logger.info("🚀 ᴍᴍᴡ ʙᴏᴛᴢ™ ʙᴏᴏᴛ │ %s", Config.summary())
     for env_issue in Config.validate_env():
-        logger.warning("%s", env_issue)
+        pass
 
     try:
         await mongo.connect()
         if getattr(mongo, "is_connected", False):
-            logger.info("🗄️ ᴍᴏɴɢᴏ ᴄᴏɴɴᴇᴄᴛᴇᴅ ✅")
+            pass
         else:
-            logger.warning("🗄️ ᴅʙ ᴍᴏᴅᴇ: ɪɴ-ᴍᴇᴍᴏʀʏ ꜰᴀʟʟʙᴀᴄᴋ ⚠️")
+            pass
     except Exception as e:
-        logger.exception("❌ ᴍᴏɴɢᴏ ᴄᴏɴɴ ꜰᴀɪʟ: %s", e)
+        pass
 
     try:
         await legacy_db.ensure_indexes()
     except Exception as e:
-        logger.warning("⚠️ ʟᴇɢᴀᴄʏ ᴅʙ ɪɴᴅᴇx sᴋɪᴘ: %s", e)
+        pass
 
     if not Config.BOT_TOKEN:
-        logger.error("❌ ʙᴏᴛ_ᴛᴏᴋᴇɴ ᴍɪssɪɴɢ │ sᴋɪᴘ ᴛᴇʟᴇɢʀᴀᴍ sᴛᴀʀᴛ (ᴡᴇʙ ʜᴇᴀʟᴛʜ ᴏɴʟʏ)")
         return
 
     try:
         await bot.start()
-        logger.info("✅ ᴛᴇʟᴇɢʀᴀᴍ ʙᴏᴛ sᴛᴀʀᴛᴇᴅ │ ᴍᴍᴡ ʙᴏᴛᴢ™ ᴏɴʟɪɴᴇ")
 
         if os.path.exists(RESTART_MARKER_FILE):
             try:
                 os.remove(RESTART_MARKER_FILE)
             except OSError as exc:
-                logger.warning("⚠️ ʀᴇsᴛᴀʀᴛ ᴍᴀʀᴋᴇʀ ᴄʟᴇᴀɴᴜᴘ ꜰᴀɪʟ: %s", exc)
+                pass
             await send_restart_notification(bot)
 
         service_tasks.extend([
@@ -200,7 +194,7 @@ async def start_bot_and_services(bot: MMWProBot, service_tasks=None):
             ),
         )
     except Exception as e:
-        logger.exception("❌ ʙᴏᴛ sᴛᴀʀᴛ ꜰᴀɪʟ: %s", e)
+        pass
 
 
 async def main():
@@ -218,13 +212,12 @@ async def main():
     try:
         await server.serve()
     finally:
-        logger.info("🛑 ᴍᴍᴡ ʙᴏᴛᴢ™ sʜᴜᴛᴅᴏᴡɴ sᴛᴀʀᴛᴇᴅ")
         setattr(bot, "_stopping", True)
         try:
             await checkpoint_active_tasks_before_shutdown("server_shutdown")
             await task_manager.cancel_all_background_tasks()
         except Exception as exc:
-            logger.warning("⚠️ sʜᴜᴛᴅᴏᴡɴ ᴄʜᴇᴄᴋᴘᴏɪɴᴛ ᴇʀʀ: %s", exc)
+            pass
         startup_task.cancel()
         await asyncio.gather(startup_task, return_exceptions=True)
         for task in service_tasks:
@@ -234,21 +227,20 @@ async def main():
         try:
             await bot.stop()
         except Exception as exc:
-            logger.debug("🛑 ʙᴏᴛ sᴛᴏᴘ ɴᴏᴛᴇ: %s", exc)
+            pass
         try:
             from plugins.seruptime import close_http_session
             await close_http_session()
         except Exception as exc:
-            logger.debug("🌐 ʜᴛᴛᴘ sᴇssɪᴏɴ ᴄʟᴏsᴇ ɴᴏᴛᴇ: %s", exc)
+            pass
         try:
             await mongo.close()
         except Exception as exc:
-            logger.debug("🗄️ ᴍᴏɴɢᴏ ᴄʟᴏsᴇ ɴᴏᴛᴇ: %s", exc)
+            pass
         try:
             legacy_db.close()
         except Exception as exc:
-            logger.debug("🗄️ ʟᴇɢᴀᴄʏ ᴅʙ ᴄʟᴏsᴇ ɴᴏᴛᴇ: %s", exc)
-        logger.info("✅ ᴍᴍᴡ ʙᴏᴛᴢ™ sʜᴜᴛᴅᴏᴡɴ ᴄᴏᴍᴘʟᴇᴛᴇ")
+            pass
 
 
 if __name__ == "__main__":

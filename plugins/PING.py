@@ -115,7 +115,7 @@ async def _answer_floodwait(query, message="Please wait..."):
     try:
         await query.answer(message)
     except FloodWait as e:
-        logger.warning("⚠️ ᴄᴀʟʟʙᴀᴄᴋ ғʟᴏᴏᴅᴡᴀɪᴛ: %s sᴇᴄᴏɴᴅs", getattr(e, "value", 0))
+        pass
     except Exception:
         pass
 
@@ -162,12 +162,12 @@ async def ping_handler(client: Client, message: Message):
             try:
                 await _send_ping(message)
             except Exception:
-                logger.exception("💥 ᴘɪɴɢ ʀᴇᴛʀʏ ғᴀɪʟᴇᴅ")
+                pass
         else:
-            logger.warning("⚠️ ᴘɪɴɢ ғʟᴏᴏᴅᴡᴀɪᴛ ᴛᴏᴏ ʟᴏɴɢ: %s", wait_s)
+            pass
 
     except Exception:
-        logger.exception("💥 ᴘɪɴɢ ʜᴀɴᴅʟᴇʀ ғᴀɪʟᴇᴅ")
+        pass
 
 @Client.on_callback_query(filters.regex(r"^ping_refresh$"))
 async def ping_refresh_callback(client: Client, query: CallbackQuery):
@@ -197,7 +197,7 @@ async def ping_refresh_callback(client: Client, query: CallbackQuery):
         pass
 
     except Exception:
-        logger.exception("💥 ᴘɪɴɢ ʀᴇғʀᴇsʜ ғᴀɪʟᴇᴅ")
+        pass
 
 @Client.on_message(
     filters.command("alive", prefixes=COMMAND_PREFIXES)
@@ -235,7 +235,7 @@ async def alive_handler(client: Client, message: Message):
                 raise
 
             except Exception:
-                logger.exception("💥 ᴀʟɪᴠᴇ ᴀᴜᴛᴏ-ᴅᴇʟᴇᴛᴇ ғᴀɪʟᴇᴅ")
+                pass
 
         spawn_mega_task(
             _auto_del(),
@@ -243,7 +243,7 @@ async def alive_handler(client: Client, message: Message):
         )
 
     except Exception:
-        logger.exception("💥 ᴀʟɪᴠᴇ ʜᴀɴᴅʟᴇʀ ғᴀɪʟᴇᴅ")
+        pass
 
 @Client.on_message(
     filters.command(["usage"], prefixes=COMMAND_PREFIXES)
@@ -257,7 +257,6 @@ async def live_system_usage(client: Client, message: Message):
         )
 
     except Exception:
-        logger.exception("💥 ᴜɴᴀʙʟᴇ ᴛᴏ ɪɴɪᴛɪᴀʟɪᴢᴇ sʏsᴛᴇᴍ ᴍᴏɴɪᴛᴏʀ")
         return
 
     start_ts = time.monotonic()
@@ -308,17 +307,12 @@ async def live_system_usage(client: Client, message: Message):
                     )
 
                     if wait_s > MAX_FLOODWAIT_SECONDS:
-                        logger.warning(
-                            "⚠️ sʏsᴛᴇᴍ ᴍᴏɴɪᴛᴏʀ sᴛᴏᴘᴘᴇᴅ ʙʏ ғʟᴏᴏᴅᴡᴀɪᴛ: %s",
-                            wait_s,
-                        )
                         break
 
                     from plugins.core_utils import pro_floodwait_sleep
                     if not await pro_floodwait_sleep(wait_s, "sys_usage_edit", attempt=0): break
 
                 except Exception:
-                    logger.exception("💥 sʏsᴛᴇᴍ ᴍᴏɴɪᴛᴏʀ ᴇᴅɪᴛ ғᴀɪʟᴇᴅ")
                     break
 
             if elapsed >= MAX_MONITOR_SECONDS:
@@ -329,7 +323,7 @@ async def live_system_usage(client: Client, message: Message):
                         parse_mode=enums.ParseMode.HTML,
                     )
                 except Exception:
-                    logger.exception("💥 ᴜɴᴀʙʟᴇ ᴛᴏ sᴛᴏᴘ sʏsᴛᴇᴍ ᴍᴏɴɪᴛᴏʀ ᴍᴇssᴀɢᴇ")
+                    pass
                 break
 
             try:
@@ -339,11 +333,9 @@ async def live_system_usage(client: Client, message: Message):
                 pass
 
     except asyncio.CancelledError:
-        logger.info("✨ sʏsᴛᴇᴍ ᴍᴏɴɪᴛᴏʀ ᴄᴀɴᴄᴇʟʟᴇᴅ")
         raise
 
     except Exception as e:
-        logger.exception("💥 sʏsᴛᴇᴍ ᴍᴏɴɪᴛᴏʀ ғᴀɪʟᴇᴅ")
 
         try:
             await safe_edit_message(
@@ -389,7 +381,7 @@ async def status_menu(client: Client, message: Message):
         )
 
     except Exception:
-        logger.exception("💥 sᴛᴀᴛᴜs ᴍᴇɴᴜ ғᴀɪʟᴇᴅ")
+        pass
 
 @Client.on_callback_query(filters.regex(r"^sys:"))
 async def status_buttons_cb(client: Client, query: CallbackQuery):
@@ -413,7 +405,7 @@ async def status_buttons_cb(client: Client, query: CallbackQuery):
                 parse_mode=enums.ParseMode.HTML,
             )
         except Exception:
-            logger.exception("💥 sᴛᴀᴛᴜs ᴘɪɴɢ ᴄᴀʟʟʙᴀᴄᴋ ғᴀɪʟᴇᴅ")
+            pass
 
         return
 
@@ -446,7 +438,7 @@ async def status_buttons_cb(client: Client, query: CallbackQuery):
             )
 
         except Exception:
-            logger.exception("💥 ʀᴇsᴛᴀʀᴛ ᴄʜᴇᴄᴋᴘᴏɪɴᴛ ғᴀɪʟᴇᴅ")
+            pass
 
         try:
             await safe_edit_message(
@@ -462,7 +454,6 @@ async def status_buttons_cb(client: Client, query: CallbackQuery):
             )
 
         except Exception:
-            logger.exception("💥 ʙᴏᴛ ʀᴇsᴛᴀʀᴛ ғᴀɪʟᴇᴅ")
 
             try:
                 await query.message.reply_text(
